@@ -138,6 +138,119 @@
     };
   }
 
+  // r242: browser mirror of the firmware's tiny LAN web server (lume.net.web,
+  // see runtime/types/lume.d.ts and firmware/components/lume-engine/prelude/
+  // prelude.js:141-218). No sockets in the browser: an in-memory route table
+  // plus a demo HTTP engine that the host harness can drive via _request().
+  // start/stop/on/url mirror the documented return codes exactly; url() is
+  // GOT_IP-gated so an unprepared session never advertises a fake address.
+  // Harnesses can override any method with options.web (see tests/web_config.js).
+  function webStub(options = {}) {
+    const routes = new Map();          // "METHOD /path" -> handler (last wins)
+    const order = [];                  // registration order, for the welcome page
+    let running = false, port = 8080, token = null;
+    // The demo network state is whatever the scoped preset injects via
+    // options.net.status; the default stays DISCONNECTED (no fake IP).
+    const demoStatus = () => {
+      try {
+        const st = (options.net && typeof options.net.status === 'function')
+          ? options.net.status() : null;
+        return st && typeof st === 'object' ? st : { state: 0, ip: null };
+      } catch (e) { return { state: 0, ip: null }; }
+    };
+    const netState = () => demoStatus().state;
+    const netIp = () => demoStatus().ip;
+    const parseQuery = qs => {
+      const out = {};
+      if (typeof qs !== 'string' || !qs) return out;
+      for (const part of qs.split('&')) {
+        if (!part) continue;
+        const eq = part.indexOf('=');
+        let k = eq < 0 ? part : part.slice(0, eq);
+        let v = eq < 0 ? '' : part.slice(eq + 1);
+        try {
+          k = decodeURIComponent(k.replace(/\+/g, ' '));
+          v = decodeURIComponent(v.replace(/\+/g, ' '));
+          out[k] = v;
+        } catch (e) { /* keep raw parameter on malformed encoding */ }
+      }
+      return out;
+    };
+    const welcome = () => {
+      let links = '';
+      for (const key of order) links += '<li><code>' + key + '</code></li>';
+      if (!links) links = '<li>(no routes registered)</li>';
+      return '<!doctype html><html><head><meta charset="utf-8">'
+        + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<title>Lume device</title></head><body><h1>Lume device</h1>'
+        + '<p>Lume local web server</p><p>Registered routes:</p><ul>'
+        + links + '</ul></body></html>';
+    };
+    const notFound = () => '<!doctype html><html><head><meta charset="utf-8">'
+      + '<title>404</title></head><body><h1>404 Not Found</h1>'
+      + '<p>No JS route registered for this path.</p></body></html>';
+    // Demo HTTP engine. Token check runs before any JS handler (403), routes
+    // are matched exactly, an unmatched GET / gets the built-in welcome page,
+    // and every other unmatched path is 404. Handler return values are
+    // normalised exactly like __lume_web_dispatch in the firmware prelude.
+    const dispatch = (method, path, opts) => {
+      const m = typeof method === 'string' ? method.toUpperCase() : 'GET';
+      const p = typeof path === 'string' && path.charAt(0) === '/' ? path : '/';
+      const request = opts || {};
+      const query = parseQuery(request.queryRaw || '');
+      if (token && query.key !== token) return { status: 403, body: 'Forbidden' };
+      const handler = routes.get(m + ' ' + p);
+      const req = { method: m, path: p, query,
+        body: typeof request.body === 'string' ? request.body : '' };
+      if (typeof handler !== 'function') {
+        if (m === 'GET' && p === '/') return { status: 200, body: welcome() };
+        return { status: 404, body: notFound() };
+      }
+      let res;
+      try { res = handler(req); }
+      catch (e) { return { status: 500, body: 'handler error: ' + e }; }
+      if (res === undefined || res === null) res = {};
+      if (typeof res !== 'object') res = { body: String(res) };
+      return { status: typeof res.status === 'number' ? res.status : 200,
+        headers: res.headers || undefined,
+        body: res.body === undefined || res.body === null ? '' : res.body };
+    };
+    return {
+      // 0 ok | -1 bad argument | -2 no WiFi IP | -3 already running |
+      // -4 out of memory (not reproducible in the browser; no allocation gate)
+      start(opts) {
+        opts = opts || {};
+        if (typeof opts !== 'object' || typeof opts.token !== 'string' ||
+            !opts.token || opts.token.length >= 64) return -1;
+        const p = opts.port === undefined ? 8080 : opts.port;
+        if (!Number.isInteger(p) || p < 1024 || p > 65535) return -1;
+        if (netState() !== 3) return -2;
+        if (running) return -3;
+        running = true; port = p; token = opts.token;
+        return 0;
+      },
+      stop() { running = false; token = null; port = 8080; return 0; },
+      on(method, path, handler) {
+        if (typeof method !== 'string' || typeof path !== 'string' ||
+            typeof handler !== 'function') return -1;
+        const m = method.toUpperCase();
+        if (!/^[A-Z]+$/.test(m) || path.charAt(0) !== '/' ||
+            path.indexOf('?') >= 0 || path.length >= 192) return -1;
+        const key = m + ' ' + path;
+        if (!routes.has(key)) order.push(key);
+        routes.set(key, handler);          // last registration wins
+        return 0;
+      },
+      url() {
+        if (!running || !token || netState() !== 3) return null;
+        return 'http://' + (netIp() || '127.0.0.1') + ':' + port + '/?key=' + token;
+      },
+      // Demo-only injection surface (not part of the .d.ts contract).
+      _request: dispatch,
+      ...(options.web || {}),
+    };
+  }
+
   // r137: JS mirror of firmware/components/lume-engine/lume_math.c. Kept
   // byte-for-byte in logic with tests/lib/prelude_runner.js. This is the only
   // lume namespace that throws (TypeError for a non-Float32Array view,
@@ -385,6 +498,8 @@
       otaStatus: () => ({ running: false, wifiReady: false, tokenReady: false, port: 8765, token: '' }),
       httpGet: () => -3,
       ws: { _connect: () => -3, _send: () => -1, _close: () => -1 },
+      // r242: authoritative browser web stub (start/stop/on/url + demo engine).
+      web: webStub(options),
       // Host-side scan stand-in (no radio): two fake APs, RSSI-sorted.
       scan: () => [
         { ssid: 'Demo-AP', rssi: -42, auth: 3 },
@@ -509,15 +624,20 @@
     const __lumeScreen = { w: screen.w, h: screen.h };
     // Prelude and app share one function scope, like the firmware global script.
     // The only injected names are the native bindings and screen size.
-    // r241: the firmware prelude also defines lume.ai. Rebind it to the browser
-    // stub right after prelude eval so the demo reply + host return codes are
-    // authoritative here; the real prelude still supplies every other wrapper.
+    // r241/r242: the firmware prelude also defines lume.ai and wraps lume.net.web.
+    // Rebind both to the browser stubs right after prelude eval so the local
+    // demo reply and the in-memory web routes are authoritative here; the real
+    // prelude still supplies every other wrapper.
     const browserAi = lume.ai;
-    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout', '__browserAi',
-      global.LUME_PRELUDE + '\nlume.ai = __browserAi;\n' + script + '\n' +
+    // The prelude WRAPS lume.net.web in place (prelude.js:196-218), so keep a
+    // clean copy of the stub for the post-prelude rebind. The wrapped original
+    // keeps the prelude's __lumeWebRoutes bookkeeping; the clone is authoritative.
+    const browserWeb = { ...lume.net.web };
+    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout', '__browserAi', '__browserWeb',
+      global.LUME_PRELUDE + '\nlume.ai = __browserAi;\nlume.net.web = __browserWeb;\n' + script + '\n' +
       'return { press: __lume_dispatchPress, scroll: __lume_dispatchScroll, ' +
       'gesture: __lume_dispatchGesture, tick: __lume_tick, shutdown: __lume_shutdown, start: __lume_start };');
-    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi);
+    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi, browserWeb);
     api.start();
     const tick = setInterval(() => {
       if (!alive) return;
@@ -543,6 +663,12 @@
           : (k === 'wifi_ssid' || k === 'wifi_pass' ? 'demo' : null)),
         set: () => 0,
       },
+      net: { status: () => ({ state: 3, ip: '127.0.0.1' }) },
+    },
+    // r242: web_config needs a prepared WiFi IP before lume.net.web.start()
+    // can bind. Scoped to this app only; global net.status stays DISCONNECTED
+    // so voice_assistant's honest MODE DEMO badge is untouched (verify.mjs).
+    web_config: {
       net: { status: () => ({ state: 3, ip: '127.0.0.1' }) },
     },
   };

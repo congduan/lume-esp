@@ -77,7 +77,8 @@
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
     ['device_monitor','DM','Device Monitor','设备监控','PMIC rails, die temp, IMU, WiFi/BLE and storage gauges','PMIC 电压、芯片温度、IMU、WiFi/BLE 与存储仪表盘','round'],
-    ['ai_chat','AI','AI Chat','AI 对话','Three-prompt chat client; browser shows a labelled demo reply','三条预设提问的对话客户端；浏览器显示标注的演示回复','square']
+    ['ai_chat','AI','AI Chat','AI 对话','Three-prompt chat client; browser shows a labelled demo reply','三条预设提问的对话客户端；浏览器显示标注的演示回复','square'],
+    ['web_config','WC','Web Config','网页配置','LAN web form to set card mode and start letter','局域网网页表单设置卡片模式与起始字母','square']
   ];
   // r169: LUME_SOURCES is the authoritative catalog; `examples` holds display
   // metadata only (7-tuple: id, icon, en, zh, descEn, descZh, shape). Both the
