@@ -271,17 +271,21 @@ var modular = facePanel(); facePages.push(modular);
 __A_cornerLabel(modular, 'LUME / MODULAR', 80, 78, 300);
 __A_Text({ parent: modular, text: function () { return faceTime(); }, style: { position: 'absolute', x: 32, y: 82, width: 416, height: 76, textAlign: 'center', fontSize: 48, color: 'text' } });
 __A_Text({ parent: modular, text: function () { return faceDate(); }, style: { position: 'absolute', x: 32, y: 160, width: 416, height: 30, textAlign: 'center', fontSize: 14, color: 'textDim' } });
+/* r232: compact 156x88 cards in a symmetric 2x2 grid (x=60/250, y=206/300).
+ * At native 466 the four cards still render 1:1 (the r227 style shim does not
+ * scale nested `style` objects), so every card corner and all three text rows
+ * of every card sit inside the visible circle (233,233,r=233). */
 function modularCard(x, y, label, value, detail, color) {
-  var card = __A_View({ parent: modular, style: { position: 'absolute', x: x, y: y, width: 202, height: 104, background: 'surface', borderRadius: faceTheme.radius, scroll: 'none' } });
-  __A_Text({ parent: card, text: label, style: { position: 'absolute', x: 16, y: 12, width: 170, height: 23, fontSize: 14, color: 'textDim' } });
-  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 39, width: 170, height: 38, fontSize: 24, color: color || 'text' } });
-  __A_Text({ parent: card, text: detail, style: { position: 'absolute', x: 16, y: 79, width: 170, height: 20, fontSize: 14, color: 'textDim' } });
+  var card = __A_View({ parent: modular, style: { position: 'absolute', x: x, y: y, width: 156, height: 88, background: 'surface', borderRadius: faceTheme.radius, scroll: 'none' } });
+  __A_Text({ parent: card, text: label, style: { position: 'absolute', x: 16, y: 10, width: 124, height: 20, fontSize: 14, color: 'textDim' } });
+  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 34, width: 124, height: 32, fontSize: 24, color: color || 'text' } });
+  __A_Text({ parent: card, text: detail, style: { position: 'absolute', x: 16, y: 64, width: 124, height: 18, fontSize: 14, color: 'textDim' } });
   return { card: card, value: valueNode };
 }
-var modularWeatherCard = modularCard(32, 210, 'WEATHER', function () { return modularWeather(); }, 'LOCAL', 'accent');
-var modularBatteryCard = modularCard(246, 210, 'BATTERY', function () { return faceBatt() + '%'; }, function () { return faceBattLive() ? 'PMIC' : 'DEMO'; }, 'accent');
-var modularCalendarCard = modularCard(32, 326, 'CALENDAR', function () { var d = faceNow(); return FACE_DAYS[d.getDay()]; }, function () { var d = faceNow(); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; });
-var modularStepsCard = modularCard(246, 326, 'STEPS', function () { return modularSteps() + ' 步'; }, 'IMU EST.', 'accent');
+var modularWeatherCard = modularCard(60, 206, 'WEATHER', function () { return modularWeather(); }, 'LOCAL', 'accent');
+var modularBatteryCard = modularCard(250, 206, 'BATTERY', function () { return faceBatt() + '%'; }, function () { return faceBattLive() ? 'PMIC' : 'DEMO'; }, 'accent');
+var modularCalendarCard = modularCard(60, 300, 'CALENDAR', function () { var d = faceNow(); return FACE_DAYS[d.getDay()]; }, function () { var d = faceNow(); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; });
+var modularStepsCard = modularCard(250, 300, 'STEPS', function () { return modularSteps() + ' 步'; }, 'IMU EST.', 'accent');
 /* r130: one native Text corner status on the shared root (NO canvas added --
  * the other four faces use 183,472/230,400 canvas px after r225). Last child so
  * it renders above every face; empty once the wall clock is trusted. */
