@@ -138,6 +138,62 @@
     };
   }
 
+  // r243: browser mirror of the firmware's WebSocket client (lume.net.ws,
+  // see runtime/types/lume.d.ts:1014-1031 and the firmware prelude's
+  // __lume_dispatchWS wrapper). No sockets in the browser: an in-memory
+  // connection table plus an echo engine, enabled only by the scoped ws_echo
+  // demo preset. The prelude owns the public connect/send/close wrappers and
+  // delivers every callback through __lume_dispatchWS; createSession injects
+  // that dispatcher as _dispatch right after prelude eval (see below).
+  // Honest default: _connect returns -3 (no real TCP) until a demo opts in.
+  // Harnesses can drive the same surface with options.net.wsEcho / net.ws.
+  function wsStub(options = {}) {
+    const netOpts = options.net || {};
+    const echoEnabled = netOpts.wsEcho === true;
+    const connections = new Map();        // id -> {url, headers}
+    let nextId = 0;
+    const isAB = value => Object.prototype.toString.call(value) === '[object ArrayBuffer]';
+    const stub = {
+      // Native: lume_net_ws_connect(url, headers, &id) -> 0 / negative code.
+      // The prelude has already validated the URL and folded headers into a
+      // CRLF string; validate again for direct/stub-level callers.
+      _connect(url, headers) {
+        if (!echoEnabled) return -3;
+        if (typeof url !== 'string' || !/^wss?:\/\//.test(url)) return -1;
+        if (headers !== undefined && typeof headers !== 'string') return -1;
+        if (connections.size >= 2) return -1;   // firmware contract: at most 2
+        const id = nextId++;
+        connections.set(id, { url, headers: headers || '' });
+        // Defer the open event so the prelude has registered __wsPeers[id]
+        // before the callback and onOpen are delivered.
+        setTimeout(() => {
+          if (connections.has(id)) stub._dispatch(id, 1, null);
+        }, 0);
+        return id;
+      },
+      // Echo text/binary frames back to this connection's onMessage. Async to
+      // simulate a network round trip and to stay off the caller's stack.
+      _send(id, data) {
+        if (!connections.has(id)) return -1;
+        if (typeof data !== 'string' && !isAB(data)) return -1;
+        setTimeout(() => {
+          if (connections.has(id)) stub._dispatch(id, 2, data);
+        }, 0);
+        return 0;
+      },
+      _close(id) {
+        if (!connections.has(id)) return -1;
+        connections.delete(id);
+        setTimeout(() => stub._dispatch(id, 3, null), 0);
+        return 0;
+      },
+      _dispatch: () => null,              // replaced after prelude eval
+      // Demo-only introspection (not part of the .d.ts contract).
+      _size: () => connections.size,
+    };
+    return stub;
+  }
+
   // r242: browser mirror of the firmware's tiny LAN web server (lume.net.web,
   // see runtime/types/lume.d.ts and firmware/components/lume-engine/prelude/
   // prelude.js:141-218). No sockets in the browser: an in-memory route table
@@ -497,7 +553,8 @@
       status: () => ({ state: 0, ip: null }),
       otaStatus: () => ({ running: false, wifiReady: false, tokenReady: false, port: 8765, token: '' }),
       httpGet: () => -3,
-      ws: { _connect: () => -3, _send: () => -1, _close: () => -1 },
+      // r243: in-memory echo stub; honest -3 until the ws_echo demo opts in.
+      ws: wsStub(options),
       // r242: authoritative browser web stub (start/stop/on/url + demo engine).
       web: webStub(options),
       // Host-side scan stand-in (no radio): two fake APs, RSSI-sorted.
@@ -633,11 +690,15 @@
     // clean copy of the stub for the post-prelude rebind. The wrapped original
     // keeps the prelude's __lumeWebRoutes bookkeeping; the clone is authoritative.
     const browserWeb = { ...lume.net.web };
-    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout', '__browserAi', '__browserWeb',
-      global.LUME_PRELUDE + '\nlume.ai = __browserAi;\nlume.net.web = __browserWeb;\n' + script + '\n' +
+    // r243: the prelude defines __lume_dispatchWS in this shared scope; hand it
+    // to the ws stub so _connect/_send/_close can reach the app's callbacks.
+    const browserWs = lume.net.ws;
+    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout', '__browserAi', '__browserWeb', '__browserWs',
+      global.LUME_PRELUDE + '\nlume.ai = __browserAi;\nlume.net.web = __browserWeb;\n' +
+      '__browserWs._dispatch = __lume_dispatchWS;\n' + script + '\n' +
       'return { press: __lume_dispatchPress, scroll: __lume_dispatchScroll, ' +
       'gesture: __lume_dispatchGesture, tick: __lume_tick, shutdown: __lume_shutdown, start: __lume_start };');
-    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi, browserWeb);
+    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi, browserWeb, browserWs);
     api.start();
     const tick = setInterval(() => {
       if (!alive) return;
@@ -670,6 +731,14 @@
     // so voice_assistant's honest MODE DEMO badge is untouched (verify.mjs).
     web_config: {
       net: { status: () => ({ state: 3, ip: '127.0.0.1' }) },
+    },
+    // r243: ws_echo needs both a prepared WiFi IP (so the app's 500 ms poll
+    // reaches GOT_IP) and the ws echo engine. wsEcho is a demo-only flag read
+    // by wsStub(); it is NOT part of the lume.net.ws public contract. Scoped
+    // to this app only -- global defaults stay DISCONNECTED with no echo, so
+    // voice_assistant's honest MODE DEMO badge is untouched (verify.mjs).
+    ws_echo: {
+      net: { status: () => ({ state: 3, ip: '127.0.0.1' }), wsEcho: true },
     },
   };
   global.LumePlaygroundSession = createSession;
