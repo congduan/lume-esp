@@ -89,7 +89,7 @@ function __A_cornerLabel(parent, text, x, y, width) {
 
 /* Five swipeable watch faces. Time is the device's Date clock. */
 var WATCHFACE_START_PAGE = 0; /* 0 digital, 1 analog, 2 info rings, 3 goals, 4 modular */
-var faceTheme = { colors: { primary: '#08121C', bg: '#08121C', surface: '#132435', surfaceAlt: '#1C3449', text: '#F4F8FA', textDim: '#92AAB6', accent: '#40D8B0', danger: '#FF7081', success: '#40D8B0' }, radius: 16, spacing: 12 };
+var faceTheme = { colors: { primary: '#08121C', bg: '#08121C', surface: '#132435', surfaceAlt: '#1C3449', text: '#F4F8FA', textDim: '#92AAB6', accent: '#40D8B0', danger: '#FF7081', success: '#40D8B0' }, radius: 12, spacing: 12 };
 lume.theme.set(faceTheme);
 var faceNow = signal(new Date()), facePage = WATCHFACE_START_PAGE;
 var faceSteps = signal(0), faceTimer = null;
