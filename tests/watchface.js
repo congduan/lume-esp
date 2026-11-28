@@ -9,16 +9,16 @@ const logs = [];
 const h = runApp(source, { onLog: (...args) => logs.push(args.join(' ')) });
 const evalJs = code => vm.runInContext(code, h.ctx);
 const page = () => evalJs('facePage');
-assert.equal(evalJs('facePages.length'), 5);
+assert.equal(evalJs('facePages.length'), 6);
 assert.equal(page(), 0);
-for (const expected of [1, 2, 3, 4, 0]) {
+for (const expected of [1, 2, 3, 4, 5, 0]) {
   evalJs("faceSwipe({dir:'left'})");
   assert.equal(page(), expected);
 }
 evalJs("faceSwipe({dir:'right'})");
-assert.equal(page(), 4);
+assert.equal(page(), 5);
 assert.equal(h.messages.filter(m => m[0] === 'attr' && m[2] === 5).at(-1)[3], 1);
-console.log('PASS watchface five-page swipe cycle');
+console.log('PASS watchface six-page swipe cycle');
 
 const canvases = h.messages.filter(m => m[0] === 'create' && m[2] === 3);
 /* r225/r228: createNode flags bit 0 marks a 1x singleBuffer canvas; the prelude
@@ -30,7 +30,9 @@ const canvasPixels = canvases.reduce((sum, m) => sum + m[4] * m[5] * (isSingle(m
 assert.equal(canvases.length, 4);
 assert.equal(canvasPixels, 183472);
 assert.ok(canvasPixels <= 230400);
-assert.ok(canvases.every(m => m[3] !== evalJs('modular')));
+assert.ok(canvases.every(m => m[3] !== evalJs('modular') && m[3] !== evalJs('astro')));
+/* r237: the sixth face is native-widget only, so the proven 183,472 px budget
+ * and the four-canvas set are unchanged; astro adds zero createNode(kind=3). */
 /* Only the two repaint-safe faces are 1x: static digital + full-frame analog.
  * rings (async IMU repaint) and goals (dirty rect) stay double-buffered. */
 const singleCanvases = canvases.filter(isSingle);

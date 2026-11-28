@@ -1,7 +1,7 @@
 /* r231: round-screen corner safety audit, reusable regression harness.
  *
  * Two layers:
- *   1. Host-only (always runs, no browser dependency): locks the five
+ *   1. Host-only (always runs, no browser dependency): locks the six
  *      watchface corner labels to adaptive coordinates inside the native 466
  *      visible circle (centre 233,233 r=233), using the real prelude message
  *      stream at screen 466. This is the load-bearing guard in tests/*.js.
@@ -57,6 +57,7 @@ const LABELS = [
   ['rings', 'LUME / ACTIVITY', 80, 72],
   ['goals', 'LUME / GOALS', 80, 78],
   ['modular', 'LUME / MODULAR', 80, 78],
+  ['astro', 'LUME / ASTRO', 80, 78],
 ];
 const src = fs.readFileSync(path.join(ROOT, 'examples/watchface/app.js'), 'utf8');
 check('watchface labels use explicit __A_SX/__A_SY once', () => {
@@ -93,7 +94,7 @@ check('watchface labels inside native 466 visible circle (host geometry)', () =>
     assert(x >= CX - SAFE, `${t}: x=${x} outside the inscribed safe square`);
     found.push(`${t}@(${x},${y}) near=${near.toFixed(0)} far=${far.toFixed(0)}`);
   }
-  assert(found.length === 5, `expected 5 labels, got ${found.length}`);
+  assert(found.length === 6, `expected 6 labels, got ${found.length}`);
   console.log('  ' + found.join('\n  '));
 });
 
@@ -181,7 +182,7 @@ try {
       let risks = await collect(page);
       const groups = risks.length ? [['', risks]] : [];
       if (name === 'watchface') {
-        for (let f = 1; f < 5; f++) {
+        for (let f = 1; f < 6; f++) {
           await swipe();
           const more = await collect(page);
           if (more.length) groups.push([`face${f}`, more]);
