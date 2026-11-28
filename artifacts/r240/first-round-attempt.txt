@@ -1,0 +1,10 @@
+r240 round-layout first attempt (recorded before the compact-layout fix):
+
+The first native-466 screenshot with only the r227/r230 __A_* shim (authored
+padding:24, 204x127 cards) showed:
+  - the "Device" header title clipped by the circular bezel (only a trailing "e" visible)
+  - the footer rows cut off on the left ("...dle -- / BLE adv", "...ok 0 kv / gyro --")
+  - card top-left corners outside the visible circle
+That screenshot was superseded by shots/device_monitor-round-466.png after the
+PAD_X/PAD_Y/GAP_Y/CARD_W/CARD_H round-layout adjustment. The observation is
+recorded here as a note, not as a retained image; the final image is the evidence.
