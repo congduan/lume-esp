@@ -2688,3 +2688,24 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **canvas/圆屏取舍**：单块全屏 canvas，逻辑 `480*480=230,400 px` 恰好贴满预算，466 shim 下 `466*466=217,156 px`（低 13,244 px）。四象限是 2×2 **圆环扇区**（逻辑圆心 `(240,240)`、`R0=74`、`R1=186`、十字缝半宽 5），360 段行跨度 eval 时预计算一次；高亮用「上次 reveal ∪ 当前 reveal ∪ hub」脏区重放，不改节点树。绘制像素最大半径 `186*466/480=180.57 px < 233 px`，全部入圆；HUD 文字完整入圆，`AUDIT round_apps=38 risks=0 watchface=0`，native 466 Playwright 截图（`artifacts/r238/shots/simon-native-466.png`）目视无裁切。
 - **逻辑与难度口径**：序列用可注入 `rnd()` 实现、固定种子可复现；回放相位 tap 逐字节不改状态（真实 prelude 手势路径在 480/466 各测一次）；错一位结束并揭晓正确下色。KV key `hisc.simon`（10 字符 ≤ 15 NVS 上限）只存更长轮数；回放间隔 `max(180, 520-(round-1)*8) ms`、`onTicks=max(2,round(interval/30))`，不除零、不为负。`__A_*` shim 480 下逐位恒等（9 个几何抽样 + `__A_style` 深等），示例 app 为保守 `var`/`function` 全局脚本，新增字面量 ASCII-only。
 - **验证与待验收**：`tests/simon.js` 8 组 PASS；全量 `tests/*.js` 0 FAIL；`npm test` 86 pass / 0 fail / 1 skipped；`verify.mjs` 全 PASS（75 apps 含 native 466）；`build.mjs` 75 bundles 且 `BUILD_EXIT=0`；`check_website.py` 四类 none；`gen_examples_gallery.py --check` 75 cards PASS；`lume check examples/simon --no-emu` PASS；`design_token_audit` violations=0 / accepted=163 不变；`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**真机 CO5300 466 观感、四象限触控命中与手感、音频听感、帧时间与 PSRAM 峰值全部 deferred to board bring-up；宿主/harness/浏览器截图证据不等于硬件验收。** 详见 `docs/r238-report.md` 与 `artifacts/r238/`。
+
+## r239 - apply_canvas_draw AA ledger + repeatable AA quality gate (host only, no board acceptance)
+
+- **Scope**: this round adds `tests/canvas_aa_quality.c` (12 pixel-level gates, freestanding host compile against `lume_raster.h`, no LVGL) and records the per-op AA ledger below. No raster code was changed: the gates pass on the current header. `docs/roadmap.md` backlog items 1/2 remain landed by r47/r48; their older wording is not the current state.
+- **Per-op ledger** (`lume_ui_bridge.c` `apply_canvas_draw`, ~L976-1051; enum `lume_ui_bridge.h:196-203`, all 9 `LUME_DRAW_*` values covered by the switch, no omissions):
+
+  | op | path | AA? | reason / accepted simplification |
+  |---|---|---|---|
+  | `LUME_DRAW_CLEAR` | `canvas_span` full rows | no | full-buffer reset; there is no edge to antialias |
+  | `LUME_DRAW_RECT` | `canvas_span` per row | no | axis-aligned integer rectangle edges land on pixel boundaries; AA would change app geometry |
+  | `LUME_DRAW_LINE` | `lume_raster_line` | yes | r47 8.8 fixed-point coverage, 1 px feather |
+  | `LUME_DRAW_CIRCLE` | `lume_raster_ring` | yes | r47 annulus band distance `|d-r|`, same feather |
+  | `LUME_DRAW_ARC` | `lume_raster_arc` | yes | r48 annulus wedge + round caps, integer angle test |
+  | `LUME_DRAW_FILL_CIRCLE` | `lume_raster_fill_circle` | yes | r89 4x4 sub-sample ellipse coverage |
+  | `LUME_DRAW_FILL_ELLIPSE` | `lume_raster_fill_ellipse` | yes | same 4x4 sub-sample coverage |
+  | `LUME_DRAW_ELLIPSE` | `lume_raster_ellipse_ring` | yes | outer minus inner ellipse coverage, 1 px AA |
+  | `LUME_DRAW_TEXT` | `lv_draw_label` on a temporary canvas layer | yes (LVGL) | glyph AA comes from LVGL's own rasteriser, not `lume_raster.h` |
+
+- **Adjacent paths (not new ops)**: retained segment paths (`apply_canvas_path_draw`) and the `CANVAS_BATCH` drain also call `lume_raster_line`, so they share the AA line path; there is no second non-AA stroke rasteriser. `canvas_span` is used only by CLEAR/RECT, and its opaque stores are the intentional no-AA cases above.
+- **Gate thresholds are measured, not guessed**: exact 45-degree integer lines quantise to ONE intermediate blue level per flank (18) because pixel centres sit at `|x-y|*sqrt(1/2)`; the r47 "8 transition colours" observation came from a curved r=158 arc. The gate therefore checks interpolation plus a zero hard-step run on the exact-45 case, and applies the ">=3 distinct intermediate levels" gate to a near-45 companion (27 levels measured). Likewise, integer-radius circles centred on integer pixels have hard axis-aligned cardinal edges, so ring transition checks scan a 7x7 neighbourhood filtered by radial distance (4-7 partial pixels at every one of the 8 azimuths). See the header comment of `tests/canvas_aa_quality.c` and `artifacts/r239/00-threshold-probes.log`.
+- **Still open (board acceptance)**: AMOLED colour/greyscale perception, stroke feel, on-board frame time and dirty-region seams remain deferred; host pixel gates are not hardware acceptance.
