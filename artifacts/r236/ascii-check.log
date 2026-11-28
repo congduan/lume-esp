@@ -1,0 +1,19 @@
+=== r236 ASCII check (final) ===
+Generated single-line bundles (website/playground/apps/*.js, sources.js) re-emit pre-existing non-ASCII strings from app sources; excluded per r235 precedent.
+--- forbidden paths ---
+FORBIDDEN_PATHS_CHECK: PASS
+--- editable added non-ASCII lines ---
+(none)
+EDITABLE_ASCII_CHECK: PASS
+--- untracked docs ASCII check ---
+(none in report)
+(none in screenshot script)
+--- changed tracked files ---
+ M docs/roadmap.md
+ M examples/watchface/app.js
+ M tests/design_token_audit.js
+ M website/playground/apps/watchface.js
+ M website/playground/sources.js
+ M website/playground/sources/watchface.js
+?? artifacts/r236/
+?? docs/r236-report.md

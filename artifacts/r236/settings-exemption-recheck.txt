@@ -1,0 +1,11 @@
+=== settings exemption re-check (r236) ===
+KB overlay: examples/settings/app.js:502-506 position x=76 width=328 height=252 padding=8 borderRadius=12
+KB rows:    examples/settings/app.js:465-468 height=48 gap=4
+KB keys:    examples/settings/app.js:470-483 flexGrow=2 height=48
+KB layout:  examples/settings/app.js:421-430 10-column QWERTY rows (q..p / a..l / z..m band)
+Geometry:   (328 - 2*8 padding - 9*4 gap)/10 = 27.6px per key < 48px; row height locked at 48
+Round accepted reasons (from baseline audit):
+     33 10-col QWERTY key width inside 328px round safe width (height locked >=48px)
+     26 QWERTY keyboard letter input key (a-z), not an icon placeholder
+Round accepted total after fix: 59 (26 letter-icon + 33 touch-target)
+Verdict: all 59 reasons match current code; no reason text edits needed.

@@ -3786,3 +3786,30 @@ geometry changed.
   frame time and PSRAM peak stay deferred to board bring-up; browser shots
   and host assertions are not hardware verification. Full record:
   `docs/r232-report.md`, `docs/KNOWN-SIMPLIFICATIONS.md` (r232).
+### r236 result - round DESIGN-TOKENS closure (app + test + docs, no hardware acceptance)
+
+The 10 round-side `watchface` `card-radius` exemptions in
+`tests/design_token_audit.js` cited an r234 reason ("r232 knife in flight")
+that expired when r232 merged. The single source `examples/watchface/app.js:92`
+now sets `faceTheme.radius: 12` (was 16), so the five face panels and the four
+156x88 modular cards satisfy the `<= 12` card-radius rule. The stale ACCEPTED
+entry and its comment were deleted; the 59 `settings` QWERTY geometry
+exemptions were re-checked against `examples/settings/app.js:421-506` and left
+unchanged (10-column keys in a 328px safe width cannot reach 48px horizontally;
+row height stays 48px).
+
+- **Honest accepted count**: `design_token_audit.js` `violations=0`,
+  `accepted=163 (round=59 square=104)`. No `off-limits` / `in flight` reason
+  remains in the round table.
+- **Measured, not assumed**: native 466 Playwright before/after shots of all
+  five faces (`artifacts/r236/shots/`) show no new clipping or corner anomaly;
+  `round_corner_audit.js` with Playwright enabled reports
+  `AUDIT round_apps=37 risks=0 watchface=0`.
+- **Host/browser gates**: 114 `tests/*.js` 0 FAIL; `npm test --prefix tools/lume`
+  86 pass / 0 fail / 1 skipped; `verify.mjs` 18 PASS / 0 FAIL (74 apps at native
+  466); `build.mjs` rebuilt 74 bundles; `check_website.py` four `none`;
+  `lume check examples/watchface --no-emu` PASS. App count, canvas budget
+  assertions, firmware/, runtime/ and tools/ are untouched; 0 non-ASCII added
+  lines in editable sources; no push.
+- **Not on-device acceptance**: CO5300 466 look, touch feel, frame time and
+  PSRAM peak stay deferred to board bring-up. Full record: `docs/r236-report.md`.
