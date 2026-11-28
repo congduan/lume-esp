@@ -5,7 +5,7 @@
  *      watchface corner labels to adaptive coordinates inside the native 466
  *      visible circle (centre 233,233 r=233), using the real prelude message
  *      stream at screen 466. This is the load-bearing guard in tests/*.js.
- *   2. Browser DOM audit (runs when Playwright resolves): loads all 37 round
+ *   2. Browser DOM audit (runs when Playwright resolves): loads all 38 round
  *      playground apps at native 466, reads real rendered bounding rects of
  *      leaf content nodes (Text / Button / Image; text ink via Range), and
  *      reports FULL_CLIP / PARTIAL_CLIP risks against the visible circle.
@@ -39,7 +39,7 @@ const dist = (box) => {
   return { far, near: Math.hypot(dx, dy) };
 };
 
-// ---- catalog: 37 round apps, from the checked-in playground metadata ----
+// ---- catalog: 38 round apps, from the checked-in playground metadata ----
 const pageSrc = fs.readFileSync(path.join(ROOT, 'website/playground/page.js'), 'utf8');
 const block = pageSrc.match(/const examples = \[([\s\S]*?)\n  \];/);
 assert(block, 'cannot parse playground examples catalog');
@@ -48,7 +48,7 @@ for (const line of block[1].split('\n')) {
   const m = line.match(/^\s*\['([^']+)'.*'round'\],?$/);
   if (m) roundApps.push(m[1]);
 }
-check('round catalog has 37 apps', () => assert(roundApps.length === 37, `got ${roundApps.length}`));
+check('round catalog has 38 apps', () => assert(roundApps.length === 38, `got ${roundApps.length}`));
 
 // ---- layer 1: host-only structural + geometry guard ----
 const LABELS = [
@@ -197,7 +197,7 @@ try {
         }
       }
     }
-    check('browser audit visited all 37 round apps', () => assert(visited === 37, `visited ${visited}`));
+    check('browser audit visited all 38 round apps', () => assert(visited === 38, `visited ${visited}`));
     // r232: zero exceptions. The r231 modular CALENDAR card clipping was fixed
     // by the compact 2x2 card grid; any watchface risk now fails this harness.
     check('watchface has zero round-corner clipping risks', () =>

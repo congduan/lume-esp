@@ -275,9 +275,9 @@ try {
     }
     if (errors.length) throw Error(errors.join('\n'));
   });
-  // r229: keep the auto-shape 74/74 guard above intact; add an independent
+  // r229: keep the auto-shape 75/75 guard above intact; add an independent
   // native-466 pass so both 480 (auto) and 466 (forced round) are covered.
-  await check('all 74 examples load at native 466 without runtime errors', async () => {
+  await check('all 75 examples load at native 466 without runtime errors', async () => {
     const names = await page.locator('.app-item').evaluateAll(items => items.map(item => item.dataset.app));
     const expected = await page.evaluate(() => Object.keys(window.LUME_SOURCES).length);
     if (names.length !== expected) throw Error(`expected ${expected} examples, got ${names.length}`);
