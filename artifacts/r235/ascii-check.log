@@ -1,0 +1,6 @@
+ADDED_LINES: 50 NON_ASCII_ADDED_LINES: 1
+NON_ASCII: window.LUME_SOURCES = {"counter":"/** A single task per screen: count taps. */\nvar darkTheme = { colors: {\n  bg:'#07111D', primary:'#07111D', surface:'#132435', surfaceAlt:'#1C3449',\n  text:'#F2F7F
+ASCII_CHECK: FAIL
+--- generated-prelude/sources.js excluded (single-line generated blob re-emits pre-existing non-ASCII docs from unrelated apps) ---
+EDITABLE_ADDED_LINES: 49 EDITABLE_NON_ASCII_ADDED_LINES: 0
+EDITABLE_ASCII_CHECK: PASS

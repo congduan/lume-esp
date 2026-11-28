@@ -1,0 +1,9 @@
+DEVICE_BOX {"x":524,"y":625.609375,"width":480,"height":480}
+PASS wordle-before.png
+PASS keyboard_demo-before.png
+PASS typewriter-before.png
+PASS sparkline_demo-before.png
+PASS voice_assistant-before.png
+PASS ble_uart-before.png
+PASS minesweeper-before.png
+PASS counter-before.png

@@ -3731,3 +3731,30 @@ self-checks proving all four rules are load-bearing).
 - **Not on-device acceptance**: CO5300/CST9220 touch feel, readability, frame
   time, and PSRAM peak remain deferred to board bring-up. Full record:
   `docs/r234-report.md`.
+
+### r235 result - square app DESIGN-TOKENS violations cleared, dual-shape audit green
+
+Closed the 116 square entries registered-only in r234. Fixed all 12 actionable
+findings in 6 square apps: 11 captions lifted from 10/11px to 12px
+(`counter` 1, `minesweeper` 1, `voice_assistant` 2, `ble_uart` 1,
+`sparkline_demo` 6) and `typewriter` card `borderRadius` 20 -> 12. Rebuilt the
+playground bundles from those sources; 8 apps have 480x480 before/after
+Playwright screenshots with no overlap, clipping or wrapping.
+
+- **Documented exceptions**: the 104 `wordle` / `keyboard_demo` QWERTY findings
+  remain as evidenced exemptions (52 single-letter input keys, 52 width-bound
+  touch targets): `10*48=480` leaves no gap, padding or margin on a 480px
+  screen, so width cannot reach 48px while row height stays at 48px. Same
+  categories as the r234 `settings` precedent; the 6 placeholder square
+  exemptions for truly fixed findings were removed from the harness.
+- **Host/browser gates**: `design_token_audit.js` `violations=0` with
+  `accepted=173 (round=69 square=104)` and exit 0 (4-rule synthetic bad/good
+  self-check still passes); 114 `tests/*.js` 0 FAIL; `verify.mjs` 18/18 PASS;
+  `npm test --prefix tools/lume` 87/87 PASS; `build.mjs` / `check_website.py`
+  (four `none`) / `gen_examples_gallery.py --check` PASS; `git diff
+  origin/main -- firmware/ runtime/ tools/ DESIGN-TOKENS.md` empty; 0 non-ASCII
+  added lines in editable sources.
+- **Not on-device acceptance**: the 44px key touch feel, 12px text readability
+  on CO5300, frame time and PSRAM peak are still deferred to board bring-up;
+  browser/host evidence is not hardware verification. Full record:
+  `docs/r235-report.md`.

@@ -1,0 +1,9 @@
+DEVICE_BOX {"x":524,"y":625.609375,"width":480,"height":480}
+PASS wordle-after.png
+PASS keyboard_demo-after.png
+PASS typewriter-after.png
+PASS sparkline_demo-after.png
+PASS voice_assistant-after.png
+PASS ble_uart-after.png
+PASS minesweeper-after.png
+PASS counter-after.png
