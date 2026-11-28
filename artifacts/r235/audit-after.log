@@ -1,12 +1,12 @@
 PASS catalog has 74 apps (37 round + 37 square)
 PASS self-check catches all 4 violation types and passes compliant fixture
 PASS audited all 74 apps via real prelude
-ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1) card-radius: got=borderRadius=16 (autoxauto) req=<=12px text="LUME / DIGITAL 19:10 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
-ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#2) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / DIGITAL 19:10 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
+ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1) card-radius: got=borderRadius=16 (autoxauto) req=<=12px text="LUME / DIGITAL 19:18 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
+ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#2) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / DIGITAL 19:18 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
 ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#8) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / ANALOG 11月28日  周六" -- watchface off-limits in r234 (r232 dedicated knife in flight)
-ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#12) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / ACTIVITY 19:10 78" -- watchface off-limits in r234 (r232 dedicated knife in flight)
-ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#17) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / GOALS 19:10 120 k" -- watchface off-limits in r234 (r232 dedicated knife in flight)
-ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#24) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / MODULAR 19:10 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
+ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#12) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / ACTIVITY 19:18 78" -- watchface off-limits in r234 (r232 dedicated knife in flight)
+ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#17) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / GOALS 19:18 120 k" -- watchface off-limits in r234 (r232 dedicated knife in flight)
+ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#24) card-radius: got=borderRadius=16 (480x480) req=<=12px text="LUME / MODULAR 19:18 11月" -- watchface off-limits in r234 (r232 dedicated knife in flight)
 ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#24/View#28) card-radius: got=borderRadius=16 (202x104) req=<=12px text="WEATHER --° LOCAL" -- watchface off-limits in r234 (r232 dedicated knife in flight)
 ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#24/View#32) card-radius: got=borderRadius=16 (202x104) req=<=12px text="BATTERY 78% DEMO" -- watchface off-limits in r234 (r232 dedicated knife in flight)
 ACCEPTED [round] watchface examples/watchface/app.js:L92 (View#1/View#24/View#36) card-radius: got=borderRadius=16 (202x104) req=<=12px text="CALENDAR 周六 11月28日" -- watchface off-limits in r234 (r232 dedicated knife in flight)
