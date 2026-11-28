@@ -848,6 +848,10 @@ work buffer，r79）、`lume.svg`（mini-SVG 光栅化，r58）。
    时才做，不做无消费方的投机 API。
 6. **`lume.dsp`（P3，随语音助手 C/E 刀评估）**——Goertzel 单频检测、
    RMS/峰值、简单 IIR 滤波。与 `lume.fft` 合并考虑，不单独立项。
+   **r244 已落地**：语音助手 A–E 刀全部到位、评估条款到期，合并裁决为「同
+   `lume-engine` 组件内平行文件 `lume_dsp.c`，不另起独立组件」；`rms`/`peak`/
+   `goertzel` 交付，IIR 因设计面未收敛登记 follow-up。消费方 spectrum 迁
+   native `lume.fft` 并移除 512→256 JS 兜底，voice_assistant 迁 native RMS。
 
 ### 排除项（评估过，不做）
 
@@ -3813,3 +3817,27 @@ row height stays 48px).
   lines in editable sources; no push.
 - **Not on-device acceptance**: CO5300 466 look, touch feel, frame time and
   PSRAM peak stay deferred to board bring-up. Full record: `docs/r236-report.md`.
+
+### r244 result — `lume.dsp` 原生原语（路线 #6 合并评估落地；firmware build + host，无真机验收）
+
+原生原语扩展路线候选 #6 到期评估并落地。合并裁决与完整证据见 `docs/r244-report.md`
+与 `artifacts/r244/`：DSP 与 FFT 共享 `lume-engine` 组件（平行文件
+`lume_dsp.c`，CMake SRCS + `register_bindings` 同款注册），不另起独立组件；
+`rms`/`peak`/`goertzel` 按负值码家族（`-1` 类型 / `-2` 长度 / `-3` Goertzel 参数域）
+交付，typed array 零拷贝、持仓期不回调 JS，IIR 不做（设计面未收敛，登记 follow-up）。
+
+- **契约与桩**：`.d.ts` `lume.dsp` namespace + `gen_api_docs.py --check` 绿（165 entries）；
+  `website/playground/runtime.js` 与 `tests/lib/prelude_runner.js` 同步 `dspStub()`。
+- **消费方**：`examples/spectrum/app.js` 删本地 `fft.js`、迁 `lume.fft.realfft/magnitude`，
+  移除纯 JS 时代的 512→256 自动降级（swipe 手动 256/512 保留）；`tests/spectrum.js`
+  11 checks 断言调用参数与 512 不降级。`examples/voice_assistant/app.js` 的
+  `vaRecordOnce()` 6 行迁 `lume.dsp.rms`，harness 零改动。
+- **构建与门禁**：隔离 env 下 `idf.py build` exit 0；`idf.py size` 基线
+  Flash Code `2,045,024` / Flash Data `853,348` / DIRAM `247,159` /
+  IRAM `16,384 Remain 0` / Total `3,039,627`，r244 为 `2,046,484` / `853,380` /
+  `247,159` / `16,384 Remain 0` / `3,041,119`，增量全在 flash，IRAM 硬线未破。
+  `tests/dsp.js`（编译真固件源码）与全量 `tests/*.js` 0 FAIL；`npm test` 86 pass /
+  0 fail / 1 skipped；playground build/verify 79 apps 全 PASS；`check_website.py`
+  四类 none；手工改动新增行 ASCII 0 命中；未动 vendored、watchface、spectrum_music。
+- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；音频路径、
+  512 点帧时、touch、sleep current、radio 全部 deferred to board bring-up。
