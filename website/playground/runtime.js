@@ -58,6 +58,48 @@
     };
   }
 
+  function dspStub() {
+    const isFloat32 = value => Object.prototype.toString.call(value) === '[object Float32Array]';
+    return {
+      rms(buf) {
+        if (!isFloat32(buf)) return -1;
+        const n = buf.length;
+        if (n === 0) return -2;
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += buf[i] * buf[i];
+        return Math.sqrt(sum / n);
+      },
+      peak(buf) {
+        if (!isFloat32(buf)) return -1;
+        const n = buf.length;
+        if (n === 0) return -2;
+        let best = Math.abs(buf[0]), index = 0;
+        for (let i = 1; i < n; i++) {
+          const value = Math.abs(buf[i]);
+          if (value > best) { best = value; index = i; }
+        }
+        return { peak: best, index };
+      },
+      goertzel(buf, freq, rate) {
+        if (!isFloat32(buf)) return -1;
+        const n = buf.length;
+        if (n === 0) return -2;
+        if (typeof freq !== 'number' || typeof rate !== 'number' ||
+            !Number.isFinite(freq) || !Number.isFinite(rate) ||
+            !(freq > 0) || !(rate > 0) || freq > rate / 2) return -3;
+        const coeff = 2 * Math.cos(2 * Math.PI * freq / rate);
+        let s1 = 0, s2 = 0;
+        for (let i = 0; i < n; i++) {
+          const s0 = buf[i] + coeff * s1 - s2;
+          s2 = s1; s1 = s0;
+        }
+        let power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+        if (power < 0) power = 0;
+        return { power, magnitude: Math.sqrt(power) };
+      },
+    };
+  }
+
   function imgscaleStub() {
     const isU16 = value => Object.prototype.toString.call(value) === '[object Uint16Array]';
     const MAX = 16384, FP = 256;
@@ -495,6 +537,7 @@
   const kvStore = new Map();
   const lume = {
     fft: fftStub(),
+    dsp: dspStub(),
     imgscale: imgscaleStub(),
     math: mathStub(options),
     adc: adcStub(),

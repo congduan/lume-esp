@@ -3260,6 +3260,7 @@ static void register_bindings(JSContext *ctx)
 {
     extern void lume_math_register(JSContext *ctx, JSValue lume);
     extern void lume_fft_register(JSContext *ctx, JSValue lume);
+    extern void lume_dsp_register(JSContext *ctx, JSValue lume);
     extern void lume_imgscale_register(JSContext *ctx, JSValue lume);
     extern void lume_crypto_register(JSContext *ctx, JSValue lume);
     extern void lume_compress_register(JSContext *ctx, JSValue lume);
@@ -3268,6 +3269,7 @@ static void register_bindings(JSContext *ctx)
     JSValue lume = JS_NewObject(ctx);
     lume_math_register(ctx, lume);
     lume_fft_register(ctx, lume);
+    lume_dsp_register(ctx, lume);
     lume_imgscale_register(ctx, lume);
     lume_crypto_register(ctx, lume);
     lume_compress_register(ctx, lume);
