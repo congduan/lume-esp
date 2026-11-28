@@ -74,7 +74,8 @@
     ['sparkline_demo','SP','Sparkline','迷你折线图','Canvas mini line charts with shell.Sparkline','shell.Sparkline 迷你折线图','square'],
     ['app_manager','AM','App Manager','应用管理','Two-tap uninstall from the installed app list via browser stub','浏览器桩应用列表：双击确认卸载','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
-    ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round']
+    ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
+    ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round']
   ];
   // r169: LUME_SOURCES is the authoritative catalog; `examples` holds display
   // metadata only (7-tuple: id, icon, en, zh, descEn, descZh, shape). Both the
