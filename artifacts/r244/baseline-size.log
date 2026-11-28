@@ -1,0 +1,24 @@
+Clean-baseline `idf.py size` from worktree HEAD f1f0aa6 (before r244 edits),
+captured with:
+
+cd /opt/esp/esp-idf && env -u VIRTUAL_ENV IDF_PYTHON_ENV_PATH=/home/ubuntu/.espressif/python_env/idf5.5_py3.12_env bash -c '. ./export.sh >/dev/null 2>&1; cd /tmp/lume-r244-wt/firmware && idf.py size'
+
+  Flash Code   2,045,024
+  Flash Data     853,348   (.rodata 853,092 + .appdesc 256)
+  DIRAM          247,159   (Remain 94,601)
+  IRAM            16,384   (Remain 0)
+  Total        3,039,627
+
+The brief's r92-era figures (2,029,636 / 850,164 / 247,267 / 3,021,571) are
+stale for this worktree; the numbers above are the isolation baseline used for
+the r244 delta.
+
+Final r244 figures (artifacts/r244/size.log):
+
+  Flash Code   2,046,484   (+1,460)
+  Flash Data     853,380   (+32)
+  DIRAM          247,159   (+0)
+  IRAM            16,384   (Remain 0, unchanged)
+  Total        3,041,119   (+1,492)
+
+All growth is in flash .text/.rodata; IRAM Remain 0 is not broken.

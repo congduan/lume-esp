@@ -1,0 +1,7 @@
+PASS rms analytic: [3,4]=sqrt(12.5), constant, 0.8 sine=0.8/sqrt(2)
+PASS peak object, absolute value, argmax and tie rule
+PASS goertzel impulse, DFT cross-check, concentration, Nyquist boundary
+PASS contract codes: -1 type, -2 length, -3 goertzel domain
+PASS subarray offset views and guard bytes
+PERF 1024-sample rms mean over 2000 calls: JS=0.0735 ms native=0.0015 ms (host single sample; not ESP32-S3)
+ALL DSP CASES PASSED
