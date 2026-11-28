@@ -65,12 +65,6 @@ function assert(cond, message) { if (!cond) throw new Error(message); }
 // ---- accepted exceptions (each entry MUST have an explicit reason comment) ----
 // Entry shape: { app, rule, match: (finding) => boolean, scope: 'round'|'square', reason }
 const ACCEPTED = [
-  // r234: watchface is off-limits this round (r232 modular-card relayout in flight).
-  {
-    app: 'watchface', rule: 'card-radius', scope: 'round',
-    match: f => f.r === 16,
-    reason: 'watchface off-limits in r234 (r232 dedicated knife in flight)',
-  },
   // r234: settings on-screen QWERTY overlay uses literal single-letter keys (a-z),
   // not icon placeholders; 10-col QWERTY inside 328px round safe width physically
   // caps horizontal key width below 48px (row height is locked >=48px).
