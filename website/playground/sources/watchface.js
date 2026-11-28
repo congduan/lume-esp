@@ -286,6 +286,71 @@ var modularWeatherCard = modularCard(60, 206, 'WEATHER', function () { return mo
 var modularBatteryCard = modularCard(250, 206, 'BATTERY', function () { return faceBatt() + '%'; }, function () { return faceBattLive() ? 'PMIC' : 'DEMO'; }, 'accent');
 var modularCalendarCard = modularCard(60, 300, 'CALENDAR', function () { var d = faceNow(); return FACE_DAYS[d.getDay()]; }, function () { var d = faceNow(); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; });
 var modularStepsCard = modularCard(250, 300, 'STEPS', function () { return modularSteps() + ' 步'; }, 'IMU EST.', 'accent');
+/* ---- r237: sixth face -- ASTRO (native widgets only, zero canvas) --------
+ * DEMO star chart + simplified lunar phase. All new literals are ASCII. The
+ * phase is a mean synodic-month approximation (see KNOWN-SIMPLIFICATIONS r237),
+ * never presented as observational ephemeris data. Coordinates below are
+ * native pixels: __A_View/__A_Text forward nested `style` objects unchanged
+ * (r230 finding), exactly like the r232 modular cards. */
+var ASTRO_SYNODIC_DAYS = 29.530588;
+var ASTRO_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14); /* approximate reference new moon */
+var ASTRO_PHASES = ['NEW MOON', 'WAXING CRESCENT', 'FIRST QUARTER', 'WAXING GIBBOUS',
+  'FULL MOON', 'WANING GIBBOUS', 'LAST QUARTER', 'WANING CRESCENT'];
+function astroPhase() {
+  var p = (faceNow().getTime() - ASTRO_NEW_MOON_MS) / (ASTRO_SYNODIC_DAYS * 86400000);
+  p = p - Math.floor(p);
+  return p < 0 ? p + 1 : p;
+}
+function astroPhaseName() { return ASTRO_PHASES[Math.round(astroPhase() * 8) % 8]; }
+/* Named stars of a simple closed asterism inside the native 466 circle. */
+var ASTRO_STARS = [
+  [146, 246], [186, 214], [233, 232], [280, 214],
+  [320, 246], [300, 292], [233, 300], [166, 292]
+];
+function astroDot(x, y, size, color) {
+  return __A_View({ parent: astro, style: { position: 'absolute', x: x, y: y,
+    width: size, height: size, borderRadius: Math.floor(size / 2), background: color } });
+}
+var astro = facePanel(); facePages.push(astro);
+__A_cornerLabel(astro, 'LUME / ASTRO', 80, 78, 280);
+__A_Text({ parent: astro, text: function () { return faceTime(); },
+  style: { position: 'absolute', x: 150, y: 118, width: 166, height: 44, textAlign: 'center', fontSize: 32, color: 'text' } });
+__A_Text({ parent: astro, text: 'SKY CHART / DEMO',
+  style: { position: 'absolute', x: 120, y: 164, width: 226, height: 22, textAlign: 'center', fontSize: 12, color: 'textDim' } });
+/* The style API has no rotate key (prelude applyStyle), so the constellation
+ * edges are sampled 4px native dots instead of rotated lines: zero canvas,
+ * zero transform dependency. Star dots are sampled after the edges so they
+ * stay visually on top. */
+for (var ai = 0; ai < ASTRO_STARS.length; ai++) {
+  var a0 = ASTRO_STARS[ai], a1 = ASTRO_STARS[(ai + 1) % ASTRO_STARS.length];
+  for (var ak = 1; ak < 6; ak++) {
+    astroDot(Math.round(a0[0] + (a1[0] - a0[0]) * ak / 6) - 2,
+      Math.round(a0[1] + (a1[1] - a0[1]) * ak / 6) - 2, 4, '#40D8B0');
+  }
+}
+for (var as = 0; as < ASTRO_STARS.length; as++) {
+  astroDot(ASTRO_STARS[as][0] - 5, ASTRO_STARS[as][1] - 5, 10,
+    as % 2 ? '#40D8B0' : '#F4F8FA');
+}
+/* Lunar disc (204,322,58x58) + a background-coloured disc whose horizontal
+ * offset encodes illuminated fraction f = (1 - cos(2*pi*p))/2: f=0 covers the
+ * disc (new), f=0.5 leaves a half disc (quarter), f=1 clears it (full). */
+astroDot(204, 322, 58, '#F4F8FA');
+__A_View({ parent: astro, style: { position: 'absolute',
+  x: function () {
+    var d = (1 - Math.cos(2 * Math.PI * astroPhase())) * 58;
+    return Math.round(204 + (astroPhase() < 0.5 ? -d : d));
+  },
+  y: 322, width: 58, height: 58, borderRadius: 29, background: 'bg' } });
+/* Small danger-coloured marker orbiting the asterism, phase-driven 1 Hz. */
+__A_View({ parent: astro, style: { position: 'absolute',
+  x: function () { return Math.round(233 + Math.cos(astroPhase() * 2 * Math.PI - Math.PI / 2) * 52) - 5; },
+  y: function () { return Math.round(252 + Math.sin(astroPhase() * 2 * Math.PI - Math.PI / 2) * 52) - 5; },
+  width: 10, height: 10, borderRadius: 5, background: '#FF7081' } });
+__A_Text({ parent: astro, text: 'MOON',
+  style: { position: 'absolute', x: 150, y: 384, width: 166, height: 20, textAlign: 'center', fontSize: 14, color: 'textDim' } });
+__A_Text({ parent: astro, text: function () { return astroPhaseName() + ' / DEMO'; },
+  style: { position: 'absolute', x: 130, y: 408, width: 206, height: 18, textAlign: 'center', fontSize: 12, color: 'accent' } });
 /* r130: one native Text corner status on the shared root (NO canvas added --
  * the other four faces use 183,472/230,400 canvas px after r225). Last child so
  * it renders above every face; empty once the wall clock is trusted. */
@@ -321,6 +386,7 @@ lume.gesture.on(analogCanvas, 'swipe', faceSwipe);
 lume.gesture.on(ringCanvas, 'swipe', faceSwipe);
 lume.gesture.on(goalCanvas, 'swipe', faceSwipe);
 for (var modularGestureCard of [modularWeatherCard, modularBatteryCard, modularCalendarCard, modularStepsCard]) lume.gesture.on(modularGestureCard.card, 'swipe', faceSwipe);
+lume.gesture.on(astro, 'swipe', faceSwipe); /* r237: native-widget face needs its own hit node */
 faceShow(facePage);
 
 function faceTick() {
