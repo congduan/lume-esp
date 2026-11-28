@@ -348,7 +348,7 @@ __A_Text({parent:root,text:function(){
   if(state.over)return 'BOOM! TAP RESTART';
   return noteSig()||'TAP TO DIG - HOLD TO FLAG';
 },style:{position:'absolute',x:44,y:38,width:280,fontSize:12,borderRadius:0,color:'#5B9DF7'}});
-__A_Text({parent:root,text:function(){return bestSig()>0?('BEST '+bestSig()+'S'):('BEST -');},style:{position:'absolute',x:44,y:54,width:200,fontSize:11,borderRadius:0,color:'#9EB3C6'}});
+__A_Text({parent:root,text:function(){return bestSig()>0?('BEST '+bestSig()+'S'):('BEST -');},style:{position:'absolute',x:44,y:54,width:200,fontSize:12,borderRadius:0,color:'#9EB3C6'}});
 
 __A_Button({title:'RESTART',style:{position:'absolute',x:336,y:18,width:100,height:48,borderRadius:8,background:'#1F2C3D',color:'#F2F7FB',fontSize:13},onPress:function(){newGame();}});
 

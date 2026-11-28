@@ -75,7 +75,7 @@ var root = View({ style: {
   display:'flex', flexDirection:'column', justifyContent:'center', padding:28, gap:16
 }}, [
   View({ style: {
-    width:'100%', height:'100%', background:'surface', borderRadius:20,
+    width:'100%', height:'100%', background:'surface', borderRadius:12,
     display:'flex', flexDirection:'column', justifyContent:'center', padding:20, gap:12
   }, onPress: function () {
     if (doneAll()) {

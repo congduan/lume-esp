@@ -159,5 +159,5 @@ View({ style: {
         color: '#FF6B79', fontSize: 13 } })
   ]),
   Text({ text: 'NUS BLE console: reply HELLO to pair',
-    style: { width: '100%', fontSize: 11, height: 16, textAlign: 'center', borderRadius: 0 } })
+    style: { width: '100%', fontSize: 12, height: 16, textAlign: 'center', borderRadius: 0 } })
 ]);

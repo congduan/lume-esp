@@ -36,6 +36,6 @@ View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',
   View({style:{width:'100%',height:72,display:'flex',flexDirection:'column',padding:0,gap:6}},[
     Button({title:'Add one',style:{width:'100%',height:48,borderRadius:12,background:'accent'},
       onPress:function(){count.set(count()+1);dim.set(count()%2===1);}}),
-    Text({text:'TAP TO INCREMENT',style:{width:'100%',fontSize:11,color:'textDim',textAlign:'center',borderRadius:0}})
+    Text({text:'TAP TO INCREMENT',style:{width:'100%',fontSize:12,color:'textDim',textAlign:'center',borderRadius:0}})
   ])
 ]);

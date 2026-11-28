@@ -761,7 +761,7 @@ Text({ parent: vaRoot, text: function () {
   if (p.length > 16) p = p.substring(0, 16) + '..';
   return 'TURN ' + vaTurnCount() + (p ? '  PREV: ' + p : '');
 }, style: { position: 'absolute', x: 44, y: 84, width: 392, height: 14,
-  fontSize: 10, color: '#9EB3C6', textAlign: 'center' } });
+  fontSize: 12, color: '#9EB3C6', textAlign: 'center' } });
 Text({ parent: vaRoot, text: vaState, style: { position: 'absolute', x: 44, y: 98,
   width: 392, height: 38, fontSize: 28, color: '#40D8B0', textAlign: 'center' } });
 var vaCanvas = Canvas({ width: VA_CW, height: VA_CH, parent: vaRoot,
@@ -778,7 +778,7 @@ Text({ parent: vaRoot, text: function () {
   }
   return 'TAP TALK / TAP SEND / TAP INTERRUPT';
 }, style: { position: 'absolute', x: 44, y: 422, width: 392, height: 18,
-  fontSize: 11, color: '#9EB3C6', textAlign: 'center' } });
+  fontSize: 12, color: '#9EB3C6', textAlign: 'center' } });
 Button({ parent: vaRoot, title: 'TALK', onPress: vaActivate,
   style: { position: 'absolute', x: 150, y: 366, width: 180, height: 48,
     background: '#1C3449', borderRadius: 999, fontSize: 18 } });
