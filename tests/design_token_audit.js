@@ -1,4 +1,4 @@
-/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all 77 apps.
+/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all 78 apps.
  *
  * Host-only core (no browser dependency, <2s):
  *   1. Self-verifies all 4 rules on synthetic bad/good fixtures so no rule can
@@ -125,7 +125,7 @@ function findAccepted(finding) {
   return null;
 }
 
-// ---- parse 77-app catalog from website/playground/page.js ----
+// ---- parse 78-app catalog from website/playground/page.js ----
 const pageSrc = fs.readFileSync(path.join(ROOT, 'website/playground/page.js'), 'utf8');
 const catalogBlock = pageSrc.match(/const examples = \[([\s\S]*?)\n  \];/);
 assert(catalogBlock, 'cannot parse playground examples catalog');
@@ -135,11 +135,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 77 apps (39 round + 38 square)', () => {
+check('catalog has 78 apps (39 round + 39 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 77 && roundCount === 39 && squareCount === 38,
-    `expected 77 (39+38), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 78 && roundCount === 39 && squareCount === 39,
+    `expected 78 (39+39), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -416,7 +416,7 @@ check('self-check catches all 4 violation types and passes compliant fixture', (
   assert(good.length === 0, `compliant fixture produced unexpected findings: ${JSON.stringify(good)}`);
 });
 
-// ---- load all 77 playground bundles and audit ----
+// ---- load all 78 playground bundles and audit ----
 const sandbox = { window: { LUME_APPS: {} } };
 const bundleDir = path.join(ROOT, 'website/playground/apps');
 for (const f of fs.readdirSync(bundleDir)) {
@@ -438,7 +438,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited all 77 apps via real prelude', () => assert(audited === 77, `got ${audited}`));
+check('audited all 78 apps via real prelude', () => assert(audited === 78, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
