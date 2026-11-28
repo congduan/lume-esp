@@ -1,0 +1,4 @@
+new: phase=0.0000 label=NEW MOON ascii=true
+quarter: phase=0.2500 label=FIRST QUARTER ascii=true
+full: phase=0.5000 label=FULL MOON ascii=true
+3quarter: phase=0.7500 label=LAST QUARTER ascii=true

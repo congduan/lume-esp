@@ -1,0 +1,6 @@
+PASS shot face=0 digital round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/1-digital-round-466.png
+PASS shot face=1 analog round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/2-analog-round-466.png
+PASS shot face=2 rings round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/3-rings-round-466.png
+PASS shot face=3 goals round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/4-goals-round-466.png
+PASS shot face=4 modular round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/5-modular-round-466.png
+PASS shot face=5 astro round=true wrap=466 device=466px transform=matrix(1, 0, 0, 1, 0, 0) -> /tmp/lume-r237-wt/artifacts/r237/shots/6-astro-round-466.png
