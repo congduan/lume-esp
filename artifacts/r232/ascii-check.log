@@ -1,0 +1,2 @@
+11:+var modularCalendarCard = modularCard(60, 300, 'CALENDAR', function () { var d = faceNow(); return FACE_DAYS[d.getDay()]; }, function () { var d = faceNow(); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; });
+12:+var modularStepsCard = modularCard(250, 300, 'STEPS', function () { return modularSteps() + ' 步'; }, 'IMU EST.', 'accent');

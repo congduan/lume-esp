@@ -1,0 +1,428 @@
+{
+  "device": {
+    "css": "466px",
+    "rect": [
+      466,
+      466
+    ],
+    "transform": "matrix(1, 0, 0, 1, 0, 0)"
+  },
+  "wrap": "device-wrap round",
+  "screen": null,
+  "nodes": [
+    {
+      "id": 24,
+      "text": "LUME / MODULAR18:591",
+      "rect": [
+        0,
+        0,
+        480,
+        480
+      ],
+      "chain": [
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "text": "LUME / MODULAR",
+      "rect": [
+        78,
+        76,
+        291,
+        23
+      ],
+      "chain": [
+        {
+          "id": "25",
+          "cls": "lume-node kind-1",
+          "left": "78px",
+          "top": "76px",
+          "width": "291px",
+          "height": "23px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            78,
+            76,
+            291,
+            23
+          ]
+        },
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "text": "WEATHER--°LOCAL",
+      "rect": [
+        32,
+        210,
+        202,
+        104
+      ],
+      "chain": [
+        {
+          "id": "28",
+          "cls": "lume-node kind-0",
+          "left": "32px",
+          "top": "210px",
+          "width": "202px",
+          "height": "104px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            32,
+            210,
+            202,
+            104
+          ]
+        },
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "text": "WEATHER",
+      "rect": [
+        48,
+        222,
+        170,
+        23
+      ],
+      "chain": [
+        {
+          "id": "29",
+          "cls": "lume-node kind-1",
+          "left": "16px",
+          "top": "12px",
+          "width": "170px",
+          "height": "23px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            48,
+            222,
+            170,
+            23
+          ]
+        },
+        {
+          "id": "28",
+          "cls": "lume-node kind-0",
+          "left": "32px",
+          "top": "210px",
+          "width": "202px",
+          "height": "104px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            32,
+            210,
+            202,
+            104
+          ]
+        },
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "text": "CALENDAR周六11月28日",
+      "rect": [
+        32,
+        326,
+        202,
+        104
+      ],
+      "chain": [
+        {
+          "id": "36",
+          "cls": "lume-node kind-0",
+          "left": "32px",
+          "top": "326px",
+          "width": "202px",
+          "height": "104px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            32,
+            326,
+            202,
+            104
+          ]
+        },
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "text": "CALENDAR",
+      "rect": [
+        48,
+        338,
+        170,
+        23
+      ],
+      "chain": [
+        {
+          "id": "37",
+          "cls": "lume-node kind-1",
+          "left": "16px",
+          "top": "12px",
+          "width": "170px",
+          "height": "23px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            48,
+            338,
+            170,
+            23
+          ]
+        },
+        {
+          "id": "36",
+          "cls": "lume-node kind-0",
+          "left": "32px",
+          "top": "326px",
+          "width": "202px",
+          "height": "104px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            32,
+            326,
+            202,
+            104
+          ]
+        },
+        {
+          "id": "24",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "480px",
+          "height": "480px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            480,
+            480
+          ]
+        },
+        {
+          "id": "1",
+          "cls": "lume-node kind-0",
+          "left": "0px",
+          "top": "0px",
+          "width": "466px",
+          "height": "466px",
+          "transform": "none",
+          "zoom": "1",
+          "display": "block",
+          "opacity": "1",
+          "rect": [
+            0,
+            0,
+            466,
+            466
+          ]
+        }
+      ]
+    }
+  ]
+}

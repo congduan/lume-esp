@@ -1,0 +1,22 @@
+CONT #1 kind-0 "LUME / DIGITAL18:5911月28" box=(0,0 466x466) near=0 far=330 OUT
+CONT #24 kind-0 "LUME / MODULAR18:5911月28" box=(0,0 480x480) near=0 far=349 OUT
+LEAF #25 kind-1 "LUME / MODULAR" box=(78,79 123.5x16) near=142 far=218 IN
+LEAF #26 kind-1 "18:59" box=(170.8,94 138.3x56) near=83 far=158 IN
+LEAF #27 kind-1 "11月28日  周六" box=(189.7,163 100.5x16) near=54 far=90 IN
+CONT #28 kind-0 "WEATHER--°LOCAL" box=(32,210 202x104) near=0 far=217 IN
+LEAF #29 kind-1 "WEATHER" box=(48,225 68.8x16) near=116 far=185 IN
+LEAF #30 kind-1 "--°" box=(48,255 29.3x28) near=157 far=192 IN
+LEAF #31 kind-1 "LOCAL" box=(48,292 45.5x16) near=151 far=200 IN
+CONT #32 kind-0 "BATTERY80%PMIC" box=(246,210 202x104) near=13 far=230 IN
+LEAF #33 kind-1 "BATTERY" box=(262,225 61.2x16) near=29 far=91 IN
+LEAF #34 kind-1 "80%" box=(262,255 53.3x28) near=36 far=96 IN
+LEAF #35 kind-1 "PMIC" box=(262,292 34.4x16) near=66 far=98 IN
+CONT #36 kind-0 "CALENDAR周六11月28日" box=(32,326 202x104) near=93 far=281 OUT
+LEAF #37 kind-1 "CALENDAR" box=(48,341 76.3x16) near=153 far=223 IN
+LEAF #38 kind-1 "周六" box=(48,371 48x28) near=194 far=249 OUT
+LEAF #39 kind-1 "11月28日" box=(48,408 63.6x16) near=213 far=266 OUT
+CONT #40 kind-0 "STEPS0 步IMU EST." box=(246,326 202x104) near=94 far=292 OUT
+LEAF #41 kind-1 "STEPS" box=(262,341 43.6x16) near=112 far=144 IN
+LEAF #42 kind-1 "0 步" box=(262,371 46.9x28) near=141 far=183 IN
+LEAF #43 kind-1 "IMU EST." box=(262,408 60x16) near=177 far=211 IN
+LEAF #44 kind-1 "NO WIFI" box=(300,87 52.1x15) near=147 far=188 IN

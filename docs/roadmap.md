@@ -3758,3 +3758,31 @@ Playwright screenshots with no overlap, clipping or wrapping.
   on CO5300, frame time and PSRAM peak are still deferred to board bring-up;
   browser/host evidence is not hardware verification. Full record:
   `docs/r235-report.md`.
+### r232 result — modular 四卡重排，最后 2 处圆屏文字裁切清零（app + test + docs，无真机验收）
+
+The only accepted exceptions left by r231 are now fixed. The four 202x104
+cards on the `watchface` modular face become a symmetric 156x88 2x2 grid at
+`(60,206)/(250,206)/(60,300)/(250,300)` with compressed inner text rows
+(`x=16, y=10/34/64, width=124`). All card copy is byte-identical; only
+geometry changed.
+
+- **Measured, not assumed**: at native 466 the four card rects measure
+  `far=232 <= 233` (r=233 visible circle), so **all card corners, not just
+  text, are inside the circle**; the 12 text rows measure `far <= 217`.
+  No overlap with time (`y=82..158`), date (`y=160..190`) or the shared
+  sync status `(300,84)`. The before/after Playwright shots and a raw DOM
+  bbox probe are in `artifacts/r232/shots/` and `artifacts/r232/probe-*.txt`.
+- **Guard closed**: `tests/round_corner_audit.js` no longer carries the
+  `['周六','11月28日']` accepted set; any watchface clip now fails. Confirmed
+  by a negative run on the old coordinates (`NEGATIVE_EXIT=1`), then the
+  fixed run (`AUDIT round_apps=37 risks=0 watchface=0`).
+- **Host/browser gates**: 466/480 audits `ok=74 fail=0`; `tests/*.js` 0 FAIL;
+  `npm test` 0 fail; `verify.mjs` all PASS (74 apps at native 466);
+  `check_website.py` four `none`; modular face still uses zero canvas and
+  the canvas-budget assertions are untouched;
+  `git diff origin/main -- firmware/ runtime/ tools/lume/` empty, no
+  `idf.py build`.
+- **Not on-device acceptance**: CO5300 466 visuals, touch hit accuracy,
+  frame time and PSRAM peak stay deferred to board bring-up; browser shots
+  and host assertions are not hardware verification. Full record:
+  `docs/r232-report.md`, `docs/KNOWN-SIMPLIFICATIONS.md` (r232).
