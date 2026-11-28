@@ -120,7 +120,13 @@ const R166_ALLOWED = ['firmware/components/lume-engine/lume_scripts.c', 'firmwar
   'tools/lume/context.js', 'tools/lume/context.test.js',
   // r206: lume mcp MCP server is pure tools/lume; no firmware/runtime change.
   'tools/lume/mcp.js', 'tools/lume/mcp.test.js',
-  'tools/lume/examples.js', 'tools/lume/examples.test.js'];
+  'tools/lume/examples.js', 'tools/lume/examples.test.js',
+  // r243: honest enumeration of the new ws_echo registration paths. The
+  // guard's diff scope is firmware/ runtime/ tools/lume/ only, so these entries
+  // are declarative (no predicate is widened); BASE and all checks are unchanged.
+  'examples/ws_echo/app.js', 'tests/ws_echo.js',
+  'website/playground/apps/ws_echo.js', 'website/playground/sources/ws_echo.js',
+  'docs/r243-report.md', 'artifacts/r243/'];
 const fwChanged = gitChanged(['firmware/', 'runtime/', 'tools/lume/']);
 
 // --- checks -----------------------------------------------------------------
