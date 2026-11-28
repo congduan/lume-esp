@@ -46,12 +46,12 @@ View({style:{width:'100%',height:'100%',padding:24,background:'bg',scroll:'none'
     Text({text:function(){return state()==='Loading...'?'Thinking'+'.'.repeat(dots()):state();},style:{fontSize:13,color:'textDim'}})
   ]),
   View({style:{width:'100%',height:96,display:'flex',flexDirection:'row',padding:0}},[
-    View({style:{width:'100%',height:96,background:'surfaceAlt',borderRadius:20,padding:16,display:'flex',alignItems:'center'}},[
+    View({style:{width:'100%',height:96,background:'surfaceAlt',borderRadius:12,padding:16,display:'flex',alignItems:'center'}},[
       Text({text:shownQuestion,style:{width:400,fontSize:16,color:'text',longMode:'wrap'}})
     ])
   ]),
   View({style:{width:'100%',height:144,display:'flex',flexDirection:'row',padding:0}},[
-    View({style:{width:'100%',height:144,background:'surface',borderRadius:20,padding:16,display:'flex',alignItems:'center'}},[
+    View({style:{width:'100%',height:144,background:'surface',borderRadius:12,padding:16,display:'flex',alignItems:'center'}},[
       Text({text:pageText,style:{width:400,fontSize:16,color:'text',textAlign:'left',longMode:'wrap'}})
     ])
   ]),

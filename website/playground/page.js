@@ -76,7 +76,8 @@
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
-    ['device_monitor','DM','Device Monitor','设备监控','PMIC rails, die temp, IMU, WiFi/BLE and storage gauges','PMIC 电压、芯片温度、IMU、WiFi/BLE 与存储仪表盘','round']
+    ['device_monitor','DM','Device Monitor','设备监控','PMIC rails, die temp, IMU, WiFi/BLE and storage gauges','PMIC 电压、芯片温度、IMU、WiFi/BLE 与存储仪表盘','round'],
+    ['ai_chat','AI','AI Chat','AI 对话','Three-prompt chat client; browser shows a labelled demo reply','三条预设提问的对话客户端；浏览器显示标注的演示回复','square']
   ];
   // r169: LUME_SOURCES is the authoritative catalog; `examples` holds display
   // metadata only (7-tuple: id, icon, en, zh, descEn, descZh, shape). Both the
@@ -217,6 +218,9 @@
     try {
       session = LumePlaygroundSession(script, {
         screen: { w: logicalScreen.w, h: logicalScreen.h },
+        // r241: scoped demo stubs (e.g. ai_chat's prepared key + IP). Global
+        // defaults stay honest so voice_assistant remains in DEMO mode.
+        ...(window.LUME_DEMO_PRESETS?.[current] || {}),
         onMessage: message => {
           if (mine !== generation) return;
           if (message[0] === 'gesture') gestures.add(message[1]);

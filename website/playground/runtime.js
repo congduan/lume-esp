@@ -115,6 +115,29 @@
     };
   }
 
+  // r241: the browser has no outbound HTTP path to the model endpoint. Keep the
+  // lume.net.httpRequest shape, but answer the DeepSeek chat endpoint with a
+  // local, explicitly-labelled demo reply so examples/ai_chat can run. Every
+  // other URL keeps the old -3 (unsupported) contract. Harnesses override the
+  // whole method with options.net.httpRequest (see tests/ai_chat.js).
+  function httpRequestStub(options = {}) {
+    return request => {
+      if (request && request.url === 'https://api.deepseek.com/chat/completions') {
+        let messages = [];
+        try { messages = JSON.parse(request.body).messages || []; } catch (e) { /* malformed body: echo nothing */ }
+        let last = '';
+        for (const m of messages) {
+          if (m && m.role === 'user' && typeof m.content === 'string') last = m.content;
+        }
+        return { status: 200, truncated: false, body: JSON.stringify({ choices: [
+          { message: { content: 'demo answer: ' + last }, finish_reason: 'stop' },
+        ], usage: { total_tokens: 0 } }) };
+      }
+      options.onWarn?.('lume.net.httpRequest unsupported in browser (no network); returning -3');
+      return -3;
+    };
+  }
+
   // r137: JS mirror of firmware/components/lume-engine/lume_math.c. Kept
   // byte-for-byte in logic with tests/lib/prelude_runner.js. This is the only
   // lume namespace that throws (TypeError for a non-Float32Array view,
@@ -244,6 +267,63 @@
       ...(options.compress || {}),
     };
   }
+  // r241: browser mirror of the firmware prelude's lume.ai (prelude.js:2-46),
+  // exercised by tests/ai.js on the device side. The only browser-specific
+  // behaviour is that net.httpRequest answers the DeepSeek endpoint locally;
+  // return codes, request construction and response parsing are identical.
+  // Rebound over the prelude's copy after prelude eval (see evaluate below).
+  function aiStub(options = {}) {
+    return {
+      setKey(key) {
+        if (typeof key !== 'string' || !key || key.length >= 4000) return -1;
+        return lume.storage.kv.set('ai_api_key', key);
+      },
+      chat(opts) {
+        if (!opts || !Array.isArray(opts.messages) || !opts.messages.length) return -1;
+        const key = lume.storage.kv.get('ai_api_key');
+        if (typeof key !== 'string' || !key) return -1;
+        let base = opts.baseUrl === undefined ? 'https://api.deepseek.com' : opts.baseUrl;
+        if (typeof base !== 'string' || !/^https?:\/\/[^\s]+$/.test(base)) return -1;
+        if (base.slice(-1) === '/') base = base.slice(0, -1);
+        const model = opts.model === undefined ? 'deepseek-flash' : opts.model;
+        if (typeof model !== 'string' || !model) return -1;
+        for (const m of opts.messages) {
+          if (!m || (m.role !== 'user' && m.role !== 'assistant' && m.role !== 'system') ||
+              typeof m.content !== 'string') return -1;
+        }
+        if (opts.maxTokens !== undefined && (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1)) return -1;
+        if (opts.temperature !== undefined && (typeof opts.temperature !== 'number' ||
+            opts.temperature < 0 || opts.temperature > 2)) return -1;
+        const payload = { model, messages: opts.messages, stream: false };
+        if (opts.maxTokens !== undefined) payload.max_tokens = opts.maxTokens;
+        if (opts.temperature !== undefined) payload.temperature = opts.temperature;
+        const body = JSON.stringify(payload);
+        if (body.length > 16384) return -1;
+        const response = lume.net.httpRequest({
+          url: base + '/chat/completions', method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+          body, timeoutMs: opts.timeoutMs === undefined ? 30000 : opts.timeoutMs,
+          caPem: opts.caPem, httpsInsecure: opts.httpsInsecure === true,
+        });
+        if (typeof response === 'number') return response;
+        if (!response || response.status < 200 || response.status >= 300) return -3;
+        if (response.truncated) return -4;
+        try {
+          const data = JSON.parse(response.body);
+          if (!data || !Array.isArray(data.choices) || !data.choices[0] ||
+              !data.choices[0].message || typeof data.choices[0].message.content !== 'string') return -4;
+          return { content: data.choices[0].message.content, usage: data.usage || null,
+                   finishReason: data.choices[0].finish_reason || null };
+        } catch (e) { return -4; }
+      },
+      ...(options.ai || {}),
+    };
+  }
+  // r241: real in-memory KV so setKey()/chat() round-trip the key. Nothing is
+  // seeded: the browser stays honest (no WiFi, no key) unless a scoped demo
+  // preset opts in (see LUME_DEMO_PRESETS). Harnesses inject options.kv to
+  // exercise the no-key and stored-key paths.
+  const kvStore = new Map();
   const lume = {
     fft: fftStub(),
     imgscale: imgscaleStub(),
@@ -251,6 +331,7 @@
     adc: adcStub(),
     crypto: cryptoStub(),
     compress: compressStub(),
+    ai: aiStub(options),
     createNode: (kind, parent = 0, width = 0, height = 0) => { const id = ++nextId; emit('create', id, kind, parent, width, height); return id; },
     setAttr: (id, attr, value) => emit('attr', id, attr, value),
     removeChild: id => emit('remove', id),
@@ -309,7 +390,7 @@
         { ssid: 'Demo-AP', rssi: -42, auth: 3 },
         { ssid: 'OpenNet', rssi: -60, auth: 0 },
       ],
-      httpRequest: () => -3,
+      httpRequest: httpRequestStub(options),
       ...(options.net || {}),
     },
     // Host-side BLE stand-in: no radio, no stack. Harnesses can override any
@@ -323,8 +404,14 @@
     },
     storage: {
       Fs, mounted: () => true,
-      kv: { set: () => 0, get: () => null, remove: () => 0, keys: () => [], clear: () => 0,
-            ...(options.kv || {}) },
+      kv: {
+        set: (k, v) => { kvStore.set(String(k), v); return 0; },
+        get: k => (kvStore.has(String(k)) ? kvStore.get(String(k)) : null),
+        remove: k => { kvStore.delete(String(k)); return 0; },
+        keys: () => [...kvStore.keys()],
+        clear: () => { kvStore.clear(); return 0; },
+        ...(options.kv || {}),
+      },
     },
     // Host-side multi-app stand-in. list()/meta() mirror the native contract
     // (meta returns the JSON text, -4 when absent); launch()/home() only RECORD
@@ -422,11 +509,15 @@
     const __lumeScreen = { w: screen.w, h: screen.h };
     // Prelude and app share one function scope, like the firmware global script.
     // The only injected names are the native bindings and screen size.
-    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout',
-      global.LUME_PRELUDE + '\n' + script + '\n' +
+    // r241: the firmware prelude also defines lume.ai. Rebind it to the browser
+    // stub right after prelude eval so the demo reply + host return codes are
+    // authoritative here; the real prelude still supplies every other wrapper.
+    const browserAi = lume.ai;
+    const evaluate = new Function('lume', 'Fs', '__lumeScreen', 'setTimeout', 'clearTimeout', '__browserAi',
+      global.LUME_PRELUDE + '\nlume.ai = __browserAi;\n' + script + '\n' +
       'return { press: __lume_dispatchPress, scroll: __lume_dispatchScroll, ' +
       'gesture: __lume_dispatchGesture, tick: __lume_tick, shutdown: __lume_shutdown, start: __lume_start };');
-    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout);
+    const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi);
     api.start();
     const tick = setInterval(() => {
       if (!alive) return;
@@ -442,5 +533,18 @@
       destroy: () => { if (!alive) return; alive = false; clearInterval(tick); api.shutdown(); },
     };
   }
+  // r241: scoped demo presets for apps that need a prepared key/network state
+  // in the browser. Deliberately NOT global defaults: voice_assistant must keep
+  // seeing no key / no IP so it still renders its honest DEMO badge (verify.mjs).
+  global.LUME_DEMO_PRESETS = {
+    ai_chat: {
+      kv: {
+        get: k => (k === 'ai_api_key' ? 'demo-key'
+          : (k === 'wifi_ssid' || k === 'wifi_pass' ? 'demo' : null)),
+        set: () => 0,
+      },
+      net: { status: () => ({ state: 3, ip: '127.0.0.1' }) },
+    },
+  };
   global.LumePlaygroundSession = createSession;
 })(window);
