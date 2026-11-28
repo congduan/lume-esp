@@ -1,0 +1,17 @@
+$ gcc -std=c11 -Wall -Wextra -Werror -I firmware/components/lume-ui-bridge/include tests/canvas_aa_quality.c -o /tmp/lume_canvas_aa_quality -lm
+COMPILE_EXIT=0
+$ /tmp/lume_canvas_aa_quality
+PASS diag45 width=4: interpolated flanks, no hard-step run
+PASS sloped edge: >=3 distinct intermediate levels
+PASS ring R100 w6: 8-azimuth radii within 1px
+PASS ring R100 w6: inner/outer transition 1..3px at 8 azimuths
+PASS ring R100 w6: >=3 distinct intermediate levels
+PASS arc 90deg: both end caps AA, ink bounded at hw+1
+PASS arc angle normalisation: negative/over-360 equivalent
+PASS arc full sweep: bit-identical to ring fast path
+PASS width=1 line: centreline continuous
+PASS width>2R ring: hole closed, envelope bounded
+PASS width>2R arc: filled sector, gap preserved
+PASS determinism: line/ring/arc bit-identical
+ALL CANVAS AA QUALITY GATES PASSED
+QUALITY_EXIT=0
