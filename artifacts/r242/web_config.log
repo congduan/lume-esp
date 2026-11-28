@@ -1,0 +1,8 @@
+PASS stub API existence (11/11 lume.* paths + GOT_IP)
+PASS start codes (-1/-1/-2/0/-3/0) + GOT_IP-gated url()
+PASS on() validation + last-wins + 403 / 404 / handler / welcome
+PASS app demo page (GET / form) + POST /api/config writes kv + 400/403 gates
+PASS app 500 ms WiFi poll reaches GOT_IP and renders the web URL
+PASS honest global defaults (no seeded IP / no preset for other apps)
+PASS registration metadata (square / ASCII icon / cn field)
+PASS ASCII-only UI literals
