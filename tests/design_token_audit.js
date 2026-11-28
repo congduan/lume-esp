@@ -87,57 +87,40 @@ const ACCEPTED = [
     ),
     reason: '10-col QWERTY key width inside 328px round safe width (height locked >=48px)',
   },
-  // r234: square apps are registered-only this round (r233 just closed square margins;
-  // fixes deferred to the dedicated square token round).
+  // r235: square token round. The 12 font-size/card-radius findings that were
+  // registered-only in r234 are now genuinely fixed in the app sources; their
+  // placeholder ACCEPTED entries were removed so the harness cannot hide a
+  // regression. Only the two structural QWERTY exceptions remain, with the
+  // same shape as the r234 settings precedent (single-letter text keys are
+  // inputs, not icon placeholders; 10-col key width is geometry-bound).
+  // Empirical geometry (runtime/shell.js Keyboard):
+  //   keyboard_demo: width=466, keySize=44, gap=2, pad=4 ->
+  //                  10*44 + 9*2 + 2*4 = 466, x=7..473 (7px side margins).
+  //   wordle:        width=448, keySize=44, gap=0, pad=4 ->
+  //                  10*44 + 0 + 2*4 = 448, x=16..464.
+  //   A 48px key would need 10*48=480 before any gap/padding/margin, i.e. the
+  //   entire 480px screen edge-to-edge; row height is already locked at 48px.
+  //   Thus the horizontal touch-target rule cannot be met without breaking the
+  //   layout; width is exempt while height remains >=48px.
   {
     app: 'keyboard_demo', rule: 'letter-icon', scope: 'square',
     match: f => /^[A-Z]$/.test(f.text),
-    reason: 'shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder',
+    reason: 'shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder (r234 settings precedent)',
   },
   {
     app: 'keyboard_demo', rule: 'touch-target', scope: 'square',
     match: f => f.h >= 48 && f.w === 44 && /^[A-Z]$/.test(f.text),
-    reason: 'shell.Keyboard 10-col QWERTY key width 44px (height 48px; square app deferred)',
+    reason: '10x48=480 leaves no gap/padding/margin on 480px screen; keyHeight=48, keySize=44 (geometry exemption)',
   },
   {
     app: 'wordle', rule: 'letter-icon', scope: 'square',
     match: f => /^[A-Z]$/.test(f.text),
-    reason: 'shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder',
+    reason: 'shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder (r234 settings precedent)',
   },
   {
     app: 'wordle', rule: 'touch-target', scope: 'square',
     match: f => f.h >= 48 && f.w === 44 && /^[A-Z]$/.test(f.text),
-    reason: 'shell.Keyboard 10-col QWERTY key width 44px (height 48px; square app deferred)',
-  },
-  {
-    app: 'counter', rule: 'font-size', scope: 'square',
-    match: f => f.current === '11px',
-    reason: 'square app registered-only in r234 (deferred to square token round)',
-  },
-  {
-    app: 'typewriter', rule: 'card-radius', scope: 'square',
-    match: f => f.r === 20,
-    reason: 'square app registered-only in r234 (deferred to square token round)',
-  },
-  {
-    app: 'minesweeper', rule: 'font-size', scope: 'square',
-    match: f => f.current === '11px',
-    reason: 'square app registered-only in r234 (deferred to square token round)',
-  },
-  {
-    app: 'voice_assistant', rule: 'font-size', scope: 'square',
-    match: f => f.current === '10px' || f.current === '11px',
-    reason: 'square app registered-only in r234 (deferred to square token round)',
-  },
-  {
-    app: 'ble_uart', rule: 'font-size', scope: 'square',
-    match: f => f.current === '11px',
-    reason: 'square app registered-only in r234 (deferred to square token round)',
-  },
-  {
-    app: 'sparkline_demo', rule: 'font-size', scope: 'square',
-    match: f => f.current === '11px',
-    reason: 'square app registered-only in r234 (deferred to square token round)',
+    reason: '10x48=480 leaves no gap/padding/margin on 480px screen; keyHeight=48, keySize=44 (geometry exemption)',
   },
 ];
 
