@@ -2709,3 +2709,29 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **Adjacent paths (not new ops)**: retained segment paths (`apply_canvas_path_draw`) and the `CANVAS_BATCH` drain also call `lume_raster_line`, so they share the AA line path; there is no second non-AA stroke rasteriser. `canvas_span` is used only by CLEAR/RECT, and its opaque stores are the intentional no-AA cases above.
 - **Gate thresholds are measured, not guessed**: exact 45-degree integer lines quantise to ONE intermediate blue level per flank (18) because pixel centres sit at `|x-y|*sqrt(1/2)`; the r47 "8 transition colours" observation came from a curved r=158 arc. The gate therefore checks interpolation plus a zero hard-step run on the exact-45 case, and applies the ">=3 distinct intermediate levels" gate to a near-45 companion (27 levels measured). Likewise, integer-radius circles centred on integer pixels have hard axis-aligned cardinal edges, so ring transition checks scan a 7x7 neighbourhood filtered by radial distance (4-7 partial pixels at every one of the 8 azimuths). See the header comment of `tests/canvas_aa_quality.c` and `artifacts/r239/00-threshold-probes.log`.
 - **Still open (board acceptance)**: AMOLED colour/greyscale perception, stroke feel, on-board frame time and dirty-region seams remain deferred; host pixel gates are not hardware acceptance.
+
+## r244 — `lume.dsp` 原语的未做项与待验收（host / firmware build，无真机验收）
+
+- **IIR 未实现**：原语路线 #6 候选文案含「简单 IIR 滤波」，但截止频率/阶数/系数
+  暴露策略的设计面未收敛；按简报授权单独立 follow-up，本刀不交付语义含糊的
+  滤波器。已交付 `rms`/`peak`/`goertzel`，`.d.ts` 注释明确 IIR 不在范围。
+- **合并裁决而非独立组件**：#6 原文「与 `lume.fft` 合并考虑，不单独立项」，
+  实证后选择同 `lume-engine` 组件内的平行文件 `lume_dsp.c`（共享 CMake SRCS、
+  `register_bindings`、零拷贝视图纪律、负值码家族），不是 `lume-fft-dsp` 一类
+  新组件，也不是把三个函数塞进 `lume_fft.c`。`tests/fft.js` 继续只编译
+  `lume_fft.c`，不受影响。
+- **简化口径**：`peak` 定义为最大**绝对**样本及其视图相对下标（首个并列胜出）；
+  `goertzel` 返回未窗化、未归一化的 bin 功率与 `sqrt(power)`，相干增益归一化
+  由调用方负责。`number_arg()` 用 `JS_IsNumber` 拒绝数值字符串——`JS_ToFloat64`
+  会隐式 coercion，而 `.d.ts` 契约是 `number`，浏览器/host 桩同步按此判定。
+- **简报示例算术矛盾**：简报写 `rms([3,4])=2.5`，与其指定的 `sqrt(sum(x^2)/n)`
+  不符（正确值 `sqrt(12.5)=3.5355339…`）。按公式实现，harness 对拍用解析解
+  并在注释中记录口径。
+- **spectrum 自动降级移除**：`specLastAnalysisMs > 15 && specN === 512` 是纯 JS
+  FFT 时代的性能兜底，本刀整体删除；native 路径 512 为常态，256/512 仍可手动
+  swipe。harness 只断言调用参数与 512 不降级，**不宣称 ESP32-S3 实测毫秒数**。
+- **goertzel 暂无 app 消费方**：当前只有 host 数值对拍；与
+  `lume.fft.magnitude` 的取舍待具体 VAD/DTMF 消费方拉动时再评估，不为接入而接入。
+- **真机全部 deferred**：DSP 的 16 kHz 音频路径、spectrum 512 点帧时、音频听感、
+  touch、sleep current、radio 等未验证；host QuickJS 对拍与 host ms 数不是
+  硬件验收。详见 `docs/r244-report.md` 与 `artifacts/r244/`。

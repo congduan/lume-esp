@@ -130,11 +130,14 @@ function vaRecordOnce() {
   var pcm = -3;
   try { pcm = lume.audio.record(2); } catch (e) { pcm = -3; }
   if (typeof pcm === 'number') { lume.log('VA MIC UNAVAILABLE ' + pcm); return; }
-  /* Crude RMS -> level. No ASR in legacy mode; the prompt is the canned
+  /* r244: native RMS -> level. No ASR in legacy mode; the prompt is the canned
    * utterance chosen on LISTEN, the PCM only drives the waveform. */
-  var v = new DataView(pcm), sum = 0, n = Math.min(4096, Math.floor(v.byteLength / 4)), i;
-  for (i = 0; i < n; i++) { var s = v.getInt16(i * 4, true) / 32768; sum += s * s; }
-  vaLevel.set(Math.max(0.1, Math.min(1, Math.sqrt(sum / Math.max(1, n)) * 6)));
+  var v = new DataView(pcm), n = Math.min(4096, Math.floor(v.byteLength / 4)), i;
+  if (n === 0) { vaLevel.set(0.1); lume.log('VA MIC PCM ' + v.byteLength); return; }
+  var samples = new Float32Array(n);
+  for (i = 0; i < n; i++) samples[i] = (v.getInt16(i * 4, true) + v.getInt16(i * 4 + 2, true)) / 65536;
+  var rms = lume.dsp && lume.dsp.rms ? lume.dsp.rms(samples) : -1;
+  if (rms >= 0) vaLevel.set(Math.max(0.1, Math.min(1, rms * 6)));
   lume.log('VA MIC PCM ' + v.byteLength);
 }
 function vaPlayReply() {

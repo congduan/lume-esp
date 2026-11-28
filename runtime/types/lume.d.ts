@@ -1379,6 +1379,27 @@ declare namespace lume.fft {
   function magnitude(out: Float32Array, re: Float32Array, im?: Float32Array): number;
 }
 
+/** r244: batch numeric helpers on Float32Array views, sharing the fft family's
+ * zero-copy discipline and negative return codes. IIR is deliberately not
+ * exposed: cutoff/order/coefficient ownership is not settled, so no ambiguous
+ * filter primitive is shipped. */
+declare namespace lume.dsp {
+  /** Returns sqrt(sum(x*x)/n) as a number. Returns -1 for a non-Float32Array,
+   * -2 for an empty view (length 0). No value is written to the input. */
+  function rms(buf: Float32Array): number;
+  /** Returns a plain {peak, index} object where peak is the largest absolute
+   * sample and index its position in the view. Returns -1 for a
+   * non-Float32Array, -2 for an empty view (length 0). */
+  function peak(buf: Float32Array): number | { peak: number; index: number };
+  /** Standard Goertzel bin: omega = 2*pi*freq/sampleRate, power is the
+   * unnormalised squared bin magnitude and magnitude = sqrt(power). No window
+   * is applied; coherent-gain scaling stays with the caller. Returns a plain
+   * {power, magnitude} object, -1 for a non-Float32Array, -2 for an empty view,
+   * or -3 when freq/sampleRate is non-numeric, non-finite, <= 0 or (for freq)
+   * greater than sampleRate/2. */
+  function goertzel(buf: Float32Array, freq: number, sampleRate: number): number | { power: number; magnitude: number };
+}
+
 /** Zero-copy RGB565 scaling into a caller-owned Uint16Array. Pure per-pixel
  * sampling: 0x0000 transparency and colour keys are NOT interpreted here; the
  * retainImage / drawImage layer owns those semantics. */

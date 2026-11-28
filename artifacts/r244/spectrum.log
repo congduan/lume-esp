@@ -1,0 +1,11 @@
+PASS spectrum tap starts one 1024-frame stream
+PASS spectrum native FFT keeps 512; no JS auto-downgrade
+PASS spectrum single sine peak, VU and coherent-gain bar level
+PASS spectrum two tones produce two separated hot bars
+PASS spectrum log groups strictly advance
+PASS spectrum callback does not redraw canvas
+PASS spectrum timer signal drives 400x200 dirty rect
+PASS spectrum drop count and SPEC serial event
+PASS spectrum stopStream clears callback and capture
+PASS spectrum native FFT error leaves last frame intact
+PASS spectrum bundles with no local fft.js dependency
