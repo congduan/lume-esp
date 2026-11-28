@@ -4,3 +4,5 @@ ASCII_CHECK: FAIL
 --- generated-prelude/sources.js excluded (single-line generated blob re-emits pre-existing non-ASCII docs from unrelated apps) ---
 EDITABLE_ADDED_LINES: 49 EDITABLE_NON_ASCII_ADDED_LINES: 0
 EDITABLE_ASCII_CHECK: PASS
+FINAL_ADDED_LINES_INCL_DOCS: 175 FINAL_NON_ASCII: 0
+FINAL_ASCII_CHECK: PASS
