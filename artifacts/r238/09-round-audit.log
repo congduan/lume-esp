@@ -1,0 +1,13 @@
+PASS round catalog has 38 apps
+PASS watchface labels use explicit __A_SX/__A_SY once
+  LUME / DIGITAL@(78,82) near=143 far=216
+  LUME / ANALOG@(78,70) near=157 far=225
+  LUME / ACTIVITY@(78,70) near=152 far=225
+  LUME / GOALS@(78,76) near=154 far=221
+  LUME / MODULAR@(78,76) near=149 far=221
+  LUME / ASTRO@(78,76) near=154 far=221
+PASS watchface labels inside native 466 visible circle (host geometry)
+PASS browser audit visited all 38 round apps
+PASS watchface has zero round-corner clipping risks
+AUDIT round_apps=38 risks=0 watchface=0
+ROUND_EXIT=0

@@ -1,0 +1,9 @@
+lume check examples/simon
+
+[PASS] bundle   7971 bytes (28 ms)
+[SKIP] eval     --no-emu
+[SKIP] layout   requires emulator screenshot (--no-emu)
+[SKIP] perf     profile disabled
+
+RESULT: PASS (4 steps, 0 failed; exit 0)
+LUME_CHECK_EXIT=0

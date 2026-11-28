@@ -1,0 +1,39 @@
+=== TEST LOOP ===
+=== NPM TEST ===
+# tests 87
+# suites 0
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 5918.499984
+=== CHECK_WEBSITE ===
+examples.html gallery up to date (74 cards)
+HTML pages: 7; internal href/src and anchors checked
+API: 162 catalog entries, 162 type declarations, 34 function namespaces
+API missing: none
+API invented: none
+API duplicates: none
+API signatures not found in lume.d.ts: none
+=== GALLERY CHECK ===
+examples.html gallery up to date (74 cards)
+=== ROUND AUDIT (host) ===
+  LUME / GOALS@(78,76) near=154 far=221
+  LUME / MODULAR@(78,76) near=149 far=221
+  LUME / ASTRO@(78,76) near=154 far=221
+PASS watchface labels inside native 466 visible circle (host geometry)
+SKIP browser round audit: Playwright unavailable (set PLAYWRIGHT_MODULE)
+=== DESIGN TOKEN ===
+ACCEPTED [square] wordle examples/wordle/app.js (View#1/View#6/View#28/Button#35) letter-icon: got="M" req=non-placeholder icon or descriptive label text="M" -- shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder (r234 settings precedent)
+PASS zero unaccepted DESIGN-TOKENS violations
+AUDIT apps=74 violations=0 (round=0 square=0) accepted=163 (round=59 square=104)
+=== LUME CHECK MEMORY ===
+lume check examples/memory
+
+[PASS] bundle   8345 bytes (25 ms)
+[SKIP] eval     --no-emu
+[SKIP] layout   requires emulator screenshot (--no-emu)
+[SKIP] perf     profile disabled
+
+RESULT: PASS (4 steps, 0 failed; exit 0)
