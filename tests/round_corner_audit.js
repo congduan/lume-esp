@@ -12,8 +12,9 @@
  *      The CORNER band uses the playground safe-circle radius 160.1875 px
  *      (inset 15.625%). Set PLAYWRIGHT_MODULE=/path/to/playwright to enable.
  *
- * Exits 1 only when a guard fails; detected risks elsewhere are reported,
- * not failed (see docs/KNOWN-SIMPLIFICATIONS.md r231 for accepted cases).
+ * Exits 1 when a guard fails. Since r232 ANY watchface clipping risk fails
+ * the harness (the r231 accepted-exception set was removed); risks in other
+ * round apps are still reported, not failed.
  */
 'use strict';
 const fs = require('node:fs');
@@ -196,13 +197,11 @@ try {
       }
     }
     check('browser audit visited all 37 round apps', () => assert(visited === 37, `visited ${visited}`));
-    // Accepted: modular bottom card date text needs a layout redesign, not a
-    // one-line coordinate change (registered in KNOWN-SIMPLIFICATIONS r231).
-    const accepted = new Set(['周六', '11月28日']);
-    const unexpected = watchfaceRisks.filter(t => !accepted.has(t));
-    check('watchface corner labels/status clear of the arc', () =>
-      assert(unexpected.length === 0, `unexpected watchface risks: ${[...new Set(unexpected)].join(' | ')}`));
-    console.log(`AUDIT round_apps=${roundApps.length} risks=${totalRisks} watchface=${watchfaceRisks.length} accepted=${watchfaceRisks.length - unexpected.length}`);
+    // r232: zero exceptions. The r231 modular CALENDAR card clipping was fixed
+    // by the compact 2x2 card grid; any watchface risk now fails this harness.
+    check('watchface has zero round-corner clipping risks', () =>
+      assert(watchfaceRisks.length === 0, `watchface risks: ${[...new Set(watchfaceRisks)].join(' | ')}`));
+    console.log(`AUDIT round_apps=${roundApps.length} risks=${totalRisks} watchface=${watchfaceRisks.length}`);
   } finally { await browser.close(); server.close(); }
   process.exitCode = failures ? 1 : 0;
 })().catch(e => { failures++; console.error('FAIL browser audit: ' + (e.stack || e)); process.exitCode = 1; });
