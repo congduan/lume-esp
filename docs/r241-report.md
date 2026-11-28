@@ -106,8 +106,8 @@ Accepted exceptions stayed at **163** (round 59 / square 104) — no exception w
   accepted=163 (round=59 square=104)`. `design_token_audit.log`.
 - `PLAYWRIGHT_MODULE=... node tests/round_corner_audit.js` → `PASS browser audit visited all
   39 round apps`, `AUDIT round_apps=39 risks=0 watchface=0`. `round_corner_audit.log`.
-- Full `for t in tests/*.js; do node $t || echo "FAIL $t"; done` → 0 FAIL. `regression.log`,
-  `regression-failures.log` (empty).
+- Full `for t in tests/*.js; do node $t || echo "FAIL $t"; done` → 0 FAIL. `regression.log`;
+  no failure file was produced (zero `FAIL` lines).
 - `python3 scripts/gen_examples_gallery.py --check` → `examples.html gallery up to date
   (77 cards)`. `gallery-check.log`.
 - `node tools/playground/build.mjs` twice → byte-identical tree hash (idempotent).
