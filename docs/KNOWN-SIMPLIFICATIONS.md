@@ -2845,3 +2845,36 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
 - **仍 open（全部真机验收，无板）**：16 kHz 音频路径、帧时、级联滤波实际听感、
   touch、sleep current、radio、持久化、bundle 推送 deferred to board bring-up；
   host 数值对拍与 host ms 数不是 ESP32-S3 实测。
+
+## r251 / LV_USE_SNAPSHOT 翻案门禁复核（结论=账通过，GO；仅机制片）
+
+- **重开条件已复核**：roadmap「Vendored 魔改候选」#2 要求先过 r33 PSRAM 峰值叠加细账
+  （460,800 B 快照缓冲与满屏解码 / Canvas / 录音并存）。台账与全部原始输出在
+  `artifacts/r251/psram-peak-ledger.md`：esp32sim profile（8 MB PSRAM）三场景
+  counter / watchface / image_gallery 的稳态 `psram_largest` 为 4,849,664 /
+  **3,997,696** / 4,849,664 B；最坏组合叠加 staged source、audio RX 环 + play 队列、
+  web、WS、http body、满屏图像驻留像素、截图影子缓冲与快照本身后，名义 8 MiB
+  剩余 **22.74% ≥ 20%**，保守单块余量 1,810,432 B > 460,800 B。**结论=账通过**（GO）。
+- **同帧冲突排除**：audio/WS/web 在快照点之后的 teardown 停止
+  （`lume_engine.c:4787,4789,4791`），存在「先停后拍」规避设计；Image 全屏解码为
+  engine-task JS 同步路径，切换始于 RELOAD/LAUNCH 出队后（`lume_engine.c:4641-4646,
+  4742-4744`），快照点无在飞解码。r46 C2 条目（本文件 ~1083 行）记录的
+  「vendored 禁改 + PSRAM 预算」两项前提已被本轮实证推翻；`LV_USE_SNAPSHOT` 是配置项，
+  vendored 源码本体零改动。
+- **本轮落地**：`lv_conf.h` 一行 `#define LV_USE_SNAPSHOT 1`，`VENDOR.md` 按纪律登记
+  （一行改动 + 理由 + 账引用）；`tests/lv_snapshot.c` freestanding host harness 对拍
+  480×480 RGB565 的 create / take / take_to_buf 尺寸与内容、reshape 边界，7 关 ALL PASS。
+  默认固件 `idf.py size` 与 r249 基线逐字段零增量（IRAM 16384/16384 Remain 0 未破），
+  原因是 `--gc-sections` 在无调用点时移除函数；`nm` 证明对象里六个 `lv_snapshot_*`
+  符号已编译进来。121 份 `tests/*.js` 0 FAIL（23 份冻结白名单补入两个固件路径，
+  纯机械维护、断言语义未变），`npm test` 87 / 86 pass / 0 fail / 1 skipped，
+  `gen_api_docs.py --check` + `check_website.py` 绿，新增手工代码行非 ASCII 命中 0。
+- **明确未做 / follow-up（r252）**：app 切换快照 crossfade 接线不做，`lume_engine.c`
+  切换与 teardown 顺序原样保留。设计要点：① 拍点必须在 `lume_perf_switch_begin`
+  之后、post COVER 之前，且由引擎任务触发（不能由 RX task 独立事件触发，否则破坏
+  「无在飞解码」前提）；② 释放链沿用 r46 teardown，建议先停 audio/WS/web 再拍以巩固
+  22.74% 余量；③ 与 r46 crossfade-through-black 的关系——快照替代黑色覆盖层的内容来源，
+  但 COVER 握手与 FIRSTFRAME 揭示时序继续复用，不新引入锁。
+- **仍未验收**：所有数字为 esp32sim 模拟口径与 host 编译口径；真机 PSRAM 峰值、
+  快照渲染观感、app 切换丝滑度、touch / radio / sleep current 全部 deferred to
+  board bring-up。22.74% 余量偏薄，新增常驻 PSRAM 消费者必须重算台账；未 push。

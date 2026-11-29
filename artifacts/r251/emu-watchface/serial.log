@@ -1,0 +1,417 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Nov 30 2026 01:12:20
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00640000
+I (8) boot:  3 storage          Unknown data     01 83 00750000 00100000
+I (8) boot: End of partition table
+I (8) esp_image: segment 0: paddr=00010020 vaddr=3c200020 size=d0ddch (855516) map
+I (65) esp_image: segment 1: paddr=000e0e04 vaddr=3fca0e00 size=05c5ch ( 23644) load
+I (68) esp_image: segment 2: paddr=000e6a68 vaddr=40374000 size=095b0h ( 38320) load
+I (71) esp_image: segment 3: paddr=000f0020 vaddr=42000020 size=1f6ce8h (2059496) map
+I (209) esp_image: segment 4: paddr=002e6d10 vaddr=4037d5b0 size=137bch ( 79804) load
+I (216) esp_image: segment 5: paddr=002fa4d4 vaddr=50000000 size=00020h (    32) load
+I (216) esp_image: segment 6: paddr=002fa4fc vaddr=600fe000 size=00030h (    48) load
+I (221) boot: Loaded app from partition at offset 0x10000
+I (221) boot: Disabling RNG early entropy source...
+I (222) octal_psram: vendor id    : 0x0d (AP)
+I (222) octal_psram: dev id       : 0x01 (generation 2)
+I (222) octal_psram: density      : 0x03 (64 Mbit)
+I (222) octal_psram: good-die     : 0x01 (Pass)
+I (222) octal_psram: Latency      : 0x01 (Fixed)
+I (222) octal_psram: VCC          : 0x00 (1.8V)
+I (222) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (223) octal_psram: BurstType    : 0x00 ( Wrap)
+I (223) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (223) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (223) octal_psram: DriveStrength: 0x00 (1/1)
+I (223) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (223) esp_psram: Found 8MB PSRAM device
+I (223) esp_psram: Speed: 80MHz
+I (231) mmu_psram: Read only data copied and mapped to SPIRAM
+I (247) mmu_psram: Instructions copied and mapped to SPIRAM
+I (247) cpu_start: Multicore app
+I (273) esp_psram: SPI SRAM memory test OK
+I (281) cpu_start: Pro cpu start user code
+I (281) cpu_start: cpu freq: 240000000 Hz
+I (281) app_init: Application information:
+I (281) app_init: Project name:     lume
+I (281) app_init: App version:      v0.4.0-135-gfbffd4f
+I (281) app_init: Compile time:     Nov 30 2026 01:13:44
+I (281) app_init: ELF file SHA256:  99f2ff248...
+I (281) app_init: ESP-IDF:          v5.5.5
+I (281) efuse_init: Min chip rev:     v0.0
+I (281) efuse_init: Max chip rev:     v0.99 
+I (281) efuse_init: Chip rev:         v0.0
+I (281) heap_init: Initializing. RAM available for dynamic allocation:
+I (281) heap_init: At 3FCC48F8 len 00024E18 (147 KiB): RAM
+I (281) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (281) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (281) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (281) esp_psram: Adding pool of 5248K of PSRAM memory to heap allocator
+I (281) esp_psram: Adding pool of 60K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (281) spi_flash: detected chip: generic
+I (281) spi_flash: flash io: qio
+I (282) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (282) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (282) main_task: Started on CPU0
+I (282) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (282) main_task: Calling app_main()
+I (282) lume: Lume runtime booting...
+I (282) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (293) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1653) lume-display: CO5300 QSPI + LVGL display up (480x480 RGB565, 2x19200 B SRAM draw buf)
+I (1727) lume-touch: checkcode ABCD1234
+I (1729) lume-touch: resolution 480 x 480
+I (1731) lume-touch: chip type 0x0000 project id 0x0000
+I (1731) lume-touch: CST9220 -> LVGL indev ready (addr 0x5a, INT=11)
+I (1731) lume-ui-bridge: init: queue=384 msgs, drain timer=5ms
+I (1739) lume-perf: fps=1 flush=24 tx=72 psram_largest=5242880 psram_free=5431476 psram_min_free=5431476 dma_largest=47104 dma_min_free=83964 lvgl_stack_words=5804 engine_stack_words=0 js_heap=0 js_heap_hwm=0
+I (1739) lume-perf: render n=1 avg_us=7971 max_us=7971
+I (1739) lume-perf: flush n=24 avg_us=234 max_us=238
+I (1739) lume-perf: drain n=0 avg_us=0 max_us=0
+I (1739) lume-perf: eval n=0 avg_us=0 max_us=0
+I (1739) lume-perf: gc n=0 avg_us=0 max_us=0
+I (1739) lume-board: board init done: CO5300 QSPI + CST9220 + LVGL pipeline up
+I (1739) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1739) lume-engine: engine task up (pinned core 1), PSRAM free=5431476 bytes
+I (1740) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1740) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1741) esp_littlefs: mount failed,  (-84). formatting...
+I (1742) lume-fs: LittleFS mounted at /lume_fs
+I (1743) lume-ota: WiFi OTA token: 6396764c4125ac0a952f456e82a76ed8  (use: lume deploy --host <ip> --token 6396764c4125ac0a952f456e82a76ed8)
+I (1745) main_task: Returned from app_main()
+I (1748) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1770) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1770) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1771) pp: pp rom version: e7ae62f
+I (1772) net80211: net80211 rom version: e7ae62f
+I (1773) wifi:wifi driver task: 3fcea310, prio:23, stack:6656, core=0
+I (1774) wifi:wifi firmware version: b9f67df
+I (1775) wifi:wifi certification version: v7.0
+I (1775) wifi:config NVS flash: enabled
+I (1775) wifi:config nano formatting: disabled
+I (1776) wifi:Init data frame dynamic rx buffer num: 32
+I (1777) wifi:Init static rx mgmt buffer num: 5
+I (1777) wifi:Init management short buffer num: 32
+I (1778) wifi:Init dynamic tx buffer num: 32
+I (1778) wifi:Init static tx FG buffer num: 2
+I (1778) wifi:Init static rx buffer size: 1600
+W (1779) wifi:malloc buffer fail
+I (1779) wifi:Init static rx buffer num: 7
+I (1780) wifi:Init dynamic rx buffer num: 32
+E (1780) wifi:Expected to init 10 rx buffer, actual is 7
+I (1781) wifi:Deinit lldesc rx mblock:0
+I (1781) wifi:Deinit lldesc rx mblock:0
+I (1782) wifi:Deinit lldesc rx mblock:0
+I (1782) wifi:Deinit lldesc rx mblock:0
+W (1784) wifi_init: Failed to unregister Rx callbacks
+E (1784) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (1785) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (1785) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (1786) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1887) lume-engine: script cache '<lume-prelude>': compiled 117491 bytes total (117475 body), qjs 0.18.0, src hash 0xea467b85
+I (1906) lume-ui-bridge: global gesture registered on the screen (node 0)
+I (1906) lume-ui-bridge: gesture registered id=0
+I (1910) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1913) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+W (1913) lume-net: WiFi not initialized (init failed / not called)
+I (1915) lume-ui-bridge: create id=1 kind=0 parent=0
+I (1916) lume-ui-bridge: create id=2 kind=1 parent=0
+I (1916) lume-ui-bridge: create id=3 kind=1 parent=0
+I (1917) lume-ui-bridge: create id=4 kind=1 parent=0
+I (1918) lume-engine: app eval ok; entering event loop
+I (1918) lume-ui-bridge: create id=5 kind=0 parent=1
+I (1919) lume-ui-bridge: create id=6 kind=0 parent=1
+I (1919) lume-perf: alloc.net=358256 alloc.live=129
+I (1920) lume-ui-bridge: create id=7 kind=1 parent=0
+I (1921) lume-ui-bridge: create id=8 kind=1 parent=0
+I (1921) lume-ui-bridge: create id=9 kind=0 parent=1
+[script] t=2.500s serial-file (4096 bytes)
+[script] t=2.510s serial-file (4096 bytes)
+[script] t=2.520s serial-file (4096 bytes)
+[script] t=2.530s serial-file (1266 bytes)
+I (2722) lume-engine: engine recv RELOAD -> recycle runtime
+I (2727) lume-ui-bridge: transition: overlay created (480x480)
+I (2739) lume-perf: fps=2 flush=48 tx=144 psram_largest=4849664 psram_free=4931636 psram_min_free=4847712 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12652 js_heap=267208 js_heap_hwm=267208
+I (2742) lume-perf: render n=2 avg_us=11824 max_us=12015
+I (2742) lume-perf: flush n=48 avg_us=234 max_us=238
+I (2743) lume-perf: drain n=195 avg_us=47 max_us=7277
+I (2743) lume-perf: eval n=0 avg_us=0 max_us=0
+I (2744) lume-perf: gc n=1 avg_us=691 max_us=691
+I (2947) lume-ui-bridge: transition: covered (fade-in done)
+I (2954) lume-ui-bridge: app UI reset complete
+I (2957) pp: pp rom version: e7ae62f
+I (2957) net80211: net80211 rom version: e7ae62f
+I (2959) wifi:wifi driver task: 3fcea4f0, prio:23, stack:6656, core=0
+I (2960) wifi:wifi firmware version: b9f67df
+I (2960) wifi:wifi certification version: v7.0
+I (2961) wifi:config NVS flash: enabled
+I (2961) wifi:config nano formatting: disabled
+I (2962) wifi:Init data frame dynamic rx buffer num: 32
+I (2962) wifi:Init static rx mgmt buffer num: 5
+I (2963) wifi:Init management short buffer num: 32
+I (2963) wifi:Init dynamic tx buffer num: 32
+I (2964) wifi:Init static tx FG buffer num: 2
+I (2964) wifi:Init static rx buffer size: 1600
+W (2965) wifi:malloc buffer fail
+I (2965) wifi:Init static rx buffer num: 0
+I (2966) wifi:Init dynamic rx buffer num: 32
+E (2966) wifi:Expected to init 10 rx buffer, actual is 0
+I (2967) wifi:Deinit lldesc rx mblock:0
+I (2967) wifi:Deinit lldesc rx mblock:0
+I (2968) wifi:Deinit lldesc rx mblock:0
+I (2968) wifi:Deinit lldesc rx mblock:0
+W (2971) wifi_init: Failed to unregister Rx callbacks
+E (2971) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (2972) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (2972) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (2973) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (2991) lume-ui-bridge: global gesture registered on the screen (node 0)
+I (2991) lume-ui-bridge: gesture registered id=0
+I (3030) lume-ui-bridge: create id=1 kind=0 parent=0
+I (3031) lume-ui-bridge: create id=2 kind=0 parent=1
+I (3032) lume-ui-bridge: create id=3 kind=1 parent=2
+I (3032) lume-ui-bridge: create id=4 kind=1 parent=2
+I (3033) lume-ui-bridge: create id=5 kind=1 parent=2
+I (3034) lume-ui-bridge: create id=6 kind=3 parent=2
+I (3035) lume-ui-bridge: create id=7 kind=1 parent=2
+I (3036) lume-ui-bridge: create id=8 kind=0 parent=1
+I (3037) lume-ui-bridge: create id=9 kind=1 parent=8
+I (3038) lume-ui-bridge: create id=10 kind=3 parent=8
+I (3077) lume-ui-bridge: create id=11 kind=1 parent=8
+I (3078) lume-ui-bridge: create id=12 kind=0 parent=1
+I (3079) lume-ui-bridge: create id=13 kind=1 parent=12
+I (3080) lume-ui-bridge: create id=14 kind=3 parent=12
+I (3135) lume-ui-bridge: create id=15 kind=1 parent=12
+I (3136) lume-ui-bridge: create id=16 kind=1 parent=12
+I (3137) lume-ui-bridge: create id=17 kind=0 parent=1
+I (3138) lume-ui-bridge: create id=18 kind=1 parent=17
+I (3139) lume-ui-bridge: create id=19 kind=3 parent=17
+I (3174) lume-ui-bridge: create id=20 kind=1 parent=17
+I (3175) lume-ui-bridge: create id=21 kind=1 parent=17
+I (3176) lume-ui-bridge: create id=22 kind=1 parent=17
+I (3177) lume-ui-bridge: create id=23 kind=1 parent=17
+I (3178) lume-ui-bridge: create id=24 kind=0 parent=1
+I (3179) lume-ui-bridge: create id=25 kind=1 parent=24
+I (3180) lume-ui-bridge: create id=26 kind=1 parent=24
+I (3181) lume-ui-bridge: create id=27 kind=1 parent=24
+I (3182) lume-ui-bridge: create id=28 kind=0 parent=24
+I (3182) lume-ui-bridge: create id=29 kind=1 parent=28
+I (3183) lume-ui-bridge: create id=30 kind=1 parent=28
+I (3184) lume-ui-bridge: create id=31 kind=1 parent=28
+I (3185) lume-ui-bridge: create id=32 kind=0 parent=24
+I (3186) lume-ui-bridge: create id=33 kind=1 parent=32
+I (3187) lume-ui-bridge: create id=34 kind=1 parent=32
+I (3187) lume-ui-bridge: create id=35 kind=1 parent=32
+I (3188) lume-ui-bridge: create id=36 kind=0 parent=24
+I (3189) lume-ui-bridge: create id=37 kind=1 parent=36
+I (3190) lume-ui-bridge: create id=38 kind=1 parent=36
+I (3191) lume-ui-bridge: create id=39 kind=1 parent=36
+I (3192) lume-ui-bridge: create id=40 kind=0 parent=24
+I (3192) lume-ui-bridge: create id=41 kind=1 parent=40
+I (3193) lume-ui-bridge: create id=42 kind=1 parent=40
+I (3194) lume-ui-bridge: create id=43 kind=1 parent=40
+I (3195) lume-ui-bridge: create id=44 kind=0 parent=1
+I (3196) lume-ui-bridge: create id=45 kind=1 parent=44
+I (3197) lume-ui-bridge: create id=46 kind=1 parent=44
+I (3198) lume-ui-bridge: create id=47 kind=1 parent=44
+I (3199) lume-ui-bridge: create id=48 kind=0 parent=44
+I (3199) lume-ui-bridge: create id=49 kind=0 parent=44
+I (3200) lume-ui-bridge: create id=50 kind=0 parent=44
+I (3201) lume-ui-bridge: create id=51 kind=0 parent=44
+I (3202) lume-ui-bridge: create id=52 kind=0 parent=44
+I (3203) lume-ui-bridge: create id=53 kind=0 parent=44
+I (3203) lume-ui-bridge: create id=54 kind=0 parent=44
+I (3204) lume-ui-bridge: create id=55 kind=0 parent=44
+I (3205) lume-ui-bridge: create id=56 kind=0 parent=44
+I (3206) lume-ui-bridge: create id=57 kind=0 parent=44
+I (3207) lume-ui-bridge: create id=58 kind=0 parent=44
+I (3207) lume-engine: eval '<lume-app>' 219498 us (source)
+I (3208) lume-ui-bridge: create id=59 kind=0 parent=44
+I (3208) lume-ui-bridge: create id=60 kind=0 parent=44
+I (3209) lume-ui-bridge: create id=61 kind=0 parent=44
+I (3210) lume-ui-bridge: create id=62 kind=0 parent=44
+W (3210) lume-net: WiFi not initialized (init failed / not called)
+I (3211) lume-ui-bridge: create id=63 kind=0 parent=44
+I (3212) lume-ui-bridge: create id=64 kind=0 parent=44
+I (3213) lume-ui-bridge: create id=65 kind=0 parent=44
+I (3213) lume-ui-bridge: create id=66 kind=0 parent=44
+I (3214) lume-ui-bridge: create id=67 kind=0 parent=44
+I (3215) lume-ui-bridge: create id=68 kind=0 parent=44
+I (3216) lume-ui-bridge: create id=69 kind=0 parent=44
+I (3216) lume-ui-bridge: create id=70 kind=0 parent=44
+I (3217) lume-ui-bridge: create id=71 kind=0 parent=44
+I (3218) lume-ui-bridge: create id=72 kind=0 parent=44
+I (3219) lume-ui-bridge: create id=73 kind=0 parent=44
+I (3220) lume-ui-bridge: create id=74 kind=0 parent=44
+I (3220) lume-ui-bridge: create id=75 kind=0 parent=44
+W (3221) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (3222) lume-ui-bridge: create id=76 kind=0 parent=44
+I (3222) lume-ui-bridge: create id=77 kind=0 parent=44
+W (3223) lume-net: WiFi not initialized (init failed / not called)
+I (3223) lume-engine: js: modular weather unavailable; showing --°
+RELOAD OK 13542
+I (3224) lume-engine: app eval ok; entering event loop
+I (3224) lume-ui-bridge: create id=78 kind=0 parent=44
+I (3225) lume-ui-bridge: create id=79 kind=0 parent=44
+I (3226) lume-ui-bridge: create id=80 kind=0 parent=44
+I (3226) lume-ui-bridge: create id=81 kind=0 parent=44
+I (3227) lume-ui-bridge: create id=82 kind=0 parent=44
+I (3227) lume-perf: alloc.net=450928 alloc.live=153
+I (3228) lume-ui-bridge: create id=83 kind=0 parent=44
+I (3229) lume-ui-bridge: create id=84 kind=0 parent=44
+I (3230) lume-ui-bridge: create id=85 kind=0 parent=44
+I (3230) lume-ui-bridge: create id=86 kind=0 parent=44
+I (3231) lume-ui-bridge: create id=87 kind=0 parent=44
+I (3232) lume-ui-bridge: create id=88 kind=0 parent=44
+I (3233) lume-ui-bridge: create id=89 kind=0 parent=44
+I (3234) lume-ui-bridge: create id=90 kind=0 parent=44
+I (3234) lume-ui-bridge: create id=91 kind=0 parent=44
+I (3235) lume-ui-bridge: create id=92 kind=0 parent=44
+I (3236) lume-ui-bridge: create id=93 kind=0 parent=44
+I (3237) lume-ui-bridge: create id=94 kind=0 parent=44
+I (3238) lume-ui-bridge: create id=95 kind=0 parent=44
+I (3238) lume-ui-bridge: create id=96 kind=0 parent=44
+I (3239) lume-ui-bridge: create id=97 kind=0 parent=44
+I (3240) lume-ui-bridge: create id=98 kind=0 parent=44
+I (3241) lume-ui-bridge: create id=99 kind=1 parent=44
+I (3241) lume-ui-bridge: create id=100 kind=1 parent=44
+I (3242) lume-ui-bridge: create id=101 kind=1 parent=1
+I (3243) lume-ui-bridge: gesture registered id=1
+I (3244) lume-ui-bridge: gesture registered id=10
+I (3244) lume-ui-bridge: gesture registered id=14
+I (3245) lume-ui-bridge: gesture registered id=19
+I (3245) lume-ui-bridge: gesture registered id=28
+I (3246) lume-ui-bridge: gesture registered id=32
+I (3246) lume-ui-bridge: gesture registered id=36
+I (3247) lume-ui-bridge: gesture registered id=40
+I (3247) lume-ui-bridge: gesture registered id=44
+I (3606) lume-ui-bridge: transition: revealed (overlay removed)
+I (3741) lume-perf: fps=15 flush=360 tx=1080 psram_largest=3997696 psram_free=4094440 psram_min_free=4070080 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307697 js_heap_hwm=307697
+I (3743) lume-perf: render n=15 avg_us=18494 max_us=20440
+I (3743) lume-perf: flush n=360 avg_us=234 max_us=247
+I (3744) lume-perf: drain n=80 avg_us=4461 max_us=355135
+I (3744) lume-perf: eval n=1 avg_us=219498 max_us=219498
+I (3745) lume-perf: gc n=3 avg_us=1973 max_us=3622
+W (4247) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (4253) lume-perf: alloc.net=450928 alloc.live=153
+I (4742) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4070048 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (4744) lume-perf: render n=1 avg_us=3783 max_us=3783
+I (4744) lume-perf: flush n=7 avg_us=212 max_us=235
+I (4745) lume-perf: drain n=174 avg_us=737 max_us=128120
+I (4745) lume-perf: eval n=0 avg_us=0 max_us=0
+I (4746) lume-perf: gc n=0 avg_us=0 max_us=0
+W (5252) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (5257) lume-perf: alloc.net=450928 alloc.live=153
+I (5746) lume-perf: fps=2 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4070016 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (5748) lume-perf: render n=2 avg_us=1898 max_us=2237
+I (5748) lume-perf: flush n=7 avg_us=213 max_us=237
+I (5749) lume-perf: drain n=175 avg_us=738 max_us=129003
+I (5749) lume-perf: eval n=0 avg_us=0 max_us=0
+I (5750) lume-perf: gc n=0 avg_us=0 max_us=0
+W (6257) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (6262) lume-perf: alloc.net=450928 alloc.live=153
+I (6747) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (6749) lume-perf: render n=1 avg_us=3792 max_us=3792
+I (6749) lume-perf: flush n=7 avg_us=212 max_us=235
+I (6750) lume-perf: drain n=173 avg_us=751 max_us=129899
+I (6750) lume-perf: eval n=0 avg_us=0 max_us=0
+I (6751) lume-perf: gc n=0 avg_us=0 max_us=0
+W (7263) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (7268) lume-perf: alloc.net=450928 alloc.live=153
+I (7748) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (7750) lume-perf: render n=1 avg_us=3786 max_us=3786
+I (7750) lume-perf: flush n=7 avg_us=212 max_us=235
+I (7751) lume-perf: drain n=173 avg_us=755 max_us=130539
+I (7752) lume-perf: eval n=0 avg_us=0 max_us=0
+I (7752) lume-perf: gc n=0 avg_us=0 max_us=0
+W (8269) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (8275) lume-perf: alloc.net=450928 alloc.live=153
+I (8753) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (8755) lume-perf: render n=1 avg_us=3780 max_us=3780
+I (8755) lume-perf: flush n=7 avg_us=212 max_us=235
+I (8756) lume-perf: drain n=174 avg_us=753 max_us=130970
+I (8756) lume-perf: eval n=0 avg_us=0 max_us=0
+I (8757) lume-perf: gc n=0 avg_us=0 max_us=0
+W (9275) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (9280) lume-perf: alloc.net=450928 alloc.live=153
+I (9753) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (9755) lume-perf: render n=1 avg_us=3784 max_us=3784
+I (9755) lume-perf: flush n=7 avg_us=212 max_us=235
+I (9756) lume-perf: drain n=173 avg_us=759 max_us=131166
+I (9756) lume-perf: eval n=0 avg_us=0 max_us=0
+I (9757) lume-perf: gc n=0 avg_us=0 max_us=0
+W (10280) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (10285) lume-perf: alloc.net=450928 alloc.live=153
+I (10753) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (10755) lume-perf: render n=1 avg_us=3794 max_us=3794
+I (10755) lume-perf: flush n=7 avg_us=212 max_us=237
+I (10756) lume-perf: drain n=173 avg_us=759 max_us=131219
+I (10756) lume-perf: eval n=0 avg_us=0 max_us=0
+I (10757) lume-perf: gc n=0 avg_us=0 max_us=0
+W (11286) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (11291) lume-perf: alloc.net=450928 alloc.live=153
+I (11755) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (11757) lume-perf: render n=1 avg_us=3773 max_us=3773
+I (11757) lume-perf: flush n=7 avg_us=212 max_us=235
+I (11758) lume-perf: drain n=173 avg_us=758 max_us=130967
+I (11759) lume-perf: eval n=0 avg_us=0 max_us=0
+I (11759) lume-perf: gc n=0 avg_us=0 max_us=0
+W (12292) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (12297) lume-perf: alloc.net=450928 alloc.live=153
+I (12759) lume-perf: fps=1 flush=7 tx=21 psram_largest=3997696 psram_free=4094440 psram_min_free=4069980 dma_largest=10240 dma_min_free=1580 lvgl_stack_words=3660 engine_stack_words=12156 js_heap=307937 js_heap_hwm=307937
+I (12761) lume-perf: render n=1 avg_us=3775 max_us=3775
+I (12761) lume-perf: flush n=7 avg_us=214 max_us=236
+I (12762) lume-perf: drain n=174 avg_us=747 max_us=129965
+I (12762) lume-perf: eval n=0 avg_us=0 max_us=0
+I (12763) lume-perf: gc n=0 avg_us=0 max_us=0
+
+[emu] stop: Halted — core0 531454358 + core1 145258432 insns in 17.3s wall = 39.1 Minsn/s; emulated 13.000s (3120000000 cycles); 637926 exceptions, 50789 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int3       5590  sources [79]
+  core0 int5      12821  sources [57]
+  core0 int9       1442  sources [42]
+  core0 int12       485  sources []
+  core0 int13     16432  sources [96]
+  core1 int0       1114  sources [80]
+  core1 int1      12905  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 48113 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 50744 built (0 cache flushes) core0, 72170 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /tmp/lume-r251-wt/artifacts/r251/emu-watchface/tft.png

@@ -1,0 +1,7 @@
+00000000 T lv_snapshot_create_draw_buf
+00000000 T lv_snapshot_free
+00000000 T lv_snapshot_reshape_draw_buf
+00000000 T lv_snapshot_take
+00000000 T lv_snapshot_take_to_buf
+00000000 T lv_snapshot_take_to_draw_buf
+0

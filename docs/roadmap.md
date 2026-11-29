@@ -798,6 +798,10 @@ LLM 首 token ~500ms（网关按句切分，首句完成即送 TTS）｜TTS 首�
    先过 r33 PSRAM 峰值叠加细账（快照缓冲 = 480×480×2B ≈ 461KB，与满屏解码/Canvas/录音
    并存的瞬时峰值核算），账过得去才动 lv_conf.h。收益：app 切换免 UI 重建（比 r46
    crossfade-through-black 更进一步的丝滑）。
+   **状态（2026-11-30 / r251）：账已复核，结论=账通过（GO）**——esp32sim 最差
+   `psram_largest` 3,997,696 B，最坏组合后余量 22.74% ≥ 20%，详见
+   `artifacts/r251/psram-peak-ledger.md` 与 `docs/r251-report.md`。已开
+   `LV_USE_SNAPSHOT 1` 机制片（VENDOR.md 登记 + host harness），app 切换接线留 r252。
 3. **全屏 draw buffer 双缓冲**——即上文 backlog 第 4 条（blocked：内部 RAM 21.5KB 余量
    vs 48 行需 46KB），不重复立项；等内存释放路径出现再动。
 4. **QuickJS GC size-class 分流：数据否决，不做**——r43b 实测 30s 仅 3 次 GC 且全在
