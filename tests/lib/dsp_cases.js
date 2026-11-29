@@ -192,6 +192,122 @@ check(rawBuf[0] === 7 && rawBuf[5] === 7 && rawCoef[0] === 9 && rawCoef[6] === 9
       'iir offset guard bytes unchanged');
 print('PASS iir subarray coef/buf views and guard bytes');
 
+/* ---- r247: peakingEQ (fifth gainDb argument) ---- */
+function rbjPeaking(f, fs, q, gainDb) {
+  const w0 = 2 * Math.PI * f / fs, cw = Math.cos(w0);
+  const alpha = Math.sin(w0) / (2 * q), A = Math.pow(10, gainDb / 40);
+  const b0 = 1 + alpha * A, b1 = -2 * cw, b2 = 1 - alpha * A;
+  const a0 = 1 + alpha / A, a1 = -2 * cw, a2 = 1 - alpha / A;
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0].map(Math.fround);
+}
+/* Literal gold from an independent double RBJ peakingEQ implementation. */
+coefNear(lume.dsp.iirCoef('peaking', 1000, 16000, 2, 6),
+  [1.0631328821, -1.7305493355, 0.8100001812, -1.7305493355, 0.8731331229],
+  'iirCoef peaking +6dB gold');
+coefNear(lume.dsp.iirCoef('peaking', 1000, 16000, undefined, -12),
+  [0.7374569178, -1.1999105215, 0.5613168478, -1.1999105215, 0.2987737358],
+  'iirCoef peaking -12dB gold (default Q)');
+for (const f of [20, 1000, 4000])
+  for (const q of [Q, 0.5, 2])
+    for (const gainDb of [6, -12, 3])
+      coefNear(lume.dsp.iirCoef('peaking', f, 16000, q, gainDb),
+               rbjPeaking(f, 16000, q, gainDb),
+               'peaking sweep ' + f + '/q=' + q + '/g=' + gainDb);
+print('PASS iirCoef peakingEQ gold + 3x3x3 double-oracle sweep');
+
+/* gainDb domain: peaking requires a finite non-zero value; other types must
+ * reject any supplied gain rather than silently ignoring it. */
+check(lume.dsp.iirCoef('peaking', 1000, 16000) === -3, 'peaking -3 missing gainDb');
+check(lume.dsp.iirCoef('peaking', 1000, 16000, 2) === -3, 'peaking -3 gain omitted after q');
+for (const bad of [undefined, 0, -0, NaN, Infinity, -Infinity, '6', null, {}, 1e6])
+  check(lume.dsp.iirCoef('peaking', 1000, 16000, 2, bad) === -3, 'peaking -3 gain ' + bad);
+for (const type of ['lowpass', 'highpass', 'bandpass', 'notch'])
+  check(lume.dsp.iirCoef(type, 1000, 16000, undefined, 6) === -3, type + ' -3 rejects gainDb');
+check(isF32(lume.dsp.iirCoef('lowpass', 1000, 16000, undefined, undefined)),
+      'non-peaking accepts explicit undefined gainDb');
+print('PASS peakingEQ negative codes: missing/zero/non-finite gain, non-peaking rejection');
+
+/* ---- r247: stateful streaming IIR ---- */
+function isF64(v) { return Object.prototype.toString.call(v) === '[object Float64Array]'; }
+const st = lume.dsp.iirState();
+check(isF64(st) && st.length === 8, 'iirState returns Float64Array(8)');
+check(lume.dsp.iirInit(st, lp) === 0, 'iirInit returns 0');
+for (let i = 0; i < 5; i++) check(st[i] === lp[i], 'iirInit snapshots coef ' + i);
+check(st[5] === 0 && st[6] === 0, 'iirInit zeroes z1/z2');
+
+/* Double stream oracle: z carries across chunk boundaries in double, output
+ * samples are frounded (the Float32 sample boundary). */
+function df2tStream(coef, chunks) {
+  const b0 = coef[0], b1 = coef[1], b2 = coef[2], a1 = coef[3], a2 = coef[4];
+  let z1 = 0, z2 = 0;
+  return chunks.map(chunk => {
+    const out = new Float32Array(chunk.length);
+    for (let i = 0; i < chunk.length; i++) {
+      const x = chunk[i], y = b0 * x + z1;
+      z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
+      out[i] = Math.fround(y);
+    }
+    return out;
+  });
+}
+const chunks = [f32([1, 1, 1, 1]), f32([1, 0, -1, 0]), f32([0.5, -0.5, 0.25])];
+const goldChunks = df2tStream(lp, chunks);
+const st2 = lume.dsp.iirState();
+check(lume.dsp.iirInit(st2, lp) === 0, 'iirInit second state');
+for (let k = 0; k < chunks.length; k++) {
+  check(lume.dsp.iirRun(st2, chunks[k]) === 0, 'iirRun chunk ' + k);
+  for (let i = 0; i < chunks[k].length; i++)
+    near(chunks[k][i], goldChunks[k][i], coefTolerance(goldChunks[k][i]),
+         'stateful chunk ' + k + ' sample ' + i);
+}
+/* One chunk stateful must equal one stateless call bit-for-bit. */
+const oneState = f32(new Array(16).fill(1)), oneStateless = f32(new Array(16).fill(1));
+const st3 = lume.dsp.iirState(); lume.dsp.iirInit(st3, lp);
+check(lume.dsp.iirRun(st3, oneState) === 0, 'iirRun equivalence');
+check(lume.dsp.iirFilter(lp, oneStateless) === 0, 'iirFilter equivalence');
+for (let i = 0; i < 16; i++)
+  check(oneState[i] === oneStateless[i], 'stateful == stateless at ' + i);
+print('PASS stateful DF2T cross-chunk stream vs double oracle + stateless equivalence');
+
+/* r245 gold DC sequence: 20 Hz highpass, default Q, 16 kHz, 512 samples per
+ * chunk, input DC 0.1. Gold was computed with double coefficients; the API
+ * snapshots Float32 coefficients from iirCoef, so a 3e-6 tolerance covers the
+ * float rounding delta (~1.1e-6). Stateful converges toward zero; the r245
+ * stateless filter stayed at 0.000601 forever. */
+const hp = lume.dsp.iirCoef('highpass', 20, 16000);
+const st4 = lume.dsp.iirState();
+check(lume.dsp.iirInit(st4, hp) === 0, 'iirInit DC state');
+const goldMeans = [0.000601, -0.000668, 0.000072, -0.000006, 0];
+for (let blk = 0; blk < goldMeans.length; blk++) {
+  const dcChunk = f32(new Array(512).fill(0.1));
+  check(lume.dsp.iirRun(st4, dcChunk) === 0, 'iirRun DC block ' + blk);
+  let sum = 0;
+  for (let i = 0; i < 512; i++) sum += dcChunk[i];
+  near(sum / 512, goldMeans[blk], 3e-6, 'stateful DC block mean ' + blk);
+}
+print('PASS stateful DC convergence: 0.000601, -0.000668, 0.000072, -0.000006, 0');
+
+/* Negative codes: -1 type, -2 state/buf length or missing magic, -3 domain. */
+check(lume.dsp.iirState(1) instanceof Object, 'iirState ignores extra args');
+for (const bad of [[], new Float64Array(8), new Float32Array(8), 7, null]) {
+  check(lume.dsp.iirInit(bad, lp) === (isF64(bad) && bad.length === 8 ? -2 : -1),
+        'iirInit -1/-2 state ' + bad);
+  check(lume.dsp.iirRun(bad, f32([1])) === (isF64(bad) && bad.length === 8 ? -2 : -1),
+        'iirRun -1/-2 state ' + bad);
+}
+const goodState = lume.dsp.iirState(); lume.dsp.iirInit(goodState, lp);
+check(lume.dsp.iirInit(goodState, [1, 2, 3, 4, 5]) === -1, 'iirInit -1 coef plain array');
+check(lume.dsp.iirInit(goodState, new Float64Array(5)) === -1, 'iirInit -1 coef Float64');
+check(lume.dsp.iirInit(goodState, new Float32Array(4)) === -2, 'iirInit -2 coef length 4');
+check(lume.dsp.iirRun(goodState, [1]) === -1, 'iirRun -1 buf plain array');
+check(lume.dsp.iirRun(goodState, new Float64Array(1)) === -1, 'iirRun -1 buf Float64');
+check(lume.dsp.iirRun(goodState, new Float32Array(0)) === -2, 'iirRun -2 empty buf');
+for (const bad of [NaN, Infinity, -Infinity]) {
+  const corrupt = lume.dsp.iirState(); lume.dsp.iirInit(corrupt, lp); corrupt[3] = bad;
+  check(lume.dsp.iirRun(corrupt, f32([1])) === -3, 'iirRun -3 coef ' + bad);
+}
+print('PASS stateful negative codes: -1 type, -2 layout/magic, -3 non-finite state');
+
 const iterations = 2000;
 let start = Date.now();
 for (let i = 0; i < iterations; i++) {

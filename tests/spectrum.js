@@ -15,6 +15,14 @@ function pcm(n, tones) {
   }
   return b;
 }
+function dcPcm(n, value) {
+  const b = new ArrayBuffer(n * 4), v = new DataView(b);
+  const s = Math.round(Math.max(-1, Math.min(1, value)) * 32767);
+  for (let i = 0; i < n; i++) {
+    v.setInt16(i * 4, s, true); v.setInt16(i * 4 + 2, s, true);
+  }
+  return b;
+}
 let checks = 0;
 function check(name, fn) { fn(); checks++; console.log('PASS spectrum ' + name); }
 const APP = fs.readFileSync('examples/spectrum/app.js', 'utf8');
@@ -101,4 +109,25 @@ check('bundles with no local fft.js dependency', () => {
     format: 'iife', platform: 'neutral', write: false }).outputFiles[0].text;
   assert.ok(out.length > 0 && !out.includes("require('./fft.js')"));
 });
-assert.equal(checks, 11);
+check('stateful DC blocker converges across chunks', () => {
+  if (!active) tap();
+  assert.equal(active, true);
+  /* Fresh state: the gold sequence assumes iirInit at the first DC chunk. */
+  vm.runInContext('lume.dsp.iirInit(specDcState, specDcCoef)', ui.ctx);
+  const gold = [0.000601, -0.000668, 0.000072, -0.000006, 0];
+  const means = [];
+  for (let k = 0; k < gold.length; k++) {
+    ui.ctx.__lume_dispatchAudioChunk(dcPcm(512, 0.1), 512);
+    const filtered = ui.ctx.specMono.subarray(0, 512);
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += filtered[i];
+    means.push(sum / 512);
+  }
+  /* 5e-6 covers the Float32-coefficient rounding delta vs the double-coefficient
+   * r245 gold plus int16 PCM quantisation of the 0.1 DC input. */
+  for (let k = 0; k < gold.length; k++)
+    assert.ok(Math.abs(means[k] - gold[k]) < 5e-6,
+              'chunk ' + k + ' mean ' + means[k] + ' vs gold ' + gold[k]);
+  assert.ok(Math.abs(means[means.length - 1]) < 5e-6, 'residual DC converges to zero');
+});
+assert.equal(checks, 12);
