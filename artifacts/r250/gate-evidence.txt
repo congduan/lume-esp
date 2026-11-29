@@ -1,0 +1,15 @@
+representative bundle	raw	deflateRawSync(default)	ratio
+luna	95310	36037	2.64x
+settings	66374	19602	3.39x
+timer_kit	47750	15470	3.09x
+abc123	44073	14444	3.05x
+control_center	41594	13604	3.06x
+launcher_grid	41452	13454	3.08x
+wordle	41876	14054	2.98x
+files	40639	13049	3.11x
+fitness	40284	13665	2.95x
+dashboard	37617	12788	2.94x
+---cap headroom---
+MAX_PAYLOAD: 262144 bytes
+largest compiled bundle: 95310 bytes = 36.4% of cap
+headroom: 166834 bytes
