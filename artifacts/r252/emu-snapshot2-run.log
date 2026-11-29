@@ -1,0 +1,10 @@
+bundle /tmp/lume-r252-wt/examples/counter: source 2249 bytes; payload 2249 bytes; frame 2261 bytes (source)
+I (1738) lume-engine: engine task up (pinned core 1), PSRAM free=5433004 bytes
+I (1785) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1916) lume-engine: app eval ok; entering event loop
+I (2689) lume-engine: engine recv RELOAD -> recycle runtime
+I (2927) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (2957) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 174439621 + core1 69066193 insns in 7.1s wall = 34.5 Minsn/s; emulated 13.000s (3120000000 cycles); 416969 exceptions, 38603 interrupts
+TFT: /tmp/lume-r252-wt/artifacts/r252/emu-snapshot2/tft.png
+serial: /tmp/lume-r252-wt/artifacts/r252/emu-snapshot2/serial.log

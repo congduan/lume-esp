@@ -4743,6 +4743,17 @@ static void engine_task(void *arg)
          * the next outer-loop iteration). Start one measurement window. */
         lume_perf_switch_begin();
 
+        /* r252: "stop before snapshot" from the r251 PSRAM peak ledger.
+         * These resources used to be stopped only in teardown, after the
+         * COVER handshake; the snapshot is now taken at the switch start
+         * point, so move them ahead of it. Their relative order is unchanged
+         * and mp3 / UI RESET / JS FreeRuntime stay in teardown below. */
+        lume_webserv_stop();
+        call_app_hook("__lume_shutdown");
+        (void)lume_audio_record_stop_stream();
+        audio_record_drain();
+        lume_net_ws_close_all();
+
         /* r46 Task C: crossfade-through-black. Post COVER to the LVGL task,
          * then wait (existing Queue B handshake, no new lock) for the fade-in
          * to finish BEFORE we RESET/teardown, so the old screen is hidden
@@ -4779,16 +4790,15 @@ static void engine_task(void *arg)
         }
 #endif
 
-        /* ---- teardown ----
+        /* ---- teardown (continued) ----
          * Only the engine task ever dereferences s_ctx (bindings, dispatch_*).
          * The reverse channel (press sink) and the reload request path only
          * post to FreeRTOS queues and never touch s_ctx, so no other task can
-         * be using this context here. Free context first, then runtime. */
-        lume_webserv_stop();
-        call_app_hook("__lume_shutdown");
-        (void)lume_audio_record_stop_stream();
-        audio_record_drain();
-        lume_net_ws_close_all();
+         * be using this context here. webserv / shutdown hook / audio record /
+         * WS were stopped above, before the COVER handshake, because r252
+         * snapshots the old screen at the switch start point (r251 ledger
+         * section 3 "stop before snapshot"). mp3 / UI RESET / JS FreeRuntime
+         * keep their original order. */
         mp3_decoder_close(s_mp3); s_mp3 = NULL;
         if (!lume_audio_stream_finished()) (void)lume_audio_stream_reset();
         lume_ui_msg_t reset_msg;

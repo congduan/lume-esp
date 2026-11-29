@@ -1,0 +1,14 @@
+== default image ==
+7
+I (%lu) %s: transition: snapshot buffer released
+W (%lu) %s: transition: snapshot skipped (overlay still active)
+W (%lu) %s: transition: snapshot failed (no active screen) -> black fallback
+W (%lu) %s: transition: snapshot failed (zero-size screen) -> black fallback
+W (%lu) %s: transition: snapshot failed (PSRAM alloc %u) -> black fallback
+W (%lu) %s: transition: snapshot failed (draw init/take) -> black fallback
+I (%lu) %s: transition: snapshot taken %ux%u (%u bytes)
+== no-trans image ==
+0
+0
+== no-trans lv_snapshot symbols ==
+(none)

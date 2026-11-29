@@ -1494,12 +1494,26 @@ static void apply_set_gesture(const lume_ui_msg_t *m)
 /* ------------------------------------------------------------------ */
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
 
-static lv_obj_t   *s_trans_overlay;      /* top-layer black cover, NULL = idle */
+static lv_obj_t   *s_trans_overlay;      /* top-layer cover, NULL = idle */
 static lv_timer_t *s_trans_fallback;     /* 500 ms reveal fallback (one-shot) */
 static lume_transition_sink_fn s_transition_sink;
+/* r252: one snapshot per switch. The draw_buf descriptor is a static object
+ * (LVGL-task-owned, no heap); the pixel payload is allocated from PSRAM on
+ * demand and freed when the crossfade completes. Never retained across
+ * switches: no new resident PSRAM consumer. s_snap_pixels != NULL == active. */
+static lv_draw_buf_t s_snap_draw_buf;
+static uint8_t *s_snap_pixels;
+
+/* r252 test hook: flip to 1 in a dedicated debug build to exercise the
+ * black-crossfade degradation path and capture its log (docs/r252-report.md).
+ * Default 0: zero cost in production. */
+#ifndef LUME_SNAPSHOT_FORCE_FAIL
+#define LUME_SNAPSHOT_FORCE_FAIL 0
+#endif
 
 static void trans_fallback_cb(lv_timer_t *t);
 static void transition_reveal(void);
+static void transition_take_snapshot(void);
 
 /* No-op input consumer: the clickable overlay is the LVGL hit target, so
  * presses/clicks never dispatch to the engine for the UI being torn down. */
@@ -1511,6 +1525,64 @@ static void trans_input_cb(lv_event_t *e)
 static void trans_opa_exec(void *var, int32_t v)
 {
     lv_obj_set_style_opa((lv_obj_t *)var, (lv_opa_t)v, 0);
+}
+
+/* r252: the engine task posts COVER at the switch start; this runs at the
+ * very top of transition_start_cover(), before any overlay is created or
+ * faded, so the capture is of the still-visible old screen (never the black
+ * cover). One per-switch buffer; failure degrades to the r46 black crossfade
+ * and never blocks the switch. */
+static void transition_take_snapshot(void)
+{
+    if (s_trans_overlay != NULL) {
+        /* Back-to-back switch with a reveal still in flight: keep the buffer
+         * the live overlay still references; do not free it here. */
+        ESP_LOGW(TAG, "transition: snapshot skipped (overlay still active)");
+        return;
+    }
+    if (s_snap_pixels != NULL) {
+        heap_caps_free(s_snap_pixels);
+        s_snap_pixels = NULL;
+    }
+    lv_obj_t *scr = lv_scr_act();
+    if (scr == NULL) {
+        ESP_LOGW(TAG, "transition: snapshot failed (no active screen) -> black fallback");
+        return;
+    }
+#if LUME_SNAPSHOT_FORCE_FAIL
+    ESP_LOGW(TAG, "transition: snapshot failed (forced test hook) -> black fallback");
+    return;
+#endif
+    /* r252: LVGL's default draw-buffer allocator (libc malloc) could not
+     * source one contiguous 480x480 frame under esp32sim -- empirical
+     * evidence in docs/r252-report.md. Allocate the single per-switch payload
+     * explicitly from PSRAM and hand it to the public lv_snapshot API, so the
+     * vendored LVGL source stays untouched. */
+    int32_t w = lv_obj_get_width(scr);
+    int32_t h = lv_obj_get_height(scr);
+    if (w <= 0 || h <= 0) {
+        ESP_LOGW(TAG, "transition: snapshot failed (zero-size screen) -> black fallback");
+        return;
+    }
+    uint32_t stride = lv_draw_buf_width_to_stride((uint32_t)w, LV_COLOR_FORMAT_RGB565);
+    uint32_t need = stride * (uint32_t)h;
+    uint8_t *pixels = (uint8_t *)heap_caps_malloc(need, MALLOC_CAP_SPIRAM);
+    if (pixels == NULL) {
+        ESP_LOGW(TAG, "transition: snapshot failed (PSRAM alloc %u) -> black fallback",
+                 (unsigned)need);
+        return;
+    }
+    if (lv_draw_buf_init(&s_snap_draw_buf, (uint32_t)w, (uint32_t)h,
+                         LV_COLOR_FORMAT_RGB565, stride, pixels, need) != LV_RESULT_OK ||
+        lv_snapshot_take_to_draw_buf(scr, LV_COLOR_FORMAT_RGB565,
+                                     &s_snap_draw_buf) != LV_RESULT_OK) {
+        heap_caps_free(pixels);
+        ESP_LOGW(TAG, "transition: snapshot failed (draw init/take) -> black fallback");
+        return;
+    }
+    s_snap_pixels = pixels;
+    ESP_LOGI(TAG, "transition: snapshot taken %ux%u (%u bytes)",
+             (unsigned)w, (unsigned)h, (unsigned)need);
 }
 
 static void transition_on_covered(void)
@@ -1542,6 +1614,13 @@ static void trans_reveal_completed(lv_anim_t *a)
         s_trans_overlay = NULL;
     }
     ESP_LOGI(TAG, "transition: revealed (overlay removed)");
+    /* r252: the crossfade is complete and the overlay (the only src user)
+     * is gone, so the per-switch snapshot buffer can be released. */
+    if (s_snap_pixels != NULL) {
+        heap_caps_free(s_snap_pixels);
+        s_snap_pixels = NULL;
+        ESP_LOGI(TAG, "transition: snapshot buffer released");
+    }
 }
 
 static void transition_reveal(void)
@@ -1587,12 +1666,26 @@ static void transition_start_cover(void)
         lv_timer_delete(s_trans_fallback);
         s_trans_fallback = NULL;
     }
+    /* r252: engine-task switch start. Capture the old screen BEFORE any
+     * overlay exists; after the cover is applied the screen is obscured. */
+    transition_take_snapshot();
     if (s_trans_overlay != NULL) {
         /* Back-to-back switch: cancel the previous fade (in or out) and
          * re-cover the same overlay from its current opacity. */
         lv_anim_delete(s_trans_overlay, trans_opa_exec);
     } else {
-        lv_obj_t *o = lv_obj_create(lv_layer_top());
+        lv_obj_t *o;
+        if (s_snap_pixels != NULL) {
+            /* r252: bind the captured draw buffer straight into an lv_image;
+             * no vendored LVGL change and no second full-frame copy. The
+             * frozen old screen is visible until FIRSTFRAME crossfades it
+             * out to reveal the new app. */
+            o = lv_image_create(lv_layer_top());
+            if (o != NULL) lv_image_set_src(o, &s_snap_draw_buf);
+        } else {
+            /* Snapshot failed/disabled: original r46 black cover. */
+            o = lv_obj_create(lv_layer_top());
+        }
         if (o == NULL) {
             ESP_LOGE(TAG, "transition: overlay create failed");
             return;                   /* degrade to the bare (blank) switch */
@@ -1600,8 +1693,10 @@ static void transition_start_cover(void)
         lv_obj_remove_style_all(o);
         lv_obj_set_size(o, LUME_LCD_H_RES, LUME_LCD_V_RES);
         lv_obj_set_pos(o, 0, 0);
-        lv_obj_set_style_bg_color(o, lv_color_black(), 0);
-        lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+        if (s_snap_pixels == NULL) {
+            lv_obj_set_style_bg_color(o, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+        }
         lv_obj_set_style_radius(o, 0, 0);
         lv_obj_set_style_border_width(o, 0, 0);
         lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -1610,8 +1705,9 @@ static void transition_start_cover(void)
         lv_obj_add_event_cb(o, trans_input_cb, LV_EVENT_CLICKED, NULL);
         lv_obj_set_style_opa(o, LV_OPA_TRANSP, 0);
         s_trans_overlay = o;
-        ESP_LOGI(TAG, "transition: overlay created (%dx%d)",
-                 LUME_LCD_H_RES, LUME_LCD_V_RES);
+        ESP_LOGI(TAG, "transition: overlay created (%dx%d) %s",
+                 LUME_LCD_H_RES, LUME_LCD_V_RES,
+                 s_snap_pixels != NULL ? "snapshot" : "black");
     }
     int32_t from = (int32_t)lv_obj_get_style_opa(s_trans_overlay, 0);
     if (from >= LV_OPA_COVER) {

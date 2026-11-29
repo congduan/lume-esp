@@ -1,0 +1,20 @@
+In file included from firmware/components/lvgl/src/lv_init.h:16,
+                 from firmware/components/lvgl/lvgl.h:21,
+                 from tests/lv_snapshot.c:19:
+firmware/components/lvgl/src/lv_conf_internal.h:4496: warning: "LV_LOG_LEVEL" redefined
+ 4496 |     #define LV_LOG_LEVEL            LV_LOG_LEVEL_NONE
+      | 
+In file included from firmware/components/lvgl/src/lv_conf_internal.h:58:
+firmware/components/lvgl/lv_conf.h:55: note: this is the location of the previous definition
+   55 | #define LV_LOG_LEVEL LV_LOG_LEVEL_USER
+      | 
+In file included from firmware/components/lvgl/src/others/snapshot/../../draw/lv_draw.h:20,
+                 from firmware/components/lvgl/src/others/snapshot/../../draw/lv_draw_private.h:21,
+                 from firmware/components/lvgl/src/others/snapshot/lv_snapshot.c:9:
+firmware/components/lvgl/src/others/snapshot/../../draw/../lv_conf_internal.h:4496: warning: "LV_LOG_LEVEL" redefined
+ 4496 |     #define LV_LOG_LEVEL            LV_LOG_LEVEL_NONE
+      | 
+In file included from firmware/components/lvgl/src/others/snapshot/../../draw/../lv_conf_internal.h:58:
+firmware/components/lvgl/lv_conf.h:55: note: this is the location of the previous definition
+   55 | #define LV_LOG_LEVEL LV_LOG_LEVEL_USER
+      | 

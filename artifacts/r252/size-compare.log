@@ -1,0 +1,13 @@
+Baseline 13e3b3d (artifacts/r251/idf-size-default.log):
+│ Flash Code          │      2051852 │          │                │               │
+│ Flash Data          │       853492 │          │                │               │
+│ DIRAM               │       247159 │    72.32 │          94601 │        341760 │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+Total image size: 3046599 bytes (.bin may be padded larger)
+
+R252 final (artifacts/r252/idf-build-size-final.log):
+│ Flash Code          │      2052604 │          │                │               │
+│ Flash Data          │       853988 │          │                │               │
+│ DIRAM               │       247191 │    72.33 │          94569 │        341760 │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+Total image size: 3047847 bytes (.bin may be padded larger)

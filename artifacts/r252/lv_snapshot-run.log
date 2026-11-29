@@ -1,0 +1,9 @@
+PASS create_draw_buf
+PASS take_480x480
+PASS take_to_buf_480x480
+PASS reshape_smaller
+PASS reshape_exact_fit
+PASS reshape_overflow_rejected
+PASS zero_size_rejected
+snapshot buffer = 480x480x2 = 460800 bytes
+ALL PASS: 0 failure(s)
