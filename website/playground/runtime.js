@@ -97,25 +97,36 @@
         if (power < 0) power = 0;
         return { power, magnitude: Math.sqrt(power) };
       },
-      iirCoef(type, cutoff, rate, q) {
+      iirCoef(type, cutoff, rate, q, gainDb) {
         if (typeof type !== 'string') return -1;
         if (typeof cutoff !== 'number' || typeof rate !== 'number' ||
             !Number.isFinite(cutoff) || !Number.isFinite(rate) ||
             !(cutoff > 0) || !(rate > 0) || cutoff > rate / 2) return -3;
         const qv = q === undefined ? 1 / Math.SQRT2 : q;
         if (typeof qv !== 'number' || !Number.isFinite(qv) || !(qv > 0)) return -3;
-        if (type !== 'lowpass' && type !== 'highpass' &&
-            type !== 'bandpass' && type !== 'notch') return -3;
+        const hasGain = gainDb !== undefined;
+        if (hasGain && (typeof gainDb !== 'number' || !Number.isFinite(gainDb))) return -3;
+        if (type !== 'lowpass' && type !== 'highpass' && type !== 'bandpass' &&
+            type !== 'notch' && type !== 'peaking') return -3;
+        if (type === 'peaking') {
+          if (!hasGain || gainDb === 0) return -3;
+        } else if (hasGain) return -3;
         const w0 = 2 * Math.PI * cutoff / rate, cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * qv);
-        let b0, b1, b2;
-        const a1 = -2 * cw, a2 = 1 - alpha, a0 = 1 + alpha;
-        if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
-        else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
-        else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
-        else { b0 = 1; b1 = -2 * cw; b2 = 1; }
+        let b0, b1, b2, a0, a1 = -2 * cw, a2;
+        if (type === 'peaking') {
+          const A = Math.pow(10, gainDb / 40);
+          b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A;
+          a0 = 1 + alpha / A; a2 = 1 - alpha / A;
+        } else {
+          a0 = 1 + alpha; a2 = 1 - alpha;
+          if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+          else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+          else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
+          else { b0 = 1; b1 = -2 * cw; b2 = 1; }
+        }
         const out = new Float32Array(5);
         out[0] = b0 / a0; out[1] = b1 / a0; out[2] = b2 / a0; out[3] = a1 / a0; out[4] = a2 / a0;
-        return out;
+        return Array.from(out).every(Number.isFinite) ? out : -3;
       },
       iirFilter(coef, buf) {
         if (!isFloat32(coef) || !isFloat32(buf)) return -1;
@@ -128,6 +139,36 @@
           z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
           buf[i] = y;
         }
+        return 0;
+      },
+      iirState() {
+        const state = new Float64Array(8);
+        state[7] = 247;
+        return state;
+      },
+      iirInit(state, coef) {
+        if (Object.prototype.toString.call(state) !== '[object Float64Array]') return -1;
+        if (state.length !== 8 || state[7] !== 247) return -2;
+        if (!isFloat32(coef)) return -1;
+        if (coef.length !== 5) return -2;
+        for (let i = 0; i < 5; i++) state[i] = coef[i];
+        state[5] = 0; state[6] = 0;
+        return 0;
+      },
+      iirRun(state, buf) {
+        if (Object.prototype.toString.call(state) !== '[object Float64Array]') return -1;
+        if (state.length !== 8 || state[7] !== 247) return -2;
+        if (!isFloat32(buf)) return -1;
+        if (buf.length === 0) return -2;
+        const b0 = state[0], b1 = state[1], b2 = state[2], a1 = state[3], a2 = state[4];
+        let z1 = state[5], z2 = state[6];
+        if (![b0, b1, b2, a1, a2, z1, z2].every(Number.isFinite)) return -3;
+        for (let i = 0; i < buf.length; i++) {
+          const x = buf[i], y = b0 * x + z1;
+          z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
+          buf[i] = y;
+        }
+        state[5] = z1; state[6] = z2;
         return 0;
       },
     };
