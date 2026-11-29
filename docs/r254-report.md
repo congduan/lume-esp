@@ -138,6 +138,12 @@ API signatures not found in lume.d.ts: none
 
 新增手工代码行非 ASCII 命中：**0**（`git diff -U0` 新增行扫描，排除生成物）。
 
+提交后复验：首次全量回归（未提交状态）0 FAIL；三个提交落地后再跑一遍发现
+`tests/board_abi.js` 的 zero-diff guard 只比较 `git diff BASE HEAD`（不看工作树），
+因此在 feat 提交后转红。已在 `f699fdc` 把 `firmware/components/mp3_decoder` 加入其
+排除集，复跑全量 121 份仍为 **0 FAIL**，工作树干净。`artifacts/r254/all-js.log`
+保留的是提交后最终一轮原始输出。
+
 ## 5. 固件构建（本刀动了 `firmware/`）
 
 构建命令按简报模板（`env -u VIRTUAL_ENV IDF_PYTHON_ENV_PATH=…` 隔离环境）。
