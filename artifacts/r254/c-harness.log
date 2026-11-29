@@ -1,0 +1,45 @@
+=== fixture generation + hex self-check ===
+jpeg=857 B png=122 B v23=2192 B v24=1427 B
+--- apic-jpeg-v23.mp3 first 144 bytes (hex) ---
+0000  49 44 33 03 00 00 00 00 07 23 54 49 54 32 00 00  ID3......#TIT2..
+0010  00 0c 00 00 00 43 6f 76 65 72 20 54 72 61 63 6b  .....Cover Track
+0020  54 50 45 31 00 00 00 05 00 00 00 4c 75 6d 65 41  TPE1.......LumeA
+0030  50 49 43 00 00 03 74 00 00 01 69 6d 61 67 65 2f  PIC...t...image/
+0040  6a 70 65 67 00 03 ff fe 66 00 72 00 6f 00 6e 00  jpeg....f.r.o.n.
+0050  74 00 00 00 ff d8 ff e0 00 10 4a 46 49 46 00 01  t.........JFIF..
+0060  01 00 00 01 00 01 00 00 ff db 00 43 00 08 06 06  ...........C....
+0070  07 06 05 08 07 07 07 09 09 08 0a 0c 14 0d 0c 0b  ................
+0080  0b 0c 19 12 13 0f 14 1d 1a 1f 1e 1d 1a 1c 1c 20  ............... 
+=== existing id3v2 harness ===
+ID3v2.3 encoding: title=Hi artist=Béat album=Album PASS
+ID3v2.4 encoding: title=BE artist=Béat album=Album PASS
+ID3v2.4 encoding: title=Café artist=Béat album=Album PASS
+ID3v2.3 unsync: title=Fÿx artist=Béat album=Album PASS
+=== existing mp3 decoder harness ===
+MP3 decoder: frames=11 sampleRate=44100 channels=2 samples=12672 PASS
+=== new APIC harness ===
+PASS v2.3 fixture jpeg (rc=1)
+PASS v2.3 fixture jpeg bytes: mime=image/jpeg len=857 byte-identical
+PASS v2.4 fixture png (rc=1)
+PASS v2.4 fixture png bytes: mime=image/png len=122 byte-identical
+PASS no APIC (rc=0)
+PASS no APIC: outputs cleared
+PASS unsupported MIME (rc=-2)
+PASS picture over 256 KiB (rc=-3)
+PASS v2.3 compressed APIC skipped (rc=1)
+PASS v2.3 compressed APIC skipped bytes: mime=image/png len=122 byte-identical
+PASS v2.4 compressed APIC skipped (rc=0)
+PASS v2.4 compressed APIC skipped: outputs cleared
+PASS v2.4 encrypted APIC skipped (rc=0)
+PASS v2.4 encrypted APIC skipped: outputs cleared
+PASS v2.3 unsync + UTF-16LE description (rc=1)
+PASS v2.3 unsync + UTF-16LE description bytes: mime=image/jpeg len=857 byte-identical
+PASS v2.4 frame unsync + UTF-16BE empty desc (rc=1)
+PASS v2.4 frame unsync + UTF-16BE empty desc bytes: mime=image/png len=122 byte-identical
+PASS MIME alias JPG (rc=1)
+PASS MIME alias JPG bytes: mime=image/jpeg len=857 byte-identical
+PASS no ID3 tag (rc=0)
+PASS no ID3 tag: outputs cleared
+PASS ID3v2.2 not supported (rc=-1)
+PASS empty picture data (rc=-1)
+ALL MP3 APIC CASES PASS

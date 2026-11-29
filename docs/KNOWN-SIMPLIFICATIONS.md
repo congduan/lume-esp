@@ -1061,7 +1061,7 @@ NVS 在主 flash 上、不需要外部外设，故与 lume.pmic/lume.imu 不同�
 
 - Canvas 连续线段每 32 段合成一条 `CANVAS_BATCH` 消息；队列记录保留定长拷贝，PSRAM 线段负载在成功入队后由 LVGL drain 释放。240 点折线的宿主消息数由 239 降至 8；板上帧时间、队列水位与脏区画质仍待量测。
 - `audio.record()` 将 16 kHz 双声道 PCM PSRAM 块移交给 QuickJS ArrayBuffer；宿主 QuickJS harness 覆盖内容、finalizer 与 detach 各释放一次。真实录音、PSRAM 峰值与设备端 GC 时序仍待接板。
-- ID3v2.3/2.4 解析 TIT2/TPE1/TALB，支持 Latin-1、UTF-16 BOM、UTF-8 和常见 unsynchronisation；APIC 封面、压缩/加密帧、ID3v2.2、GBK LRC 和逐字歌词仍未实现。文本帧限 4096 B，标签限 16 MiB。
+- ID3v2.3/2.4 解析 TIT2/TPE1/TALB，支持 Latin-1、UTF-16 BOM、UTF-8 和常见 unsynchronisation。**r254 已落地 APIC 封面**：`lume.audio.mp3.apic(path)` 返回 `{mime:'image/jpeg'|'image/png', data:ArrayBuffer} | null | 负值码`；只认 JPEG/PNG（`jpg` 别名归一），picture 上限 256 KiB（超限 `-3`），不支持 MIME `-2`，压缩/加密帧跳过，标签 unsync 只收缩 APIC 头部、二进制 picture 原样保留；music_player 用 `Image({src})` 显示真封面，vinyl 保留为兜底，换曲释放旧节点。压缩/加密帧、ID3v2.2 `PIC`、GBK LRC 和逐字歌词仍未实现。文本帧限 4096 B，标签限 16 MiB；TF 真机读封面与板上解码渲染 deferred to board bring-up。
 - 曲库递归至四层、最多 256 首，按 ID3 标题或文件名排序；库页每页四首。`music.last` 每五秒保存文件与位置，重启恢复曲目但从头播放。按帧跳到存储位置要逐帧解码，长曲启动可能明显卡顿，因此留待板上性能评估。`lrc.offsets` 是文件路径到毫秒偏移的 JSON 映射，因 NVS 单 key 最长 15 字符，无法直接使用 `lrc.offset.<file>`；UI 每次增减 0.5 秒。KV 的 4 KiB 单值上限也限制了大量文件的偏移映射。
 - 音频、歌词观感、TF 子目录可靠性、排序与恢复时延、帧率和 NVS 持久化均未在真机验收。
 

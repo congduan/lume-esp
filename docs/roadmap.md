@@ -3961,3 +3961,41 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   级联（登记即可）。**未做真机验收**：host 数值对拍与 host ms 数不代表
   ESP32-S3；16 kHz 音频路径、帧时、touch、sleep current、radio 全部 deferred
   to board bring-up。
+
+### r254 result — ID3v2 APIC 封面（`mp3.apic` 固件绑定 + music_player 真封面消费，firmware build + host，无真机验收）
+
+基线 `origin/main = 0997129`，worktree `/tmp/lume-r254-wt`，分支
+`r254-mp3-apic-cover`。完整证据见 `docs/r254-report.md` 与 `artifacts/r254/`。
+
+- **C 层**：`firmware/components/mp3_decoder/id3v2.c` 新增 `id3v2_apic()`，在
+  v2.3/v2.4 帧遍历里解析 APIC（encoding / MIME / picture type / description /
+  picture，MIME 大小写不敏感并归一 `jpg`→`image/jpeg`，只收 JPEG/PNG），
+  压缩/加密帧沿用既有跳过纪律；picture 上限 256 KiB，超限 `-3`，不支持 MIME
+  `-2`，畸形/IO `-1`，分配失败 `-4`。unsync 只收缩 APIC 头部，picture 二进制
+  原样保留（避免破坏真实 JPEG 的 `FF 00`）。新增 `mp3_decoder_id3v2_apic()`
+  包装（0=有封面 / 1=无 APIC / 负值错误）与 `lume_engine.c` 的 `js_mp3_apic`
+  绑定；JS 侧拷进 ArrayBuffer 后立即 free；`.d.ts` +1 声明，API 目录
+  171 → 172 entries。
+- **桩与消费**：`tests/lib/prelude_runner.js` 与 `website/playground/runtime.js`
+  的 mp3 stub 各加逐字一致的 `apic: () => null`（playground 选 null，不走假封面）。
+  `examples/music_player/app.js` 在 id3v2 成功且 apic 返回封面时用
+  `Image({src:data})` 占据 vinyl 显示位置（140×140 圆角、保持 [44,436] 安全区），
+  vinyl 绘制保留为无封面兜底；换曲/停止时 `lume.removeChild` 释放旧 Image 节点，
+  并用公开 `lume.gesture.on(node,'tap',…)` 保留点封面开曲库。
+- **验证**：`tests/mp3_apic.c` 编译真固件 `id3v2.c` + Pillow 生成的 48×48 JPEG/PNG
+  最小标签，覆盖字节级一致、无 APIC、不支持 MIME、超 256 KiB、压缩/加密帧跳过、
+  tag/frame unsync + UTF-16 description、MIME 别名等全部 PASS；
+  全量 `tests/*.js` 121 份 0 FAIL（1728 PASS），`npm test` 86 pass / 0 fail /
+  1 skipped，`lume check examples/music_player --no-emu` PASS，
+  playground build 79 apps + verify 79 apps 全 PASS，`gen_api_docs.py --check`
+  与 `check_website.py` 四类 none 全绿，新增手工代码行非 ASCII 0 命中。
+  23 份 guard harness 的固件 allowlist 登记本轮 4 个 mp3_decoder 文件，断言本体未改。
+- **构建与门禁**：隔离 env `idf.py build` exit 0、`idf.py size` 对比实际 r253
+  基线（r252 报告口径，Flash Code 2,052,604）：Flash Code 2,054,292（+1,688）、
+  Flash Data 854,084（+96）、DIRAM 247,191（±0）、**IRAM 16,384 Remain 0（硬线未破）**、
+  Total 3,049,631（+1,784）；`error:` 计数 0。首次构建在 harness 600 s 上限处
+  终止于 94%，增量重跑完成（尾日志留档）。
+- **未做真机验收**：TF 卡真实 APIC 读取、JPEG/PNG 板上解码渲染、圆屏观感、
+  tap 手感、PSRAM 峰值、音频与帧时全部 deferred to board bring-up；host/编译证据
+  只覆盖代码链路。未动 vendored、prelude、ui-bridge、gateway、其他 examples；
+  未改里程碑 checkbox；未 push。

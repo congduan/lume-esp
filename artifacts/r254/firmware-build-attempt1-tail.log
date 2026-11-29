@@ -1,0 +1,40 @@
+[ 94%] Building C object esp-idf/lvgl/CMakeFiles/__idf_lvgl.dir/src/widgets/textarea/lv_textarea.c.obj
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/../../core/lv_obj.h:16,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/../../core/lv_obj_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/lv_textarea_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/lv_textarea.c:9:
+/tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/../../core/../lv_conf_internal.h:4496:13: warning: "LV_LOG_LEVEL" redefined
+ 4496 |     #define LV_LOG_LEVEL            LV_LOG_LEVEL_NONE
+      |             ^~~~~~~~~~~~
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/textarea/../../core/../lv_conf_internal.h:56:
+/tmp/lume-r254-wt/firmware/components/lvgl/lv_conf.h:55:9: note: this is the location of the previous definition
+   55 | #define LV_LOG_LEVEL LV_LOG_LEVEL_USER
+      |         ^~~~~~~~~~~~
+[ 94%] Building C object esp-idf/lvgl/CMakeFiles/__idf_lvgl.dir/src/widgets/tileview/lv_tileview.c.obj
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/../../core/lv_obj.h:16,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/../../core/lv_obj_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/lv_tileview_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/lv_tileview.c:9:
+/tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/../../core/../lv_conf_internal.h:4496:13: warning: "LV_LOG_LEVEL" redefined
+ 4496 |     #define LV_LOG_LEVEL            LV_LOG_LEVEL_NONE
+      |             ^~~~~~~~~~~~
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/tileview/../../core/../lv_conf_internal.h:56:
+/tmp/lume-r254-wt/firmware/components/lvgl/lv_conf.h:55:9: note: this is the location of the previous definition
+   55 | #define LV_LOG_LEVEL LV_LOG_LEVEL_USER
+      |         ^~~~~~~~~~~~
+[ 94%] Building C object esp-idf/lvgl/CMakeFiles/__idf_lvgl.dir/src/widgets/win/lv_win.c.obj
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/../../core/lv_obj.h:16,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/../../core/lv_obj_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/lv_win_private.h:17,
+                 from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/lv_win.c:9:
+/tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/../../core/../lv_conf_internal.h:4496:13: warning: "LV_LOG_LEVEL" redefined
+ 4496 |     #define LV_LOG_LEVEL            LV_LOG_LEVEL_NONE
+      |             ^~~~~~~~~~~~
+In file included from /tmp/lume-r254-wt/firmware/components/lvgl/src/widgets/win/../../core/../lv_conf_internal.h:56:
+/tmp/lume-r254-wt/firmware/components/lvgl/lv_conf.h:55:9: note: this is the location of the previous definition
+   55 | #define LV_LOG_LEVEL LV_LOG_LEVEL_USER
+      |         ^~~~~~~~~~~~
+[ 94%] Linking C static library liblvgl.a
+[ 94%] Built target __idf_lvgl
+At top level:
+cc1: note: unrecognized command-line option '-Wno-implicit-const-int-float-conversion' may have been intended to silence earlier diagnostics
