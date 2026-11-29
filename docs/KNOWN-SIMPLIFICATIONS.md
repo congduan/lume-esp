@@ -2746,11 +2746,13 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
   省掉第二份样本缓冲区与 overlap 校验；要保留输入由调用方在 JS 层自行复制。
 - **peakingEQ 未做**：RBJ peakingEQ 需要签名外的 `gainDb`（`A=10^(dB/40)`），
   简报给定签名只有 `q?`，本刀只交付 lowpass/highpass/bandpass/notch 四个仅依赖 Q
-  的类型；peakingEQ 与高阶/级联一并留作 follow-up。
+  的类型；peakingEQ 与高阶/级联一并留作 follow-up。（**r247 已结账**：新增第 5 参
+  `gainDb`，见下方 r247 段。）
 - **spectrum 消费方不接**：stateless 20 Hz 高通无法在 1024 样本/回调的流式路径上
   真正 DC 阻断——实测每块 residual DC 恒为 `0.000601`，stateful 版第 3 块收敛到 0；
   且 `tests/spectrum.js` 对峰频/VU/柱高有紧断言，接入需重定基准，改动面不干净。
   按简报「不接不算缺口」，登记为 stateful 滤波落地后的 follow-up。
+  （**r247 已结账**：stateful DC 阻断已接入 spectrum，跨块收敛断言 PASS。）
 - **基线 allowlist 既有失败**：fire 时 main 已含 r244 的 `lume_dsp.c`（r244 当轮该文件
   untracked 故 `git diff` 不可见），导致 23 份 app harness 的 firmware 静态守卫在干净
   基线上就 FAIL；本刀将其加入各 allowlist（每份 1 行），未删守卫、未放宽 mutation
@@ -2758,3 +2760,19 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **真机全部 deferred**：RBJ/DF2T 只在 QuickJS host 对拍；16 kHz 音频路径、帧时、
   touch、sleep current、radio 未验证，host ms 数不是 ESP32-S3 实测。详见
   `docs/r245-report.md` 与 `artifacts/r245/`。
+
+## r247 — stateful IIR + peakingEQ 结账（firmware build + host，无真机验收）
+
+r245 登记的两项 follow-up 在本轮一次性收口，详见 `docs/r247-report.md` 与
+`artifacts/r247/`：
+
+- **stateful 流式滤波已落地**：`iirState()` 返回 JS 持有的 `Float64Array(8)`
+  纯数值句柄（`[b0,b1,b2,a1,a2,z1,z2,magic]`），无指针、无 C 侧注册表；
+  `iirInit` 快照系数兼作 reset，`iirRun` 跨调用保持 double z。家族一致性：与
+  fft/imgscale/crypto/dsp 一样借 typed-array view、用负值码，不引入 JS opaque 类。
+- **peakingEQ 已落地**：`iirCoef` 第 5 参 `gainDb` 对 `'peaking'` 必填、有限且非 0；
+  非 peaking 类型传增益按 `-3` 拒绝（防静默忽略）。
+- **spectrum DC 阻断已接入**：`specChunk` 用 stateful 20 Hz 高通就地滤波 `mono`，
+  块序列对拍 r245 gold 收敛到 0；VU 仍取原始 PCM rms，voice_assistant 未动。
+- **仍未做（非本轮范围）**：高阶/级联 biquad、独立 `iirReset` API；真机 16 kHz
+  音频路径、帧时、touch、sleep current、radio 全部 deferred to board bring-up。
