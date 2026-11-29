@@ -97,6 +97,34 @@ function preludeChangesSince3514c76() {
 
   function dspStub() {
     const isFloat32 = value => Object.prototype.toString.call(value) === '[object Float32Array]';
+    const isFloat64 = value => Object.prototype.toString.call(value) === '[object Float64Array]';
+    const MAX_SECTIONS = 32, MAGIC = 247;
+    // -1 wrong type, -2 wrong length/layout/magic. Returns section count (>0).
+    const stateSections = state => {
+      if (!isFloat64(state)) return -1;
+      const n = state.length / 8;
+      if (n < 1 || n > MAX_SECTIONS || !Number.isInteger(n)) return -2;
+      for (let s = 0; s < n; s++) if (state[s * 8 + 7] !== MAGIC) return -2;
+      return n;
+    };
+    // Shared DF2T cascade. `state` null => stateless (source=coef, stride 5),
+    // otherwise stateful (source=state, stride 8, z persisted per section).
+    const runSections = (coef, state, buf) => {
+      const source = state || coef, stride = state ? 8 : 5, n = source.length / stride;
+      const z = new Array(n * 2).fill(0);
+      if (state) for (let s = 0; s < n; s++) { z[2 * s] = state[s * 8 + 5]; z[2 * s + 1] = state[s * 8 + 6]; }
+      for (let i = 0; i < buf.length; i++) {
+        let v = buf[i];
+        for (let s = 0; s < n; s++) {
+          const c = s * stride, y = source[c] * v + z[2 * s];
+          z[2 * s] = source[c + 1] * v - source[c + 3] * y + z[2 * s + 1];
+          z[2 * s + 1] = source[c + 2] * v - source[c + 4] * y;
+          v = y;
+        }
+        buf[i] = v;
+      }
+      if (state) for (let s = 0; s < n; s++) { state[s * 8 + 5] = z[2 * s]; state[s * 8 + 6] = z[2 * s + 1]; }
+    };
     return {
       rms(buf) {
         if (!isFloat32(buf)) return -1;
@@ -167,45 +195,56 @@ function preludeChangesSince3514c76() {
       },
       iirFilter(coef, buf) {
         if (!isFloat32(coef) || !isFloat32(buf)) return -1;
-        if (coef.length !== 5 || buf.length === 0) return -2;
-        const b0 = coef[0], b1 = coef[1], b2 = coef[2], a1 = coef[3], a2 = coef[4];
-        if (![b0, b1, b2, a1, a2].every(Number.isFinite)) return -3;
-        let z1 = 0, z2 = 0;
-        for (let i = 0; i < buf.length; i++) {
-          const x = buf[i], y = b0 * x + z1;
-          z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
-          buf[i] = y;
-        }
+        const n = coef.length / 5;
+        if (coef.length < 5 || coef.length % 5 !== 0 || n > MAX_SECTIONS || buf.length === 0) return -2;
+        for (let i = 0; i < coef.length; i++) if (!Number.isFinite(coef[i])) return -3;
+        runSections(coef, null, buf);
         return 0;
       },
-      iirState() {
-        const state = new Float64Array(8);
-        state[7] = 247;
+      iirState(sections) {
+        if (sections !== undefined && (!Number.isInteger(sections) || sections < 1 || sections > MAX_SECTIONS)) return -3;
+        const n = sections === undefined ? 1 : sections, state = new Float64Array(8 * n);
+        for (let s = 0; s < n; s++) state[s * 8 + 7] = MAGIC;
         return state;
       },
       iirInit(state, coef) {
-        if (Object.prototype.toString.call(state) !== '[object Float64Array]') return -1;
-        if (state.length !== 8 || state[7] !== 247) return -2;
+        const n = stateSections(state);
+        if (n < 0) return n;
         if (!isFloat32(coef)) return -1;
-        if (coef.length !== 5) return -2;
-        for (let i = 0; i < 5; i++) state[i] = coef[i];
-        state[5] = 0; state[6] = 0;
+        const k = coef.length / 5;
+        if (coef.length < 5 || coef.length % 5 !== 0 || k > MAX_SECTIONS) return -2;
+        if (k !== n) return -4;
+        for (let s = 0; s < n; s++) {
+          for (let i = 0; i < 5; i++) state[s * 8 + i] = coef[s * 5 + i];
+          state[s * 8 + 5] = 0; state[s * 8 + 6] = 0;
+        }
+        return 0;
+      },
+      iirReset(state, coef) {
+        const n = stateSections(state);
+        if (n < 0) return n;
+        if (coef === undefined) {
+          for (let s = 0; s < n; s++) { state[s * 8 + 5] = 0; state[s * 8 + 6] = 0; }
+          return 0;
+        }
+        if (!isFloat32(coef)) return -1;
+        const k = coef.length / 5;
+        if (coef.length < 5 || coef.length % 5 !== 0 || k > MAX_SECTIONS) return -2;
+        if (k !== n) return -4;
+        for (let s = 0; s < n; s++) {
+          for (let i = 0; i < 5; i++) state[s * 8 + i] = coef[s * 5 + i];
+          state[s * 8 + 5] = 0; state[s * 8 + 6] = 0;
+        }
         return 0;
       },
       iirRun(state, buf) {
-        if (Object.prototype.toString.call(state) !== '[object Float64Array]') return -1;
-        if (state.length !== 8 || state[7] !== 247) return -2;
+        const n = stateSections(state);
+        if (n < 0) return n;
         if (!isFloat32(buf)) return -1;
         if (buf.length === 0) return -2;
-        const b0 = state[0], b1 = state[1], b2 = state[2], a1 = state[3], a2 = state[4];
-        let z1 = state[5], z2 = state[6];
-        if (![b0, b1, b2, a1, a2, z1, z2].every(Number.isFinite)) return -3;
-        for (let i = 0; i < buf.length; i++) {
-          const x = buf[i], y = b0 * x + z1;
-          z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
-          buf[i] = y;
-        }
-        state[5] = z1; state[6] = z2;
+        for (let s = 0; s < n; s++)
+          for (let i = 0; i < 7; i++) if (!Number.isFinite(state[s * 8 + i])) return -3;
+        runSections(null, state, buf);
         return 0;
       },
     };

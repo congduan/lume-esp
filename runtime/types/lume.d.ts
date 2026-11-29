@@ -1379,11 +1379,13 @@ declare namespace lume.fft {
   function magnitude(out: Float32Array, re: Float32Array, im?: Float32Array): number;
 }
 
-/** r244 batch numeric helpers on Float32Array views plus r245/r247 biquad IIR.
+/** r244 batch numeric helpers on Float32Array views plus r245/r247/r249 biquad IIR.
  * All share the fft family's zero-copy discipline and negative return codes
- * (-1 type, -2 length/layout, -3 parameter domain). iirFilter is a stateless
- * second-order section; iirState/iirInit/iirRun add stateful streaming through
- * a JS-owned opaque Float64Array state. No cascade/order parameter. */
+ * (-1 type, -2 length/layout, -3 parameter domain, -4 cascade section-count
+ * mismatch). iirFilter is a stateless biquad or cascade; iirState/iirInit/
+ * iirReset/iirRun add stateful streaming through a JS-owned Float64Array state.
+ * A coef of length 5*K and a state of length 8*K mean K cascaded second-order
+ * sections; K=1 keeps the original single-section behavior unchanged. */
 declare namespace lume.dsp {
   /** Returns sqrt(sum(x*x)/n) as a number. Returns -1 for a non-Float32Array,
    * -2 for an empty view (length 0). No value is written to the input. */
@@ -1410,26 +1412,41 @@ declare namespace lume.dsp {
    * non-numeric, non-finite or out-of-domain cutoff/rate/q (cutoff and rate
    * must be > 0 and finite with cutoff <= rate/2; q must be > 0 and finite). */
   function iirCoef(type: 'lowpass' | 'highpass' | 'bandpass' | 'notch' | 'peaking', cutoff: number, sampleRate: number, q?: number, gainDb?: number): Float32Array | number;
-  /** r245: Direct Form II Transposed filtering of buf in place (the input is
-   * mutated and returned via a 0 status, not copied to an out array: this
+  /** r245/r249: Direct Form II Transposed filtering of buf in place (the input
+   * is mutated and returned via a 0 status, not copied to an out array: this
    * avoids a second sample buffer and the overlap rules an out parameter
-   * would need). coef must be the five-slot output of iirCoef; accumulators
-   * start at zero on every call. Returns 0 on success, -1 for a
-   * non-Float32Array argument, -2 for coef length != 5 (including an
-   * explicit-a0 six-slot layout) or an empty buf, or -3 for non-finite
-   * coefficients. Use iirState/iirInit/iirRun for streaming across buffers. */
+   * would need). coef is the five-slot output of iirCoef; a Float32Array(5*K)
+   * concatenates K sections into a cascade. Accumulators start at zero on
+   * every call. Returns 0 on success, -1 for a non-Float32Array argument, -2
+   * for a coef length that is not 5*K with 1<=K<=32 (including an explicit-a0
+   * six-slot layout) or an empty buf, or -3 for non-finite coefficients. Use
+   * iirState/iirInit/iirReset/iirRun for streaming across buffers. */
   function iirFilter(coef: Float32Array, buf: Float32Array): number;
-  /** r247: create an opaque state handle as a JS-owned Float64Array(8):
-   * [b0,b1,b2,a1,a2,z1,z2,magic]. Holds no pointer and needs no release; a
-   * runtime reset discards it with the JS realm. Pass to iirInit then iirRun. */
-  function iirState(): Float64Array;
-  /** r247: snapshot a five-slot Float32Array coef into state and zero z1/z2.
-   * A re-init is a reset; there is no separate reset function. Returns 0, -1
-   * for a non-state/non-Float32Array type, -2 for a wrong state/coef length. */
+  /** r247/r249: create a state handle as a JS-owned Float64Array(8*sections)
+   * (default sections=1). Each section is [b0,b1,b2,a1,a2,z1,z2,magic] with
+   * magic=247 repeated once per section; sections must be an integer in 1..32.
+   * Holds no pointer and needs no release; a runtime reset discards it with
+   * the JS realm. Pass to iirInit then iirRun. Returns -3 when sections is
+   * non-numeric, non-finite, non-integer or outside 1..32. */
+  function iirState(sections?: number): Float64Array;
+  /** r247/r249: snapshot a Float32Array(5*K) coef into an 8*K state as doubles
+   * and zero each section's z1/z2; K must equal the state's section count or
+   * the call returns -4 (cascade section-count mismatch). Returns 0, -1 for a
+   * non-state/non-Float32Array type, -2 for a wrong state/coef length or magic. */
   function iirInit(state: Float64Array, coef: Float32Array): number;
-  /** r247: streaming in-place DF2T over buf, persisting z1/z2 in state across
-   * calls. Returns 0, -1 for a non-state/non-Float32Array type, -2 for a wrong
-   * state/buf length, -3 for non-finite coefficients or accumulators. */
+  /** r249: zero z1/z2 of every section without touching its coefficients. The
+   * no-coef form is the increment over iirInit: it needs no retained coef
+   * array, so a stream can be flushed while keeping its tuned coefficients.
+   * With coef supplied it re-snapshots exactly like iirInit (shared code path,
+   * including the -4 section-count mismatch). Returns 0, -1 for a
+   * non-state/non-Float32Array type, -2 for a wrong state/coef length or magic. */
+  function iirReset(state: Float64Array, coef?: Float32Array): number;
+  /** r247/r249: streaming in-place DF2T over buf, persisting each section's
+   * z1/z2 in state across calls. An 8*K state runs K cascaded sections, each
+   * output feeding the next; z stays in double and only the final sample is
+   * frounded. Returns 0, -1 for a non-state/non-Float32Array type, -2 for a
+   * wrong state/buf length or magic, -3 for non-finite coefficients or
+   * accumulators. No gain normalisation or clamping: overflow is caller-owned. */
   function iirRun(state: Float64Array, buf: Float32Array): number;
 }
 
