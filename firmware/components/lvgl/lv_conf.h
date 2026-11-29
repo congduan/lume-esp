@@ -7,6 +7,12 @@
 #define LV_USE_LODEPNG 1
 #define LV_USE_TJPGD 1
 
+/* r251: enable the vendored lv_snapshot.c path (480x480 RGB565 buffer =
+ * 460800 B single contiguous PSRAM block). The PSRAM peak ledger and GO
+ * decision are in artifacts/r251/psram-peak-ledger.md; the app-switch
+ * crossfade wiring is intentionally NOT part of this round (r252 follow-up). */
+#define LV_USE_SNAPSHOT 1
+
 /* Fonts: Montserrat 14 default; enable 20/32 for UI scale.
  * r35: lume_font_sc_16 (generated, in lume-engine) is the CJK fallback target
  * of the Montserrat fonts and the fontSize:16 face. */

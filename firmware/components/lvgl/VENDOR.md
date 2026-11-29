@@ -27,3 +27,17 @@ never includes lvgl headers; it talks to the declarative UI bridge only.
 - `lv_font_montserrat_{14,20,32}.c`: one-line `.fallback = &lume_font_sc_16`
   on each face, so any glyph the Latin faces lack falls through to the SC
   face (mixed Latin/CJK strings render from a single font pointer).
+
+## r251 snapshot gate (2026-11-30)
+
+- `lv_conf.h`: added one line `#define LV_USE_SNAPSHOT 1` (the vendored
+  `src/others/snapshot/lv_snapshot.c/.h` are already present and were NOT
+  modified). Reason: r46 deferred the true-snapshot crossfade because this
+  switch was off and a 460800 B PSRAM block was unbudgeted. The r251 PSRAM
+  peak ledger (`artifacts/r251/psram-peak-ledger.md`) re-ran the r33 stacking
+  discipline with esp32sim profile counters: worst measured largest-free
+  block 3,997,696 B (watchface), leaving >20% margin after the 460800 B
+  single-block allocation plus the enumerated transient set, so the gate is
+  GO. The app-switch snapshot/crossfade call site is deliberately NOT wired
+  here (r252 follow-up); only the API mechanism lands this round, gated by
+  `tests/lv_snapshot.c` (freestanding host round-trip at 480x480 RGB565).
