@@ -308,6 +308,214 @@ for (const bad of [NaN, Infinity, -Infinity]) {
 }
 print('PASS stateful negative codes: -1 type, -2 layout/magic, -3 non-finite state');
 
+/* ---- r249: cascaded biquad (N sections) + iirReset ---- */
+/* Independent oracle: double accumulators across sections, only the final
+ * sample is frounded -- the exact firmware DF2T cascade, no lume.dsp calls. */
+function cascadeDF2T(sections, input) {
+  const c = sections.map(sec => Array.from(sec)), z = c.map(() => [0, 0]);
+  const out = new Float32Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    let v = input[i];
+    for (let s = 0; s < c.length; s++) {
+      const y = c[s][0] * v + z[s][0];
+      z[s][0] = c[s][1] * v - c[s][3] * y + z[s][1];
+      z[s][1] = c[s][2] * v - c[s][4] * y;
+      v = y;
+    }
+    out[i] = Math.fround(v);
+  }
+  return out;
+}
+function cascadeDF2TStream(sections, chunks) {
+  const c = sections.map(sec => Array.from(sec)), z = c.map(() => [0, 0]);
+  return chunks.map(chunk => {
+    const out = new Float32Array(chunk.length);
+    for (let i = 0; i < chunk.length; i++) {
+      let v = chunk[i];
+      for (let s = 0; s < c.length; s++) {
+        const y = c[s][0] * v + z[s][0];
+        z[s][0] = c[s][1] * v - c[s][3] * y + z[s][1];
+        z[s][1] = c[s][2] * v - c[s][4] * y;
+        v = y;
+      }
+      out[i] = Math.fround(v);
+    }
+    return out;
+  });
+}
+function catCoefs(sections) {
+  const out = new Float32Array(sections.length * 5);
+  for (let s = 0; s < sections.length; s++)
+    for (let i = 0; i < 5; i++) out[s * 5 + i] = sections[s][i];
+  return out;
+}
+
+const hp200 = lume.dsp.iirCoef('highpass', 200, 16000);
+const twoSections = [lp, hp200], coef2 = catCoefs(twoSections);
+check(coef2.length === 10, 'cascade coef is 5*K = 10');
+
+/* Literal gold: independent double per-section recursion (1 kHz lowpass
+ * followed by 200 Hz highpass, both default Q), truncated to 10 significant
+ * digits. Tolerance stays the family's 1e-7 + 1e-6*|expected|. */
+const cascadeStepGold = [0.02833634242, 0.1230725721, 0.2636618614, 0.4018824995,
+  0.5110608935, 0.580078125, 0.6080626845, 0.6001132131, 0.5641258359, 0.5086354017,
+  0.4414984584, 0.3692170382, 0.2967118025, 0.2273805887, 0.1633139849, 0.1055752635];
+const cascadeImpGold = [0.02833634242, 0.0947362259, 0.1405892968, 0.1382206529,
+  0.1091784015, 0.06901723891, 0.02798453718, -0.007949450053, -0.03598738834,
+  -0.05549043417, -0.06713694334, -0.07228143513, -0.07250524312, -0.06933120638,
+  -0.06406661868, -0.05773871392];
+const cascadeStep = f32(new Array(16).fill(1));
+check(lume.dsp.iirFilter(coef2, cascadeStep) === 0, 'iirFilter cascade step returns 0');
+for (let i = 0; i < 16; i++)
+  near(cascadeStep[i], cascadeStepGold[i], coefTolerance(cascadeStepGold[i]),
+       'iirFilter cascade step[' + i + ']');
+const cascadeImp = new Float32Array(16); cascadeImp[0] = 1;
+check(lume.dsp.iirFilter(coef2, cascadeImp) === 0, 'iirFilter cascade impulse returns 0');
+for (let i = 0; i < 16; i++)
+  near(cascadeImp[i], cascadeImpGold[i], coefTolerance(cascadeImpGold[i]),
+       'iirFilter cascade impulse[' + i + ']');
+print('PASS iirFilter 2-section cascade literal step/impulse gold');
+
+/* Wider multi-section oracle sweep (2 and 3 sections). */
+const sweepIn = new Float32Array(64);
+for (let i = 0; i < 64; i++) sweepIn[i] = 0.4 * Math.sin(i * 0.21) + 0.1;
+const sweepGold = cascadeDF2T(twoSections, sweepIn);
+const sweepOut = new Float32Array(sweepIn);
+check(lume.dsp.iirFilter(coef2, sweepOut) === 0, 'iirFilter 2-section sweep');
+for (let i = 0; i < 64; i++)
+  near(sweepOut[i], sweepGold[i], coefTolerance(sweepGold[i]), 'cascade sweep[' + i + ']');
+const bp4k = lume.dsp.iirCoef('bandpass', 4000, 16000, 2);
+const threeSections = [lp, hp200, bp4k], coef3 = catCoefs(threeSections);
+const sweepGold3 = cascadeDF2T(threeSections, sweepIn);
+const sweepOut3 = new Float32Array(sweepIn);
+check(lume.dsp.iirFilter(coef3, sweepOut3) === 0, 'iirFilter 3-section sweep');
+for (let i = 0; i < 64; i++)
+  near(sweepOut3[i], sweepGold3[i], coefTolerance(sweepGold3[i]), 'cascade3 sweep[' + i + ']');
+print('PASS iirFilter 2/3-section cascade vs double recursion oracle');
+
+/* State layout: 8*N slots, magic once per section, coef snapshot per section. */
+const st2c = lume.dsp.iirState(2);
+check(isF64(st2c) && st2c.length === 16, 'iirState(2) -> Float64Array(16)');
+for (let s = 0; s < 2; s++) check(st2c[s * 8 + 7] === 247, 'cascade magic s' + s);
+check(lume.dsp.iirInit(st2c, coef2) === 0, 'iirInit cascade');
+for (let s = 0; s < 2; s++) {
+  for (let i = 0; i < 5; i++)
+    check(st2c[s * 8 + i] === coef2[s * 5 + i], 'cascade snapshot s' + s + ' c' + i);
+  check(st2c[s * 8 + 5] === 0 && st2c[s * 8 + 6] === 0, 'cascade z zero s' + s);
+}
+check(isF64(lume.dsp.iirState(32)) && lume.dsp.iirState(32).length === 256,
+      'iirState(32) -> Float64Array(256)');
+print('PASS cascade state layout: 8*N slots, per-section magic and coef snapshot');
+
+/* Cross-chunk stateful cascade vs double oracle, plus one-shot equivalence. */
+const cChunks = [f32([1, 1, 1, 1]), f32([1, 0, -1, 0]), f32([0.5, -0.5, 0.25, 0.75])];
+const cGold = cascadeDF2TStream(twoSections, cChunks);
+const st2run = lume.dsp.iirState(2);
+check(lume.dsp.iirInit(st2run, coef2) === 0, 'iirInit cascade stream');
+for (let k = 0; k < cChunks.length; k++) {
+  check(lume.dsp.iirRun(st2run, cChunks[k]) === 0, 'iirRun cascade chunk ' + k);
+  for (let i = 0; i < cChunks[k].length; i++)
+    near(cChunks[k][i], cGold[k][i], coefTolerance(cGold[k][i]),
+         'cascade chunk ' + k + ' sample ' + i);
+}
+const one2a = new Float32Array(sweepIn), one2b = new Float32Array(sweepIn);
+const st2one = lume.dsp.iirState(2);
+check(lume.dsp.iirInit(st2one, coef2) === 0, 'iirInit cascade one-shot');
+check(lume.dsp.iirRun(st2one, one2a) === 0, 'iirRun cascade one-shot');
+check(lume.dsp.iirFilter(coef2, one2b) === 0, 'iirFilter cascade one-shot');
+for (let i = 0; i < 64; i++)
+  check(one2a[i] === one2b[i], 'cascade stateful == stateless at ' + i);
+print('PASS stateful cascade cross-chunk oracle + stateless equivalence');
+
+/* iirReset: 1-arg flushes z and keeps coefficients (iirInit cannot do this
+ * without being handed the coef array again); 2-arg re-snapshots like iirInit. */
+const rst = lume.dsp.iirState(2);
+check(lume.dsp.iirInit(rst, coef2) === 0, 'reset setup init');
+check(lume.dsp.iirRun(rst, new Float32Array(sweepIn)) === 0, 'reset setup run');
+check(rst[5] !== 0 || rst[6] !== 0 || rst[13] !== 0 || rst[14] !== 0,
+      'reset setup leaves nonzero z');
+const savedCoef = Array.from(rst);
+check(lume.dsp.iirReset(rst) === 0, 'iirReset 1-arg returns 0');
+for (let s = 0; s < 2; s++) {
+  check(rst[s * 8 + 5] === 0 && rst[s * 8 + 6] === 0, 'iirReset zeroes z s' + s);
+  for (let i = 0; i < 5; i++)
+    check(rst[s * 8 + i] === savedCoef[s * 8 + i], 'iirReset keeps coef s' + s + ' c' + i);
+  check(rst[s * 8 + 7] === 247, 'iirReset keeps magic s' + s);
+}
+const rerun = new Float32Array(sweepIn);
+check(lume.dsp.iirRun(rst, rerun) === 0, 'iirRun after reset');
+const fresh = lume.dsp.iirState(2), freshOut = new Float32Array(sweepIn);
+check(lume.dsp.iirInit(fresh, coef2) === 0, 'fresh init after reset');
+check(lume.dsp.iirRun(fresh, freshOut) === 0, 'fresh run after reset');
+for (let i = 0; i < 64; i++) check(rerun[i] === freshOut[i], 'reset == fresh at ' + i);
+const rst2 = lume.dsp.iirState(2), alt2 = catCoefs([hp200, lp]);
+check(lume.dsp.iirReset(rst2, alt2) === 0, 'iirReset 2-arg returns 0');
+for (let s = 0; s < 2; s++)
+  for (let i = 0; i < 5; i++)
+    check(rst2[s * 8 + i] === alt2[s * 5 + i], 'iirReset 2-arg snapshot s' + s + ' c' + i);
+print('PASS iirReset flush-keeps-coef + 2-arg re-snapshot semantics');
+
+/* Negative codes: -1 type, -2 layout/length/magic, -3 domain, -4 section mismatch. */
+for (const bad of [0, -1, 33, 1.5, NaN, Infinity, '2', null, {}])
+  check(lume.dsp.iirState(bad) === -3, 'iirState -3 sections ' + bad);
+for (const bad of [[], new Float64Array(7), new Float64Array(9), new Float32Array(16), 7, null]) {
+  const expect = isF64(bad) ? -2 : -1;
+  check(lume.dsp.iirInit(bad, coef2) === expect, 'cascade init state ' + expect + ' ' + bad);
+  check(lume.dsp.iirReset(bad) === expect, 'cascade reset state ' + expect + ' ' + bad);
+  check(lume.dsp.iirRun(bad, f32([1])) === expect, 'cascade run state ' + expect + ' ' + bad);
+}
+const badMagic = lume.dsp.iirState(2); badMagic[15] = 0;
+check(lume.dsp.iirInit(badMagic, coef2) === -2, 'cascade -2 missing second magic');
+check(lume.dsp.iirReset(badMagic) === -2, 'cascade reset -2 missing magic');
+check(lume.dsp.iirRun(badMagic, f32([1])) === -2, 'cascade run -2 missing magic');
+const good2 = lume.dsp.iirState(2);
+check(lume.dsp.iirInit(good2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) === -1, 'cascade init -1 coef plain');
+check(lume.dsp.iirInit(good2, new Float64Array(10)) === -1, 'cascade init -1 coef Float64');
+check(lume.dsp.iirReset(good2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) === -1, 'cascade reset -1 coef plain');
+for (const n of [4, 6, 11, 5 * 33]) {
+  const badCoef = new Float32Array(n);
+  check(lume.dsp.iirInit(good2, badCoef) === -2, 'cascade init -2 coef length ' + n);
+  check(lume.dsp.iirReset(good2, badCoef) === -2, 'cascade reset -2 coef length ' + n);
+  check(lume.dsp.iirFilter(badCoef, f32([1])) === -2, 'cascade filter -2 coef length ' + n);
+}
+check(lume.dsp.iirInit(good2, lp) === -4, 'cascade -4 state 2 / coef 1');
+check(lume.dsp.iirInit(lume.dsp.iirState(1), coef2) === -4, 'cascade -4 state 1 / coef 2');
+check(lume.dsp.iirReset(good2, lp) === -4, 'cascade reset -4 state 2 / coef 1');
+check(lume.dsp.iirReset(lume.dsp.iirState(1), coef2) === -4, 'cascade reset -4 state 1 / coef 2');
+check(lume.dsp.iirRun(good2, new Float32Array(0)) === -2, 'cascade run -2 empty buf');
+check(lume.dsp.iirRun(good2, new Float64Array(4)) === -1, 'cascade run -1 buf type');
+for (const bad of [NaN, Infinity, -Infinity]) {
+  const c0 = lume.dsp.iirState(2); lume.dsp.iirInit(c0, coef2); c0[3] = bad;
+  check(lume.dsp.iirRun(c0, f32([1])) === -3, 'cascade run -3 coef s0 ' + bad);
+  const c1 = lume.dsp.iirState(2); lume.dsp.iirInit(c1, coef2); c1[11] = bad;
+  check(lume.dsp.iirRun(c1, f32([1])) === -3, 'cascade run -3 coef s1 ' + bad);
+  const z1 = lume.dsp.iirState(2); lume.dsp.iirInit(z1, coef2); z1[14] = bad;
+  check(lume.dsp.iirRun(z1, f32([1])) === -3, 'cascade run -3 z s1 ' + bad);
+  const fc = catCoefs(twoSections); fc[7] = bad;
+  check(lume.dsp.iirFilter(fc, f32([1])) === -3, 'cascade filter -3 coef ' + bad);
+}
+print('PASS cascade negative codes: -1 type, -2 layout/length, -3 domain, -4 section count');
+
+/* Offset views: state and concatenated coef are subarrays; guard bytes hold. */
+const inner = lume.dsp.iirState(2); lume.dsp.iirInit(inner, coef2);
+const rawState = new Float64Array(18);
+rawState[0] = 9; rawState[17] = 9;
+for (let i = 0; i < 16; i++) rawState[i + 1] = inner[i];
+const offState = rawState.subarray(1, 17), offStateOut = new Float32Array(sweepIn);
+check(lume.dsp.iirRun(offState, offStateOut) === 0, 'cascade run offset state view');
+for (let i = 0; i < 64; i++)
+  near(offStateOut[i], sweepGold[i], coefTolerance(sweepGold[i]), 'cascade offset state[' + i + ']');
+check(rawState[0] === 9 && rawState[17] === 9, 'cascade offset state guards');
+const rawCoef2 = new Float32Array(12);
+rawCoef2[0] = 9; rawCoef2[11] = 9;
+for (let i = 0; i < 10; i++) rawCoef2[i + 1] = coef2[i];
+const offCoef = rawCoef2.subarray(1, 11), offCoefOut = new Float32Array(sweepIn);
+check(lume.dsp.iirFilter(offCoef, offCoefOut) === 0, 'cascade filter offset coef view');
+for (let i = 0; i < 64; i++)
+  near(offCoefOut[i], sweepGold[i], coefTolerance(sweepGold[i]), 'cascade offset coef[' + i + ']');
+check(rawCoef2[0] === 9 && rawCoef2[11] === 9, 'cascade offset coef guards');
+print('PASS cascade subarray state/coef views and guard bytes');
+
 const iterations = 2000;
 let start = Date.now();
 for (let i = 0; i < iterations; i++) {
