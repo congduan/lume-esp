@@ -1379,10 +1379,11 @@ declare namespace lume.fft {
   function magnitude(out: Float32Array, re: Float32Array, im?: Float32Array): number;
 }
 
-/** r244: batch numeric helpers on Float32Array views, sharing the fft family's
- * zero-copy discipline and negative return codes. IIR is deliberately not
- * exposed: cutoff/order/coefficient ownership is not settled, so no ambiguous
- * filter primitive is shipped. */
+/** r244 batch numeric helpers on Float32Array views plus r245 biquad IIR.
+ * All share the fft family's zero-copy discipline and negative return codes
+ * (-1 type, -2 length/layout, -3 parameter domain). The IIR is a stateless
+ * second-order section: no cascade/order parameter and no state retention
+ * across calls (streaming/stateful filtering is a follow-up). */
 declare namespace lume.dsp {
   /** Returns sqrt(sum(x*x)/n) as a number. Returns -1 for a non-Float32Array,
    * -2 for an empty view (length 0). No value is written to the input. */
@@ -1398,6 +1399,24 @@ declare namespace lume.dsp {
    * or -3 when freq/sampleRate is non-numeric, non-finite, <= 0 or (for freq)
    * greater than sampleRate/2. */
   function goertzel(buf: Float32Array, freq: number, sampleRate: number): number | { power: number; magnitude: number };
+  /** r245: RBJ cookbook biquad coefficients in the normalised five-slot layout
+   * [b0, b1, b2, a1, a2] (a0 is implicitly 1 and is not stored). type is
+   * 'lowpass' | 'highpass' | 'bandpass' | 'notch'; q defaults to 1/sqrt(2).
+   * Coefficients are evaluated in double and returned as Float32Array(5).
+   * peakingEQ needs a fifth gain argument and is a follow-up. Returns -1 when
+   * type is not a string, or -3 for an unknown type name / non-numeric,
+   * non-finite or out-of-domain cutoff/rate/q (cutoff and rate must be > 0 and
+   * finite with cutoff <= rate/2; q must be > 0 and finite). */
+  function iirCoef(type: 'lowpass' | 'highpass' | 'bandpass' | 'notch', cutoff: number, sampleRate: number, q?: number): Float32Array | number;
+  /** r245: Direct Form II Transposed filtering of buf in place (the input is
+   * mutated and returned via a 0 status, not copied to an out array: this
+   * avoids a second sample buffer and the overlap rules an out parameter
+   * would need). coef must be the five-slot output of iirCoef; accumulators
+   * start at zero on every call (stateful streaming is a follow-up). Returns
+   * 0 on success, -1 for a non-Float32Array argument, -2 for coef length != 5
+   * (including an explicit-a0 six-slot layout) or an empty buf, or -3 for
+   * non-finite coefficients. */
+  function iirFilter(coef: Float32Array, buf: Float32Array): number;
 }
 
 /** Zero-copy RGB565 scaling into a caller-owned Uint16Array. Pure per-pixel

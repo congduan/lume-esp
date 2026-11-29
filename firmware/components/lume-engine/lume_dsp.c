@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 #include "quickjs.h"
 
 /* r244: Goertzel/RMS/peak share the lume-engine component with lume_fft.c.
@@ -130,11 +131,126 @@ static JSValue dsp_goertzel(JSContext *ctx, JSValueConst this_val, int argc, JSV
     return result;
 }
 
+/* r245: RBJ cookbook biquad design + Direct Form II Transposed filtering.
+ * Coefficients are evaluated in double and stored as Float32 in the
+ * normalised five-slot layout [b0, b1, b2, a1, a2]; a0 is implicitly 1 and is
+ * never stored, so "a0 is normalised / b0-first layout" is enforced by the
+ * exact-length check below (an explicit-a0 six-slot array is rejected).
+ * The filter keeps no state between calls: z1/z2 start at zero each time.
+ * No scratch allocation, no IRAM_ATTR -- all code stays in flash. */
+typedef enum { IIR_LOWPASS, IIR_HIGHPASS, IIR_BANDPASS, IIR_NOTCH } iir_kind_t;
+
+static int iir_kind(const char *name)
+{
+    if (!strcmp(name, "lowpass")) return IIR_LOWPASS;
+    if (!strcmp(name, "highpass")) return IIR_HIGHPASS;
+    if (!strcmp(name, "bandpass")) return IIR_BANDPASS;
+    if (!strcmp(name, "notch")) return IIR_NOTCH;
+    return -1;
+}
+
+/* RBJ cookbook coefficients at w0 = 2*pi*f0/fs, alpha = sin(w0)/(2*Q).
+ * All four supported forms share a0 = 1 + alpha. Default Q is 1/sqrt(2)
+ * (Butterworth for lowpass/highpass). Returns Float32Array(5), -1 when the
+ * type argument is not a string, -3 for an unknown type name or a bad
+ * cutoff/rate/q domain. */
+static JSValue dsp_iir_coef(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    if (argc < 1 || !JS_IsString(argv[0])) return JS_NewInt32(ctx, -1);
+    double cutoff, rate, q = 1.0 / sqrt(2.0);
+    if (argc < 3 || number_arg(ctx, argv[1], &cutoff) ||
+        number_arg(ctx, argv[2], &rate)) return JS_NewInt32(ctx, -3);
+    if (argc > 3 && !JS_IsUndefined(argv[3]) && number_arg(ctx, argv[3], &q))
+        return JS_NewInt32(ctx, -3);
+    if (!isfinite(cutoff) || !isfinite(rate) || !isfinite(q) ||
+        !(cutoff > 0) || !(rate > 0) || cutoff > rate / 2.0 || !(q > 0))
+        return JS_NewInt32(ctx, -3);
+    const char *name = JS_ToCString(ctx, argv[0]);
+    if (!name) return JS_NewInt32(ctx, -3);
+    int kind = iir_kind(name);
+    JS_FreeCString(ctx, name);
+    if (kind < 0) return JS_NewInt32(ctx, -3);
+
+    double w0 = 2.0 * 3.14159265358979323846 * cutoff / rate;
+    double cw = cos(w0), alpha = sin(w0) / (2.0 * q);
+    double b0, b1, b2, a1 = -2.0 * cw, a2 = 1.0 - alpha, a0 = 1.0 + alpha;
+    switch (kind) {
+    case IIR_LOWPASS:
+        b0 = (1.0 - cw) / 2.0; b1 = 1.0 - cw; b2 = b0; break;
+    case IIR_HIGHPASS:
+        b0 = (1.0 + cw) / 2.0; b1 = -(1.0 + cw); b2 = b0; break;
+    case IIR_BANDPASS:
+        b0 = alpha; b1 = 0.0; b2 = -alpha; break;
+    default: /* IIR_NOTCH */
+        b0 = 1.0; b1 = -2.0 * cw; b2 = 1.0; break;
+    }
+    double coefficients[5] = { b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0 };
+
+    JSValue buffer = JS_NewArrayBufferCopy(ctx, NULL, 5 * sizeof(float));
+    if (JS_IsException(buffer)) return buffer;
+    size_t size;
+    uint8_t *base = JS_GetArrayBuffer(ctx, &size, buffer);
+    if (!base || size < 5 * sizeof(float)) {
+        JS_FreeValue(ctx, buffer);
+        return JS_NewInt32(ctx, -3);
+    }
+    /* ESP32-S3 and the host harness are little-endian: per-float stores into
+     * the raw buffer produce the intended Float32Array element order. */
+    float *slots = (float *)(void *)base;
+    for (int i = 0; i < 5; i++) slots[i] = (float)coefficients[i];
+    JSValue view = JS_NewTypedArray(ctx, 1, &buffer, JS_TYPED_ARRAY_FLOAT32);
+    JS_FreeValue(ctx, buffer);
+    return view;
+}
+
+/* In-place DF2T: y[n] = b0*x[n] + z1, z1 = b1*x[n] - a1*y[n] + z2,
+ * z2 = b2*x[n] - a2*y[n]. Accumulators stay in double; only the sample
+ * read/write crosses the Float32 boundary. Returns 0 on success, -1 for a
+ * non-Float32Array argument, -2 for coef length != 5 or empty buf, -3 for
+ * non-finite coefficients. The coefficient view is released before the
+ * sample loop; the held buffer never runs a JS callback. */
+static JSValue dsp_iir_filter(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    float_view_t coef, buf;
+    if (argc < 2 || float_view(ctx, argv[0], &coef)) return JS_NewInt32(ctx, -1);
+    if (float_view(ctx, argv[1], &buf)) {
+        JS_FreeValue(ctx, coef.buffer);
+        return JS_NewInt32(ctx, -1);
+    }
+    if (coef.length != 5 || buf.length == 0) {
+        JS_FreeValue(ctx, coef.buffer);
+        JS_FreeValue(ctx, buf.buffer);
+        return JS_NewInt32(ctx, -2);
+    }
+    double b0 = coef.data[0], b1 = coef.data[1], b2 = coef.data[2];
+    double a1 = coef.data[3], a2 = coef.data[4];
+    JS_FreeValue(ctx, coef.buffer);
+    if (!isfinite(b0) || !isfinite(b1) || !isfinite(b2) ||
+        !isfinite(a1) || !isfinite(a2)) {
+        JS_FreeValue(ctx, buf.buffer);
+        return JS_NewInt32(ctx, -3);
+    }
+    double z1 = 0, z2 = 0;
+    for (size_t i = 0; i < buf.length; i++) {
+        double x = buf.data[i];
+        double y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        buf.data[i] = (float)y;
+    }
+    JS_FreeValue(ctx, buf.buffer);
+    return JS_NewInt32(ctx, 0);
+}
+
 void lume_dsp_register(JSContext *ctx, JSValue lume)
 {
     JSValue dsp = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, dsp, "rms", JS_NewCFunction(ctx, dsp_rms, "rms", 1));
     JS_SetPropertyStr(ctx, dsp, "peak", JS_NewCFunction(ctx, dsp_peak, "peak", 1));
     JS_SetPropertyStr(ctx, dsp, "goertzel", JS_NewCFunction(ctx, dsp_goertzel, "goertzel", 3));
+    JS_SetPropertyStr(ctx, dsp, "iirCoef", JS_NewCFunction(ctx, dsp_iir_coef, "iirCoef", 3));
+    JS_SetPropertyStr(ctx, dsp, "iirFilter", JS_NewCFunction(ctx, dsp_iir_filter, "iirFilter", 2));
     JS_SetPropertyStr(ctx, lume, "dsp", dsp);
 }

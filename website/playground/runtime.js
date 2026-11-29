@@ -97,6 +97,39 @@
         if (power < 0) power = 0;
         return { power, magnitude: Math.sqrt(power) };
       },
+      iirCoef(type, cutoff, rate, q) {
+        if (typeof type !== 'string') return -1;
+        if (typeof cutoff !== 'number' || typeof rate !== 'number' ||
+            !Number.isFinite(cutoff) || !Number.isFinite(rate) ||
+            !(cutoff > 0) || !(rate > 0) || cutoff > rate / 2) return -3;
+        const qv = q === undefined ? 1 / Math.SQRT2 : q;
+        if (typeof qv !== 'number' || !Number.isFinite(qv) || !(qv > 0)) return -3;
+        if (type !== 'lowpass' && type !== 'highpass' &&
+            type !== 'bandpass' && type !== 'notch') return -3;
+        const w0 = 2 * Math.PI * cutoff / rate, cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * qv);
+        let b0, b1, b2;
+        const a1 = -2 * cw, a2 = 1 - alpha, a0 = 1 + alpha;
+        if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+        else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+        else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
+        else { b0 = 1; b1 = -2 * cw; b2 = 1; }
+        const out = new Float32Array(5);
+        out[0] = b0 / a0; out[1] = b1 / a0; out[2] = b2 / a0; out[3] = a1 / a0; out[4] = a2 / a0;
+        return out;
+      },
+      iirFilter(coef, buf) {
+        if (!isFloat32(coef) || !isFloat32(buf)) return -1;
+        if (coef.length !== 5 || buf.length === 0) return -2;
+        const b0 = coef[0], b1 = coef[1], b2 = coef[2], a1 = coef[3], a2 = coef[4];
+        if (![b0, b1, b2, a1, a2].every(Number.isFinite)) return -3;
+        let z1 = 0, z2 = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const x = buf[i], y = b0 * x + z1;
+          z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
+          buf[i] = y;
+        }
+        return 0;
+      },
     };
   }
 

@@ -83,7 +83,7 @@ for (const s of stringLits) {
 // so the old "zero firmware diff" sentinel is narrowed to an allowlist
 // instead of being deleted. Anything else under firmware/ or runtime/
 // changing vs the r127 baseline still fails this harness.
-const R128_FIRMWARE_FILES = [
+const R128_FIRMWARE_FILES = ['firmware/components/lume-engine/lume_dsp.c',
   // r186: generated C container and its JS sources.
   'firmware/components/lume-engine/gen_lume_scripts.py',
   'firmware/components/lume-engine/prelude/demo.js',
