@@ -4,10 +4,12 @@
  * Honesty scope: mock upstream only; no real ASR/LLM/TTS, no board, no TLS.
  * Run: node tests/gateway.js */
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const {
-  createGateway, connect, encodeFrame,
+  createGateway, connect, encodeFrame, createUpstream,
   MockUpstream, UPLINK_BYTES, AUDIO_HEADER_LENGTH
 } = require('../tools/gateway');
+const { attachWsServer } = require('../tools/gateway/ws');
 
 const LIMIT_MS = 3000;
 let checks = 0;
@@ -704,6 +706,148 @@ function assertNoTokenLeak(logs, token) {
       await untilClosed(st2);
     },
     { multiturn: true, resumeTtlMs: 10 });
+
+  /* ---- r253: direct ASR/LLM/TTS full chain through the real gateway ---- */
+  /* device-sim-equivalent WS client <-> real server in direct mode <-> local
+   * fake ASR WS + chat SSE + TTS REST. No egress, no key, no board. */
+  const E2E_PCM = (() => {
+    const b = Buffer.alloc(2 * 3840);
+    for (let i = 0; i < 2 * 960; i++) {
+      const v = (i * 11) % 20000 - 10000;
+      b.writeInt16LE(v, i * 4);
+      b.writeInt16LE(v, i * 4 + 2);
+    }
+    return b;
+  })();
+  const directRequests = [];
+  const fakeHttp = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      directRequests.push({ url: req.url, body: Buffer.concat(chunks) });
+      if (req.url === '/chat') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        const ev = (t) => 'data: ' + JSON.stringify({
+          choices: [{ delta: { content: t } }]
+        }) + '\n\n';
+        res.write(ev('DIRECT '));
+        res.write(ev('REPLY.'));
+        res.write('data: [DONE]\n\n');
+        res.end();
+      } else if (req.url === '/tts') {
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+        res.end(E2E_PCM);
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ text: 'UNEXPECTED REST ASR' }));
+      }
+    });
+  });
+  await new Promise((r) => fakeHttp.listen(0, '127.0.0.1', r));
+  const asrState = { frames: 0, conns: 0 };
+  const asrHttp = http.createServer((req, res) => { res.writeHead(404); res.end(); });
+  const asrMgr = attachWsServer(asrHttp, {
+    onConnection(conn) {
+      asrState.conns++;
+      conn.on('message', (m) => {
+        if (m.binary) {
+          asrState.frames++;
+          if (asrState.frames === 1) {
+            conn.sendText(JSON.stringify({ type: 'transcript.delta', text: 'HELLO ' }));
+          }
+          if (asrState.frames === 2) {
+            conn.sendText(JSON.stringify({ type: 'transcript.delta', text: 'LUME' }));
+          }
+        } else {
+          let msg = null;
+          try { msg = JSON.parse(m.data); } catch (_) { /* ignore */ }
+          if (msg && /commit/.test(String(msg.type))) {
+            conn.sendText(JSON.stringify({ type: 'transcript.done', text: 'HELLO LUME' }));
+          }
+        }
+      });
+    }
+  });
+  await new Promise((r) => asrHttp.listen(0, '127.0.0.1', r));
+  try {
+    const base = 'http://127.0.0.1:' + fakeHttp.address().port;
+    await runCase('r253: direct full chain transcript -> text deltas -> audio frames',
+      () => createUpstream('direct', {
+        asrUrl: base + '/asr',
+        llmUrl: base + '/chat',
+        ttsUrl: base + '/tts',
+        asrStreamUrl: 'ws://127.0.0.1:' + asrHttp.address().port + '/asr',
+        timeoutMs: 2000,
+        silenceTimeoutMs: 8000
+      }),
+      async ({ gw, url }) => {
+        const st = device(url);
+        await untilOpen(st);
+        st.client.sendText(JSON.stringify(Object.assign({}, HELLO, {
+          caps: { audioFormats: ['pcm_s16le_16000_2ch'], streamTranscript: true }
+        })));
+        await until(st, hasType('hello-ack'), 'hello-ack');
+        for (let i = 0; i < 5; i++) st.client.sendBinary(Buffer.alloc(UPLINK_BYTES, i & 0xff));
+        st.client.sendText(JSON.stringify({ v: 1, type: 'end' }));
+        await untilClosed(st);
+
+        const tx = st.msgs.filter(hasType('transcript-delta')).map(ctrl);
+        assert.equal(tx.length, 3, '2 interim + 1 final transcript');
+        assert.deepEqual(tx.map((m) => m.seq), [0, 1, 2], 'transcript seq 0..N-1');
+        assert.equal(tx[2].final, true, 'single final transcript');
+        assert.equal(tx[2].text, 'HELLO LUME', 'final carries complete transcript');
+        assert.equal(tx[0].text + tx[1].text, 'HELLO LUME', 'interim deltas concatenate');
+        assert.equal(tx[2].text, 'HELLO LUME', 'final repeats the complete text, not an increment');
+
+        const deltas = st.msgs.filter(hasType('text-delta')).map(ctrl);
+        assert.deepEqual(deltas.map((m) => m.text), ['DIRECT ', 'REPLY.', ''],
+          'SSE text deltas + single final');
+        assert.deepEqual(deltas.map((m) => m.seq), [0, 1, 2], 'text seq 0..N-1');
+        assert.deepEqual(deltas.map((m) => m.final), [false, false, true], 'one final marker');
+        const txFinalIdx = st.msgs.findIndex((d) => {
+          const m = ctrl(d); return m.type === 'transcript-delta' && m.final === true;
+        });
+        const firstDeltaIdx = st.msgs.findIndex((d) => {
+          const m = ctrl(d); return m.type === 'text-delta';
+        });
+        assert.ok(txFinalIdx < firstDeltaIdx, 'final transcript precedes first chat delta');
+
+        const audio = st.msgs.filter((d) => Buffer.isBuffer(d));
+        assert.equal(audio.length, 2, 'one sentence -> two 3840 B downlink frames');
+        assert.deepEqual(Buffer.concat(audio.map((f) => f.subarray(8))), E2E_PCM,
+          'downlink payload is raw 16 kHz stereo PCM from TTS');
+        for (let i = 0; i < audio.length; i++) {
+          assert.equal(audio[i].length, AUDIO_HEADER_LENGTH + UPLINK_BYTES);
+          assert.equal(audio[i][0], 1, 'version');
+          assert.equal(audio[i][1], 1, 'audio type');
+          assert.equal(audio[i][7], i, 'audio seq');
+        }
+        assert.deepEqual(st.msgs.filter(hasType('state')).map(ctrl).map((m) => m.state),
+          ['thinking', 'speaking', 'idle'], 'state progression');
+
+        const session = gw.sessions[0];
+        assert.equal(session.transcriptDeltasOut, 3);
+        assert.equal(session.textDeltasOut, 3);
+        assert.equal(session.audioFramesOut, 2);
+        assert.equal(session.closeCode, 1000);
+        assert.equal(directRequests.filter((r) => r.url === '/asr').length, 0,
+          'streaming ASR avoided one-shot REST');
+        assert.equal(directRequests.filter((r) => r.url === '/chat').length, 1);
+        assert.equal(directRequests.filter((r) => r.url === '/tts').length, 1);
+        const chatBody = JSON.parse(directRequests.find((r) => r.url === '/chat').body.toString());
+        assert.ok(chatBody.messages[1].content.indexOf('HELLO LUME') >= 0,
+          'final transcript fed into chat user message');
+        assert.equal(JSON.parse(directRequests.find((r) => r.url === '/tts').body.toString()).text,
+          'DIRECT REPLY.', 'reassembled reply sent to TTS');
+        assert.equal(asrState.conns, 1, 'one ASR WS opened');
+        assert.ok(asrState.frames >= 2, 'uplink frames forwarded on arrival');
+        assert.equal(st.errors.length, 0, 'no WS-level errors');
+      });
+  } finally {
+    asrMgr.closeAll(1001, 'test-done');
+    await new Promise((r) => asrHttp.close(r));
+    await new Promise((r) => fakeHttp.close(r));
+  }
 
   console.log(`ALL GATEWAY HARNESS CASES PASSED (${checks} cases)`);
 })().catch((e) => { console.error('FAIL ' + (e && e.stack || e)); process.exitCode = 1; });
