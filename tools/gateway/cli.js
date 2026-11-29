@@ -1,11 +1,13 @@
 'use strict';
 /* Start the voice gateway. Usage:
  *   node tools/gateway/cli.js [--port 8765] [--host 127.0.0.1]
- *                             [--answer "TEXT"] [--upstream mock|openai]
+ *                             [--answer "TEXT"] [--upstream mock|openai|direct]
  *                             [--token TOKEN] [--device-token TOKEN] [--history-limit N]
  *                             [--system-prompt TEXT] [--multiturn]
  * `--upstream openai` needs OPENAI_API_KEY (plus optional OPENAI_* env);
- * no key -> clear error and exit 2. xiaozhi/direct remain TODO stubs.
+ * no key -> clear error and exit 2. `--upstream direct` needs DIRECT_ASR_URL /
+ * DIRECT_LLM_URL / DIRECT_TTS_URL (keys optional, e.g. local services); a missing
+ * endpoint -> clear error and exit 2. xiaozhi remains a TODO stub.
  * r119: --device-token overrides GATEWAY_DEVICE_TOKEN env; empty = open LAN
  * mode (legacy behaviour). Token is never logged (only auth=on/off).
  * r120: --history-limit / GATEWAY_HISTORY_LIMIT sets the per-session window
@@ -73,9 +75,35 @@ function main() {
       /* r120: empty -> adapter keeps its hardcoded default fallback. */
       ...(systemPrompt ? { systemPrompt } : {})
     };
+  } else if (upstreamName === 'direct') {
+    /* r253: three independent endpoints, flat DIRECT_* env (same injection
+     * shape as OPENAI_*). Keys are optional so local services work with no
+     * credentials; a missing endpoint is a clear misconfiguration. */
+    for (const name of ['DIRECT_ASR_URL', 'DIRECT_LLM_URL', 'DIRECT_TTS_URL']) {
+      if (!process.env[name]) {
+        process.stderr.write('[gateway] --upstream direct requires ' + name + ' env ' +
+          '(no endpoint configured; refusing to start).\n');
+        process.exit(2);
+      }
+    }
+    upstreamOpts = {
+      asrUrl: process.env.DIRECT_ASR_URL,
+      asrKey: process.env.DIRECT_ASR_KEY || '',
+      asrModel: process.env.DIRECT_ASR_MODEL || '',
+      /* Streaming ASR engages when this URL is configured AND the device
+       * hello.caps opts in; no extra config flag (differs from openai, r253). */
+      asrStreamUrl: process.env.DIRECT_ASR_STREAM_URL || '',
+      llmUrl: process.env.DIRECT_LLM_URL,
+      llmKey: process.env.DIRECT_LLM_KEY || '',
+      llmModel: process.env.DIRECT_LLM_MODEL || 'gpt-4o-mini',
+      ttsUrl: process.env.DIRECT_TTS_URL,
+      ttsKey: process.env.DIRECT_TTS_KEY || '',
+      ttsModel: process.env.DIRECT_TTS_MODEL || '',
+      ...(systemPrompt ? { systemPrompt } : {})
+    };
   } else if (upstreamName !== 'mock') {
     process.stderr.write('TODO(r107): upstream "' + upstreamName + '" is a stub; ' +
-      'use --upstream mock or --upstream openai.\n');
+      'use --upstream mock, --upstream openai or --upstream direct.\n');
     process.exit(2);
   }
   const log = (event, fields = {}) => {
