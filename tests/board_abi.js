@@ -101,6 +101,8 @@ const guardOut = execFileSync('git', [
   // r75 raster and refresh changes are already present on origin/main.
   ':!firmware/components/lume-svg/lume_svg.c',
   ':!firmware/components/lvgl/lv_conf.h',
+  // r251: snapshot gate registration is the same one-line config-gate class.
+  ':!firmware/components/lvgl/VENDOR.md',
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
   ':!firmware/components/lume-engine',
