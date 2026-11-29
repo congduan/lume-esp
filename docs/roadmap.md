@@ -968,7 +968,7 @@ Host regression raw summary: 22 `tests/*.js` scripts printed `PASS`; `npm test -
 | 候选 | 价值 | 缺口（诚实原则） |
 |---|---|---|
 | **猜词游戏（Wordle 类）** | 热度高、每日一题适合「每天看一眼圆屏」粘性叙事 | 🟡 r149：键盘直输完整版已落地（`examples/wordle`，5×6 网格 / 绿黄灰反馈 / 屏上键盘 + 字母态条 / KV 连胜），原 🔴 blocked「无键盘组件」缺口已解除（r148 `shell.Keyboard` + r149 消费）。r165：原「无 RTC → 无墙钟」blocker 已由 r128 `lume.system.time()` 解除，**app 层每日一题机制已落地**（日序号确定性选词 / 同日同词跨日换词 / `DAY #N` / `wr.day` 跨日连胜规则）。本行仍不标完成：真机输入手感、圆屏安全区、每日一题真机验收（冷启动未 SNTP 的 dayIndex=0 与校时跳词边界、跨日 KV 持久化）与 HTML 完整词表 deferred（详见 r149 / r165 result 与 KNOWN-SIMPLIFICATIONS r149 / r165）。变体 `examples/wordring` 保留 |
-| **按住说话语音伴侣** | playStream/recordStream 的终极演示，与语音助手路线（见上节）E 刀合并 | 🔴 blocked：`audio.recordStream`（C 刀）未落地；实时对话链路时延是真机硬仗 |
+| **按住说话语音伴侣** | playStream/recordStream 的终极演示，与语音助手路线（见上节）E 刀合并 | 🟡 原 blocker「`audio.recordStream`（C 刀）未落地」不成立：r72 已落地 recordStream，r108 `examples/voice_assistant/app.js` 已带 GATEWAY mode（WS 上行 60 ms PCM + 文本增量 + 下行 playStream），r124 已接真 push-to-talk（panstart/panend 控录音与上行，仅 GATEWAY）。剩余真项：`tools/gateway/upstream.js` 的 xiaozhi / direct ASR-LLM-TTS 上游仍是 `NOT_IMPLEMENTED` 桩（r107 TODO），端到端实时对话未打通；网关链路时延需接板验收 |
 | **全屏精灵卷轴游戏**（横向卷轴平台跳跃完整版） | mario 单屏已证明玩法链路；r83 已交 blit 卷轴 POC（`examples/scroller/`，含性能口径），钥匙已解除 | 🟡 r83 POC 落地（8 槽精灵全 drawImage、4 脏矩形/帧、20fps 模拟侧可行）；完整版仍需接板帧率/触摸验收与关卡/敌人系统，非纯复刻可照搬 |
 | **真·指南针（磁北 / 地理方位）** | 要的是绝对地理方位，而非 r67 惯性方位仪表给的相对航向 | 🔴 blocked：QMI8658 是加速度计+陀螺仪六轴 IMU，**板子没有磁力计**，物理上无法测磁北；需外接磁力计硬件 + 固件刀（新 I2C 传感器绑定、校准/倾斜补偿），非 app 层可解。r67 仪表只登记为「惯性方位/相对航向」，README/UI 均不承诺指北 |
 | **儿童绘本故事播放器（StoryBook）** | 圆屏 + TF 卡 + 免插网是儿童设备标准形态；`lume.audio.mp3`（TF 解码）/Image 插画/typewriter 字幕/gesture 翻页/mochi 表情全部现成，纯 app 层可落地 | 🟡 计划 r172（简报已备）：TF 卡故事包协议（`storybook/<名>/page-NN.mp3` + meta：插画/字幕/情绪/互动热点）+ 书架/阅读/自动翻页/续读 + mochi 陪伴 + 无卡降级内置示例。无 TTS（家长 TTS 预生成，内容可控是卖点）；真机音频/触摸 deferred |
@@ -3913,3 +3913,47 @@ JS opaque 类 / C 侧注册表，故不另造句柄类；`Uint8Array(16)` 装不
   spectrum_music、其他 examples；未改里程碑 checkbox；未 push。
 - **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、
   帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+
+### r249 result — `lume.dsp.iir` 高阶/级联 biquad + 独立 iirReset（firmware build + host，无真机验收）
+
+r247 登记的两项 follow-up 本轮一次收口，完整证据见 `artifacts/r249/`（构建、
+size、host harness、全量回归、门禁原始输出）。基线取 fire 时 `origin/main = fd17c45`。
+
+- **定案：扩展既有五函数，不新增 `iirChain`/`iirCascade`**。读码证据：
+  状态句柄本就是 8 槽定长布局，自然扩为 `Float64Array(8*N)`（每节 8 槽、每节
+  自带 magic）；系数侧扩为 `Float32Array(5)` 或 `Float32Array(5*K)`；`iirRun`
+  的 DF2T 内层原本就只依赖一组 `[b0,b1,b2,a1,a2,z1,z2]`，包一层按节迭代即可
+  复用，N=1 与 r247 逐样本等价。因此 `iirState(sections?)` / `iirInit` /
+  `iirRun` / 无状态 `iirFilter` 全部原地扩展，改动面与 API 增量最小。
+  新增负值码 `-4` = 级联**节数不匹配**（state 为 8*N、coef 为 5*K 且 N!=K），
+  已写入 `.d.ts` 注释；家族码 `-1` 类型 / `-2` 长度或 magic / `-3` 参数域与
+  非有限状态不变。`iirState(N)` 的 N 须为 1..32 整数，否则 `-3`（同时约束
+  on-stack z scratch 上界）。级联不改每节 DF2T 数学，**不做增益归一化、
+  不做 clamp**，溢出行为属调用方。
+- **iirReset 的增量与取舍**：`iirReset(state)` 零化每节 z1/z2 但**保留已快照
+  系数**——这是 `iirInit` 覆盖不到的真增量（iirInit 必须再次拿到 coef 数组，
+  级联下即须长期持有 5*K 数组）；`iirReset(state, coef)` 则等价 `iirInit`
+  重快照，二者共用同一实现体，不为凑数复制逻辑。
+- **契约与桩**：`.d.ts` 新增 `iirReset` 声明并改写 iirState/iirInit/iirRun/
+  iirFilter 注释，`gen_api_docs.py --check` 绿（170 → 171 entries），
+  `website/api.html` 已重生成；`website/playground/runtime.js` 与
+  `tests/lib/prelude_runner.js` 的 `dspStub()` 同步 8*N 布局、每节 magic、
+  级联 DF2T、`iirReset` 与 `-4` 语义，两份桩逐字一致并经独立对拍。
+- **host harness**：`tests/dsp.js` 编译真固件 `lume_dsp.c`，`tests/lib/dsp_cases.js`
+  新增 2 节级联阶跃/冲激 double gold（容差沿用 `1e-7 + 1e-6*|expected|`）、
+  2/3 节 64 样本 oracle sweep、跨 chunk stateful 级联 oracle、stateful/stateless
+  逐样本等价、`iirReset` 两种语义、全部负值码含 `-4`、8*N 布局与逐节 magic、
+  级联 subarray 偏移视图；22 PASS + 2 PERF（host ms 不代表 ESP32-S3）。
+- **构建与门禁**：隔离 env `idf.py build` exit 0；`idf.py size` r248 基线 Flash Code
+  `2,051,092` / Flash Data `853,476` / DIRAM `247,159` / IRAM `16,384 Remain 0` /
+  Total `3,045,823`，r249 为 `2,051,852` / `853,492` / `247,159` /
+  `16,384 Remain 0` / `3,046,599`，增量全在 flash（+760/+16/+0/+0/+776），
+  IRAM 硬线未破。全量 `tests/*.js` 0 FAIL（121 份、1712 条 PASS）；
+  `npm test` 87 tests / 86 pass / 0 fail / 1 skipped；playground build 79 apps +
+  verify 18 PASS / 0 FAIL；`check_website.py` 四类 none；新增手工代码行 538 条
+  非 ASCII 命中 0。未动 vendored、prelude、ui-bridge、gateway、examples 的
+  app.js；未改里程碑 checkbox；未 push。
+- **消费方不接**：无消费方拉动，`examples/spectrum` / `voice_assistant` 本刀不接
+  级联（登记即可）。**未做真机验收**：host 数值对拍与 host ms 数不代表
+  ESP32-S3；16 kHz 音频路径、帧时、touch、sleep current、radio 全部 deferred
+  to board bring-up。

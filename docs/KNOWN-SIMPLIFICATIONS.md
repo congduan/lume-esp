@@ -2810,3 +2810,38 @@ r245 登记的两项 follow-up 在本轮一次性收口，详见 `docs/r247-repo
 - **仍 open（全部真机验收，无板）**：retained path 回放的实际帧时、dirty rect 边界、
   点屏/触摸、睡眠电流、radio、持久化、bundle 推送等一律 deferred to board bring-up；
   host 计数与 r49 esp32sim 指令数不是 ESP32-S3 实测。
+
+## r249 — 高阶/级联 biquad + 独立 iirReset 结账（firmware build + host，无真机验收）
+
+r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r249 result 与
+`artifacts/r249/`：
+
+- **级联 biquad 已落地**：不另造 `iirChain`/`iirCascade`，而是把既有五函数
+  原地扩展——`iirState(sections?)` 产出 `Float64Array(8*N)`（每节 8 槽、
+  每节 magic=247），`iirInit` / `iirFilter` 接受 `Float32Array(5*K)`，
+  `iirRun` 按节串联 DF2T（double 中间量、仅最终样本 fround）。N=1 与 r247
+  逐样本等价。家族纪律不变：借用 typed-array view、负值码、不回调 JS、
+  无 C 侧注册表；节数 N 限 1..32（同时界定 on-stack z scratch）。
+- **新增负值码 `-4`**：state 为 8*N、coef 为 5*K 且 N!=K 时报节数不匹配，
+  已写入 `.d.ts`；`-1` 类型 / `-2` 长度或 magic / `-3` 参数域与非有限状态不变。
+- **`iirReset` 已落地**：`iirReset(state)` 零化每节 z1/z2、保留系数，这是
+  `iirInit` 覆盖不到的增量（iirInit 必须重新拿到 coef 数组，级联下即须长期
+  持有 5*K 数组）；`iirReset(state, coef)` 与 `iirInit` 共用同一实现体重快照，
+  不是重复 API。
+- **接受的简化 / 未做**：级联不改每节 DF2T 数学，**不做增益归一化、不做
+  clamp**，溢出归调用方；无消费方拉动，`spectrum` / `voice_assistant` 本刀不接
+  级联；未动 vendored、prelude、ui-bridge、gateway、examples 的 app.js；
+  未改里程碑 checkbox；未 push。
+- **验证（全部 host / firmware build，无真机）**：隔离 env `idf.py build` exit 0，
+  `idf.py size` 与 r248 基线逐字段：Flash Code 2,051,092 → 2,051,852（+760）、
+  Flash Data 853,476 → 853,492（+16）、DIRAM 247,159（+0）、IRAM 16,384 Remain 0
+  （+0，硬线未破）、Total 3,045,823 → 3,046,599（+776），增量全在 flash；
+  121 份 `tests/*.js` 0 FAIL / 1712 PASS，`tests/dsp.js` 22 PASS + 2 PERF
+  （含 2 节级联 literal double gold、2/3 节 oracle、跨 chunk stateful 级联、
+  iirReset、`-4`、8*N magic、offset view）；`npm test` 87 tests / 86 pass /
+  0 fail / 1 skipped；playground build 79 apps + verify 18 PASS / 0 FAIL；
+  `gen_api_docs.py --check` 绿（170 → 171）+ `check_website.py` 四类 none；
+  新增手工代码行 538 条非 ASCII 命中 0。
+- **仍 open（全部真机验收，无板）**：16 kHz 音频路径、帧时、级联滤波实际听感、
+  touch、sleep current、radio、持久化、bundle 推送 deferred to board bring-up；
+  host 数值对拍与 host ms 数不是 ESP32-S3 实测。
