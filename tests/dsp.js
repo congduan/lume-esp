@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const qjs = path.join(root, 'firmware/components/quickjs-ng');
-const scratchRoot = path.join(root, 'artifacts/r244');
+const scratchRoot = path.join(root, 'artifacts/r245');
 fs.mkdirSync(scratchRoot, {recursive: true});
 const scratch = fs.mkdtempSync(path.join(scratchRoot, 'dsp-host-'));
 try {

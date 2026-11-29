@@ -79,6 +79,119 @@ near(lume.dsp.goertzel(impulseView, 1000, 4000).power, 1, 1e-6, 'offset goertzel
 check(base[0] === 9 && base[1] === 9 && base[5] === 9 && base[6] === 9, 'offset guards unchanged');
 print('PASS subarray offset views and guard bytes');
 
+/* ---- r245: biquad IIR (RBJ design + Direct Form II Transposed) ---- */
+function isF32(v) { return Object.prototype.toString.call(v) === '[object Float32Array]'; }
+/* Tolerance: 1e-7 absolute (about one Float32 ULP near 1.0) plus 1 ppm
+ * relative. Covers trailing-bit sin/cos differences in host vs JS libm while
+ * remaining far below 1% even for small bandpass numerator coefficients. */
+function coefTolerance(expected) { return 1e-7 + 1e-6 * Math.abs(expected); }
+function coefNear(actual, gold, label) {
+  check(isF32(actual) && actual.length === 5, label + ': expected Float32Array(5)');
+  for (let i = 0; i < 5; i++)
+    check(Math.abs(actual[i] - gold[i]) <= coefTolerance(gold[i]),
+          label + '[' + i + ']: ' + actual[i] + ' vs ' + gold[i]);
+}
+const Q = 1 / Math.SQRT2;
+
+/* Literal gold: double-precision RBJ -> Math.fround, computed offline and
+ * independent of the C implementation under test. */
+coefNear(lume.dsp.iirCoef('lowpass', 1000, 16000),
+  [0.0299545825, 0.0599091649, 0.0299545825, -1.45424354, 0.574061930], 'iirCoef lowpass gold');
+coefNear(lume.dsp.iirCoef('highpass', 1000, 16000),
+  [0.757076383, -1.51415277, 0.757076383, -1.45424354, 0.574061930], 'iirCoef highpass gold');
+coefNear(lume.dsp.iirCoef('bandpass', 1000, 16000, 2),
+  [0.0873171538, 0, -0.0873171538, -1.68641806, 0.825365722], 'iirCoef bandpass gold');
+coefNear(lume.dsp.iirCoef('notch', 1000, 16000, 2),
+  [0.912682831, -1.68641806, 0.912682831, -1.68641806, 0.825365722], 'iirCoef notch gold');
+coefNear(lume.dsp.iirCoef('lowpass', 8000, 16000), [1, 2, 1, 2, 1], 'iirCoef Nyquist gold');
+print('PASS iirCoef gold: lowpass/highpass/bandpass/notch + cutoff==rate/2 boundary');
+
+/* JS oracle over a wider parameter sweep, same double RBJ -> fround path. */
+function rbj(type, f, fs, q) {
+  const w0 = 2 * Math.PI * f / fs, cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * q);
+  let b0, b1, b2;
+  const a1 = -2 * cw, a2 = 1 - alpha, a0 = 1 + alpha;
+  if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+  else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+  else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
+  else { b0 = 1; b1 = -2 * cw; b2 = 1; }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0].map(Math.fround);
+}
+for (const type of ['lowpass', 'highpass', 'bandpass', 'notch'])
+  for (const f of [20, 100, 1000, 4000, 8000])
+    for (const q of [undefined, 0.5, 2])
+      coefNear(lume.dsp.iirCoef(type, f, 16000, q), rbj(type, f, 16000, q === undefined ? Q : q),
+               'sweep ' + type + '/' + f + '/q=' + q);
+print('PASS iirCoef JS-oracle sweep: 4 types x 5 cutoffs x 3 Q');
+
+/* DF2T gold: double recursion over Float32 coefficients, output frounded. */
+function df2t(coef, input) {
+  const out = new Float32Array(input.length), c = Array.from(coef);
+  const b0 = c[0], b1 = c[1], b2 = c[2], a1 = c[3], a2 = c[4];
+  let z1 = 0, z2 = 0;
+  for (let i = 0; i < input.length; i++) {
+    const x = input[i], y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
+    out[i] = Math.fround(y);
+  }
+  return out;
+}
+const lp = lume.dsp.iirCoef('lowpass', 1000, 16000);
+const stepGold = [0.0299545825, 0.133425012, 0.296654999, 0.474632740, 0.639751554,
+  0.777704358, 0.883532822, 0.958239794, 1.00612974, 1.03288710, 1.04430687,
+  1.04555368, 1.04081130, 1.03319883, 1.02485085, 1.01708102];
+const impGold = [0.0299545825, 0.103470422, 0.163229987, 0.177977726, 0.165118843,
+  0.137952775, 0.105828479, 0.0747069567, 0.0478900000, 0.0267573074, 0.0114198159,
+  0.00124684116, -0.00474247057, -0.00761247147, -0.00834791549, -0.00776987197];
+const step = f32(new Array(16).fill(1));
+check(lume.dsp.iirFilter(lp, step) === 0, 'iirFilter step returns 0');
+for (let i = 0; i < 16; i++)
+  near(step[i], stepGold[i], coefTolerance(stepGold[i]), 'iirFilter step[' + i + ']');
+const impulse16 = new Float32Array(16); impulse16[0] = 1;
+check(lume.dsp.iirFilter(lp, impulse16) === 0, 'iirFilter impulse returns 0');
+for (let i = 0; i < 16; i++)
+  near(impulse16[i], impGold[i], coefTolerance(impGold[i]), 'iirFilter impulse[' + i + ']');
+const stepAgain = f32(new Array(16).fill(1));
+check(lume.dsp.iirFilter(lp, stepAgain) === 0, 'iirFilter second call returns 0');
+for (let i = 0; i < 16; i++)
+  check(stepAgain[i] === step[i], 'iirFilter stateless restart at ' + i);
+print('PASS iirFilter DF2T step/impulse gold + zero-state restart');
+
+/* Error codes: -1 type, -2 length/layout, -3 parameter domain. */
+for (const badType of [7, null, ['lowpass'], {name: 'lowpass'}])
+  check(lume.dsp.iirCoef(badType, 1000, 16000) === -1, 'iirCoef -1 type ' + badType);
+check(lume.dsp.iirCoef('bogus', 1000, 16000) === -3, 'iirCoef -3 unknown type');
+check(lume.dsp.iirCoef('lowpass', 1000) === -3, 'iirCoef -3 missing rate');
+for (const bad of [0, -1, 8001, NaN, Infinity, '1000', null])
+  check(lume.dsp.iirCoef('lowpass', bad, 16000) === -3, 'iirCoef -3 cutoff ' + bad);
+for (const bad of [0, -16000, NaN, Infinity, '16000', null])
+  check(lume.dsp.iirCoef('lowpass', 1000, bad) === -3, 'iirCoef -3 rate ' + bad);
+for (const bad of [0, -1, NaN, Infinity, '2', null])
+  check(lume.dsp.iirCoef('lowpass', 1000, 16000, bad) === -3, 'iirCoef -3 q ' + bad);
+check(isF32(lume.dsp.iirCoef('lowpass', 1000, 16000, undefined)), 'iirCoef undefined q defaults');
+check(lume.dsp.iirFilter([0, 0, 0, 0, 0], f32([1])) === -1, 'iirFilter -1 coef plain array');
+check(lume.dsp.iirFilter(new Float64Array(5), f32([1])) === -1, 'iirFilter -1 coef Float64');
+check(lume.dsp.iirFilter(lp, [1]) === -1, 'iirFilter -1 buf plain array');
+check(lume.dsp.iirFilter(lp, new Float64Array(4)) === -1, 'iirFilter -1 buf Float64');
+check(lume.dsp.iirFilter(new Float32Array(4), f32([1])) === -2, 'iirFilter -2 coef length 4');
+check(lume.dsp.iirFilter(new Float32Array(6), f32([1])) === -2, 'iirFilter -2 explicit-a0 6-slot layout');
+check(lume.dsp.iirFilter(lp, new Float32Array(0)) === -2, 'iirFilter -2 empty buf');
+for (const bad of [NaN, Infinity, -Infinity])
+  check(lume.dsp.iirFilter(f32([1, 0, 0, 0, bad]), f32([1])) === -3, 'iirFilter -3 coef ' + bad);
+print('PASS iir negative codes: -1 type, -2 length/layout, -3 domain');
+
+/* Offset views: coef and buf are subarrays; guard bytes must not change. */
+const rawCoef = new Float32Array(7); rawCoef[0] = 9; rawCoef[6] = 9;
+for (let i = 0; i < 5; i++) rawCoef[i + 1] = lp[i];
+const rawBuf = new Float32Array([7, 1, 1, 1, 1, 7]);
+check(lume.dsp.iirFilter(rawCoef.subarray(1, 6), rawBuf.subarray(1, 5)) === 0, 'iirFilter offset views');
+const goldOffset = df2t(lp, f32([1, 1, 1, 1]));
+for (let i = 0; i < 4; i++)
+  near(rawBuf[i + 1], goldOffset[i], coefTolerance(goldOffset[i]), 'offset filtered[' + i + ']');
+check(rawBuf[0] === 7 && rawBuf[5] === 7 && rawCoef[0] === 9 && rawCoef[6] === 9,
+      'iir offset guard bytes unchanged');
+print('PASS iir subarray coef/buf views and guard bytes');
+
 const iterations = 2000;
 let start = Date.now();
 for (let i = 0; i < iterations; i++) {
@@ -92,4 +205,26 @@ for (let i = 0; i < iterations; i++) lume.dsp.rms(sine);
 const nativeMs = (Date.now() - start) / iterations;
 print('PERF 1024-sample rms mean over ' + iterations + ' calls: JS=' + jsMs.toFixed(4) +
       ' ms native=' + nativeMs.toFixed(4) + ' ms (host single sample; not ESP32-S3)');
+
+const jsCoef = rbj('lowpass', 1000, 16000, Q);
+const seed = new Float32Array(1024);
+for (let i = 0; i < 1024; i++) seed[i] = 0.5 * Math.sin(i * 0.1);
+const jsBuf = new Float32Array(seed);
+const nativeBuf = new Float32Array(seed);
+start = Date.now();
+for (let i = 0; i < iterations; i++) {
+  const c = jsCoef, b0 = c[0], b1 = c[1], b2 = c[2], a1 = c[3], a2 = c[4];
+  let z1 = 0, z2 = 0;
+  for (let k = 0; k < 1024; k++) {
+    const x = jsBuf[k], y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; jsBuf[k] = Math.fround(y);
+  }
+}
+const jsIirMs = (Date.now() - start) / iterations;
+start = Date.now();
+for (let i = 0; i < iterations; i++) { nativeBuf.set(seed); lume.dsp.iirFilter(lp, nativeBuf); }
+const nativeIirMs = (Date.now() - start) / iterations;
+print('PERF 1024-sample iirFilter mean over ' + iterations + ' calls: JS=' + jsIirMs.toFixed(4) +
+      ' ms native=' + nativeIirMs.toFixed(4) + ' ms (host single sample; not ESP32-S3)');
+print('ALL IIR CASES PASSED');
 print('ALL DSP CASES PASSED');

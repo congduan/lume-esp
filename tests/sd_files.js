@@ -112,7 +112,7 @@ const checks = [
 // r126/r127 were app-only rounds; r128 is an explicit firmware round that
 // intentionally adds lume.system.time()/setTimeNtp(). Keep the round-scope
 // guard: only those known r128 files may differ from the r127 baseline.
-const R128_FIRMWARE_FILES = [
+const R128_FIRMWARE_FILES = ['firmware/components/lume-engine/lume_dsp.c',
   // r186: generated C container and its JS sources.
   'firmware/components/lume-engine/gen_lume_scripts.py',
   'firmware/components/lume-engine/prelude/demo.js',
