@@ -38,6 +38,12 @@ function gitChanged(paths, base) {
 }
 
 const R166_ALLOWED = [
+// r254: MP3 APIC cover parsing + binding.
+  'firmware/components/mp3_decoder/id3v2.c',
+  'firmware/components/mp3_decoder/include/id3v2.h',
+  'firmware/components/mp3_decoder/include/mp3_decoder.h',
+  'firmware/components/mp3_decoder/mp3_decoder.c',
+
   // r251: LV_USE_SNAPSHOT config gate + VENDOR registration (no JS API change).
   'firmware/components/lvgl/lv_conf.h', 'firmware/components/lvgl/VENDOR.md','firmware/components/lume-engine/lume_dsp.c','firmware/components/lume-engine/lume_scripts.c', 'firmware/components/lume-engine/gen_lume_scripts.py', 'firmware/components/lume-engine/prelude/demo.js', 'firmware/components/lume-engine/prelude/home.js', 'firmware/components/lume-engine/prelude/prelude.js', 'runtime/shell.js', 'runtime/types/lume.d.ts', 'tools/lume/check.js', 'tools/lume/lume.js', 'tools/lume/lume.test.js',
   'firmware/components/lume-engine/CMakeLists.txt',

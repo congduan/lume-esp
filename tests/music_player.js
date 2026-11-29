@@ -94,3 +94,49 @@ assert.equal(vm.runInContext('musicOffsetMs',reopened.ctx),500);
 assert.equal(vm.runInContext('musicFiles[musicIndex]',reopened.ctx),'sub/second.mp3');
 assert.equal(vm.runInContext('musicDecodedMs',reopened.ctx),0);
 console.log('Restart: last track and LRC offset restored, playback starts at zero PASS');
+
+/* r254: real APIC cover consumes the Image src path and releases old nodes. */
+const apicCalls = [];
+let coverMode = 'jpeg';
+const coverCtx = runApp(source, {
+  image: {
+    sizeOf: () => ({ width: 48, height: 48 }),
+    _setSource: () => 0,
+  },
+  audio: { mp3: {
+    list: path => path === '/music' ? ['a.mp3', 'b.mp3'] : -2,
+    open: () => 0, close: () => 0,
+    id3v2: path => ({ title: path, artist: 'Tester' }), id3v1: () => null,
+    apic: path => {
+      apicCalls.push(path);
+      if (coverMode === 'jpeg') return { mime: 'image/jpeg', data: new ArrayBuffer(64) };
+      if (coverMode === 'png') return { mime: 'image/png', data: new ArrayBuffer(32) };
+      if (typeof coverMode === 'number') return coverMode;
+      return null;
+    },
+    readText: () => -2, decode: () => null,
+  } },
+});
+const coverEval = code => vm.runInContext(code, coverCtx.ctx);
+const coverUi = coverEval('musicUi');
+const firstNode = coverUi.getCoverNode();
+assert.ok(firstNode > 0, 'APIC cover creates an Image node');
+assert.ok(apicCalls.includes('/music/a.mp3'), 'apic called with the TF-card track path');
+assert.equal(coverCtx.messages.filter(m => m[0] === 'create' && m[2] === 4).length, 1,
+  'exactly one Image node for one cover');
+assert.ok(coverCtx.messages.some(m => m[0] === 'attr' && m[2] === 5 && m[3] === 0),
+  'vinyl canvas hidden while a real cover is shown');
+coverEval('musicSelect(1)');
+const secondNode = coverUi.getCoverNode();
+assert.ok(secondNode > 0 && secondNode !== firstNode, 'track change swaps the cover node');
+assert.ok(coverCtx.messages.some(m => m[0] === 'remove' && m[1] === firstNode),
+  'old Image node released on track change');
+coverMode = null;
+coverEval('musicSelect(0)');
+assert.equal(coverUi.getCoverNode(), -1, 'no cover uses the vinyl fallback');
+assert.ok(coverCtx.messages.some(m => m[0] === 'attr' && m[2] === 5 && m[3] === 1),
+  'vinyl canvas restored when no cover is available');
+coverMode = -3;
+coverEval('musicSelect(1)');
+assert.equal(coverUi.getCoverNode(), -1, 'negative apic code silently falls back');
+console.log('APIC cover: Image src, node swap, fallback PASS');

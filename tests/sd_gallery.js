@@ -84,6 +84,12 @@ for (const s of stringLits) {
 // instead of being deleted. Anything else under firmware/ or runtime/
 // changing vs the r127 baseline still fails this harness.
 const R128_FIRMWARE_FILES = [
+// r254: MP3 APIC cover parsing + binding.
+  'firmware/components/mp3_decoder/id3v2.c',
+  'firmware/components/mp3_decoder/include/id3v2.h',
+  'firmware/components/mp3_decoder/include/mp3_decoder.h',
+  'firmware/components/mp3_decoder/mp3_decoder.c',
+
   // r251: LV_USE_SNAPSHOT config gate + VENDOR registration (no JS API change).
   'firmware/components/lvgl/lv_conf.h', 'firmware/components/lvgl/VENDOR.md','firmware/components/lume-engine/lume_dsp.c',
   // r186: generated C container and its JS sources.
