@@ -3841,3 +3841,37 @@ row height stays 48px).
   四类 none；手工改动新增行 ASCII 0 命中；未动 vendored、watchface、spectrum_music。
 - **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；音频路径、
   512 点帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+
+### r245 result — `lume.dsp.iir` biquad 二阶节（RBJ 系数 + DF2T；firmware build + host，无真机验收）
+
+r244 登记的 IIR follow-up 单独立项落地，完整证据见 `docs/r245-report.md` 与
+`artifacts/r245/`。基线取 fire 时 `origin/main = 0bf9107`（r244 已合入）。
+实现追加在同组件 `lume_dsp.c`（CMake SRCS 与 `register_bindings` 零改动）：
+`iirCoef(type, cutoff, sampleRate, q?)` 返回归一化 Float32Array(5)
+`[b0,b1,b2,a1,a2]`（RBJ cookbook，double 中间精度；4 类型 lowpass/highpass/
+bandpass/notch，peakingEQ 需签名外 gain 参数故留 follow-up）；
+`iirFilter(coef, buf)` 做 stateless in-place DF2T，负值码沿用家族
+（`-1` 类型 / `-2` 长度或 6 槽布局 / `-3` 参数域），持仓期不回调 JS。
+
+- **契约与桩**：`.d.ts` 新增两声明并注明 in-place 理由与 stateful follow-up，
+  `gen_api_docs.py --check` 绿（165 → 167 entries）；`website/playground/runtime.js`
+  与 `tests/lib/prelude_runner.js` 的 `dspStub()` 同步纯 JS 桩，`prelude_runner`
+  桩经 `runApp` 对拍 gold 与错误码一致。
+- **host harness**：`tests/dsp.js` 编译真固件 `lume_dsp.c`，`tests/lib/dsp_cases.js`
+  追加 double gold 字面量（系数 + 16 点阶跃/冲激）、4×5×3 参数 sweep、容差口径
+  `1e-7 + 1e-6*|expected|`、subarray 视图、逐个负值码与 Nyquist 边界；
+  10 PASS + 2 PERF（`host single sample; not ESP32-S3`）。
+- **消费方不接**：`examples/spectrum` 的 20 Hz DC 阻断需跨 chunk 状态，stateless
+  版实测每块 residual DC 恒 `0.000601`（stateful 第 3 块为 0），且现有紧断言需
+  重定基准，按简报「不接不算缺口」登记 stateful 后评估。
+- **构建与门禁**：隔离 env `idf.py build` exit 0；`idf.py size` 基线 Flash Code
+  `2,046,484` / Flash Data `853,380` / DIRAM `247,159` / IRAM `16,384 Remain 0` /
+  Total `3,041,119`，r245 为 `2,048,968` / `853,444` / `247,159` /
+  `16,384 Remain 0` / `3,043,667`，增量全在 flash，IRAM 硬线未破。
+  全量 `tests/*.js` 0 FAIL（120 份，1637 条 PASS；修复了 23 份因 r244 落地
+  `lume_dsp.c` 而失效的既有静态 allowlist 守卫）；`npm test` 86 pass / 0 fail /
+  1 skipped；playground build/verify 79 apps、18 PASS / 0 FAIL；
+  `check_website.py` 四类 none；新增行 ASCII 0 命中；未动 vendored、watchface、
+  spectrum_music、其他 examples；未改里程碑 checkbox；未 push。
+- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、
+  帧时、touch、sleep current、radio 全部 deferred to board bring-up。

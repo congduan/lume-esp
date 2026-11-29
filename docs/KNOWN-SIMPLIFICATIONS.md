@@ -2735,3 +2735,26 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **真机全部 deferred**：DSP 的 16 kHz 音频路径、spectrum 512 点帧时、音频听感、
   touch、sleep current、radio 等未验证；host QuickJS 对拍与 host ms 数不是
   硬件验收。详见 `docs/r244-report.md` 与 `artifacts/r244/`。
+
+## r245 — `lume.dsp.iir` biquad 的未做项与待验收（firmware build + host，无真机验收）
+
+- **stateless 有界第一刀**：`iirCoef`/`iirFilter` 是单二阶节（RBJ 系数 + DF2T），
+  `iirFilter` 每次调用 `z1=z2=0`，不做跨调用状态保持、不做高阶/级联。a0 隐含为 1、
+  不存储在五槽 `[b0,b1,b2,a1,a2]` 中，因此「a0 归一化」由长度恰好为 5 来强制
+  （显式 a0 的 6 槽数组被 `-2` 拒绝），5 槽布局里没有可编码 a0≠1 的位置。
+- **in-place 取舍**：`iirFilter(coef, buf)` 就地改写 buf 并返回 0，不提供 out 参数——
+  省掉第二份样本缓冲区与 overlap 校验；要保留输入由调用方在 JS 层自行复制。
+- **peakingEQ 未做**：RBJ peakingEQ 需要签名外的 `gainDb`（`A=10^(dB/40)`），
+  简报给定签名只有 `q?`，本刀只交付 lowpass/highpass/bandpass/notch 四个仅依赖 Q
+  的类型；peakingEQ 与高阶/级联一并留作 follow-up。
+- **spectrum 消费方不接**：stateless 20 Hz 高通无法在 1024 样本/回调的流式路径上
+  真正 DC 阻断——实测每块 residual DC 恒为 `0.000601`，stateful 版第 3 块收敛到 0；
+  且 `tests/spectrum.js` 对峰频/VU/柱高有紧断言，接入需重定基准，改动面不干净。
+  按简报「不接不算缺口」，登记为 stateful 滤波落地后的 follow-up。
+- **基线 allowlist 既有失败**：fire 时 main 已含 r244 的 `lume_dsp.c`（r244 当轮该文件
+  untracked 故 `git diff` 不可见），导致 23 份 app harness 的 firmware 静态守卫在干净
+  基线上就 FAIL；本刀将其加入各 allowlist（每份 1 行），未删守卫、未放宽 mutation
+  证明，全量 120 份最终 0 FAIL。
+- **真机全部 deferred**：RBJ/DF2T 只在 QuickJS host 对拍；16 kHz 音频路径、帧时、
+  touch、sleep current、radio 未验证，host ms 数不是 ESP32-S3 实测。详见
+  `docs/r245-report.md` 与 `artifacts/r245/`。
