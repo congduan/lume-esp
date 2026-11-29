@@ -188,9 +188,15 @@ Next, in the order I would take it:
    456240 != 460800`, launch ACK timeouts). Not a rendering defect, but it blocks
    automated visual checks, so the screenshot-scan regression harness described
    below cannot run in CI before it is fixed.
-6. **Move whole-frame examples onto retained paths** — `dashboard`, `watchface`
-   and `imu_ball` still rebuild geometry in JS every frame; the 36 fps probe shows
-   what the move buys. Mechanical, low risk.
+6. **Move whole-frame examples onto retained paths** — **LANDED in r49**, kept
+   for the historical rationale (re-verified in r248; see `### r49 result` and
+   `docs/r248-report.md`). The dispatch named `dashboard`, `watchface` and
+   `imu_ball`, but only `watchface` rebuilt a 276-segment ring per frame;
+   `dashboard`'s ring was already a native `Arc` and its 1/10/9 static hairlines
+   became retained paths in r49 (A/B: TRACE core1 -1.7%, GAUGE neutral), while
+   `imu_ball` was renamed `gravity_ball` and its filled-disc spans stay in JS
+   (a retained-path variant measured +12% total). The 36 fps probe below is the
+   original motivation for this item.
 7. **Opt-in single-buffer canvas (`singleBuffer`) — P2, data-driven trigger**. r48's
    frame atomicity doubles every canvas buffer (front + work); the shared
    230,400 px pool therefore fills at half the nominal size (watchface's four

@@ -2776,3 +2776,37 @@ r245 登记的两项 follow-up 在本轮一次性收口，详见 `docs/r247-repo
   块序列对拍 r245 gold 收敛到 0；VU 仍取原始 PCM rms，voice_assistant 未动。
 - **仍未做（非本轮范围）**：高阶/级联 biquad、独立 `iirReset` API；真机 16 kHz
   音频路径、帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+
+## r248 — rendering backlog #6 收口（host 计数 + firmware build，无真机验收）
+
+派发前提「`dashboard` 每帧在 JS 重建整帧几何」经实证不成立，本轮不迁任何 example，
+只新增计数 harness 与文档；详见 `docs/r248-report.md` 与 `artifacts/r248/`。
+
+- **接受的简化 / 实证偏离**：
+  - **`dashboard` 静态几何早已在 r49 迁完**：`examples/dashboard/app.js:141-142`
+    用 `retainSegments(STATIC_LINES[p])` + `drawPath` 一次上传、每帧回放；3 页共
+    1/10/9 段。r248 新增 `tests/r248_dashboard_geometry.js`，在真实 prelude 上
+    逐帧计数：15 个实际重绘帧中 JS 静态几何重建 **120 -> 0**，每帧恰好 1 次
+    `pathDraw`，24 次实时 `fillRect` 与 42 次 Sparkline 实时 batch 不变。
+    r49 的 esp32sim A/B：TRACE core1 -1.7%，GAUGE +0.22%（中性/噪声）。
+  - **剩余动态几何仍留 JS**：3 条 IMU 轴条与 Sparkline 3 路曲线每帧取值不同，
+    retain 会变成「每帧重传 + 回放」，收益为负；故不迁。`gravity_ball` 的
+    retained-path 变体在 r49 实测总指令数 +12%，同理保持 span 缓存。
+  - **`imu_ball` 条目过时**：仓库无 `examples/imu_ball/app.js`，只有
+    `examples/imu_poll`；r49 的实际目标是改名后的 `gravity_ball`。`watchface`
+    在 r47/r48/r49 已含 5 条 retained path，本轮不动。
+  - **其他 example 不凑数**：按 `grep -l "onDraw" examples/*/app.js` 逐个查看
+    onDraw 函数体（含循环），最大者 `timer_kit` 9 处、`settings`/`img_view` 各 8 处、
+    `adc_meter`/`fitness` 各 7 处，均随实时值/交互变化；循环重建几何只见于
+    `frogger`、`games_tetris` 的活动格子（动态游戏状态）。`spectrum_music` 在红线内不动。
+- **验证（全部 host / firmware build，无真机）**：`idf.py build` + `idf.py size`
+  `BUILD_SIZE_EXIT=0` 且与 r247 基线逐字段 +0（Flash Code 2,051,092 /
+  Flash Data 853,476 / DIRAM 247,159 / IRAM 16,384 Remain 0 / Total 3,045,823）；
+  121 份 `tests/*.js` 0 FAIL / 1705 PASS（首轮因新 worktree 缺 `tools/lume/node_modules`
+  有 8 FAIL，`npm ci --prefix tools/lume` 后归零）；`check examples/dashboard --no-emu`
+  PASS（eval/layout/perf 按定义跳过）；playground build 79 apps + verify 79/79 PASS；
+  `gen_api_docs.py --check`（170 条）+ `check_website.py` 绿；`npm test --prefix tools/lume`
+  87 tests / 86 pass / 0 fail / 1 skipped；新增手工代码行非 ASCII 命中 0。
+- **仍 open（全部真机验收，无板）**：retained path 回放的实际帧时、dirty rect 边界、
+  点屏/触摸、睡眠电流、radio、持久化、bundle 推送等一律 deferred to board bring-up；
+  host 计数与 r49 esp32sim 指令数不是 ESP32-S3 实测。
