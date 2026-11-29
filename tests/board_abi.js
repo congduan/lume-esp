@@ -106,6 +106,8 @@ const guardOut = execFileSync('git', [
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
   ':!firmware/components/lume-engine',
+  // r254: APIC cover parsing/binding lives in the mp3_decoder component.
+  ':!firmware/components/mp3_decoder',
   // r179: WiFi PS/coexist knife -- the only firmware paths this round lands.
   ':!firmware/components/lume-net/lume_net.c',
   ':!firmware/sdkconfig', ':!firmware/sdkconfig.defaults',
