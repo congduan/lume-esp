@@ -32,7 +32,9 @@
 - **上游未拍板、只做适配器接口**：网关↔上游选型（①小智官方 WS+Opus 60 ms 帧翻译；
   ②直连 ASR/LLM/TTS 三件）用户尚未定案，本轮**不实现任何真实上游**。`tools/gateway/upstream.js`
   里 `XiaozhiUpstream` / `DirectStackUpstream` 是显式 `NOT_IMPLEMENTED` TODO 桩，CLI 选非 mock
-  上游直接退出 2；不做臆测的 API key / 凭据 / 第三方 endpoint 处理。mock 上游用 canned 问答 +
+  上游直接退出 2；不做臆测的 API key / 凭据 / 第三方 endpoint 处理。（**r253 更正**：direct
+  桩已由真实现 `DirectUpstream` 取代并可从 CLI 选通，详见本文件 r253 节；xiaozhi 桩保留。）
+  mock 上游用 canned 问答 +
   合成正弦/静音 PCM（每帧 3840 B，60 ms 交错立体声）走完整设备侧链路，只证明协议与网关自身正确。
 - **协议是设备↔网关这一段，不是小智协议**：设备只讲简单双流（下行 JSON text delta + 带 8 字节头的
   二进制音频帧；上行 60 ms 裸 PCM），Opus 翻译、ASR/LLM/TTS 全留给未来的上游适配器。网关严格校验
@@ -2878,3 +2880,25 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
 - **仍未验收**：所有数字为 esp32sim 模拟口径与 host 编译口径；真机 PSRAM 峰值、
   快照渲染观感、app 切换丝滑度、touch / radio / sleep current 全部 deferred to
   board bring-up。22.74% 余量偏薄，新增常驻 PSRAM 消费者必须重算台账；未 push。
+
+## r253 / direct 三服务直连上游（真实服务商线协议为适配性假设；host 假端点证据）
+
+- **已落地**：`tools/gateway/upstream-direct.js` 实现 `DirectUpstream`，`upstream.js`
+  的 `case 'direct'` 由 TODO 桩改为真实现，`cli.js --upstream direct` 从 `DIRECT_*`
+  env 注入三段独立 URL / 凭证（三个 URL 必填，key 全可选以支持本地服务）。
+  xiaozhi WS+Opus 桩**保留不动**（另一适配假设，留后续）。
+- **线协议假设（未对真实服务商验证）**：ASR 一次性端点按 OpenAI transcriptions
+  风格收 multipart `file`（44 B 头 mono 16 kHz WAV，立体声下混）+ 可选 `model`，
+  返回 `{"text":...}`；流式 ASR 复用 §8.1.8 的事件假设；LLM 是 OpenAI chat SSE；
+  TTS POST `{text, model?}` 返回 **16 kHz stereo s16le PCM**，按既有下行帧直发，
+  **不做 openai 路径的 24k mono→16k stereo 重采样**。真实服务商若格式不同，
+  本轮适配器无法适配，需按 §8.1.8 先例单点替换或另写适配器。
+- **配置差异（以代码为准，简报未明确）**：direct 的流式 ASR 只有两道门
+  （`DIRECT_ASR_STREAM_URL` 非空 + `hello.caps.streamTranscript === true`），
+  **没有 openai 的 `OPENAI_STREAM_ASR` 配置开关**；已在 §8.1.11 表格登记。
+- **验证边界**：14 条 direct upstream case + 1 条真 server 全链路 case +
+  真 `cli.js --upstream direct` + `device-sim.js` + 本地假三端点 smoke；
+  121 份 `tests/*.js` 0 FAIL，`npm test --prefix tools/lume` 87 tests /
+  86 pass / 0 fail / 1 skipped，`lume check examples/counter --no-emu` PASS。
+  无出网、无真实 key、无真机；接板后的音频听感 / 时延 / barge-in 手感、
+  真实服务商鉴权与错误体格式全部 deferred。

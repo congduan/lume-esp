@@ -1,0 +1,60 @@
+=== node --check modified/new JS ===
+OK tools/gateway/upstream-direct.js
+OK tools/gateway/upstream.js
+OK tools/gateway/cli.js
+OK tools/gateway/index.js
+OK tests/gateway.js
+OK tests/gateway_upstream.js
+=== git diff --check ===
+OK diff-check
+=== regression summary ===
+SUMMARY scripts=121 fail_scripts=0 pass_lines=1849 fail_lines=0
+=== direct-case PASS lines ===
+PASS direct: one-shot WAV downmix + ASR/LLM/TTS independent endpoints
+PASS direct: independent credentials per segment + optional model fields
+PASS direct: OpenAI-compatible chat SSE body + device text
+PASS direct: SSE deltas + sentence TTS + raw PCM downlink + clean close
+PASS direct negative: ASR 401 -> no retry + non-fatal error
+PASS direct retry: ASR 429 -> success on second attempt
+PASS direct negative: chat 5xx -> 1 retry cap + fatal error
+PASS direct negative: chat timeout -> 1 retry + idle + upstream_closed
+PASS direct: zero-audio stop -> idle, no HTTP, idempotent
+PASS direct stop: aborts active SSE read, keeps prior deltas, no error
+PASS direct stop: aborts in-flight TTS + drops queue + keeps sent audio
+PASS direct asr: interim/final deltas + single final before chat
+PASS direct asr fallback: no caps -> one-shot REST
+PASS direct asr: stream error -> REST fallback + one final
+PASS wiring: direct resolves to DirectUpstream; xiaozhi stub retained
+=== e2e PASS ===
+PASS r253: direct full chain transcript -> text deltas -> audio frames
+=== npm lume tail ===
+1..87
+# tests 87
+# suites 0
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 5449.818141
+=== lume check ===
+lume check examples/counter
+
+[PASS] bundle   2249 bytes (18 ms)
+[SKIP] eval     --no-emu
+[SKIP] layout   requires emulator screenshot (--no-emu)
+[SKIP] perf     profile disabled
+
+RESULT: PASS (4 steps, 0 failed; exit 0)
+=== ascii ===
+=== grep -Pn non-ASCII on new file ===
+grep_exit=1 (1 = no matches)
+=== smoke summary ===
+[dev] [device  05:29:51.295] recv.transcript-delta seq=0 chars=6 final=false all="SMOKE "
+[dev] [device  05:29:51.296] recv.transcript-delta seq=1 chars=3 final=false all="SMOKE ASR"
+[dev] [device  05:29:51.297] recv.transcript-delta seq=2 chars=9 final=true all="SMOKE ASR"
+[dev] [device  05:29:51.359] recv.audio seq=0 bytes=3848 version=1 type=1 format=1 rate=16000 channels=2 bits=16
+[device  05:29:51.359] recv.audio seq=1 bytes=3848 version=1 type=1 format=1 rate=16000 channels=2 bits=16
+[dev] [device  05:29:51.360] close ack=true uplink=5 deltas=3 audioFrames=2 text="SMOKE DIRECT." txDeltas=3 txText="SMOKE ASR" legacy=false auth=off
+SMOKESUMMARY device_exit=0 asr_frames=5 rest_asr=0 chat=1 tts=1
+SMOKE OK
