@@ -1330,6 +1330,12 @@ declare namespace lume.audio {
     function id3v1(path: string): { title: string; artist: string } | null | number;
     /** v2.3/v2.4 TIT2, TPE1 and TALB as UTF-8; null without a v2 tag. */
     function id3v2(path: string): { title: string; artist: string; album: string } | null | number;
+    /** First APIC cover (v2.3/v2.4, JPEG or PNG), with decoded bytes copied into
+     * an ArrayBuffer. null when no cover; -1 malformed tag/path, -2 unsupported
+     * MIME or no card/file, -3 picture over 256 KiB, -4 allocation failure.
+     * ID3v2.2 PIC, compressed/encrypted frames and tag-level unsync of binary
+     * picture data are not supported (the APIC header is unsync-aware). */
+    function apic(path: string): { mime: 'image/jpeg' | 'image/png'; data: ArrayBuffer } | null | number;
   }
 }
 

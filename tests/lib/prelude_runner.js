@@ -535,7 +535,8 @@ function runApp(script, options = {}) {
       config: () => 0, readRaw: () => 2048, readMv: () => 1650, free: () => 0,
       ...(options.adc || {}),
     },
-    image: { sizeOf: bytes => -1, decode: imageDecodeStub(), _setSource: (id, bytes, width, height) => -1 },
+    image: { sizeOf: bytes => -1, decode: imageDecodeStub(),
+      _setSource: (id, bytes, width, height) => -1, ...(options.image || {}) },
     audio: {
       play: () => 0, record: () => -3, setVolume: () => 0, stop: () => 0,
       playStream: () => 0, streamFinished: () => true,
@@ -548,6 +549,7 @@ function runApp(script, options = {}) {
           byteOffset:1024,fileBytes:65536}),
         id3v1: p => ({title:p.includes('one') ? 'Demo One' : 'Demo Two',artist:'Lume Demo'}),
         id3v2: () => null,
+        apic: () => null,
         readText: () => '[00:00.00]First line\n[00:01.00]Second line\n[00:02.00]Third line',
       },
       ...(options.audio || {}),

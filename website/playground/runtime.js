@@ -825,6 +825,7 @@
           byteOffset:1024,fileBytes:65536}),
         id3v1: p => ({title:p.includes('one') ? 'Demo One' : 'Demo Two',artist:'Lume Demo'}),
         id3v2: () => null,
+        apic: () => null,
         readText: () => '[00:00.00]First line\n[00:01.00]Second line\n[00:02.00]Third line',
       },
       ...(options.audio || {}),

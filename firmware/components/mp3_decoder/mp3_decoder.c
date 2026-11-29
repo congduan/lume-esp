@@ -123,6 +123,20 @@ int mp3_decoder_id3v2(const char *name, char title[128], char artist[128], char 
     int r=id3v2_parse(f,title,artist,album);
     fclose(f); return r;
 }
+int mp3_decoder_id3v2_apic(const char *name, char mime_out[32], uint8_t **data_out, size_t *len_out)
+{
+    char path[240];
+    if (!name || !mime_out || !data_out || !len_out) return -1;
+    mime_out[0] = 0; *data_out = NULL; *len_out = 0;
+    if (card_path(name, path, sizeof path) < 0) return -1;
+    if (mount_card() < 0) return -2;
+    FILE *f = fopen(path, "rb");
+    if (!f) return -2;
+    int r = id3v2_apic(f, mime_out, data_out, len_out);
+    fclose(f);
+    /* id3v2_apic: 1 = found, 0 = absent; this family uses 0 = success. */
+    return r > 0 ? 0 : r == 0 ? 1 : r;
+}
 int mp3_decoder_open(const char *name, mp3_decoder_t **out)
 {
     char path[240];

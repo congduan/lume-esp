@@ -3223,6 +3223,26 @@ static JSValue js_mp3_id3v2(JSContext *ctx, JSValueConst self, int argc, JSValue
     return obj;
 }
 
+static JSValue js_mp3_apic(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
+{
+    (void)self;
+    if (argc < 1) return JS_ThrowTypeError(ctx, "mp3.apic: expected path");
+    const char *path = JS_ToCString(ctx, argv[0]);
+    if (!path) return JS_EXCEPTION;
+    char mime[32];
+    uint8_t *data = NULL;
+    size_t len = 0;
+    int r = mp3_decoder_id3v2_apic(path, mime, &data, &len);
+    JS_FreeCString(ctx, path);
+    if (r < 0) { free(data); return JS_NewInt32(ctx, r); }
+    if (r > 0 || !data) { free(data); return JS_NULL; }
+    JSValue obj = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, obj, "mime", JS_NewString(ctx, mime));
+    JS_SetPropertyStr(ctx, obj, "data", JS_NewArrayBufferCopy(ctx, data, len));
+    free(data);
+    return obj;
+}
+
 #if CONFIG_LUME_PERF_PROFILE
 /* r140: profile-only read-only mirrors of engine-task-owned OOM/allocator
  * state. Both natives run on the sole engine task; they never call into the
@@ -3568,6 +3588,7 @@ static void register_bindings(JSContext *ctx)
     JS_SetPropertyStr(ctx, mp3, "readText", JS_NewCFunction(ctx, js_mp3_read_text, "readText", 1));
     JS_SetPropertyStr(ctx, mp3, "id3v1", JS_NewCFunction(ctx, js_mp3_id3v1, "id3v1", 1));
     JS_SetPropertyStr(ctx, mp3, "id3v2", JS_NewCFunction(ctx, js_mp3_id3v2, "id3v2", 1));
+    JS_SetPropertyStr(ctx, mp3, "apic", JS_NewCFunction(ctx, js_mp3_apic, "apic", 1));
     JS_SetPropertyStr(ctx, audio, "mp3", mp3);
     JS_SetPropertyStr(ctx, lume, "audio", audio);
     /* lume.ble (r25): NimBLE GATT peripheral (NUS-shaped RX/TX service),

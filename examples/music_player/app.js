@@ -119,6 +119,7 @@ var musicKv = lume.storage.kv, musicOffsets = {};
 try { var savedOffsets = musicKv.get('lrc.offsets'); if (typeof savedOffsets === 'string') musicOffsets = JSON.parse(savedOffsets) || {}; } catch (_) {}
 var musicOffsetMs = 0, musicLastSaveMs = 0;
 var musicIndex = -1, musicPending = null, musicEof = false;
+var musicCoverNode = -1; /* r254: one live APIC Image node, -1 = vinyl fallback */
 var musicPaused = false, musicStarted = 0, musicPauseAt = 0, musicPauseTotal = 0;
 var musicDecodedMs = 0, musicDurationMs = 0, musicLyrics = [];
 var musicTitle = signal('Midnight Pulse');
@@ -204,11 +205,33 @@ function musicReadLyrics(name) {
   return [];
 }
 function musicStop() {
+  musicClearCover();
   musicIndex = -1;
   musicPending = null; musicEof = false;
   musicFrac.set(0);
   if (musicMp3) musicMp3.close();
   if (musicAudio && musicAudio.streamReset) musicAudio.streamReset();
+}
+/* r254: the APIC Image occupies the vinyl's display slot only while a cover
+ * is live. The vinyl canvas keeps drawing as the no-cover fallback and is
+ * hidden via ATTR_VISIBLE (5) when a real cover replaces it. Releasing the
+ * old node on every track change bounds PSRAM to one decoded cover. */
+function musicClearCover() {
+  if (musicCoverNode > 0 && typeof lume.removeChild === 'function') lume.removeChild(musicCoverNode);
+  musicCoverNode = -1;
+  if (typeof lume.setAttr === 'function') lume.setAttr(coverCanvas, 5, 1);
+}
+function musicShowCover(name) {
+  musicClearCover();
+  if (!musicMp3 || typeof musicMp3.apic !== 'function') return;
+  var cover = musicMp3.apic('/music/' + name);
+  if (!cover || typeof cover !== 'object' || !(cover.data instanceof ArrayBuffer) || !cover.data.byteLength) return;
+  var node = __A_Image({ src: cover.data, style: { position: 'absolute', x: 170, y: 76,
+    width: 140, height: 140, borderRadius: 70, scroll: 'none' } });
+  if (typeof node !== 'number' || node <= 0) return; /* -1/-2/-3: keep vinyl */
+  musicCoverNode = node;
+  lume.setAttr(coverCanvas, 5, 0);
+  lume.gesture.on(node, 'tap', function () { musicShowPage(true); });
 }
 function musicSelect(index) {
   if (!musicMp3 || !musicFiles.length) return;
@@ -220,6 +243,7 @@ function musicSelect(index) {
   var tag = musicTags[name] || null;
   musicTitle.set(musicShort(tag && tag.title || name.replace(/\.mp3$/i, ''), 24));
   musicArtist.set(musicShort(tag && tag.artist || 'Unknown artist', 22));
+  musicShowCover(name);
   musicOffsetMs = Number(musicOffsets[name]) || 0;
   musicOffsetLabel.set('LRC ' + (musicOffsetMs >= 0 ? '+' : '') + (musicOffsetMs / 1000).toFixed(1) + 's');
   musicLyrics = musicReadLyrics(name);
@@ -583,6 +607,7 @@ globalThis.musicUi = {
   btnPrev: btnPrev, btnPlay: btnPlay, btnNext: btnNext,
   btnVolDown: btnVolDown, btnVolUp: btnVolUp,
   getLastDrawCalls: function () { return musicLastDrawCalls; },
+  getCoverNode: function () { return musicCoverNode; },
   FRAME_DRAW_BUDGET: 240,
   SKIP_BTN_PX: 52,
   PLAY_BTN_PX: 66
