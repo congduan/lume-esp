@@ -9,11 +9,13 @@
  *                       idempotent, MUST NOT cancel an in-flight response,
  *                       MUST NOT call session.close() (gateway owns the socket)
  *
- * 'openai' is the OpenAI-compatible three-segment upstream (r113); xiaozhi and
- * direct remain NOT_IMPLEMENTED stubs. No API keys or credentials live here:
- * the gateway injects them from env (see upstream-openai.js / cli.js). */
+ * 'openai' is the OpenAI-compatible three-segment upstream (r113); r253 adds
+ * 'direct', three independent ASR/LLM/TTS services (upstream-direct.js).
+ * xiaozhi remains a NOT_IMPLEMENTED stub. No API keys or credentials live here:
+ * the gateway injects them from env (see upstream-*.js / cli.js). */
 
 const { OpenAICompatibleUpstream } = require('./upstream-openai');
+const { DirectUpstream } = require('./upstream-direct');
 
 const UPLINK_FRAMES = 960;       /* 60 ms at 16 kHz */
 const UPLINK_BYTES = UPLINK_FRAMES * 4; /* stereo s16le = 3840 */
@@ -100,24 +102,17 @@ class XiaozhiUpstream {
   stop() { /* reserved */ }
 }
 
-/* TODO(r107): direct ASR/LLM/TTS three-service upstream. Not implemented. */
-class DirectStackUpstream {
-  start() { throw new Error('NOT_IMPLEMENTED direct ASR/LLM/TTS start (r107 TODO)'); }
-  sendAudio() { throw new Error('NOT_IMPLEMENTED direct ASR/LLM/TTS sendAudio (r107 TODO)'); }
-  stop() { /* reserved */ }
-}
-
 function createUpstream(name, opts = {}) {
   switch (name) {
     case 'mock': return new MockUpstream(opts);
     case 'openai': return new OpenAICompatibleUpstream(opts);
     case 'xiaozhi': return new XiaozhiUpstream();
-    case 'direct': return new DirectStackUpstream();
+    case 'direct': return new DirectUpstream(opts);
     default: throw new Error('unknown upstream: ' + name);
   }
 }
 
 module.exports = {
   FORMAT, UPLINK_BYTES, synthPcm,
-  MockUpstream, XiaozhiUpstream, DirectStackUpstream, OpenAICompatibleUpstream, createUpstream
+  MockUpstream, XiaozhiUpstream, DirectUpstream, OpenAICompatibleUpstream, createUpstream
 };

@@ -1,0 +1,32 @@
+[gw ] [gateway 05:29:51.210] gateway.listen host=127.0.0.1 port=46547
+[gw ] [gateway 05:29:51.211] ready url=ws://127.0.0.1:46547/ handshakeAuth=off deviceAuth=off systemPrompt=default historyLimit=12 multiturn=off
+[gw!] [gateway] WARNING: WebSocket handshake authentication is OFF; use --token or GATEWAY_TOKEN.
+[dev] [device  05:29:51.279] open endpoint=ws://127.0.0.1:46547 resume=off
+[dev] [device  05:29:51.280] send.hello auth=off resume=off
+[gw ] [gateway 05:29:51.282] hello sessionId=s1 device={"model":"lume","fw":"r117"} streamTranscript=true
+[dev] [device  05:29:51.282] recv.hello-ack sessionId=s1 audioFormat=pcm_s16le_16000_2ch
+[dev] [device  05:29:51.283] send.uplink frames=5 bytesEach=3840 totalBytes=19200
+[device  05:29:51.284] send.end
+[device  05:29:51.284] recv.state state=thinking
+[gw ] [gateway 05:29:51.287] uplink.pcm sessionId=s1 bytes=3840 frames=1
+[gw ] [gateway 05:29:51.287] uplink.pcm sessionId=s1 bytes=3840 frames=2
+[gw ] [gateway 05:29:51.287] uplink.pcm sessionId=s1 bytes=3840 frames=3
+[gateway 05:29:51.287] uplink.pcm sessionId=s1 bytes=3840 frames=4
+[gateway 05:29:51.288] uplink.pcm sessionId=s1 bytes=3840 frames=5
+[gateway 05:29:51.288] turn.end sessionId=s1
+[dev] [device  05:29:51.295] recv.transcript-delta seq=0 chars=6 final=false all="SMOKE "
+[dev] [device  05:29:51.296] recv.transcript-delta seq=1 chars=3 final=false all="SMOKE ASR"
+[dev] [device  05:29:51.297] recv.transcript-delta seq=2 chars=9 final=true all="SMOKE ASR"
+[dev] [device  05:29:51.350] recv.text-delta seq=0 chars=6 final=false
+[device  05:29:51.350] recv.text-delta seq=1 chars=7 final=false
+[dev] [device  05:29:51.353] recv.text-delta seq=2 chars=0 final=true
+[dev] [device  05:29:51.359] recv.state state=speaking
+[dev] [device  05:29:51.359] recv.audio seq=0 bytes=3848 version=1 type=1 format=1 rate=16000 channels=2 bits=16
+[device  05:29:51.359] recv.audio seq=1 bytes=3848 version=1 type=1 format=1 rate=16000 channels=2 bits=16
+[device  05:29:51.359] recv.state state=idle
+[dev] [device  05:29:51.360] close ack=true uplink=5 deltas=3 audioFrames=2 text="SMOKE DIRECT." txDeltas=3 txText="SMOKE ASR" legacy=false auth=off
+[gw ] [gateway 05:29:51.360] history.retire sessionId=s1 count=2
+[gateway 05:29:51.360] session.close sessionId=s1 code=1000
+SMOKESUMMARY device_exit=0 asr_frames=5 rest_asr=0 chat=1 tts=1
+[gw ] [gateway 05:29:51.367] gateway.closed
+SMOKE OK

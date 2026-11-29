@@ -1,0 +1,2 @@
+=== grep -Pn non-ASCII on new file ===
+grep_exit=1 (1 = no matches)

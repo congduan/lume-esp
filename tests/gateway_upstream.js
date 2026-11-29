@@ -17,6 +17,8 @@ const {
   pcm16StereoToWav, resample24kMonoTo16kStereo, chunkPcm, splitTextDeltas, joinUrl
 } = require('../tools/gateway/upstream-openai');
 const { createSentenceSplitter } = require('../tools/gateway/sentence-splitter');
+const { DirectUpstream } = require('../tools/gateway/upstream-direct');
+const { createUpstream } = require('../tools/gateway/upstream');
 const { attachWsServer } = require('../tools/gateway/ws');
 const { ConversationHistory } = require('../tools/gateway/history');
 
@@ -1166,6 +1168,396 @@ function parseMultipart(buf, contentType) {
     ], 'turn 2 body carries turn-1 user+assistant after reconnect');
     assert.equal(s2.historySize(), 4, 'resumed session accumulates the second pair');
     pass('r122: real adapter injects resumed user+assistant across disconnect');
+  });
+
+  /* ---- r253: direct three-service upstream (local fake ASR/LLM/TTS) ----- */
+  /* Direct TTS assumption: the endpoint returns 16 kHz stereo s16le PCM, so
+   * bytes go downlink unchanged (two 3840 B frames per sentence here). */
+  const DIRECT_TTS_PCM = (() => {
+    const b = Buffer.alloc(2 * 3840);
+    for (let i = 0; i < 2 * 960; i++) {
+      const v = clamp16((i * 7) % 20000 - 10000);
+      b.writeInt16LE(v, i * 4);
+      b.writeInt16LE(v, i * 4 + 2);
+    }
+    return b;
+  })();
+
+  function makeFakeDirect(handlers) {
+    const state = { requests: [], server: null, port: 0 };
+    state.server = http.createServer(async (req, res) => {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const body = Buffer.concat(chunks);
+      const route = req.url.indexOf('/asr') >= 0 ? 'asr'
+        : req.url.indexOf('/chat') >= 0 ? 'chat'
+        : req.url.indexOf('/tts') >= 0 ? 'tts' : 'unknown';
+      const rec = { route, url: req.url, method: req.method, headers: req.headers, body };
+      state.requests.push(rec);
+      let out;
+      try { const h = handlers[route]; out = typeof h === 'function' ? h(rec) : h; }
+      catch (e) { out = { status: 500, body: Buffer.from(String(e.message)) }; }
+      out = out || { status: 200, body: Buffer.from('{}'), contentType: 'application/json' };
+      if (out.delayMs) await sleep(out.delayMs);
+      try {
+        res.writeHead(out.status || 200, Object.assign(
+          { 'Content-Type': out.contentType || 'application/json', Connection: 'close' },
+          out.headers || {}));
+        if (out.writer) {
+          await out.writer(res);
+          if (!res.writableEnded && !res.destroyed) res.end();
+        } else if (out.chunks) {
+          for (const c of out.chunks) {
+            if (res.destroyed) break;
+            res.write(c);
+            if (out.chunkDelayMs) await sleep(out.chunkDelayMs);
+          }
+          if (!res.destroyed) res.end();
+        } else {
+          res.end(out.body == null ? Buffer.alloc(0) : out.body);
+        }
+      } catch (_) { /* client aborted on timeout: ignore */ }
+    });
+    return {
+      state,
+      start() {
+        return new Promise((resolve) => state.server.listen(0, '127.0.0.1', () => {
+          state.port = state.server.address().port; resolve();
+        }));
+      },
+      close() {
+        return new Promise((resolve) => {
+          if (state.server.closeAllConnections) state.server.closeAllConnections();
+          state.server.close(() => resolve());
+        });
+      }
+    };
+  }
+  async function withFakeDirect(handlers, fn) {
+    const fake = makeFakeDirect(handlers);
+    await fake.start();
+    try { return await fn(fake); }
+    finally { await fake.close(); }
+  }
+  const directBase = (fake) => 'http://127.0.0.1:' + fake.state.port;
+  function makeDirectUp(fake, extra = {}) {
+    return new DirectUpstream(Object.assign({
+      asrUrl: directBase(fake) + '/asr',
+      llmUrl: directBase(fake) + '/chat',
+      ttsUrl: directBase(fake) + '/tts',
+      timeoutMs: 1500,
+      retryDelayMs: 5,
+      silenceTimeoutMs: 8000
+    }, extra));
+  }
+  const directHandlers = () => ({
+    asr: () => json({ text: TRANSCRIPT }),
+    chat: () => sseChat(CHAT_CHUNKS),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  });
+  const directBy = (fake, route) => fake.state.requests.filter((r) => r.route === route);
+  async function driveDirect(up, st, frames = 3) {
+    up.start(st);
+    for (let i = 0; i < frames; i++) up.sendAudio(makeFrame(i));
+    up.stop();
+    await waitIdle(st);
+  }
+
+  /* D1. wiring + one-shot WAV pack + three independent endpoints hit */
+  assert.ok(createUpstream('direct', {}) instanceof DirectUpstream, 'createUpstream direct -> real adapter');
+  assert.throws(() => createUpstream('xiaozhi').start(), /NOT_IMPLEMENTED/, 'xiaozhi stub retained');
+  pass('wiring: direct resolves to DirectUpstream; xiaozhi stub retained');
+
+  await withFakeDirect({
+    asr: (rec) => {
+      rec.parts = parseMultipart(rec.body, rec.headers['content-type']);
+      return json({ text: TRANSCRIPT });
+    },
+    chat: () => sseChat(CHAT_CHUNKS),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    await driveDirect(up, st, 2);
+    const rec = directBy(fake, 'asr')[0];
+    assert.equal(rec.method, 'POST');
+    assert.equal(rec.url, '/asr', 'ASR hits its own endpoint');
+    const wav = rec.parts.file.data;
+    assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+    assert.equal(wav.readUInt16LE(22), 1, 'mono');
+    assert.equal(wav.readUInt32LE(24), 16000, '16 kHz');
+    assert.equal(wav.readUInt32LE(40), 2 * 960 * 2, 'two-frame mono payload');
+    assert.equal(wav.readInt16LE(44), -16334, 'stereo downmix matches pcm16StereoToWav');
+    assert.equal(rec.parts.model, undefined, 'no model field when unconfigured');
+    assert.equal(rec.headers.authorization, undefined, 'no key -> no auth header');
+    assert.equal(directBy(fake, 'chat').length, 1, 'chat endpoint hit');
+    assert.equal(directBy(fake, 'tts').length, 2, 'TTS endpoint hit once per sentence');
+    pass('direct: one-shot WAV downmix + ASR/LLM/TTS independent endpoints');
+  });
+
+  /* D2. per-segment credentials + optional model fields */
+  await withFakeDirect(directHandlers(), async (fake) => {
+    const up = makeDirectUp(fake, {
+      asrKey: 'ASR-KEY', asrModel: 'direct-asr-v1',
+      llmKey: 'LLM-KEY', ttsKey: 'TTS-KEY', ttsModel: 'direct-tts-v1'
+    });
+    const st = makeSession();
+    await driveDirect(up, st);
+    const asr = directBy(fake, 'asr')[0];
+    assert.equal(asr.headers.authorization, 'Bearer ASR-KEY');
+    assert.equal(parseMultipart(asr.body, asr.headers['content-type']).model.data.toString(), 'direct-asr-v1');
+    assert.equal(directBy(fake, 'chat')[0].headers.authorization, 'Bearer LLM-KEY');
+    const tts = directBy(fake, 'tts')[0];
+    assert.equal(tts.headers.authorization, 'Bearer TTS-KEY');
+    assert.equal(JSON.parse(tts.body.toString()).model, 'direct-tts-v1');
+    pass('direct: independent credentials per segment + optional model fields');
+  });
+
+  /* D3. chat SSE body + device text folded into user message */
+  await withFakeDirect(directHandlers(), async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    up.sendText('DEVICE TYPED TEXT');
+    await driveDirect(up, st);
+    const chat = directBy(fake, 'chat')[0];
+    assert.equal(chat.url, '/chat', 'LLM hits its own endpoint');
+    assert.equal(chat.headers.accept, 'text/event-stream');
+    const body = JSON.parse(chat.body.toString());
+    assert.equal(body.stream, true);
+    assert.equal(body.model, 'gpt-4o-mini');
+    assert.deepEqual(body.messages.map((m) => m.role), ['system', 'user']);
+    assert.ok(body.messages[1].content.indexOf(TRANSCRIPT) >= 0 &&
+      body.messages[1].content.indexOf('DEVICE TYPED TEXT') >= 0, 'transcript + device text in user message');
+    pass('direct: OpenAI-compatible chat SSE body + device text');
+  });
+
+  /* D4. SSE deltas -> sentence split -> serial TTS -> raw PCM downlink */
+  await withFakeDirect(directHandlers(), async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    await driveDirect(up, st);
+    const tts = directBy(fake, 'tts');
+    assert.deepEqual(tts.map((r) => JSON.parse(r.body.toString()).text),
+      ['FIRST ANSWER.', 'SECOND SENTENCE THIRD!'], 'one TTS POST per complete sentence');
+    const deltas = ofKind(st, 'delta');
+    assert.equal(deltas.filter((d) => d.f).length, 1, 'exactly one final text delta');
+    assert.equal(deltas[deltas.length - 1].f, true, 'final is last');
+    assert.equal(deltas.slice(0, -1).map((d) => d.t).join(''), REPLY, 'deltas reassemble the reply');
+    const frames = ofKind(st, 'audio');
+    assert.equal(frames.length, 4, '2 sentences x 2 frames');
+    assert.ok(frames.every((f) => f.pcm.length === 3840 &&
+      f.fmt.sampleRate === 16000 && f.fmt.channels === 2 && f.fmt.bits === 16), 'gateway downlink format');
+    assert.deepEqual(Buffer.concat(frames.map((f) => f.pcm)),
+      Buffer.concat([DIRECT_TTS_PCM, DIRECT_TTS_PCM]),
+      'TTS bytes downlinked unchanged (no 24k->16k resample on direct path)');
+    assert.deepEqual(states(st), ['thinking', 'speaking', 'idle'], 'state progression');
+    assert.equal(ofKind(st, 'close')[0].c, 1000, 'clean close');
+    assert.equal(ofKind(st, 'error').length, 0, 'no error on happy path');
+    pass('direct: SSE deltas + sentence TTS + raw PCM downlink + clean close');
+  });
+
+  /* D5. ASR 401 -> no retry, non-fatal error, pipeline stops */
+  await withFakeDirect({
+    asr: () => ({ status: 401, body: Buffer.from('bad key') }),
+    chat: () => sseChat(CHAT_CHUNKS),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    await driveDirect(up, st);
+    assert.equal(directBy(fake, 'asr').length, 1, '401 not retried');
+    assert.equal(directBy(fake, 'chat').length, 0, 'chat skipped');
+    assert.equal(directBy(fake, 'tts').length, 0, 'tts skipped');
+    const err = ofKind(st, 'error')[0];
+    assert.ok(err && err.c === 'upstream_error' && err.f === false, 'non-fatal upstream_error');
+    assert.ok(states(st).indexOf('idle') >= 0, 'idle state');
+    pass('direct negative: ASR 401 -> no retry + non-fatal error');
+  });
+
+  /* D6. ASR 429 then success -> one retry, full turn completes */
+  let directSttHits = 0;
+  await withFakeDirect({
+    asr: () => (++directSttHits === 1
+      ? { status: 429, body: Buffer.from('slow down') }
+      : json({ text: TRANSCRIPT })),
+    chat: () => sseChat(CHAT_CHUNKS),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    await driveDirect(up, st);
+    assert.equal(directSttHits, 2, '429 retried once');
+    assert.equal(ofKind(st, 'error').length, 0, 'no error after recovery');
+    assert.equal(ofKind(st, 'audio').length, 4, 'audio emitted after recovery');
+    assert.deepEqual(states(st), ['thinking', 'speaking', 'idle']);
+    pass('direct retry: ASR 429 -> success on second attempt');
+  });
+
+  /* D7. chat 5xx -> exactly one retry, fatal error, no TTS */
+  await withFakeDirect({
+    asr: () => json({ text: TRANSCRIPT }),
+    chat: () => ({ status: 500, body: Buffer.from('boom') }),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    await driveDirect(up, st);
+    assert.equal(directBy(fake, 'chat').length, 2, 'exactly 1 retry (2 calls)');
+    assert.equal(directBy(fake, 'tts').length, 0, 'tts never called');
+    const err = ofKind(st, 'error')[0];
+    assert.ok(err && err.c === 'upstream_error' && err.f === true, '5xx fatal upstream_error');
+    assert.equal(ofKind(st, 'close').length, 0, 'fatal: gateway owns close');
+    assert.ok(states(st).indexOf('idle') >= 0, 'idle state');
+    pass('direct negative: chat 5xx -> 1 retry cap + fatal error');
+  });
+
+  /* D8. chat timeout -> 2 attempts, fatal upstream_closed, no hang */
+  await withFakeDirect({
+    asr: () => json({ text: TRANSCRIPT }),
+    chat: () => ({ status: 200, contentType: 'text/event-stream', delayMs: 250,
+      body: Buffer.from(sseChat(CHAT_CHUNKS).body) }),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake, { timeoutMs: 60 }), st = makeSession();
+    await driveDirect(up, st);
+    assert.equal(directBy(fake, 'chat').length, 2, 'timeout retried once');
+    const err = ofKind(st, 'error')[0];
+    assert.ok(err && err.c === 'upstream_closed' && err.f === true, 'timeout fatal upstream_closed');
+    assert.ok(states(st).indexOf('idle') >= 0, 'idle after timeout');
+    pass('direct negative: chat timeout -> 1 retry + idle + upstream_closed');
+  });
+
+  /* D9. zero audio -> stop emits idle, no HTTP, no close */
+  await withFakeDirect(directHandlers(), async (fake) => {
+    const up = makeDirectUp(fake), st = makeSession();
+    up.start(st);
+    up.stop();
+    up.stop();                             /* idempotent */
+    await waitIdle(st);
+    assert.equal(fake.state.requests.length, 0, 'no HTTP without audio');
+    assert.deepEqual(states(st), ['thinking', 'idle'], 'idle without speaking');
+    assert.equal(ofKind(st, 'close').length, 0, 'stop never calls session.close()');
+    pass('direct: zero-audio stop -> idle, no HTTP, idempotent');
+  });
+
+  /* D10. stop() aborts an active chat SSE read: no late chunk, no error */
+  await withFakeDirect({
+    asr: () => json({ text: TRANSCRIPT }),
+    chat: () => ({
+      status: 200, contentType: 'text/event-stream', chunkDelayMs: 120,
+      chunks: [Buffer.from(sseEvent(chatChunk('EARLY '))),
+        Buffer.from(sseEvent(chatChunk('LATE'))), Buffer.from(sseEvent('[DONE]'))]
+    }),
+    tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+  }, async (fake) => {
+    const up = makeDirectUp(fake, { silenceTimeoutMs: 15 }), st = makeSession();
+    up.start(st);
+    up.sendAudio(makeFrame(0));
+    await waitFor(() => ofKind(st, 'delta').length >= 1, 'first streamed delta', 3000, st);
+    up.stop();
+    up.stop();
+    await waitIdle(st);
+    const deltas = ofKind(st, 'delta');
+    assert.equal(deltas.filter((d) => d.f).length, 1, 'single final seals text on stop');
+    assert.ok(deltas.slice(0, -1).map((d) => d.t).join('').indexOf('LATE') < 0, 'late chunk not delivered');
+    assert.equal(ofKind(st, 'error').length, 0, 'user stop is not an error');
+    assert.deepEqual(states(st), ['thinking', 'idle'], 'clean close without speaking');
+    assert.equal(ofKind(st, 'close')[0].c, 1000, 'close(1000)');
+    pass('direct stop: aborts active SSE read, keeps prior deltas, no error');
+  });
+
+  /* D11. stop() aborts in-flight TTS, drops unstarted sentences, keeps audio */
+  await withFakeDirect({
+    asr: () => json({ text: TRANSCRIPT }),
+    chat: () => sseChat(['FIRST. ', 'SECOND. ', 'THIRD. ']),
+    tts: (rec) => {
+      const input = JSON.parse(rec.body.toString()).text;
+      return input === 'FIRST.'
+        ? { status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM }
+        : { status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM, delayMs: 400 };
+    }
+  }, async (fake) => {
+    const up = makeDirectUp(fake, { silenceTimeoutMs: 15 }), st = makeSession();
+    up.start(st);
+    up.sendAudio(makeFrame(0));
+    await waitFor(() => ofKind(st, 'audio').length >= 2, 'first sentence audio', 3000, st);
+    await waitFor(() => directBy(fake, 'tts').length >= 2, 'second TTS in flight', 3000, st);
+    up.stop();
+    await waitIdle(st);
+    assert.equal(directBy(fake, 'tts').length, 2, 'third sentence never started (queue dropped)');
+    assert.equal(ofKind(st, 'audio').length, 2, 'first segment retained, second aborted');
+    assert.equal(ofKind(st, 'error').length, 0, 'user stop is not an error');
+    assert.deepEqual(states(st), ['thinking', 'speaking', 'idle'], 'clean state progression');
+    assert.equal(ofKind(st, 'close')[0].c, 1000, 'close(1000)');
+    pass('direct stop: aborts in-flight TTS + drops queue + keeps sent audio');
+  });
+
+  /* D12. streaming ASR: interim/final deltas, no one-shot REST */
+  await withFakeAsr({
+    onFrame(n, conn) {
+      if (n === 1) conn.sendText(JSON.stringify({ type: 'transcript.delta', text: 'HELLO ' }));
+      if (n === 2) conn.sendText(JSON.stringify({ type: 'input_audio_transcription.delta', delta: 'LUME' }));
+    },
+    onCommit(conn) {
+      conn.sendText(JSON.stringify({ type: 'transcript.done', text: 'HELLO LUME' }));
+    }
+  }, async (asr) => {
+    await withFakeDirect(directHandlers(), async (fake) => {
+      const up = makeDirectUp(fake, {
+        asrStreamUrl: asrUrl(asr), asrKey: 'ASR-KEY', transcriptFinalTimeoutMs: 600
+      });
+      const st = makeSession({ streamTranscript: true });
+      up.start(st);
+      for (let i = 0; i < 3; i++) up.sendAudio(makeFrame(i));
+      up.stop();
+      await waitIdle(st);
+      const tx = ofKind(st, 'tx');
+      assert.equal(tx.length, 3, '2 interim + 1 final');
+      assert.deepEqual(tx.map((t) => t.seq), [0, 1, 2], 'transcript seq independent');
+      assert.equal(tx.filter((t) => t.f).length, 1, 'exactly one final transcript');
+      assert.equal(tx[tx.length - 1].t, 'HELLO LUME', 'final carries complete text');
+      assert.ok(tx[2].ts < ofKind(st, 'delta')[0].ts, 'final transcript precedes first chat delta');
+      assert.equal(asr.state.auth[0], 'Bearer ASR-KEY', 'ASR WS carries per-segment key');
+      assert.equal(directBy(fake, 'asr').length, 0, 'no one-shot REST when stream succeeded');
+      pass('direct asr: interim/final deltas + single final before chat');
+    });
+  });
+
+  /* D13. no hello.caps -> REST fallback, no transcript-delta */
+  await withFakeAsr({}, async (asr) => {
+    await withFakeDirect(directHandlers(), async (fake) => {
+      const up = makeDirectUp(fake, { asrStreamUrl: asrUrl(asr) });
+      const st = makeSession();                    /* no streamTranscript cap */
+      await driveDirect(up, st);
+      assert.equal(asr.state.conns.length, 0, 'no ASR WS without caps');
+      assert.equal(directBy(fake, 'asr').length, 1, 'one-shot REST used');
+      assert.equal(ofKind(st, 'tx').length, 0, 'no transcript-delta');
+      assert.deepEqual(states(st), ['thinking', 'speaking', 'idle'], 'state sequence intact');
+      pass('direct asr fallback: no caps -> one-shot REST');
+    });
+  });
+
+  /* D14. stream error -> REST fallback, single final replaces interim */
+  await withFakeAsr({
+    onFrame(n, conn) {
+      if (n === 1) conn.sendText(JSON.stringify({ type: 'transcript.delta', text: 'PART ' }));
+      if (n === 2) conn.sendClose(1011, 'asr-boom');
+    }
+  }, async (asr) => {
+    await withFakeDirect({
+      asr: () => json({ text: 'FULL REST TRANSCRIPT' }),
+      chat: () => sseChat(CHAT_CHUNKS),
+      tts: () => ({ status: 200, contentType: 'application/octet-stream', body: DIRECT_TTS_PCM })
+    }, async (fake) => {
+      const up = makeDirectUp(fake, { asrStreamUrl: asrUrl(asr), transcriptFinalTimeoutMs: 600 });
+      const st = makeSession({ streamTranscript: true });
+      up.start(st);
+      for (let i = 0; i < 3; i++) up.sendAudio(makeFrame(i));
+      up.stop();
+      await waitIdle(st);
+      assert.equal(directBy(fake, 'asr').length, 1, 'REST fallback once');
+      const tx = ofKind(st, 'tx');
+      assert.equal(tx.filter((t) => t.f).length, 1, 'exactly one final despite stream break');
+      assert.equal(tx[tx.length - 1].t, 'FULL REST TRANSCRIPT', 'final replaced interim with REST text');
+      assert.equal(tx[0].t, 'PART ', 'interim from failed stream kept');
+      assert.equal(ofKind(st, 'error').length, 0, 'fallback succeeded -> no error');
+      pass('direct asr: stream error -> REST fallback + one final');
+    });
   });
 
   console.log('ALL GATEWAY UPSTREAM CASES PASSED (' + checks + ' cases)');

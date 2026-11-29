@@ -285,8 +285,8 @@ stop()                    收口/中止本轮（幂等；不得回调 session.cl
 `sessionId` / `isOpen()` / `log()`；v1.1 追加 `sendTranscriptDelta(text, final)`
 （seq 独立，§4.3.1）与只读 `caps`（hello 协商用）。`stop()` 是建议性的资源释放，
 不取消已开始的响应（r117 的转写 WS 中止是管线已启动时的例外，见 §8.1.8）。
-真实上游（小智 WS+Opus、ASR/LLM/TTS 三件直连）均为 TODO 桩，
-本轮不做实现，也不在协议或网关里臆测任何 API key / 凭据处理。
+小智 WS+Opus 上游仍是 TODO 桩；ASR/LLM/TTS 三件直连（`direct`）已由 r253 实现
+（§8.1.11）。适配器不硬编码任何 API key / 凭据，一律由 CLI 从 env 注入。
 
 ## 8.1 上游适配器：OpenAI 兼容（r113 拍板，r114 chat 流式化，r116 按句流式 TTS）
 
@@ -548,6 +548,55 @@ r120 的 `--multiturn` 只改变网关侧关闭时机；r121 让设备 app 复�
    `close`（任意 code）即清空、重连 = 新对话。**r122 收紧了这一点**：park 连接断开 /
    barge-in 后重连时，多轮模式在 hello 带 `resume`（§8.1.9.1），网关重新绑定已退休的
    历史，重连不再等于新对话；非多轮模式仍逐字节等价 r121。
+
+### 8.1.11 direct 三服务直连上游（r253；真实服务商线协议为适配性假设）
+
+`direct` 与 `openai` 的设备侧协议、三段管线、收口/错误纪律完全一致（§8.1.2-§8.1.8）；
+差别只在**配置形状**：openai 假定 ASR/LLM/TTS 共用一个 base URL + 一把 key，direct
+允许三个服务各自独立 URL 与凭证（例如某家 ASR + 本地 LLM + 另一家 TTS）。实现位于
+`tools/gateway/upstream-direct.js`（CommonJS，复用 `upstream-openai.js` 的 WAV 组包 /
+切帧工具、`sentence-splitter.js`、`asr-stream.js`，零新 npm 依赖）。
+
+| env | 默认 | 说明 |
+|---|---|---|
+| `DIRECT_ASR_URL` | （必填） | 一次性转写 REST 端点（POST multipart `file` = WAV）。缺失则 CLI `exit 2`。 |
+| `DIRECT_ASR_KEY` | （空） | 可选；非空时带 `Authorization: Bearer <key>`。 |
+| `DIRECT_ASR_MODEL` | （空） | 可选；非空时 multipart 追加 `model` 字段。 |
+| `DIRECT_ASR_STREAM_URL` | （空） | 可选流式转写 WS 端点；与设备 `hello.caps.streamTranscript` 二者同时满足才走流式，否则走 `DIRECT_ASR_URL`。**无额外配置开关**（区别于 openai 的 `OPENAI_STREAM_ASR`，登记为差异）。 |
+| `DIRECT_LLM_URL` | （必填） | OpenAI 兼容 chat 端点（POST `stream:true` SSE）。 |
+| `DIRECT_LLM_KEY` | （空） | 可选 Bearer key。 |
+| `DIRECT_LLM_MODEL` | `gpt-4o-mini` | chat `model` 字段。 |
+| `DIRECT_TTS_URL` | （必填） | TTS 端点（POST JSON `{text, model?}`）。 |
+| `DIRECT_TTS_KEY` | （空） | 可选 Bearer key。 |
+| `DIRECT_TTS_MODEL` | （空） | 可选；非空时进 JSON `model` 字段。 |
+
+`--system-prompt` / `GATEWAY_SYSTEM_PROMPT` 与 openai 模式同用法。三个端点全为空 key
+亦可启动（本地服务场景）；只强制三个 URL 非空。
+
+**适配性假设（同 §8.1.8 先例，非真机/非真实服务商实证）**：
+
+- ASR 一次性端点接受 multipart `file`（audio.wav，44 B 头单声道 16 kHz/16-bit，
+  立体声下混）+ 可选 `model`，返回 `{"text": "..."}`；响应缺 `text` 视为空转写。
+- 流式转写事件形状与 §8.1.8 完全一致，直接复用 `asr-stream.js`（interim/final、
+  commit、超时用 interim 兜底、错误降级 REST、单条定稿）；WS 握手仅带可选 Bearer key。
+- LLM 端点按 OpenAI chat streaming 语法返回 SSE：`choices[0].delta.content` 增量 +
+  `data: [DONE]`；先发定稿 `transcript-delta(final=true)` 再进 chat；句子切分、
+  串行 TTS、首句音频早于 chat 收口、`stop()` 中止 SSE/TTS/ASR WS 均照抄 §8.1.6-§8.1.8。
+- **TTS 响应体直接视为 16 kHz stereo s16le PCM**（网关既有下行帧负载格式），
+  按 3840 B 切帧直发，**不做 24k→16k 重采样**（区别于 openai 的
+  `/audio/speech?response_format=pcm` 24 kHz mono 假设）；非 4 字节对齐的空/坏负载
+  按该句失败跳过。真实服务商若返回其它采样率/编码，需配置或换适配器，本轮不支持。
+- 30 s 超时 + 瞬断（429/5xx/网络/超时）单次重试（1 s 间隔）、401 等其它 4xx
+  不重试；失败回 `state=idle` + `error`（fatal 由网关关 1011）；`stop()` 幂等、
+  不调 `session.close()`、零音频不触发管线；静默兜底定时器与 openai 同口径。
+
+**验证边界**：`tests/gateway_upstream.js` 的 14 条 direct case（WAV 组包/下混、
+三端点独立命中、per-segment 凭证、chat SSE、切句 TTS、原始 PCM 下行、401/429/5xx/
+超时、stop 中止 SSE 与 TTS、零音频、流式 ASR 与 REST 降级）与
+`tests/gateway.js` 的 1 条全链路 case，另有真 `cli.js --upstream direct` +
+`device-sim.js` + 本地假端点 smoke（`artifacts/r253/direct-cli-smoke.log`）。
+全部为宿主假端点证据：**无出网、无真实 key、无真机验证**，真实服务商请求体与
+音频格式都需在接真实服务时按 §8.1.8 先例重新确认。
 
 ## 8.2 设备鉴权：共享 token 门（r119；非 HMAC）
 
