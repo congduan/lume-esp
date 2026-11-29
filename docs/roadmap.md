@@ -188,9 +188,15 @@ Next, in the order I would take it:
    456240 != 460800`, launch ACK timeouts). Not a rendering defect, but it blocks
    automated visual checks, so the screenshot-scan regression harness described
    below cannot run in CI before it is fixed.
-6. **Move whole-frame examples onto retained paths** — `dashboard`, `watchface`
-   and `imu_ball` still rebuild geometry in JS every frame; the 36 fps probe shows
-   what the move buys. Mechanical, low risk.
+6. **Move whole-frame examples onto retained paths** — **LANDED in r49**, kept
+   for the historical rationale (re-verified in r248; see `### r49 result` and
+   `docs/r248-report.md`). The dispatch named `dashboard`, `watchface` and
+   `imu_ball`, but only `watchface` rebuilt a 276-segment ring per frame;
+   `dashboard`'s ring was already a native `Arc` and its 1/10/9 static hairlines
+   became retained paths in r49 (A/B: TRACE core1 -1.7%, GAUGE neutral), while
+   `imu_ball` was renamed `gravity_ball` and its filled-disc spans stay in JS
+   (a retained-path variant measured +12% total). The 36 fps probe below is the
+   original motivation for this item.
 7. **Opt-in single-buffer canvas (`singleBuffer`) — P2, data-driven trigger**. r48's
    frame atomicity doubles every canvas buffer (front + work); the shared
    230,400 px pool therefore fills at half the nominal size (watchface's four
@@ -3871,6 +3877,38 @@ bandpass/notch，peakingEQ 需签名外 gain 参数故留 follow-up）；
   全量 `tests/*.js` 0 FAIL（120 份，1637 条 PASS；修复了 23 份因 r244 落地
   `lume_dsp.c` 而失效的既有静态 allowlist 守卫）；`npm test` 86 pass / 0 fail /
   1 skipped；playground build/verify 79 apps、18 PASS / 0 FAIL；
+  `check_website.py` 四类 none；新增行 ASCII 0 命中；未动 vendored、watchface、
+  spectrum_music、其他 examples；未改里程碑 checkbox；未 push。
+- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、
+  帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+
+### r247 result — stateful IIR 流式滤波 + peakingEQ（firmware build + host，无真机验收）
+
+r245 登记的两项 follow-up 本轮一次收口，完整证据见 `docs/r247-report.md` 与
+`artifacts/r247/`。基线取 fire 时 `origin/main = 37552be`。实现追加在同组件
+`lume_dsp.c`：`iirState()` 返回 JS 持有的 `Float64Array(8)` 不透明状态
+（家族一致性：fft/imgscale/crypto/dsp 均为借用 typed-array view + 负值码，无
+JS opaque 类 / C 侧注册表，故不另造句柄类；`Uint8Array(16)` 装不下 5 系数 +
+2 double z + magic，double z 是与 r245 double gold 对拍的前提）；`iirInit`
+快照 Float32 系数并兼作 reset；`iirRun` 跨 chunk 保持 z1/z2。负值码沿用家族
+（`-1` 类型 / `-2` 长度或 magic / `-3` 参数域与非有限状态）。`iirCoef` 增第 5 参
+`gainDb` 与 `'peaking'`（RBJ peakingEQ，`A=10^(gainDb/40)`）；peaking 必填非 0
+有限增益，非 peaking 传增益按 `-3` 拒绝。
+
+- **契约与桩**：`.d.ts` +3 声明、iirCoef 扩到 5 参，`gen_api_docs.py --check` 绿
+  （167 → 170 entries）；playground/runtime.js 与 prelude_runner.js 的 dspStub
+  同步纯 JS 桩，错误码与 double z 语义逐条对齐。
+- **host harness**：`tests/dsp.js` 编译真固件 `lume_dsp.c`，新增 peakingEQ double
+  gold + 3×3×3 sweep、stateful 跨 chunk oracle、stateless 逐样本等价、DC 收敛
+  gold `0.000601, -0.000668, 0.000072, -0.000006, 0`、全部负值码；既有 stateless
+  回归绿。`tests/spectrum.js` 12 checks PASS，新增跨块 DC 收敛断言；消费方状态
+  真接 `specChunk`，voice_assistant 未动。
+- **构建与门禁**：隔离 env `idf.py build` exit 0；`idf.py size` 基线 Flash Code
+  `2,048,968` / Flash Data `853,444` / DIRAM `247,159` / IRAM `16,384 Remain 0` /
+  Total `3,043,667`，r247 为 `2,051,092` / `853,476` / `247,159` /
+  `16,384 Remain 0` / `3,045,823`，增量全在 flash，IRAM 硬线未破。
+  全量 `tests/*.js` 0 FAIL（120 份，1704 条 PASS）；`npm test` 86 pass /
+  0 fail / 1 skipped；playground build/verify 79 apps 全载无 runtime error；
   `check_website.py` 四类 none；新增行 ASCII 0 命中；未动 vendored、watchface、
   spectrum_music、其他 examples；未改里程碑 checkbox；未 push。
 - **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、

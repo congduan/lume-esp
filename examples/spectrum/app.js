@@ -8,6 +8,11 @@ var specPeakHz = 0, specTimer = null;
 var specFft = new Float32Array(512), specMag = new Float32Array(256), specMono = new Float32Array(512);
 var specWin256 = new Float32Array(256), specWin512 = new Float32Array(512);
 var specSum256 = 0, specSum512 = 0;
+/* r247: 20 Hz highpass DC blocker. State is held across callbacks so residual
+ * DC converges to zero instead of restarting every chunk (r245 stateless). */
+var specDcCoef = lume.dsp.iirCoef('highpass', 20, 16000);
+var specDcState = lume.dsp.iirState();
+lume.dsp.iirInit(specDcState, specDcCoef);
 for (var specI = 0; specI < 512; specI++) {
   specWin512[specI] = 0.5 - 0.5 * Math.cos(2 * Math.PI * specI / 511);
   specSum512 += specWin512[specI];
@@ -45,8 +50,11 @@ function specChunk(pcm, samples) {
   var sumSq = 0;
   for (i = 0; i < n; i++) {
     var s = (view.getInt16(i * 4, true) + view.getInt16(i * 4 + 2, true)) / 65536;
-    mono[i] = s; sumSq += s * s; fftBuf[i] = s * win[i];
+    mono[i] = s; sumSq += s * s;
   }
+  /* Stateful DF2T: z1/z2 persist in specDcState across chunks. */
+  if (lume.dsp.iirRun(specDcState, mono) !== 0) return;
+  for (i = 0; i < n; i++) fftBuf[i] = mono[i] * win[i];
   var rc = lume.fft.realfft(fftBuf);
   if (rc === 0) rc = lume.fft.magnitude(magBuf, fftBuf);
   if (rc < 0) return;
