@@ -1,1 +1,13 @@
 manual code lines (added + new files) with non-ASCII: 0
+committed code files with non-ASCII: 59
+('firmware/components/lume-hotreload/include/lume_frame.h', 11)
+('firmware/components/lume-hotreload/include/lume_frame.h', 18)
+('firmware/components/lume-hotreload/include/lume_frame.h', 22)
+('firmware/components/lume-hotreload/include/lume_frame.h', 29)
+('firmware/components/lume-hotreload/include/lume_frame.h', 36)
+('firmware/components/lume-hotreload/include/lume_frame.h', 44)
+('firmware/components/lume-hotreload/include/lume_frame.h', 53)
+('firmware/components/lume-hotreload/include/lume_frame.h', 64)
+('firmware/components/lume-hotreload/include/lume_frame.h', 75)
+('firmware/components/lume-hotreload/include/lume_frame.h', 77)
+NEWLY ADDED manual code lines with non-ASCII: 0
