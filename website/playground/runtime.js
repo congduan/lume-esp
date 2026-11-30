@@ -820,6 +820,7 @@
       mp3: {
         list: path => path === '/music' ? ['demo-one.mp3', 'demo-two.mp3'] : -2,
         open: () => 0, close: () => 0,
+        seekMs: () => 0,
         decode: () => ({pcm:new ArrayBuffer(4608),samples:1152,
           sampleRate:44100,channels:2,bitrateKbps:128,
           byteOffset:1024,fileBytes:65536}),

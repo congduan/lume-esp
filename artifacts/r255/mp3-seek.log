@@ -1,0 +1,61 @@
+PASS fresh open decodes frame i
+PASS file_bytes reports whole file
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS seek(0) (rc=0)
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek known frame boundary (rc=0)
+PASS frame at boundary is byte-identical
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=15846 target=16000 diff=154 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=28773 target=28800 diff=27 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=11894 target=12000 diff=106 tol=626
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=17313 target=17500 diff=187 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=34417 target=35000 diff=583 tol=1252
+PASS seek_ms landing within 2-frame bound
+PASS seek_ms byte hint (rc=0)
+PASS byte hint lands exactly
+PASS seek NULL handle (rc=-1)
+PASS seek_ms NULL handle (rc=-1)
+PASS seek past EOF clamps (rc=0)
+PASS clamped EOF decodes no frame
+PASS byte hint past EOF clamps (rc=0)
+PASS clamped hint decodes no frame
+PASS negative ms clamps to zero (rc=0)
+PASS negative ms starts at first frame
+PASS seek A (rc=0)
+PASS seek B (rc=0)
+PASS seek A again (rc=0)
+PASS repeated seek returns identical frame
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+ALL MP3 SEEK CASES PASS

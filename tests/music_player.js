@@ -140,3 +140,77 @@ coverMode = -3;
 coverEval('musicSelect(1)');
 assert.equal(coverUi.getCoverNode(), -1, 'negative apic code silently falls back');
 console.log('APIC cover: Image src, node swap, fallback PASS');
+
+/* r255: resume seeks to the saved position before the first decode. */
+const seekCalls = [];
+let resumeDecoded = 0;
+const resumeKvData = new Map([['music.last', JSON.stringify({file:'song.mp3',positionMs:12000})]]);
+const resumeKv = {get:k=>resumeKvData.get(k) ?? null,set:(k,v)=>(resumeKvData.set(k,v),0)};
+const resumed = runApp(source, {kv:resumeKv, audio:{mp3:{
+  list: path => path === '/music' ? ['song.mp3'] : -2,
+  open:()=>0, close:()=>0,
+  seekMs: ms => (seekCalls.push(ms),0),
+  id3v2:()=>null, id3v1:()=>null, readText:()=>-2,
+  decode:()=>{ resumeDecoded++; return {pcm:new ArrayBuffer(4608),samples:1152,
+    sampleRate:44100,channels:2,bitrateKbps:128,
+    byteOffset:resumeDecoded*417,fileBytes:300000}; },
+}}});
+const rEval = code => vm.runInContext(code,resumed.ctx);
+assert.deepEqual(seekCalls,[12000],'resume calls seekMs(saved.positionMs) once');
+assert.equal(rEval('musicBaseMs'),12000,'resume base is the saved position');
+rEval('musicTick()');
+const resumedMs = rEval('musicPosition()');
+assert.ok(Math.abs(resumedMs-12000) <= 30,
+  'first decode positionMs within one frame of saved, got ' + resumedMs);
+assert.equal(resumeDecoded,1,'decode still runs after resume');
+console.log('Resume: seekMs saved position, first decode ' + resumedMs + 'ms PASS');
+
+/* r255: ring pan previews then panend seeks to the previewed landing point. */
+const ringUi = rEval('musicUi');
+const ringNode = ringUi.coverTap;
+const durationMs = rEval('musicDurationMs');
+assert.ok(durationMs > 0, 'duration estimated from decoded frame');
+/* DOWN on the ring at frac=0.25, MOVE past the 12px pan threshold to
+ * frac=0.5 (bottom of the disc), then UP there. */
+resumed.gesture(ringNode,0,302,146,1000);
+resumed.gesture(ringNode,1,240,208,1016);
+assert.equal(rEval('musicScrubbing'),true,'pan sets scrubbing state');
+const frozenPos = rEval('musicPosition()'), frozenDecoded = resumeDecoded;
+rEval('musicTick(); musicTick()');
+assert.equal(resumeDecoded,frozenDecoded,'decode tick frozen during drag');
+assert.equal(rEval('musicPosition()'),frozenPos,'position frozen during drag');
+resumed.gesture(ringNode,2,240,208,1032);
+const landing = Math.round(0.5*durationMs);
+assert.equal(seekCalls.length,2,'panend issued exactly one seekMs');
+assert.equal(seekCalls[1],landing,'panend seekMs lands at dragged fraction');
+assert.equal(rEval('musicBaseMs'),landing,'base updated to landing point');
+assert.equal(rEval('musicScrubbing'),false,'scrubbing cleared on panend');
+assert.ok(Math.abs(rEval('musicPosition()')-landing) <= 30,'position resumes at landing');
+console.log('Scrub: pan preview + panend seekMs ' + landing + 'ms PASS');
+
+/* r255: a negative seekMs code keeps playback at the start, silently. */
+const failCalls = [];
+let failDecoded = 0;
+const failKvData = new Map([['music.last', JSON.stringify({file:'song.mp3',positionMs:9000})]]);
+const failed = runApp(source, {kv:{get:k=>failKvData.get(k) ?? null,set:(k,v)=>(failKvData.set(k,v),0)},
+  audio:{mp3:{
+    list: path => path === '/music' ? ['song.mp3'] : -2,
+    open:()=>0, close:()=>0,
+    seekMs: ms => (failCalls.push(ms),-2),
+    id3v2:()=>null, id3v1:()=>null, readText:()=>-2,
+    decode:()=>{ failDecoded++; return {pcm:new ArrayBuffer(4608),samples:1152,
+      sampleRate:44100,channels:2,bitrateKbps:128,byteOffset:failDecoded*417,fileBytes:300000}; },
+  }}});
+const fEval = code => vm.runInContext(code,failed.ctx);
+assert.deepEqual(failCalls,[9000],'failed resume attempted the saved position');
+assert.equal(fEval('musicBaseMs'),0,'failed resume falls back to zero');
+assert.equal(fEval('musicStatus()'),'Playing 1/1','failure is silent in the status line');
+fEval('musicTick()');
+assert.equal(failDecoded,1,'playback still decodes from the start after failure');
+const failRing = fEval('musicUi').coverTap;
+failed.gesture(failRing,0,302,146,2000);
+failed.gesture(failRing,1,240,208,2016);
+failed.gesture(failRing,2,240,208,2032);
+assert.equal(failCalls.length,2,'failed drag still attempts a seek');
+assert.equal(fEval('musicBaseMs'),0,'failed drag leaves the old position intact');
+console.log('Seek failure: silent fallback for resume and drag PASS');
