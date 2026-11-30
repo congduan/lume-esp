@@ -51,6 +51,12 @@ const R173_FIRMWARE = [
   'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
   'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
+  // r259: PAUS render window (lume-board state machine + capture pending).
+  'firmware/components/lume-board/include/lume_board.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_board_internal.h',
+  'firmware/components/lume-board/lume_display.c',
+  'firmware/components/lume-board/lume_render_pause.h',
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main
 
 const app = read('examples/controls_demo/app.js');
@@ -124,6 +130,12 @@ const R166_ALLOWED = [
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
   'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
   'firmware/sdkconfig.defaults',
+  // r259: PAUS render window (lume-board state machine + capture pending).
+  'firmware/components/lume-board/include/lume_board.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_board_internal.h',
+  'firmware/components/lume-board/lume_display.c',
+  'firmware/components/lume-board/lume_render_pause.h',
 ];
 const fwChanged = gitChanged(['firmware/', 'runtime/']);
 const trunkFirmware = gitChanged(['firmware/'], HEAD_BASE);

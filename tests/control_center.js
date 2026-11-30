@@ -86,6 +86,12 @@ const R166_ALLOWED = [
   'tools/lume/context.js', 'tools/lume/context.test.js',
   'tools/lume/mcp.js', 'tools/lume/mcp.test.js',
   'tools/lume/examples.js', 'tools/lume/examples.test.js',
+  // r259: PAUS render window (lume-board state machine + capture pending).
+  'firmware/components/lume-board/include/lume_board.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_board_internal.h',
+  'firmware/components/lume-board/lume_display.c',
+  'firmware/components/lume-board/lume_render_pause.h',
 ];
 const fwChanged = gitChanged(['firmware/', 'runtime/', 'tools/lume/']);
 const listBlock = (manifest.match(/const apps = \[([\s\S]*?)\];/) || [])[1];

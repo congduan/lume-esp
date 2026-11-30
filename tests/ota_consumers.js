@@ -139,7 +139,13 @@ const R166_ALLOWED = [
   // are declarative (no predicate is widened); BASE and all checks are unchanged.
   'examples/ws_echo/app.js', 'tests/ws_echo.js',
   'website/playground/apps/ws_echo.js', 'website/playground/sources/ws_echo.js',
-  'docs/r243-report.md', 'artifacts/r243/'];
+  'docs/r243-report.md', 'artifacts/r243/',  // r259: PAUS render window (lume-board state machine + capture pending).
+  'firmware/components/lume-board/include/lume_board.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_board_internal.h',
+  'firmware/components/lume-board/lume_display.c',
+  'firmware/components/lume-board/lume_render_pause.h',
+];
 const fwChanged = gitChanged(['firmware/', 'runtime/', 'tools/lume/']);
 
 // --- checks -----------------------------------------------------------------
@@ -279,7 +285,7 @@ must('a non-ASCII UI literal slips in',
   arr => arr.concat('中'),
   'all UI string literals ASCII-only (r64)', lits);
 must('a firmware file changes vs d85e69a',
-  () => ['firmware/components/lume-board/lume_board.c'],
+  () => ['firmware/components/lume-engine/lume_math.c'],
   'firmware/ runtime/ CLI tooling identical to 674684a', fwChanged);
 
 console.log('ALL OTA CONSUMERS HARNESS CASES PASSED');

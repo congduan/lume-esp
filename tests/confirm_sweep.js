@@ -103,6 +103,12 @@ const R166_ALLOWED = [
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
   'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
   'firmware/sdkconfig.defaults',
+  // r259: PAUS render window (lume-board state machine + capture pending).
+  'firmware/components/lume-board/include/lume_board.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_board_internal.h',
+  'firmware/components/lume-board/lume_display.c',
+  'firmware/components/lume-board/lume_render_pause.h',
 ];
 const fwChanged = gitChanged(['firmware/', 'runtime/']);
 
