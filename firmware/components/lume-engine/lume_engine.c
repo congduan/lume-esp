@@ -3157,6 +3157,24 @@ static JSValue js_mp3_decode(JSContext *ctx, JSValueConst self, int argc, JSValu
     JS_SetPropertyStr(ctx,obj,"samples",JS_NewInt32(ctx,info.samples));
     return obj;
 }
+/* Reposition the single open decoder. The optional second argument is an exact
+ * byte offset (precise jump); otherwise ms is estimated from the leading
+ * bitrate window and snapped to a frame boundary on the C side. */
+static JSValue js_mp3_seek_ms(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
+{
+    (void)self;
+    if (!s_mp3) return JS_NewInt32(ctx,-3);
+    if (argc < 1) return JS_ThrowTypeError(ctx,"mp3.seekMs: expected ms");
+    int32_t ms;
+    if (JS_ToInt32(ctx,&ms,argv[0]) < 0) return JS_EXCEPTION;
+    size_t hint = 0;
+    if (argc >= 2 && !JS_IsUndefined(argv[1]) && !JS_IsNull(argv[1])) {
+        int64_t raw;
+        if (JS_ToInt64(ctx,&raw,argv[1]) < 0) return JS_EXCEPTION;
+        if (raw > 0) hint = (size_t)raw;
+    }
+    return JS_NewInt32(ctx,mp3_decoder_seek_ms(s_mp3,ms,hint));
+}
 static JSValue js_mp3_close(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
 { (void)self; (void)argc; (void)argv; mp3_decoder_close(s_mp3); s_mp3=NULL; return JS_NewInt32(ctx,0); }
 typedef struct { JSContext *ctx; JSValue array; uint32_t count; } mp3_list_ctx_t;
@@ -3583,6 +3601,7 @@ static void register_bindings(JSContext *ctx)
     JSValue mp3 = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, mp3, "open", JS_NewCFunction(ctx, js_mp3_open, "open", 1));
     JS_SetPropertyStr(ctx, mp3, "decode", JS_NewCFunction(ctx, js_mp3_decode, "decode", 0));
+    JS_SetPropertyStr(ctx, mp3, "seekMs", JS_NewCFunction(ctx, js_mp3_seek_ms, "seekMs", 1));
     JS_SetPropertyStr(ctx, mp3, "close", JS_NewCFunction(ctx, js_mp3_close, "close", 0));
     JS_SetPropertyStr(ctx, mp3, "list", JS_NewCFunction(ctx, js_mp3_list, "list", 1));
     JS_SetPropertyStr(ctx, mp3, "readText", JS_NewCFunction(ctx, js_mp3_read_text, "readText", 1));

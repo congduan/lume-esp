@@ -182,5 +182,83 @@ int mp3_decoder_decode(mp3_decoder_t *h, int16_t *pcm, mp3_frame_info_t *info)
         return 1;
     }
 }
+/* Reposition the open file. Buffered bytes belong to the old stream position,
+ * so drop the whole window and re-arm the MA decoder before the next decode().
+ * Offsets past EOF clamp to EOF (next decode reports no frame). 0 success,
+ * -1 bad argument, -2 file seek failure. */
+int mp3_decoder_seek(mp3_decoder_t *h, size_t byte_offset)
+{
+    if (!h || !h->file) return -1;
+    if (byte_offset > h->size) byte_offset = h->size;
+    if (fseek(h->file, (long)byte_offset, SEEK_SET) != 0) return -2;
+    h->available = 0; h->offset = 0; h->eof = 0;
+    mp3dec_init(&h->decoder);
+    return 0;
+}
+/* Sync-scan the leading window with pcm=NULL: minimp3 validates frame headers
+ * without synthesising PCM. A byte-weighted mean bitrate over those frames
+ * tolerates VBR much better than a single header, at the cost of one 4 KiB read. */
+static int mp3_probe_bitrate(mp3_decoder_t *h, int *kbps_out, int *frame_out)
+{
+    uint8_t buf[INPUT_BYTES];
+    mp3dec_t probe;
+    if (fseek(h->file, 0, SEEK_SET) != 0) return -2;
+    size_t n = fread(buf, 1, sizeof buf, h->file);
+    if (n < 4) return -1;
+    mp3dec_init(&probe);
+    size_t p = 0, bytes = 0, first_frame = 0, weighted = 0;
+    while (p + 4 <= n) {
+        mp3dec_frame_info_t fi = {0};
+        mp3dec_decode_frame(&probe, buf + p, (int)(n - p), NULL, &fi);
+        /* A failed sync returns the leftover window as frame_bytes with a
+         * zero bitrate; it is not a frame and must not skew the mean. */
+        if (fi.frame_bytes <= 0 || fi.bitrate_kbps <= 0) break;
+        if (!first_frame) first_frame = (size_t)fi.frame_bytes;
+        weighted += (size_t)fi.bitrate_kbps * (size_t)fi.frame_bytes;
+        bytes += (size_t)fi.frame_bytes;
+        p += (size_t)fi.frame_bytes;
+    }
+    if (!bytes || !first_frame) return -1;
+    *kbps_out = (int)(weighted / bytes);
+    *frame_out = (int)first_frame;
+    return 0;
+}
+/* Time-domain seek on the current handle. byte_hint > 0 is a caller-supplied
+ * byte offset (precise jump); otherwise the byte target is estimated from the
+ * leading-window mean bitrate (1 kbps = 125 B/s = 0.125 B/ms) and snapped back
+ * to the nearest complete frame boundary within a 3-frame scan window. */
+int mp3_decoder_seek_ms(mp3_decoder_t *h, int ms, size_t byte_hint)
+{
+    if (!h || !h->file) return -1;
+    if (ms < 0) ms = 0;
+    size_t target;
+    if (byte_hint > 0) {
+        target = byte_hint;
+    } else {
+        int kbps = 0, first_frame = 0;
+        int rc = mp3_probe_bitrate(h, &kbps, &first_frame);
+        if (rc < 0) return rc;
+        target = (size_t)((int64_t)ms * kbps / 8);
+        size_t frame = (size_t)first_frame, win = frame * 3;
+        size_t start = target > win ? target - win : 0;
+        if (fseek(h->file, (long)start, SEEK_SET) != 0) return -2;
+        uint8_t buf[INPUT_BYTES];
+        size_t n = fread(buf, 1, sizeof buf, h->file);
+        mp3dec_t scan;
+        mp3dec_init(&scan);
+        size_t p = 0, best = start;
+        while (p + 4 <= n) {
+            mp3dec_frame_info_t sfi = {0};
+            mp3dec_decode_frame(&scan, buf + p, (int)(n - p), NULL, &sfi);
+            if (sfi.frame_bytes <= 0 || sfi.bitrate_kbps <= 0) break;
+            size_t boundary = start + p + (size_t)sfi.frame_offset;
+            if (boundary > target) break;
+            best = boundary;
+            p += (size_t)sfi.frame_bytes;
+        }
+        target = best;
+    }
+    return mp3_decoder_seek(h, target);
+}
 void mp3_decoder_close(mp3_decoder_t *h)
 { if (h) { fclose(h->file); free(h); } }

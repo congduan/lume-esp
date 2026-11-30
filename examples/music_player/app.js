@@ -122,6 +122,9 @@ var musicIndex = -1, musicPending = null, musicEof = false;
 var musicCoverNode = -1; /* r254: one live APIC Image node, -1 = vinyl fallback */
 var musicPaused = false, musicStarted = 0, musicPauseAt = 0, musicPauseTotal = 0;
 var musicDecodedMs = 0, musicDurationMs = 0, musicLyrics = [];
+/* r255: playback position = base (resume/scrub offset) + decoded-since-seek. */
+var musicBaseMs = 0;
+var musicScrubbing = false, musicScrubFrac = 0, musicScrubMuted = false;
 var musicTitle = signal('Midnight Pulse');
 var musicArtist = signal('TF card /music');
 var musicStatus = signal('Loading library...');
@@ -208,6 +211,7 @@ function musicStop() {
   musicClearCover();
   musicIndex = -1;
   musicPending = null; musicEof = false;
+  musicBaseMs = 0; musicScrubbing = false; musicScrubFrac = 0;
   musicFrac.set(0);
   if (musicMp3) musicMp3.close();
   if (musicAudio && musicAudio.streamReset) musicAudio.streamReset();
@@ -232,8 +236,9 @@ function musicShowCover(name) {
   musicCoverNode = node;
   lume.setAttr(coverCanvas, 5, 0);
   lume.gesture.on(node, 'tap', function () { musicShowPage(true); });
+  musicBindRing(node); /* r255: a real cover sits above the ring; scrub there too */
 }
-function musicSelect(index) {
+function musicSelect(index, resumeMs) {
   if (!musicMp3 || !musicFiles.length) return;
   musicStop();
   musicIndex = ((index % musicFiles.length) + musicFiles.length) % musicFiles.length;
@@ -247,21 +252,32 @@ function musicSelect(index) {
   musicOffsetMs = Number(musicOffsets[name]) || 0;
   musicOffsetLabel.set('LRC ' + (musicOffsetMs >= 0 ? '+' : '') + (musicOffsetMs / 1000).toFixed(1) + 's');
   musicLyrics = musicReadLyrics(name);
+  var estMs = musicDurationMs;
   musicDecodedMs = 0; musicDurationMs = 0;
+  var target = Number(resumeMs) || 0;
+  if (estMs > 0) target = Math.min(target, estMs);
+  if (target > 0 && typeof musicMp3.seekMs === 'function') {
+    /* A negative code is silent: the freshly opened file still plays from 0. */
+    if (musicMp3.seekMs(target) !== 0) target = 0;
+  } else target = 0;
+  musicBaseMs = target;
   musicStarted = Date.now(); musicPauseTotal = 0; musicPaused = false;
   musicPausedSig.set(false);
   musicPauseLabel.set('Pause'); musicStatus.set('Playing ' + (musicIndex + 1) + '/' + musicFiles.length);
   musicFrac.set(0);
-  musicShowLyric(0);
+  musicShowLyric(target);
   musicSaveState(); musicShowPage(false);
 }
 function musicPosition() {
   if (musicIndex < 0) return 0;
   var now = musicPaused ? musicPauseAt : Date.now();
-  return Math.min(musicDecodedMs, Math.max(0, now - musicStarted - musicPauseTotal));
+  var played = Math.min(musicDecodedMs, Math.max(0, now - musicStarted - musicPauseTotal));
+  return musicBaseMs + played;
 }
 function musicTick() {
-  if (musicIndex < 0 || musicPaused || !musicMp3) return;
+  /* r255: freeze decode and position while the ring is being dragged; the
+   * panend handler seeks and resumes from the previewed landing point. */
+  if (musicScrubbing || musicIndex < 0 || musicPaused || !musicMp3) return;
   if (!musicPending && !musicEof) {
     musicPending = musicMp3.decode();
     if (musicPending === null) musicEof = true;
@@ -358,7 +374,8 @@ function musicScan() {
   var saved = null;
   try { var raw = musicKv.get('music.last'); if (typeof raw === 'string') saved = JSON.parse(raw); } catch (_) {}
   var found = saved && typeof saved.file === 'string' ? musicFiles.indexOf(saved.file) : -1;
-  if (musicFiles.length) musicSelect(found >= 0 ? found : 0);
+  var resumeMs = found >= 0 && saved && typeof saved.positionMs === 'number' ? saved.positionMs : 0;
+  if (musicFiles.length) musicSelect(found >= 0 ? found : 0, resumeMs);
 }
 
 var musicRows = [signal(''),signal(''),signal(''),signal('')];
@@ -373,7 +390,7 @@ lume.theme.set(musicTheme);
 /* ---- Band 1: 140x140 Cover Disc + Outer Progress Ring Canvas ----------- */
 function drawCoverStage(c) {
   var calls = 0;
-  var frac = musicFrac();
+  var frac = musicFrac(), scrub = musicScrubbing;
   var cx = 70, cy = 70;
   c.fillColor('#09131C'); c.fillRect(0, 0, 140, 140); calls++;
 
@@ -382,15 +399,16 @@ function drawCoverStage(c) {
   if (frac > 0.005) {
     var sweep = Math.max(3, Math.round(frac * 360));
     /* Subtle glow approximation + crisp accent progress arc. */
-    c.arc(cx, cy, 62, -90, -90 + sweep, 9, '#133C36'); calls++;
+    c.arc(cx, cy, 62, -90, -90 + sweep, 9, scrub ? '#1D6F60' : '#133C36'); calls++;
     c.arc(cx, cy, 62, -90, -90 + sweep, 5, '#40D8B0'); calls++;
     c.fillCircle(cx, cy - 62, 3, '#40D8B0'); calls++;
     var rad = (-90 + frac * 360) * Math.PI / 180;
     var dx = Math.round(cx + Math.cos(rad) * 62);
     var dy = Math.round(cy + Math.sin(rad) * 62);
-    /* Scrubber knob dot at progress tip. */
-    c.fillCircle(dx, dy, 6, '#1B5E53'); calls++;
-    c.fillCircle(dx, dy, 4, '#F2F7FB'); calls++;
+    /* Scrubber knob dot at progress tip; enlarged while dragging. */
+    var kr = scrub ? 8 : 6;
+    c.fillCircle(dx, dy, kr, '#1B5E53'); calls++;
+    c.fillCircle(dx, dy, kr - 2, '#F2F7FB'); calls++;
   } else {
     c.fillCircle(cx, cy - 62, 4, '#40D8B0'); calls++;
   }
@@ -526,6 +544,58 @@ var coverCanvas = __A_Canvas({ width: 140, height: 140, style: { position: 'abso
 var coverTap = __A_View({ style: { position: 'absolute', x: 170, y: 76, width: 140, height: 140, borderRadius: 70, scroll: 'none' },
   onPress: function () { musicShowPage(true); } });
 
+/* ---- r255: drag the r=62 progress ring to preview and seek ---------------- */
+/* Gesture x/y are absolute screen pixels; the 480-design ring centre maps
+ * through the r230 adaptive scale. Keep the 44px safe area: the 140px disc
+ * stays inside [170,310] x [76,216] and the ring knob never leaves it. */
+function musicRingFrac(e) {
+  var cx = __A_SX(240), cy = __A_SY(146);
+  var a = Math.atan2((e && e.y || 0) - cy, (e && e.x || 0) - cx) * 180 / Math.PI + 90;
+  if (a < 0) a += 360;
+  var f = a / 360;
+  /* Unwrap across the 12 o'clock seam so a drag never jumps a whole turn. */
+  while (f - musicScrubFrac > 0.5) f -= 1;
+  while (musicScrubFrac - f > 0.5) f += 1;
+  return Math.max(0, Math.min(1, f));
+}
+function musicScrubStart() {
+  if (musicIndex < 0 || !musicMp3 || typeof musicMp3.seekMs !== 'function') return;
+  musicScrubbing = true;
+  musicScrubFrac = musicFrac();
+  if (!musicPaused && musicAudio.streamPause) { musicAudio.streamPause(true); musicScrubMuted = true; }
+}
+function musicScrubMove(e) {
+  if (!musicScrubbing) return;
+  musicScrubFrac = musicRingFrac(e);
+  musicFrac.set(musicScrubFrac); /* trigger a live highlighted preview redraw */
+}
+function musicScrubEnd(e) {
+  if (!musicScrubbing) return;
+  musicScrubMove(e);
+  musicScrubbing = false;
+  if (musicScrubMuted) { musicAudio.streamPause(false); musicScrubMuted = false; }
+  var dur = musicDurationMs;
+  if (!(dur > 0) && musicPosition() > 0 && musicFrac() > 0) dur = musicPosition() / musicFrac();
+  if (!(dur > 0)) return; /* no timebase: no meaningful landing point */
+  var target = Math.max(0, Math.min(dur, Math.round(musicScrubFrac * dur)));
+  if (musicMp3.seekMs(target) === 0) {
+    musicBaseMs = target; musicDecodedMs = 0;
+    musicStarted = Date.now(); musicPauseTotal = 0;
+    musicPending = null; musicEof = false;
+    musicFrac.set(target / dur);
+    musicTime.set(musicClock(target) + ' / ' + musicClock(dur));
+    musicShowLyric(target); musicSaveState();
+  } else {
+    musicFrac.set(dur > 0 ? Math.min(1, musicPosition() / dur) : 0);
+  }
+}
+function musicBindRing(node) {
+  lume.gesture.on(node, 'panstart', musicScrubStart);
+  lume.gesture.on(node, 'pan', musicScrubMove);
+  lume.gesture.on(node, 'panend', musicScrubEnd);
+}
+musicBindRing(coverTap);
+
 var transportCanvas = __A_Canvas({ width: 240, height: 72, style: { position: 'absolute', x: 120, y: 270, scroll: 'none' },
   onDraw: drawTransportCanvas });
 var btnPrev = __A_View({ style: { position: 'absolute', x: 126, y: 280, width: 52, height: 52, borderRadius: 999, scroll: 'none' },
@@ -602,6 +672,7 @@ musicLibraryPage = __A_View({ visible: false, style: { width: 480, height: 480, 
 
 globalThis.musicUi = {
   coverCanvas: coverCanvas,
+  coverTap: coverTap,
   transportCanvas: transportCanvas,
   volCanvas: volCanvas,
   btnPrev: btnPrev, btnPlay: btnPlay, btnNext: btnNext,

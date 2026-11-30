@@ -22,4 +22,12 @@ int mp3_decoder_id3v2_apic(const char *path, char mime_out[32], uint8_t **data_o
 int mp3_decoder_id3v1(const char *path, char *title, char *artist);
 int mp3_decoder_open(const char *path, mp3_decoder_t **out);
 int mp3_decoder_decode(mp3_decoder_t *h, int16_t *pcm, mp3_frame_info_t *info);
+/* Reposition the current handle at byte_offset. Drops the buffered input
+ * window and resets the MA decoder so the next decode resyncs from scratch.
+ * Offsets past EOF clamp to EOF. 0 success, -1 bad argument, -2 file failure. */
+int mp3_decoder_seek(mp3_decoder_t *h, size_t byte_offset);
+/* Time-domain seek. byte_hint > 0 jumps to that byte offset exactly; otherwise
+ * the byte is estimated from the frame bitrate and snapped back to a complete
+ * frame boundary (3-frame scan window). 0 success, negative family code. */
+int mp3_decoder_seek_ms(mp3_decoder_t *h, int ms, size_t byte_hint);
 void mp3_decoder_close(mp3_decoder_t *h);

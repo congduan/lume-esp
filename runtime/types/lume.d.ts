@@ -1324,6 +1324,11 @@ declare namespace lume.audio {
     function list(path: string): string[] | number;
     function open(path: string): number;
     function decode(): Frame | null | number;
+    /** Reposition the open decoder. With byteOffset the jump is exact; without
+     * it ms is estimated from the leading bitrate window and snapped to a
+     * complete frame boundary. 0 success, -1 bad argument, -2 file failure,
+     * -3 no open file. Opening another path invalidates the current position. */
+    function seekMs(ms: number, byteOffset?: number): number;
     function close(): number;
     /** UTF-8 LRC text, maximum 32767 bytes; -1 if larger. */
     function readText(path: string): string | number;
