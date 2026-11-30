@@ -366,7 +366,7 @@ PASS CRC-32 0xCBF43926 + JS reference cross-check (seed/no-seed)
 PASS AES-128/256-CTR SP 800-38A F.5 vectors + CTR symmetry + in-place
 PASS subarray/byteOffset views for all four primitives
 PASS error contract: -1 type / -2 length, no exceptions
-PERF host single sample (20000x 60B): native=18ms js=835ms ratio=46.4x (sink=1966913649, NOT ESP32-S3)
+PERF host single sample (20000x 60B): native=16ms js=890ms ratio=55.6x (sink=1966913649, NOT ESP32-S3)
 ALL OK
 PASS dashboard_round SIM prelude, 81 calls/frame (<=240)
 PASS dashboard_round IMU prelude, 88 calls/frame (<=240)
@@ -571,8 +571,8 @@ PASS stateful cascade cross-chunk oracle + stateless equivalence
 PASS iirReset flush-keeps-coef + 2-arg re-snapshot semantics
 PASS cascade negative codes: -1 type, -2 layout/length, -3 domain, -4 section count
 PASS cascade subarray state/coef views and guard bytes
-PERF 1024-sample rms mean over 2000 calls: JS=0.0825 ms native=0.0015 ms (host single sample; not ESP32-S3)
-PERF 1024-sample iirFilter mean over 2000 calls: JS=0.2095 ms native=0.0080 ms (host single sample; not ESP32-S3)
+PERF 1024-sample rms mean over 2000 calls: JS=0.0780 ms native=0.0015 ms (host single sample; not ESP32-S3)
+PERF 1024-sample iirFilter mean over 2000 calls: JS=0.2130 ms native=0.0080 ms (host single sample; not ESP32-S3)
 ALL IIR CASES PASSED
 ALL DSP CASES PASSED
 PASS examples_gallery: gallery card count equals manifest app count
@@ -593,7 +593,7 @@ PASS 1kHz peak bin 64/1024 and Parseval
 PASS 4096-point inclusive upper bound
 PASS offset views, guards, split magnitude
 PASS error codes for type, length, non-power-of-two, limit, overlap
-PERF 1024-point mean over 1000 calls: JS butterflies=2.0390 ms native=0.0250 ms (host single sample; not ESP32-S3)
+PERF 1024-point mean over 1000 calls: JS butterflies=2.0470 ms native=0.0260 ms (host single sample; not ESP32-S3)
 PASS files before: DEL -> status confirmation -> DEL -> remove
 PASS files after: DEL -> Dialog -> Delete -> remove -> Toast
 PASS files r206 frame budget: 1000-entry list draw calls=0 (budget <=240)
@@ -883,7 +883,7 @@ PASS bilinear 2x2->3x3, centre=0x8410 (channel separation)
 PASS bilinear 5x4->9x7 reference + omitted-mode defaults to nearest
 PASS subarray offset views, guards intact
 PASS error codes -1/-2 and identical-view in-place allowance
-PERF 64x64->128x128 bilinear mean over 200 calls: JS=17.9250 ms native=0.3900 ms (host single sample; not ESP32-S3)
+PERF 64x64->128x128 bilinear mean over 200 calls: JS=17.8100 ms native=0.3900 ms (host single sample; not ESP32-S3)
 PASS default: 2x nearest, HUD/dims/OK, sprite pixels = independent nearest
 PASS NEXT cycles 2x -> 4x -> 8x -> 2x; every grid matches independent nearest
 PASS MODE toggles nearest <-> bilinear at every zoom; bilinear differs from nearest
@@ -915,7 +915,7 @@ PASS invaders high-score KV + graceful failure
 PASS invaders sprite spans precomputed once, stable across ticks
 PASS invaders game over restart
 PASS invaders canvas/dirty budget, pan follow, tap fire, swipe pause
-EVIDENCE invaders active max 5 draws / 61 total ops (<=240), paused/over 0 ops in 10 ticks, 8 spriteDefine
+EVIDENCE invaders active max 5 draws / 62 total ops (<=240), paused/over 0 ops in 10 ticks, 8 spriteDefine
 PASS invaders r212 frame-budget and idle 0-draw discipline
 ALL INVADERS HARNESS CASES PASSED
 PASS ipod_music list, select, play demo, scrub, pause, next, previous, menu
@@ -1076,7 +1076,7 @@ PASS --json is a single compact line with absolute repo and semver version
 PASS manifest mirrors build.mjs with at least 73 apps
 PASS unregistered is the source-grounded examples-minus-manifest set (mutation -> FAIL)
 INFO unregistered count: 5 (brief expected 0; source is truth)
-PASS head matches independent git rev-parse (c1bdcfe)
+PASS head matches independent git rev-parse (95728fc)
 PASS harnesses include this harness; api lists real lume namespaces
 PASS sentinel check green, no block errors, env.node is a v-prefixed version
 PASS --skip-check records run:false + skipReason and keeps every other block
@@ -1124,7 +1124,7 @@ PASS minesweeper tick: clock runs only between start and end
 PASS minesweeper spans: 10 sprites decoded, palette refs all valid
 PASS minesweeper canvas budget: 230400 px single canvas, grid in square margin
 PASS minesweeper solvability: 20 random boards all diggable to a win
-EVIDENCE minesweeper boot 101 ops, flag 1 op, dig 44 ops (<=240), idle 0 ops in 10 ticks, 8 spriteDefine
+EVIDENCE minesweeper boot 101 ops, flag 1 op, dig 90 ops (<=240), idle 0 ops in 10 ticks, 8 spriteDefine
 PASS minesweeper r212 frame-budget and idle 0-draw discipline
 ALL tests/minesweeper.js PASS
 PASS minigolf UI strings ASCII-only (r64 font rule)
@@ -1718,7 +1718,7 @@ PASS native-API stub FFT finite; sine peak bin=32 band=20
 PASS radial index to angle linear
 PASS DEMO audible PCM and visible FFT, draw calls=51
 PASS MIC callback defers analysis and drawing
-BENCH host prelude FFT+window+magnitude+bands 1024: median 2.409 ms/analysis, 5x100
+BENCH host prelude FFT+window+magnitude+bands 1024: median 2.311 ms/analysis, 5x100
 ALL SPECTRUM MUSIC CASES PASSED
 PASS statusbar-round 2.16 square 480 keeps legacy 432 wide at (24,24) - no regression
 PASS statusbar-round 1.8 square 368 clamps the bar to the screen - no overflow
@@ -1933,7 +1933,7 @@ ALL TIMER KIT HARNESS CASES PASSED
 [GW] session.close {"sessionId":"s1","code":1000}
 --- SMOKE device side (raw) ---
 [DEV] VA MODE GATEWAY
-[DEV] VA WS CONNECT ws://127.0.0.1:34629/
+[DEV] VA WS CONNECT ws://127.0.0.1:43119/
 [DEV] VA WS AUTH SPLIT=0
 [DEV] VA WS HELLO
 [DEV] VA WS MIC START
@@ -2166,7 +2166,7 @@ PASS wordring KV: keys <= 15 chars, storage failures non-fatal
 PASS wordring canvas budget: 206400/230400 px, grid/ring/buttons in safe square
 PASS wordring prelude boot: full paint, HUD attrs, span draw stream
 PASS wordring tap pipeline: rotate/confirm, DEL/ENTER/NEW, KV write
-PASS wordring ~60 s smoke (taps=120, submits=39, restarts=14, draws=92396, paints=187)
+PASS wordring ~60 s smoke (taps=120, submits=39, restarts=14, draws=90696, paints=187)
 ALL tests/wordring.js PASSED
 PASS stub API existence (8/8 lume.* paths + GOT_IP)
 PASS honest defaults (no preset -> _connect -3 / state 0; scoped preset only)
