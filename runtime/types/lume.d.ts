@@ -333,6 +333,34 @@ declare namespace lume.ui.shell {
    * dispose(node) removes the root, segments and labels. CO5300 contrast and
    * touch feel are deferred to board bring-up. */
   function SegmentedControl(props?: SegmentedControlProps): lume.ui.Node;
+  /** 数值步进器 props（r260）。与 SegmentedControl 同族：受控组件，value 由 app
+   * 持有，组件不保存状态副本。 */
+  interface StepperProps {
+    parent?: lume.ui.Node;
+    /** 当前数值，或返回数值的 signal getter；读取时 clamp 到 [min, max]。
+     * 受控：组件不持状态副本。默认取 min。 */
+    value?: number | (() => number);
+    /** 数值下界；默认 0。必须是有限数且严格小于 max。 */
+    min?: number;
+    /** 数值上界；默认 100。必须是有限数且严格大于 min。 */
+    max?: number;
+    /** 每次 +/- 的增量；默认 1，必须为正数，且 (max-min)/step <= 4096。 */
+    step?: number;
+    /** 按下 +/- 时只回报 clamp 后的新值，不自行写回 value。 */
+    onChange?: (value: number) => void;
+    /** 总宽度 px（默认屏宽 - 48）；高度 px（40..128，默认 48；板上触控红线
+     * 建议使用 >=48）。三段等宽：'-' 按钮 | 居中值 | '+' 按钮。 */
+    width?: number; height?: number;
+    x?: number; y?: number;
+    style?: lume.ui.Style;
+  }
+  /** 受控数值步进器：纯 View/Text 三段一行，禁用 Canvas。按钮用 accent 底、
+   * 值区用 surfaceAlt 底，文字取 bg / text 主题色；这些取色与值 Text 都是
+   * bound getter，signal publish 只改 ATTR，不重建节点。中值格式化：整数
+   * 直接 String(v)，非整数保留 step 决定的小数位（以整数运算消除浮点尾数）。
+   * dispose(node) 移除 root、三个段与三个文本节点。CO5300 对比度、连打与
+   * 误触手感 deferred to board bring-up。 */
+  function Stepper(props?: StepperProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */

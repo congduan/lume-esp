@@ -511,6 +511,84 @@
     cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
     return root;
   }
+  /* r260: controlled numeric stepper ("- value +"). Pure View/Text, three
+   * equal segments in one row -- no Canvas, no state copy, exactly like the
+   * r151/r256 controlled family. The value may be a plain number or a signal
+   * getter (clamped to [min,max]); pressing a bound button only reports the
+   * clamped +/- step through onChange. All fills/inks are theme-token getters
+   * and the value Text is a bound getter, so a publish rewrites ATTRs only --
+   * no node rebuild. CO5300 contrast, repeat-tap and mis-touch behaviour are
+   * deferred to board bring-up. Labels stay printable ASCII (r64). */
+  function stepDecimals(n) {
+    /* Mirror Slider.quantize's drift kill, then count the step's decimals so
+     * a fractional step keeps its precision in the displayed value. */
+    var s = String(Math.round(n * 1e6) / 1e6);
+    if (s.indexOf('e') >= 0) return 0;
+    var dot = s.indexOf('.');
+    return dot < 0 ? 0 : s.length - dot - 1;
+  }
+  function Stepper(p) {
+    p = p || {};
+    callback('Stepper onChange', p.onChange);
+    var screen = typeof __lumeScreen === 'object' ? __lumeScreen : {w:480,h:480};
+    var width = positive('Stepper width', p.width, Math.max(40, screen.w - 48), 16384);
+    var height = p.height === undefined ? 48 : p.height;
+    if (!isFinite(height) || Math.floor(height) !== height || height < 40 || height > 128)
+      throw new RangeError('lume: Stepper height must be 40..128 pixels');
+    var min = p.min === undefined ? 0 : p.min, max = p.max === undefined ? 100 : p.max;
+    if (!isFinite(min) || !isFinite(max) || max <= min)
+      throw new RangeError('lume: Stepper requires finite min < max');
+    var step = p.step === undefined ? 1 : p.step;
+    if (!isFinite(step) || step <= 0 || (max - min) / step > 4096)
+      throw new RangeError('lume: Stepper step must be positive and yield <=4096 steps');
+    var value = p.value === undefined ? min : p.value;
+    if (typeof value !== 'function' && (typeof value !== 'number' || !isFinite(value)))
+      throw new TypeError('lume: Stepper value must be a number or a signal function');
+    var digits = stepDecimals(step);
+    function current() {
+      var v = typeof value === 'function' ? value() : value;
+      if (!isFinite(v)) v = min;
+      return Math.max(min, Math.min(max, v));
+    }
+    function format(v) {
+      var q = Math.round(v * 1e6) / 1e6;         /* kill float drift */
+      return digits ? q.toFixed(digits) : String(q);
+    }
+    function bump(direction) {
+      var next = current() + direction * step;
+      next = Math.round(next * 1e6) / 1e6;
+      next = Math.max(min, Math.min(max, next));
+      if (p.onChange) p.onChange(next);
+    }
+    var accent = color('accent', '#40D8B0'), off = color('surfaceAlt', '#1C3449');
+    var darkInk = color('bg', '#07111D'), ink = color('text', '#F2F7FB');
+    var gap = 2, radius = Math.min(12, Math.floor(height / 2));
+    var style = { x: p.x === undefined ? Math.floor((screen.w - width) / 2) : p.x,
+      y: p.y === undefined ? 24 : p.y, width: width, height: height,
+      display: 'flex', flexDirection: 'row', gap: gap, padding: 0,
+      borderRadius: radius, background: color('surface', '#132435'), scroll: 'none' };
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var root = View({ parent: p.parent, style: style }, []);
+    var nodes = [root];
+    /* The last segment absorbs the rounding remainder so widths + gaps add
+     * up to exactly `width` (deterministic ATTR_WIDTH on the host too). */
+    var segmentWidth = Math.floor((width - gap * 2) / 3);
+    function addSegment(i, w, label, background, foreground, onPress) {
+      var segment = View({ parent: root, style: {
+        width: w, height: height, borderRadius: radius, padding: 0, gap: 0,
+        display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        background: background, scroll: 'none' }, onPress: onPress });
+      nodes.push(segment);
+      nodes.push(Text({ parent: segment, text: label,
+        style: { fontSize: i === 1 ? 16 : 20, scroll: 'none', color: foreground } }));
+    }
+    function valueText() { return format(current()); }
+    addSegment(0, segmentWidth, '-', accent, darkInk, function () { bump(-1); });
+    addSegment(1, segmentWidth, valueText, off, ink, function () {});
+    addSegment(2, width - gap * 2 - segmentWidth * 2, '+', accent, darkInk, function () { bump(1); });
+    cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
+    return root;
+  }
   function Slider(p) {
     p = p || {};
     callback('Slider onChange', p.onChange);
@@ -1088,6 +1166,7 @@
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
   shell.SegmentedControl = SegmentedControl;
+  shell.Stepper = Stepper;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
