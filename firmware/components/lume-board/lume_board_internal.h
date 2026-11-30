@@ -1,6 +1,7 @@
 #pragma once
 /* Private, cross-module API for the lume-board component.
  * Not exported through include/ — only the component's own .c files use it. */
+#include <stdbool.h>
 #include "esp_err.h"
 #include "driver/i2c_master.h"
 #include "lvgl.h"
@@ -22,8 +23,11 @@ void lume_display_invalidate_all(void);
  * screen capture, Queue A posts). Safe before task creation (no-op). */
 void lume_lvgl_wake(void);
 /* Screen-capture state machine step: consumes arm/cancel requests and arms
- * (or aborts) the flush_cb shadow copy. LVGL task only (lvgl_task loop). */
-void lume_display_capture_tick(void);
+ * (or aborts) the flush_cb shadow copy. LVGL task only (lvgl_task loop).
+ * Returns true while a capture is still pending (armed or copying); the
+ * paused branch of lvgl_task uses this to keep driving lv_timer_handler()
+ * until LV_EVENT_REFR_READY signals the waiter. */
+bool lume_display_capture_tick(void);
 
 /* lume_pmic.c — AXP2101 display/touch power rails (isolated, see TODO there). */
 esp_err_t lume_pmic_display_power_on(i2c_master_bus_handle_t bus);

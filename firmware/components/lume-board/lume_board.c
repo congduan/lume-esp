@@ -26,6 +26,7 @@
 #include "lume_pins.h"
 #include "lume_board.h"
 #include "lume_board_internal.h"
+#include "lume_render_pause.h"
 #include "lume_board_hal.h"
 #include "lume_perf.h"
 
@@ -81,10 +82,11 @@ static const lume_board_t s_runtime_board = {
 /* Shared I2C bus handle, published for other components (lume-pmic) via
  * lume_board_get_i2c_bus(). Set once by lume_board_init(), never deleted. */
 static i2c_master_bus_handle_t s_i2c_bus = NULL;
-static atomic_bool s_frame_paused;
-static atomic_bool s_redraw_pending;
+/* r259: single source of truth for render-window / panel-sleep pause state.
+ * The transitions live in the dependency-free lume_render_pause.h so the
+ * host harness runs the same code the firmware compiles. */
+static lume_render_pause_t s_render;
 static SemaphoreHandle_t s_pause_ack;
-static bool s_panel_asleep;
 static TaskHandle_t s_lvgl_task;
 
 /* LVGL 9 tick source: monotonic milliseconds from esp_timer (already running
@@ -194,15 +196,25 @@ static void lvgl_task(void *arg)
     s_lvgl_task = xTaskGetCurrentTaskHandle();
     lv_timer_handler_set_resume_cb(lvgl_resume_cb, NULL);
     for (;;) {
-        if (atomic_load(&s_frame_paused)) {
+        if (atomic_load(&s_render.frame_paused)) {
             xSemaphoreGive(s_pause_ack);
+            /* r259 deadlock guard: the CLI brackets SHOT with PAUS/RESM, so a
+             * capture can be armed while the frame pump is parked. The tick
+             * arms the shadow copy and reports pending; keep driving
+             * lv_timer_handler() every 10 ms until LV_EVENT_REFR_READY
+             * signals the waiter. Normal frames stay skipped; without this
+             * a SHOT inside the pause window hangs to SHOT_TIMEOUT_MS. */
+            bool cap_pending = lume_display_capture_tick();
+            if (lume_render_paused_capture_refresh(&s_render, cap_pending)) {
+                lv_timer_handler();
+            }
             /* Notification-aware pause poll so lume_display_wake() can cut
              * the 10 ms pause tick short. */
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
             continue;
         }
-        if (atomic_exchange(&s_redraw_pending, false)) lume_display_invalidate_all();
-        lume_display_capture_tick();
+        if (lume_render_take_redraw(&s_render)) lume_display_invalidate_all();
+        (void)lume_display_capture_tick();
         uint32_t wait_ms = lv_timer_handler();
 #if CONFIG_LUME_PERF_PROFILE
         lume_perf_log_second();
@@ -229,31 +241,46 @@ static void lvgl_task(void *arg)
 esp_err_t lume_display_sleep(void)
 {
     if (s_pause_ack == NULL) return ESP_ERR_INVALID_STATE;
-    if (s_panel_asleep) return ESP_OK;
+    if (atomic_load(&s_render.panel_asleep)) return ESP_OK;
     xSemaphoreTake(s_pause_ack, 0); /* discard an old acknowledgement */
-    atomic_store(&s_frame_paused, true);
+    lume_render_panel_sleep_begin(&s_render);
     lume_lvgl_wake(); /* cut short the current deadline sleep */
     if (xSemaphoreTake(s_pause_ack, pdMS_TO_TICKS(1000)) != pdTRUE) {
-        atomic_store(&s_frame_paused, false);
+        lume_render_panel_sleep_abort(&s_render);
         return ESP_ERR_TIMEOUT;
     }
     esp_err_t err = lume_panel_sleep();
-    if (err != ESP_OK) atomic_store(&s_frame_paused, false);
-    else s_panel_asleep = true;
+    if (err != ESP_OK) lume_render_panel_sleep_abort(&s_render);
+    else lume_render_panel_sleep_done(&s_render);
     return err;
 }
 
 esp_err_t lume_display_wake(void)
 {
-    if (!s_panel_asleep) return ESP_OK;
+    if (!atomic_load(&s_render.panel_asleep)) return ESP_OK;
     esp_err_t err = lume_panel_wake();
     if (err == ESP_OK) {
-        s_panel_asleep = false;
-        atomic_store(&s_redraw_pending, true);
-        atomic_store(&s_frame_paused, false);
+        lume_render_panel_wake_done(&s_render);
         lume_lvgl_wake(); /* leave the paused 10 ms tick immediately */
     }
     return err;
+}
+
+/* r259: PAUS/RESM render window. No panel DCS, no app-tick lifecycle here
+ * (the hotreload dispatch still posts LUME_EVT_PAUSE/RESUME separately).
+ * Both functions are safe before board init: lume_lvgl_wake() is a no-op
+ * while s_lvgl_task is NULL. */
+void lume_board_pause_rendering(void)
+{
+    lume_render_pause_begin(&s_render);
+    lume_lvgl_wake(); /* cut short the current deadline sleep */
+}
+
+void lume_board_resume_rendering(void)
+{
+    if (lume_render_pause_end(&s_render)) {
+        lume_lvgl_wake(); /* leave the paused 10 ms tick immediately */
+    }
 }
 
 i2c_master_bus_handle_t lume_board_get_i2c_bus(void)
@@ -309,6 +336,10 @@ esp_err_t lume_io_expander_reset(uint8_t rst_bits)
 
 esp_err_t lume_board_init(void)
 {
+    /* r259: initialise the pause state before any task or cross-component
+     * callback can touch it (static atomics are not formally zero-init). */
+    lume_render_pause_init(&s_render);
+
     /* 0. Publish the real driver vtable to the HAL registry (r176). This is
      * non-fatal and purely observational: the steps below still call the
      * drivers directly, so registration cannot change board behaviour. */

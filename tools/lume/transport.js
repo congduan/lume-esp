@@ -61,10 +61,12 @@ export function attachPort(port, selected, {
   maxRetries = DEFAULT_MAX_RETRIES,
   resyncDelayMs = DEFAULT_RESYNC_DELAY_MS,
   ackTimeoutMs = ACK_TIMEOUT_MS,
-  // r258: opt-in PAUS/RESM bracket around large transfers. The device pauses
-  // the app JS tick (no new LVGL dirty areas) while the bytes move, so an app
-  // at full frame rate cannot starve the USB CDC ring. Default off so older
-  // firmwares / mock ports see byte-for-byte the same write stream.
+  // r258/r259: opt-in PAUS/RESM bracket around large transfers. The device
+  // pauses the app JS tick (no new LVGL dirty areas) AND, since r259, parks
+  // the LVGL frame pump (no lv_timer_handler / panel sleep) while the bytes
+  // move, so an app at full frame rate cannot starve the USB CDC ring. A SHOT
+  // is bracketed too and still completes inside the window. Default off so
+  // older firmwares / mock ports see byte-for-byte the same write stream.
   pauseWindow = false,
   pauseSettleMs = 20,
 } = {}) {
@@ -245,11 +247,13 @@ export function attachPort(port, selected, {
   };
   const pushFrame = async bytes =>
     sendWithRetry(bytes, 'bundle', () => ({ length: bytes.length - 12 }));
-  /* r258: bracket large transfers with the existing PAUS/RESM control frames
-   * (no wire change). Firmware turns PAUS into __lume_pause, which stops the
-   * app tick and therefore new LVGL dirty areas; RESM always runs in finally
-   * so a failed transfer cannot leave the app paused. Control frames are
-   * written raw: they have no reply and must not enter the retry state. */
+  /* r258/r259: bracket large transfers with the existing PAUS/RESM control
+   * frames (no wire change). Firmware turns PAUS into __lume_pause (app tick
+   * stops, no new LVGL dirty areas) plus, since r259, a render-only pause
+   * that parks lv_timer_handler without touching panel sleep/wake. RESM
+   * always runs in finally, so a failed transfer cannot leave the app or the
+   * frame pump paused. Control frames are written raw: they have no reply
+   * and must not enter the retry state. */
   const withPause = async fn => {
     if (!pauseWindow) return fn();
     await writeRaw(CONTROL.pause);

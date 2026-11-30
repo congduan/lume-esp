@@ -170,13 +170,16 @@ static void capture_refr_event_cb(lv_event_t *e)
     }
 }
 
-void lume_display_capture_tick(void)
+bool lume_display_capture_tick(void)
 {
-    /* LVGL task only (lume_board.c lvgl_task loop, never while paused). */
+    /* LVGL task only (lume_board.c lvgl_task loop, including its paused
+     * branch since r259). Returns true while a capture is still pending so
+     * the caller can keep driving refreshes until REFR_READY completes it. */
     if (s_cap_lock == NULL) {
-        return;
+        return false;
     }
     bool start = false;
+    bool pending = false;
     xSemaphoreTake(s_cap_lock, portMAX_DELAY);
     if (s_cap_cancel) {
         s_cap_cancel = false;
@@ -188,6 +191,7 @@ void lume_display_capture_tick(void)
         s_cap_ready = NULL;
         start = true;
     }
+    pending = s_cap_done != NULL;  /* still armed or copying */
     xSemaphoreGive(s_cap_lock);
     if (start) {
         s_cap_copying = true;
@@ -195,6 +199,7 @@ void lume_display_capture_tick(void)
          * REFR_REQUEST only (lv_refr.c), never START/READY + flushes. */
         lume_display_invalidate_all();
     }
+    return pending;
 }
 
 esp_err_t lume_display_capture(SemaphoreHandle_t done,

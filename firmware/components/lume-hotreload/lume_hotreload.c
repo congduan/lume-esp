@@ -812,9 +812,16 @@ static void on_frame_event(lume_frame_ev_t ev, const uint8_t *payload,
             ESP_LOGW(TAG, "BACK dropped: engine queue full");
         break;
     case LUME_FRAME_EV_PAUSE:
+        /* r259: keep the existing app-tick pause AND park the LVGL frame
+         * pump. The render window is render-only (no panel DCS), idempotent
+         * against a retried PAUS, and does not change the wire protocol. */
         lume_engine_post_lifecycle(LUME_EVT_PAUSE);
+        lume_board_pause_rendering();
         break;
     case LUME_FRAME_EV_RESUME:
+        /* Order: unpark rendering first, then resume the app tick, so a JS
+         * tick that repaints on RESUME is serviced by a live frame pump. */
+        lume_board_resume_rendering();
         lume_engine_post_lifecycle(LUME_EVT_RESUME);
         break;
     case LUME_FRAME_EV_CMD:
@@ -895,6 +902,10 @@ static void usb_rx_task(void *arg)
             size_t dropped = lume_frame_parser_take_dropped(&s_usb_parser);
             ESP_LOGW(TAG, "USB RX resync discarded %u byte(s) on frame abort",
                      (unsigned)dropped);
+            /* r259 fallback: a transport window whose RESM never arrived
+             * (host crash / cable pull) must not leave the frame pump parked.
+             * Idempotent; a sleeping panel is never woken by this path. */
+            lume_board_resume_rendering();
             /* The abort may land in ST_HDR if the preserved window already
              * held a magic; arm a FRESH timeout so one stalled frame cannot
              * emit a stream of "timeout" replies on every empty poll. */
@@ -1084,6 +1095,9 @@ static int ota_bind_listener(void)
  * of the same portable frame parser the USB channel uses (sink = this socket). */
 static void ota_handle_client(int sock)
 {
+    /* r259 fallback: a new connection supersedes any render window left
+     * open by a previous client that vanished without sending RESM. */
+    lume_board_resume_rendering();
     reply_sink_t sink = { REPLY_TCP, sock };
     lume_frame_parser_t parser;
     lume_frame_parser_init(&parser, psram_alloc, psram_free,
@@ -1154,6 +1168,9 @@ static void ota_handle_client(int sock)
         }
     }
 done:
+    /* r259 fallback: EOF / timeout on the control connection also releases
+     * a render window; never wake a panel the power path put to sleep. */
+    lume_board_resume_rendering();
     close(sock);
 }
 

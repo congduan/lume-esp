@@ -25,6 +25,16 @@ i2c_master_bus_handle_t lume_board_get_i2c_bus(void);
 esp_err_t lume_display_sleep(void);
 esp_err_t lume_display_wake(void);
 
+/* r259: render-only pause window driven by the PAUS/RESM control frames.
+ * pause_rendering() parks the LVGL frame pump (no lv_timer_handler, no panel
+ * DCS) and is idempotent, so a retried PAUS cannot nest windows. It does NOT
+ * stop the app JS tick - that remains lume_engine_post_lifecycle(LUME_EVT_PAUSE).
+ * resume_rendering() unparks the pump; it never wakes a panel that the power
+ * path put to sleep, and a duplicate RESM is a no-op. Both are safe to call
+ * from any task (control-frame rx, engine, power) before or after board init. */
+void lume_board_pause_rendering(void);
+void lume_board_resume_rendering(void);
+
 /* ---- Debug screen capture (r35) ----
  * Arm ONE full-frame RGB565 snapshot of what the panel is showing. The next
  * refresh cycle (a full-screen invalidate issued by the LVGL task) is copied
