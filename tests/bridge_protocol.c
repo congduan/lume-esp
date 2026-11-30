@@ -33,6 +33,11 @@ _Static_assert(LUME_ATTR_WIDTH_AUTO == 43 && LUME_ATTR_HEIGHT_AUTO == 44 &&
                LUME_ATTR_TEXT_FONT == 55 && LUME_ATTR_LETTER_SPACE == 56 &&
                LUME_ATTR_LINE_SPACE == 57,
                "sizing/text attribute ids");
+/* r257: TEXT_COLOR is appended at the tail; 0xRRGGBB travels in the same
+ * int32_t value slot as BG_COLOR (24 bits fit without a sign change). */
+_Static_assert(LUME_ATTR_TEXT_COLOR == 58 &&
+               sizeof(((lume_ui_msg_t *)0)->value) >= 3,
+               "r257 text-colour id and 0xRRGGBB value slot");
 _Static_assert(LUME_ALIGN_TARGET_PARENT == 0 && LUME_ALIGN_RIGHT_MID == 8,
                "align wire values");
 _Static_assert(LUME_ALIGN_OUT_FIRST == LUME_ALIGN_OUT_TOP_LEFT &&

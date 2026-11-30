@@ -113,6 +113,8 @@ const R128_FIRMWARE_FILES = [
   'firmware/components/lume-hotreload/lume_hotreload.c',
   // r181 UI-queue backpressure.
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r257: Text foreground-colour ATTR in the bridge header.
+  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   'firmware/components/lume-svg/lume_svg.c',
   'firmware/components/lvgl/lv_conf.h',
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).

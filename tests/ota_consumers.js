@@ -121,6 +121,8 @@ const R166_ALLOWED = [
   // r181: emu frame-injection pacing (scan.js) + UI-queue backpressure bridge.
   'tools/lume/scan.js',
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r257: Text foreground-colour ATTR in the bridge header.
+  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
   'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
   'firmware/sdkconfig.defaults',

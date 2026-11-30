@@ -51,6 +51,8 @@ const R166_ALLOWED = [
   'firmware/components/lume-engine/lume_svg_cache.c',
   'firmware/components/lume-engine/include/lume_svg_cache.h',
   'tools/lume/scan.js', 'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r257: Text foreground-colour ATTR in the bridge header.
+  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   'firmware/components/lume-hotreload/CMakeLists.txt',
   'firmware/components/lume-hotreload/include/lume_cmd.h',
   'firmware/components/lume-hotreload/lume_cmd.c',

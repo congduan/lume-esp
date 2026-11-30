@@ -60,6 +60,8 @@ const R129_ALLOWLIST = [
   'firmware/components/lvgl/lv_conf.h',
   // r181 backpressure bridge.
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r257: Text foreground-colour ATTR in the bridge header.
+  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
   'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main

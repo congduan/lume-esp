@@ -24,9 +24,9 @@ function launch(options, extra, pre) {
     'onChange:function(i){hits.push(i);},' + (extra || '') + '});';
   return runApp(src);
 }
-/* Capture the Text style objects before the prelude sees them. The current
- * bridge has no per-node text-colour attribute, but the ink getter contract
- * (dark ink on the accent segment, theme text elsewhere) is still testable. */
+/* Capture the Text style objects before the prelude sees them. r257 added
+ * ATTR_TEXT_COLOR (58), so the ink getter contract is now observable both as
+ * a style getter and as a real Queue A colour attribute. */
 function launchCapture(options, extra, pre) {
   const src = shell + '\n' + (pre || '') +
     'globalThis.__textStyles=[];\n' +
@@ -137,6 +137,23 @@ check('ink getters put dark text on the accent segment and theme text elsewhere'
   assert.deepEqual(inks(), ['#07111D', '#F2F7FB', '#F2F7FB'], 'default theme bg/text tokens');
   evalIn(s, 'idx.set(2)');
   assert.deepEqual(inks(), ['#F2F7FB', '#F2F7FB', '#07111D'], 'ink getter follows selection');
+});
+
+check('r257: selected-segment ink posts ATTR_TEXT_COLOR and repaints on theme.set', () => {
+  const s = launch(THREE, 'value:function(){return idx();}', 'globalThis.idx=signal(0);');
+  const segs = segments(s, s.ctx.root);
+  const texts = s.messages.filter(m => m[0] === 'create' && m[2] === 1 && segs.includes(m[3]))
+    .map(m => m[1]);
+  assert.equal(texts.length, 3, 'one Text label per segment');
+  const inks = () => texts.map(id => lastAttr(s, id, 58));
+  assert.deepEqual(inks(), [0x07111D, 0xF2F7FB, 0xF2F7FB], 'dark ink follows the selected segment');
+  s.messages.length = 0;
+  evalIn(s, 'idx.set(2)');
+  assert.deepEqual(inks(), [0xF2F7FB, 0xF2F7FB, 0x07111D], 'ink colour follows the controlled value');
+  s.messages.length = 0;
+  evalIn(s, "lume.theme.set({colors:{bg:'#010203',text:'#F4F5F6'}})");
+  assert.deepEqual(inks(), [0xF4F5F6, 0xF4F5F6, 0x010203], 'named ink tokens repaint on theme.set');
+  assert.ok(s.messages.every(m => m[0] === 'attr'), 'repaint is ATTR-only');
 });
 
 check('height bounds, 48px default touch target, <=12 radius and 2px gap', () => {

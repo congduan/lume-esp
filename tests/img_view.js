@@ -14,6 +14,8 @@ const R166_ALLOWED = [
   'firmware/components/lume-engine/include/lume_svg_cache.h',
   // r181: emu frame-injection pacing + UI-queue backpressure (named objects only).
   'tools/lume/scan.js', 'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r257: Text foreground-colour ATTR in the bridge header.
+  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   // r173 companion P1: LUMC file commands FPUT/FLS/FGET/FDEL + CLI fput/fls/fdel.
   'firmware/components/lume-hotreload/CMakeLists.txt',
   'firmware/components/lume-hotreload/include/lume_cmd.h',
