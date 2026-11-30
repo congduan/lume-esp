@@ -1,0 +1,8 @@
+FAIL tests/color_demo.js
+FAIL tests/confirm_sweep.js
+FAIL tests/files_dialog.js
+FAIL tests/lume_context.js
+FAIL tests/luna.js
+FAIL tests/playground_manifest.js
+FAIL tests/settings_dialog.js
+FAIL tests/spectrum.js

@@ -1,0 +1,25 @@
+# tests/text_color_attr.js
+PASS text_color_attr hex literal posts ATTR_TEXT_COLOR exactly once
+PASS text_color_attr named theme colour repaints on theme.set via the owned effect
+PASS text_color_attr bound getter repaints on its own signal
+PASS text_color_attr Text without color sends no ATTR_TEXT_COLOR (board default white)
+PASS text_color_attr non-Text node does not claim the text-colour ATTR
+PASS text_color_attr invalid Text colour is rejected before the wire
+ALL TEXT COLOR ATTR CASES PASSED
+EXIT=0
+# tests/shell_segmented.js (tail)
+PASS shell_segmented r257: selected-segment ink posts ATTR_TEXT_COLOR and repaints on theme.set
+PASS shell_segmented height bounds, 48px default touch target, <=12 radius and 2px gap
+PASS shell_segmented dispose removes root + segments + labels through the cleanup chain
+PASS shell_segmented mutation proof: deleting the implementation or its bound styles goes red
+PASS 12 shell SegmentedControl cases
+# tests/style_mapping.js (tail)
+PASS fontScale below 1 keeps faces in range: [[55,22]]
+PASS invalid percentage/metric/color/opacity rejected in prelude
+PASS all style mapping cases
+PASS embedded demo and refreshed counter both register buttons
+# tests/theme_mapping.js (tail)
+PASS disposed node stops receiving theme updates
+PASS unknown token falls through to literal parser
+demo dark→light ATTR messages: [[2,1,16777215],[7,1,15332090]]
+PASS demo buttons recolor card, controls and full-screen root

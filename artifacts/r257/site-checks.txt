@@ -1,0 +1,15 @@
+# gen_api_docs --check
+api.html is up to date with lume.d.ts (174 entries)
+EXIT=0
+# check_website
+examples.html gallery up to date (79 cards)
+HTML pages: 7; internal href/src and anchors checked
+API: 174 catalog entries, 174 type declarations, 35 function namespaces
+API missing: none
+API invented: none
+API duplicates: none
+API signatures not found in lume.d.ts: none
+EXIT=0
+# gen_examples_gallery --check
+examples.html gallery up to date (79 cards)
+EXIT=0

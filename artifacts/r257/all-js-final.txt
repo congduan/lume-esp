@@ -1,0 +1,7 @@
+# full tests/*.js after r257 changes (final)
+# node vv22.23.1
+# allowlist updates applied to 21 harnesses for bridge header
+
+real	4m5.597s
+user	3m54.129s
+sys	0m7.278s

@@ -1,0 +1,2 @@
+$ gcc -std=c11 -Wall -Wextra -Werror -I firmware/components/lume-ui-bridge/include -I firmware/components/lume-hotreload/include -I firmware/components/lume-engine/include tests/bridge_protocol.c -o /tmp/lume_bridge_protocol && /tmp/lume_bridge_protocol
+bridge_protocol EXIT=0

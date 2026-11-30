@@ -2931,3 +2931,8 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   `gen_examples_gallery.py --check` 绿；新增手工代码行非 ASCII 0 命中。
   原始输出在 `artifacts/r256/`；`git diff origin/main -- firmware/ runtime/prelude`
   与 `git diff origin/main --stat -- firmware/` 均为空，**未跑 idf.py build/size**。
+- **r257 已解除（2026-11-30）**：新增 `LUME_ATTR_TEXT_COLOR = 58`（bridge 枚举末尾追加，
+  prelude Text `style.color` 走同构 0xRRGGBB 通道，theme 命名色仍由 owned effect 重发）。
+  SegmentedControl 选中段的深色 ink 现在有真实 ATTR 可发，host 实测事件见
+  `docs/r257-report.md` / `artifacts/r257/`。上面的「板上无对应 ATTR」保留为 r256 时的
+  历史快照；**板上视觉仍未验收**（display/touch feel deferred to board bring-up）。

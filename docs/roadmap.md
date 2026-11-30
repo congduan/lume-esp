@@ -4063,3 +4063,27 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   无对应 ATTR（已登记 `KNOWN-SIMPLIFICATIONS.md` r256）；CO5300 触控手感、段切换观感、
   对比度、sleep current、radio、bundle 推送全部 deferred to board bring-up；host/browser
   证据只覆盖代码链路。未改里程碑 checkbox；未 push。
+
+### r257 result — `LUME_ATTR_TEXT_COLOR`（M3 bridge ABI；Text 前景色 ATTR）
+
+基线 `origin/main = 822fadf`（2026-11-30）；worktree `/tmp/lume-r257-wt`，分支
+`r257-text-color-attr`。完整证据见 `docs/r257-report.md` 与 `artifacts/r257/`。
+
+- **ABI**：`lume_ui_bridge.h` 的 `lume_attr_t` 在枚举末尾追加 `LUME_ATTR_TEXT_COLOR = 58`
+  （既有编号全部不变）；`lume_ui_bridge.c` 在 set-attr dispatch 中以与 `ATTR_BG_COLOR`
+  同构的 `lv_color_hex((uint32_t)m->value)` 设置 label 前景色。未指定 color 的 Text
+  仍走 C 侧创建时的白色默认值，行为不回退。
+- **runtime**：`prelude.js` ATTR 表追加 `ATTR_TEXT_COLOR = 58`；`__applyAttrs` 对
+  `nodeType === NODE_TEXT` 的 `style.color` 分派——hex 字面量直发一次、theme 命名色与
+  函数 getter 包成 owned effect（theme.set / 依赖信号变化时重发）。SegmentedControl
+  的深色 ink getter 因此落成真实 ATTR；`KNOWN-SIMPLIFICATIONS.md` r256 条目已注明
+  「r257 已解除」，原文保留。
+- **验证**：固件 `idf.py build` / `idf.py size` 绿（见报告原始输出与 r255 基线对比）；
+  `bridge_protocol.c` `_Static_assert` 锁死编号 58 + 0xRRGGBB 值域；新增
+  `tests/text_color_attr.js` 覆盖 hex / 命名色 / theme.set 重发 / getter / 未指定默认 /
+  非法值拒绝；`shell_segmented` 增 ATTR 事件断言；`prelude_runner.js` 按历史先例重钉
+  prelude hash；4 份 guard harness 的 allowlist 追加 bridge 头文件。全量 harness、
+  CLI 测试、两份 `lume check --no-emu`、playground build+verify 与三个站点脚本全绿。
+- **未做真机验收**：本刀只证明 ATTR 链路与编译产物，不证明 CO5300 上文字对比度/观感；
+  sleep current、radio、bundle 推送等板上指标继续 deferred。未改里程碑 checkbox；
+  未 push。
