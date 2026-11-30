@@ -1,0 +1,27 @@
+$ git diff origin/main --stat -- firmware/ runtime/prelude
+(exit=0)
+$ git status --short
+ M examples/shell_demo/app.js
+ M runtime/shell.js
+ M runtime/types/lume.d.ts
+ M website/api.html
+ M website/playground/apps/color_demo.js
+ M website/playground/apps/control_center.js
+ M website/playground/apps/controls_demo.js
+ M website/playground/apps/dashboard.js
+ M website/playground/apps/files.js
+ M website/playground/apps/fitness.js
+ M website/playground/apps/heart_curve.js
+ M website/playground/apps/hr_monitor.js
+ M website/playground/apps/ipod_music.js
+ M website/playground/apps/keyboard_demo.js
+ M website/playground/apps/launcher_grid.js
+ M website/playground/apps/settings.js
+ M website/playground/apps/shell_demo.js
+ M website/playground/apps/sparkline_demo.js
+ M website/playground/apps/timer_kit.js
+ M website/playground/apps/wordle.js
+ M website/playground/sources.js
+ M website/playground/sources/shell_demo.js
+?? artifacts/r260/
+?? tests/shell_stepper.js

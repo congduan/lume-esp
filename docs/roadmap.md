@@ -4141,3 +4141,28 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   改善只能板上验收，继续 deferred。device-sim 无 USB 帧字节注入点，设备级窗口内截图
   smoke 不可行，以 host 生产状态机 C 层 A/B（有修复 vs 死锁对照）替代。不假称已修复
   真机问题；未改里程碑 checkbox；未 push。
+
+### r260 result — shell.Stepper 数值步进控件
+
+基线 `origin/main = 57037c0`（2026-11-30）；worktree `/tmp/lume-r260-wt`，分支
+`r260-shell-stepper`。完整证据见 `docs/r260-report.md` 与 `artifacts/r260/`。
+
+- **先证后写**：受控家族先例为 `Switch :403` / `SegmentedControl :470` / `Slider :514`；
+  `ATTR_TEXT_COLOR=58`（r257）让按钮字形/值文本可用 theme ink。API entries 实测基线已是
+  174（非简报的 173），新增一条 `function Stepper` 后为 **175**。
+- **实现**：`shell.Stepper` 用纯 View/Text 三段一行（`-` | 居中值 | `+`），禁用 Canvas；
+  `value` 为数字或 signal getter 并 clamp 到 `[min,max]`，组件不持状态副本，`onChange`
+  只回报 `clamp(value ± step)`。校验仿 Slider 带组件名前缀；step 决定小数位并用整数运算
+  去浮点尾数；theme 取色与值 Text 均为 bound getter，publish 只发 ATTR、不重建节点。
+  `.d.ts` + API 文档同步；shell_demo 新增 signal 驱动演示。
+- **timer_kit 不迁移**：READY 步进器的圆圈是画在唯一 480×480 dial Canvas 里的 draw call，
+  中值是 48px hero 时间；测试锚点 `btnPlus`/`btnMinus` 是独立透明 View 且 `stepMinutes`
+  同时覆盖 RUNNING editLock 语义。与三段式 Stepper 视觉/锚点冲突，按「不许硬套」不迁移，
+  `examples/timer_kit/app.js` 零改动，旧断言全部保持。
+- **验证**：新 harness 11 PASS；全量 `tests/*.js` 0 FAIL（1730 PASS）；
+  `npm test --prefix tools/lume` 90 tests / 89 pass / 0 fail / 1 skipped；两份
+  `lume check --no-emu` PASS；playground build 79 apps + verify 全 PASS；三个站点脚本全绿
+  （175 entries）；新增手工代码行非 ASCII 0。家族校验消息巡检一致，无错别字需修。
+- **固件零改动**：`git diff origin/main --stat -- firmware/ runtime/prelude` 为空，未跑
+  `idf.py build` / `idf.py size`。CO5300 对比度、Stepper 连打/误触与热区手感 deferred to
+  board bring-up，不声称真机验收；未改里程碑 checkbox；未 push。

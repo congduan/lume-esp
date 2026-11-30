@@ -2936,3 +2936,25 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   SegmentedControl 选中段的深色 ink 现在有真实 ATTR 可发，host 实测事件见
   `docs/r257-report.md` / `artifacts/r257/`。上面的「板上无对应 ATTR」保留为 r256 时的
   历史快照；**板上视觉仍未验收**（display/touch feel deferred to board bring-up）。
+
+## r260 / shell.Stepper（纯 runtime + app，固件零改动）
+
+- **已落地**：`shell.Stepper` 以纯 View/Text 三段一行（`-` | 居中值 | `+`）实现受控数值
+  步进。value 为数字 / signal getter 并 clamp 到 `[min,max]`，组件不持状态副本；
+  `onChange` 只回报 `clamp(value ± step)`。按钮/值区/文本取色为 theme bound getter，
+  值 Text 的 `text` 是绑定 signal 的 getter，publish 只改 ATTR、不重建节点（host 实测
+  `create` / `remove` 为 0）。三段各占等宽，默认 height 48 满足板上触控红线建议。
+- **timer_kit 不迁移（取舍）**：READY 态的 `-`/`+` 圆圈是画在唯一 480×480 dial Canvas 上的
+  draw call，中值是同一 Canvas 上的 48px hero 时间；`tests/timer_kit.js` 的 `btnPlus` /
+  `btnMinus` 锚点是独立透明 View，且 `stepMinutes(delta)` 同时覆盖 READY 的 minutes clamp
+  与 RUNNING 的 editLock 剩余时间调整。View/Text 三段式 Stepper 与该视觉和锚点冲突
+  （保留旧热区会双重步进，替换则破坏「只有一个 canvas」断言与 hero 观感），因此
+  `examples/timer_kit/app.js` 零改动、旧断言全部保留。r256 的 mode 切换有视觉等价物，
+  本轮没有，不套用同一迁移结论。
+- **板上未验收**：CO5300 上的对比度与观感、Stepper 连打 / 误触手感、48px 热区真实触感、
+  sleep current、radio、bundle 推送等全部 **deferred to board bring-up**；本刀不声称真机验证。
+- **验证边界**：新 harness 11 PASS、全量 `tests/*.js` 0 FAIL（1730 PASS）、CLI 90 tests /
+  89 pass / 0 fail / 1 skipped、两份 `lume check --no-emu` PASS、playground build + verify
+  （79 apps）全绿、三个站点脚本全绿（API **175** entries，基线实测 174）、新增手工代码行
+  非 ASCII 0；原始输出在 `artifacts/r260/`。`git diff origin/main --stat -- firmware/
+  runtime/prelude` 为空，未跑 idf.py build/size。
