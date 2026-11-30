@@ -3999,3 +3999,35 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   tap 手感、PSRAM 峰值、音频与帧时全部 deferred to board bring-up；host/编译证据
   只覆盖代码链路。未动 vendored、prelude、ui-bridge、gateway、其他 examples；
   未改里程碑 checkbox；未 push。
+
+### r255 result — MP3 seek/resume（`music.last` 断点续播 + 进度环拖拽定位）
+
+基线 `origin/main = c1bdcfe`（含 r254，2026-11-30），worktree `/tmp/lume-r255-wt`，
+分支 `r255-mp3-seek-resume`。完整证据见 `docs/r255-report.md` 与 `artifacts/r255/`。
+
+- **C 层**：`mp3_decoder.c` 新增 `mp3_decoder_seek(h, byte_offset)`（fseek + 清空
+  input window + `mp3dec_init` 重置 MA 状态，越界 clamp 到 EOF，0/-1/-2）与
+  `mp3_decoder_seek_ms(h, ms, byte_hint)`（leading 4 KiB 窗口用 `pcm=NULL` 同步扫描
+  得到加权平均比特率，估算 `byte = ms * kbps / 8`，再在 3 帧窗内对齐到完整帧头；
+  `byte_hint>0` 时精确跳）。minimp3 无 `mp3dec_reset`，实证 `mp3dec_init` 是等价重置。
+- **绑定与契约**：`lume_engine.c` 新增 `js_mp3_seek_ms` 并注册 `mp3.seekMs`，作用于
+  模块级单例 `s_mp3`，无打开句柄返回 `-3`；`.d.ts` +1 声明，API 目录 172 → 173 entries；
+  `website/api.html` 重生成。两份 mp3 stub 各加逐字一致的 `seekMs: () => 0`。
+- **消费方**：`music_player` 用 `musicBaseMs + 已解码时长` 表示位置；启动恢复
+  `music.last` 时先 `seekMs(saved.positionMs)`（失败静默从头播），进度环 pan
+  拖拽高亮预览、tick 冻结解码/音频、panend `seekMs` 落点续播；换曲/暂停/停止
+  的 KV 写入语义不变，封面与 vinyl 的 44px 安全区及 240 draw-call 预算保留。
+- **验证**：`tests/mp3_seek.c` 用空 ESP-IDF 头桩在 host 编译**真固件** `mp3_decoder.c`，
+  覆盖 seek(0)=重开、已知帧边界字节级一致、CBR/VBR 落点 2 帧误差界、越界 clamp 与
+  负值码、首帧有效、连续 seek 稳定、byte_offset 单调，全 PASS；`tests/music_player.js`
+  新增恢复位置、拖拽落点、失败静默三组断言；全量 `tests/*.js` 1805 PASS / 0 FAIL，
+  `npm test` 86 pass / 0 fail / 1 skipped，`lume check --no-emu` PASS，
+  playground build + verify 79 apps 全 PASS，`gen_api_docs --check` 与
+  `check_website.py` 四类 none 全绿，新增手工代码行非 ASCII 0 命中。
+- **构建与门禁**：隔离 env `idf.py build` exit 0、`idf.py size` 对比 r254 基线
+  （Flash Code 2,054,292）：Flash Code 2,055,152（+860）、Flash Data 854,116（+32）、
+  DIRAM 247,191（±0）、**IRAM 16,384 Remain 0（硬线未破）**、Total 3,050,523（+892）；
+  `error:` 计数 0。首次构建在 600 s 上限处停在 94%，增量重跑完成（日志留档）。
+- **未做真机验收**：TF 卡真实 seek 延迟、拖拽手感、长曲启动卡顿、音频与帧时
+  deferred to board bring-up；host/编译证据只覆盖代码链路。未动 vendored、prelude、
+  ui-bridge、gateway、其他 examples；未改里程碑 checkbox；未 push。
