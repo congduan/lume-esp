@@ -99,6 +99,13 @@ const checks = [
     s.includes("import '../../runtime/shell.js';") &&
     (s.match(/^\s*import\s/gm) || []).length === 1]],
 
+  ['r256 mode uses the controlled shared SegmentedControl', [source, s =>
+    s.includes('lume.ui.shell.SegmentedControl({') &&
+    s.includes("options: ['COUNTDOWN', 'STOPWATCH']") &&
+    s.includes('value: function () { return mode() ? 1 : 0; }') &&
+    s.includes('onChange: function (index) {') &&
+    !s.includes('var modeSwitch = __A_View')]],
+
   ['radial Canvas dial with retained 60 ticks and round SafeArea', [source, s =>
     s.includes('c.retainSegments(MAJOR_SEGS') && s.includes('c.arc(240, 240, 188,') &&
     s.includes("lume.ui.shell.SafeArea({ parent: root, shape: 'round', size: 480")]],
@@ -195,6 +202,12 @@ function must(name, mutation, checkName, subject) {
 must('drop the shell import',
   x => x.replace("import '../../runtime/shell.js';", "import './shell.js';"),
   'shell.js imported by the documented relative path', source);
+must('segmented mode control reverts to a hand-written toggle',
+  x => x.replace('lume.ui.shell.SegmentedControl({', '__A_View({'),
+  'r256 mode uses the controlled shared SegmentedControl', source);
+must('segmented value stops following the mode signal',
+  x => x.replace('value: function () { return mode() ? 1 : 0; }', 'value: 0'),
+  'r256 mode uses the controlled shared SegmentedControl', source);
 must('radial ticks dropped',
   x => x.replace('c.retainSegments(MAJOR_SEGS', 'c.polyline(MAJOR_SEGS'),
   'radial Canvas dial with retained 60 ticks and round SafeArea', source);
@@ -316,11 +329,33 @@ const live = {
 
   'header press toggles COUNTDOWN / STOPWATCH mode': src => attempt(() => {
     const s = boot(src), k = s.kit();
+    /* r256: the hand-written toggle became a two-segment shell control; the
+     * same press path now goes through its segment Views. */
+    const segs = s.messages.filter(m => m[0] === 'create' && m[2] === 0 &&
+      m[3] === k.modeSegment).map(m => m[1]);
+    assert.equal(segs.length, 2, 'COUNTDOWN + STOPWATCH segments');
+    assert.equal(typeof k.switchNode, 'number', 'legacy mode anchor still live');
     assert.equal(k.mode(), false);
-    s.press(k.switchNode);
+    s.press(segs[1]);
     assert.equal(k.mode(), true);
-    s.press(k.switchNode);
+    s.press(segs[0]);
     assert.equal(k.mode(), false);
+  }),
+
+  'r256 segmented mode follows the signal without rebuilding nodes': src => attempt(() => {
+    const s = boot(src), k = s.kit();
+    const segs = s.messages.filter(m => m[0] === 'create' && m[2] === 0 &&
+      m[3] === k.modeSegment).map(m => m[1]);
+    const lastBg = id => s.messages.filter(m => m[0] === 'attr' && m[1] === id && m[2] === 1).at(-1)[3];
+    assert.equal(lastBg(segs[0]), 0x40D8B0, 'theme accent on the selected segment');
+    assert.equal(lastBg(segs[1]), 0x1F2C3D, 'theme surfaceAlt on the other segment');
+    const before = s.messages.filter(m => m[0] === 'create').length;
+    s.press(segs[1]);
+    assert.equal(k.mode(), true);
+    assert.equal(lastBg(segs[0]), 0x1F2C3D, 'accent moves off COUNTDOWN');
+    assert.equal(lastBg(segs[1]), 0x40D8B0, 'accent moves onto STOPWATCH');
+    assert.equal(s.messages.filter(m => m[0] === 'create').length, before,
+      'signal publish only rewrites attributes; no new nodes');
   }),
 
   'countdown advances by absolute now difference': src => attempt(() => {
@@ -426,6 +461,9 @@ function mustLive(name, mutation, liveName) {
     'live assertion is decorative; mutation did not FAIL: ' + name);
   console.log('PASS timer_kit live mutation: ' + name + ' -> FAIL as expected');
 }
+mustLive('live: segmented value stops following the mode signal',
+  x => x.replace('value: function () { return mode() ? 1 : 0; }', 'value: 0'),
+  'r256 segmented mode follows the signal without rebuilding nodes');
 mustLive('live: countdown reverts to a counter',
   x => x.replace('var left = Math.max(0, cdEndAt - tkNow());', 'var left = remainingMs() - 100;'),
   'countdown advances by absolute now difference');

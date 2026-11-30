@@ -12,6 +12,7 @@ View({ style: {
   justifyContent: 'center', padding: 0, paddingTop: 144, paddingBottom: 76, gap: 10
 } }, [
   Text({ text: () => pages[page()], style: { textAlign: 'center' } }),
+  Text({ text: () => 'selected ' + (page() + 1), style: {} }),
   Text({ text: () => 'page ' + (page() + 1) + ' / 3', style: {} }),
   Button({ title: 'Next', style: { width: 180, height: 48, borderRadius: 12 },
     onPress: () => page.set((page() + 1) % pages.length) }),
@@ -22,6 +23,15 @@ View({ style: {
   Button({ title: 'Toast', style: { width: 180, height: 48 },
     onPress: () => lume.ui.shell.Toast.show('Saved', {durationMs:2000}) }),
 ]);
+
+/* r256: controlled three-way selector. The signal is the only state; the
+ * component's onChange writes straight back to it (no internal copy). */
+lume.ui.shell.SegmentedControl({
+  options: pages,
+  value: () => page(),
+  onChange: i => page.set(i),
+  x: 72, y: 96, width: 336, height: 48,
+});
 
 lume.ui.shell.StatusBar({ shape: 'round', left: 'Shell demo',
   right: () => 'page ' + (page() + 1), background: '#111111' });

@@ -509,9 +509,8 @@ var dialCanvas = __A_Canvas({ parent: root, width: CANVAS_W, height: CANVAS_H,
       return;
     }
 
-    /* Header eyebrow (tappable mode switch). */
-    var hdr = isStop ? 'STOPWATCH' : 'COUNTDOWN';
-    c.text(Math.round(240 - hdr.length * 4.5), 96, hdr, '#9EB3C6'); calls++;
+    /* r256: mode labels moved to the shell.SegmentedControl View above the
+     * dial; no hand-drawn eyebrow duplicate remains on the Canvas. */
 
     /* Status pill badge. */
     var phaseText = isStop ? sp : cp;
@@ -643,16 +642,23 @@ var dialCanvas = __A_Canvas({ parent: root, width: CANVAS_W, height: CANVAS_H,
 /* SafeArea container for all interactive hit targets (global [70..409]). */
 var safe = lume.ui.shell.SafeArea({ parent: root, shape: 'round', size: 480, children: [] });
 
-/* Top mode toggle hit area (global x:170..310, y:78..126 -> local x:100, y:8). */
-var modeSwitch = __A_View({ parent: safe,
-  style: { position: 'absolute', x: 100, y: 8, width: 140, height: 48, borderRadius: 999, scroll: 'none' },
-  onPress: function () {
+/* r256: mode selection uses the shared controlled SegmentedControl instead
+ * of a hand-drawn toggle. Its value getter reads `mode`; the callback routes
+ * back through setMode(), so the component owns no state copy. The whole
+ * 280x48 header is the touch target, placed inside the round safe box. */
+var modeSegment = lume.ui.shell.SegmentedControl({
+  parent: safe, options: ['COUNTDOWN', 'STOPWATCH'],
+  value: function () { return mode() ? 1 : 0; },
+  onChange: function (index) {
     if (showStats()) { showStats.set(false); return; }
-    setMode(!mode());
-  } });
+    setMode(index === 1);
+  },
+  x: 29, y: 8, width: 280, height: 48,
+  style: { position: 'absolute' }
+});
 
-/* Long-press top header toggles secondary STATS records view. */
-var statsGestureOff = lume.gesture.on(modeSwitch, 'longpress', function () {
+/* Long-press the segmented header toggles secondary STATS records view. */
+var statsGestureOff = lume.gesture.on(modeSegment, 'longpress', function () {
   showStats.set(!showStats());
 });
 
@@ -747,7 +753,7 @@ globalThis.timerKit = {
   cdPhase: cdPhase, swPhase: swPhase, editLocked: editLocked,
   remainingMs: remainingMs, elapsedMs: elapsedMs, laps: laps,
   timerBest: timerBest, stopBest: stopBest,
-  dialCanvas: dialCanvas, switchNode: modeSwitch,
+  dialCanvas: dialCanvas, switchNode: modeSegment, modeSegment: modeSegment,
   btnMinus: btnMinus, btnPlus: btnPlus, btnEditLock: btnEditLock,
   btnStart: btnStart, btnPause: btnPause, btnResume: btnResume,
   btnReset: btnReset, btnRestart: btnRestart,
