@@ -140,6 +140,9 @@ const R128_FIRMWARE_FILES = [
   'firmware/components/lume-hotreload/include/lume_cmd.h',
   'firmware/components/lume-hotreload/lume_cmd.c',
   'firmware/components/lume-hotreload/lume_hotreload.c',
+  // r258: USB CDC resync accounting (no wire-format change).
+  'firmware/components/lume-hotreload/include/lume_frame.h',
+  'firmware/components/lume-hotreload/lume_frame.c',
   // r181 UI-queue backpressure.
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
   // r257: Text foreground-colour ATTR in the bridge header.

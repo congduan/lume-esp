@@ -577,6 +577,9 @@ const R166_ALLOWED = [
   'firmware/components/lume-hotreload/include/lume_cmd.h',
   'firmware/components/lume-hotreload/lume_cmd.c',
   'firmware/components/lume-hotreload/lume_hotreload.c',
+  // r258: USB CDC resync accounting (no wire-format change).
+  'firmware/components/lume-hotreload/include/lume_frame.h',
+  'firmware/components/lume-hotreload/lume_frame.c',
   // r75 app-independent raster and refresh improvements already on main.
   'firmware/components/lume-svg/lume_svg.c',
   'firmware/components/lvgl/lv_conf.h',

@@ -171,6 +171,24 @@ static void test_tx_retry(void)
           "fatal write error (<0) fails immediately");
     CHECK(m5.write_calls == 1 && m5.delay_calls == 0,
           "fatal error performs 0 retries");
+
+    /* 6. r258: under load a 325-byte S64 line may leave the USB TX ring in
+     * 1-byte slices. The old fixed `max_retries + 16` iteration cap declared
+     * shot-tx after 20 writes; the length-aware cap must drain all 325. */
+    uint8_t long_line[330];
+    memset(long_line, 'S', sizeof(long_line));
+    mock_tx_t m6;
+    memset(&m6, 0, sizeof(m6));
+    m6.fatal_on_call = -1;
+    m6.max_chunk = 1;
+    lume_tx_ops_t ops6 = { mock_write, mock_drain, mock_delay, &m6 };
+    CHECK(lume_tx_write_retry(long_line, sizeof(long_line),
+                              LUME_TX_USB_MAX_RETRIES, &ops6),
+          "325-byte shot line survives 1-byte-at-a-time TX under load");
+    CHECK(m6.write_calls == (int)sizeof(long_line) &&
+          m6.out_len == sizeof(long_line) &&
+          memcmp(m6.out, long_line, m6.out_len) == 0,
+          "all short writes reassembled verbatim (no spurious shot-tx)");
 }
 
 /* ---------------- Mock line sink for lume_shot_stream ---------------- */

@@ -1169,3 +1169,83 @@ test('r223 CLI: screenshot --scan help documents device mode and validates flags
     execFileAsync(process.execPath, [cli, 'screenshot', '--scan', '3', '--port', '/dev/null', '--host', '127.0.0.1', '--token', OTA_TOKEN]),
     err => /mutually exclusive/.test(err.stderr));
 });
+
+/* ---- r258 USB CDC reliability: PAUS/RESM window + shot truncation retry ---- */
+
+test('r258 transport: pauseWindow brackets SHOT with PAUS/RESM and RESM fires on failure', async () => {
+  const frameBuf = makeRgb565Frame(4, 4, 0x1234);
+  const expectedCmd = cmdFrame('SHOT');
+  const writes = [];
+  const port = makeMockSerialPort((chunk, p) => {
+    writes.push(Buffer.from(chunk));
+    if (chunk.equals(expectedCmd)) p.reply(encodeShotWire(frameBuf, 4, 4, { failTxAtLine: 0 }));
+  });
+  const dev = attachPort(port, '/dev/mock-pause-shot', {
+    chunkSize: 256, chunkDelayMs: 0, maxRetries: 0, pauseWindow: true, pauseSettleMs: 0,
+  });
+  await assert.rejects(dev.screenshot(), /shot-tx/);
+  assert.equal(writes.length, 3);
+  assert.ok(writes[0].equals(CONTROL.pause), 'PAUS written before the SHOT frame');
+  assert.ok(writes[1].equals(expectedCmd), 'SHOT frame unchanged on the wire');
+  assert.ok(writes[2].equals(CONTROL.resume), 'RESM written after a failed transfer');
+  await dev.close();
+});
+
+test('r258 transport: pauseWindow brackets LAUNCH and default remains byte-identical', async () => {
+  const expectedCmd = cmdFrame(simpleCommand('LAUNCH', 'clock'));
+  const writes = [];
+  const port = makeMockSerialPort((chunk, p) => {
+    writes.push(Buffer.from(chunk));
+    if (chunk.equals(expectedCmd)) p.reply('RELOAD OK 42\n');
+  });
+  const dev = attachPort(port, '/dev/mock-pause-launch', {
+    chunkSize: 256, chunkDelayMs: 0, maxRetries: 0, pauseWindow: true, pauseSettleMs: 0,
+  });
+  assert.equal(await dev.commandReload(simpleCommand('LAUNCH', 'clock')), 42);
+  assert.ok(writes[0].equals(CONTROL.pause));
+  assert.ok(writes[1].equals(expectedCmd));
+  assert.ok(writes[2].equals(CONTROL.resume));
+  await dev.close();
+
+  const plainWrites = [];
+  const plain = makeMockSerialPort((chunk, p) => {
+    plainWrites.push(Buffer.from(chunk));
+    if (chunk.equals(expectedCmd)) p.reply('RELOAD OK 42\n');
+  });
+  const plainDev = attachPort(plain, '/dev/mock-no-pause', {
+    chunkSize: 256, chunkDelayMs: 0, maxRetries: 0,
+  });
+  await plainDev.commandReload(simpleCommand('LAUNCH', 'clock'));
+  assert.equal(plainWrites.length, 1, 'pauseWindow is opt-in: no control bytes by default');
+  assert.ok(plainWrites[0].equals(expectedCmd));
+  await plainDev.close();
+});
+
+test('r258 shot: a lost S64 line retries once and returns the complete frame', async () => {
+  const frameBuf = makeRgb565Frame(16, 16, 0x2222); // 512 B -> 3 S64 lines
+  const expectedCmd = cmdFrame('SHOT');
+  let attempts = 0;
+  const port = makeMockSerialPort((chunk, p) => {
+    if (chunk.equals(RESYNC_PREAMBLE) || !chunk.equals(expectedCmd)) return;
+    attempts++;
+    p.reply(encodeShotWire(frameBuf, 16, 16, { dropLine: attempts === 1 ? 1 : -1 }));
+  });
+  const dev = attachPort(port, '/dev/mock-shot-retry', {
+    chunkSize: 256, chunkDelayMs: 0, maxRetries: 1, resyncDelayMs: 0,
+    pauseWindow: true, pauseSettleMs: 0,
+  });
+  const shot = await dev.screenshot();
+  assert.equal(attempts, 2, 'truncated SHOT is re-armed once');
+  assert.ok(shot.data.equals(frameBuf), 'retry returns the full 460800-style payload');
+  await dev.close();
+
+  // With maxRetries=0 the very same byte loss still fails cleanly (r223 contract).
+  const once = makeMockSerialPort((chunk, p) => {
+    if (chunk.equals(expectedCmd)) p.reply(encodeShotWire(frameBuf, 16, 16, { dropLine: 1 }));
+  });
+  const onceDev = attachPort(once, '/dev/mock-shot-no-retry', {
+    chunkSize: 256, chunkDelayMs: 0, maxRetries: 0,
+  });
+  await assert.rejects(onceDev.screenshot(), /screenshot payload truncated: 272 != 512 bytes/);
+  await onceDev.close();
+});

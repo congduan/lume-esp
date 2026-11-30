@@ -56,6 +56,9 @@ const R129_ALLOWLIST = [
   'firmware/components/lume-hotreload/include/lume_cmd.h',
   'firmware/components/lume-hotreload/lume_cmd.c',
   'firmware/components/lume-hotreload/lume_hotreload.c',
+  // r258: USB CDC resync accounting (no wire-format change).
+  'firmware/components/lume-hotreload/include/lume_frame.h',
+  'firmware/components/lume-hotreload/lume_frame.c',
   'firmware/components/lume-svg/lume_svg.c',
   'firmware/components/lvgl/lv_conf.h',
   // r181 backpressure bridge.
