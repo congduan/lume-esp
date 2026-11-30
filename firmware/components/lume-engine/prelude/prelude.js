@@ -239,6 +239,8 @@ var ATTR_TRANSLATE_X = 49, ATTR_TRANSLATE_X_PCT = 50,
     ATTR_TRANSLATE_Y = 51, ATTR_TRANSLATE_Y_PCT = 52;
 var ATTR_TEXT_ALIGN = 53, ATTR_TEXT_LONG_MODE = 54;
 var ATTR_TEXT_FONT = 55, ATTR_LETTER_SPACE = 56, ATTR_LINE_SPACE = 57;
+/* r257: appended at the tail (mirror lume_ui_bridge.h); 0xRRGGBB value. */
+var ATTR_TEXT_COLOR = 58;
 var ALIGN_CENTER = 0, ALIGN_TOP_LEFT = 1, ALIGN_TOP_MID = 2, ALIGN_TOP_RIGHT = 3,
     ALIGN_BOTTOM_MID = 4, ALIGN_BOTTOM_LEFT = 5, ALIGN_BOTTOM_RIGHT = 6,
     ALIGN_LEFT_MID = 7, ALIGN_RIGHT_MID = 8,
@@ -752,6 +754,20 @@ function __applyAttrs(id, p, nodeType) {
       __ownedEffects[id] = __ownedEffects[id] || [];
       __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_BG_COLOR, color(bg)); }));
     } else lume.setAttr(id, ATTR_BG_COLOR, color(bg));
+  }
+  /* r257: Text foreground colour uses the same 0xRRGGBB value channel as
+   * background. A named theme token (or a getter) stays bound via an owned
+   * effect so theme.set repaints it; a hex literal posts once. Text nodes with
+   * no `color` post nothing -- the bridge keeps its built-in white default. */
+  if (nodeType === NODE_TEXT && s.color !== undefined) {
+    var ink = s.color;
+    if (typeof ink === 'function') {
+      __ownedEffects[id] = __ownedEffects[id] || [];
+      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_TEXT_COLOR, color(ink())); }));
+    } else if (typeof ink === 'string' && ink.charAt(0) !== '#') {
+      __ownedEffects[id] = __ownedEffects[id] || [];
+      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_TEXT_COLOR, color(ink)); }));
+    } else lume.setAttr(id, ATTR_TEXT_COLOR, color(ink));
   }
   var w = s.width === undefined ? p.w : s.width;
   var h = s.height === undefined ? p.h : s.height;

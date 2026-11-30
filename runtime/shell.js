@@ -479,9 +479,9 @@
       throw new RangeError('lume: SegmentedControl height must be 40..128 pixels');
     var value = indexValue('SegmentedControl value', p.value, 0);
     var gap = 2, radius = Math.min(12, Math.floor(height / 2));
-    /* The ink getters mirror Switch's theme-token colouring. The current
-     * bridge has no per-node text colour attribute, so on-board text follows
-     * the label default; see docs/KNOWN-SIMPLIFICATIONS.md (r256). */
+    /* The ink getters mirror Switch's theme-token colouring. r257 added
+     * LUME_ATTR_TEXT_COLOR, so the bound `color` below now posts a real
+     * 0xRRGGBB foreground to the label; see docs/r257-report.md. */
     var accent = color('accent', '#40D8B0'), off = color('surfaceAlt', '#1C3449');
     var darkInk = color('bg', '#07111D'), ink = color('text', '#F2F7FB');
     function selected(i) { return readIndex(value, count) === i; }

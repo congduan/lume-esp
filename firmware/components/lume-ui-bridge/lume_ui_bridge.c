@@ -636,6 +636,12 @@ static void apply_set_attr(const lume_ui_msg_t *m)
                 lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
             }
             break;
+        case LUME_ATTR_TEXT_COLOR:
+            /* r257: the label starts white (see apply_create_node); a Text
+             * style.color now overrides that default with 0xRRGGBB. Value
+             * coercion is identical to BG_COLOR, no alpha channel. */
+            lv_obj_set_style_text_color(obj, lv_color_hex((uint32_t)m->value), 0);
+            break;
         case LUME_ATTR_WIDTH:
             s_explicit_width[m->node_id] = 1;
             lv_obj_set_width(obj, m->value);

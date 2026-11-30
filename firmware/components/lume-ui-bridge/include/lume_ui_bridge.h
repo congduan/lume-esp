@@ -90,6 +90,9 @@ typedef enum {
     LUME_ATTR_TEXT_FONT,      /* msg.value: px size, snapped to nearest face */
     LUME_ATTR_LETTER_SPACE,   /* msg.value: px, may be negative */
     LUME_ATTR_LINE_SPACE,     /* msg.value: px, may be negative */
+    /* r257: Text/label foreground colour, 0xRRGGBB in msg.value. Appended at
+     * the tail so every existing ATTR id keeps its wire number. */
+    LUME_ATTR_TEXT_COLOR,     /* msg.value (0xRRGGBB), same channel as BG_COLOR */
 } lume_attr_t;
 
 /* ALIGN_TARGET value meaning "align inside the parent" (lv_obj_align). Any
