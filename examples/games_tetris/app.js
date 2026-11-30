@@ -120,8 +120,14 @@ function panMove(e){if(state.over)return;var target=panBaseCol+Math.round((e.x-p
 }
 function down(e){if(state.over)return;if(e.dir!=='down'||Math.abs(e.dy)<50)return;
   if(Math.abs(e.dy)<120){tick();return;}
+  /* r241 hard-drop ghost fix: the while loop moves the piece many rows in one
+   * gesture; only the FINAL cells were being marked dirty (tick()'s old is the
+   * landing position), so every intermediate row kept a stale piece silhouette.
+   * Mark the take-off cells here and refresh the whole traversal in one pass. */
+  var old=tetrisCells(state.piece);
   while(!state.over){var q={type:state.piece.type,x:state.piece.x,y:state.piece.y+1,rot:state.piece.rot};if(!tetrisFits(state.board,q))break;state.piece=q;}
-  tick();
+  var result=tetrisLock(state);refresh(old,result);
+  var nextPeriod=tetrisPeriod(state.lines);if(nextPeriod!==period){period=nextPeriod;stop();start();}
 }
 for(var i=0;i<2;i++){var target=i?scene:root;lume.gesture.on(target,'panstart',panStart);lume.gesture.on(target,'pan',panMove);
   lume.gesture.on(target,'tap',rotate);lume.gesture.on(target,'swipe',down);}
