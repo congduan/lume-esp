@@ -1,0 +1,67 @@
+PASS timer_kit static: shell.js imported by the documented relative path
+PASS timer_kit static: radial Canvas dial with retained 60 ticks and round SafeArea
+PASS timer_kit static: monospace vector 48px digit renderer prevents horizontal jitter
+PASS timer_kit static: four countdown states with state-machine button visibility
+PASS timer_kit static: running +/- edit lock defaults locked and requires explicit toggle
+PASS timer_kit static: clock is lume.system.time() (no nonexistent system.now)
+PASS timer_kit static: countdown advances from an absolute-time difference
+PASS timer_kit static: pause snapshots remaining then re-anchors on resume
+PASS timer_kit static: stopwatch pause accumulates absolute delta then re-anchors
+PASS timer_kit static: KV get wrapped in try/catch, accepts only non-negative finite number
+PASS timer_kit static: KV set wrapped in try/catch (failure silent)
+PASS timer_kit static: bell synthesised PCM under try/catch, 40 ms budget
+PASS timer_kit static: KV keys within the 15-char NVS cap
+PASS timer_kit static: LAP_LIMIT is three and laps keep only the last three
+PASS timer_kit static: all source literals ASCII-only (r64)
+PASS timer_kit static: Text fontSize limited to bundled 14/20/32 faces
+PASS timer_kit static: canvas budget locked: single 480x480 radial dial <= 230400 px and <= 240 draws
+PASS timer_kit static: playground sources/timer_kit.js byte-identical to the example
+PASS timer_kit static: timer_kit is in the playground manifest
+PASS timer_kit static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS timer_kit mutation: drop the shell import -> FAIL as expected
+PASS timer_kit mutation: radial ticks dropped -> FAIL as expected
+PASS timer_kit mutation: monospace digit renderer removed -> FAIL as expected
+PASS timer_kit mutation: state-machine button visibility breaks -> FAIL as expected
+PASS timer_kit mutation: running edit lock starts unlocked -> FAIL as expected
+PASS timer_kit mutation: clock drifts back to nonexistent system.now -> FAIL as expected
+PASS timer_kit mutation: countdown becomes decrementing counter -> FAIL as expected
+PASS timer_kit mutation: pause forgets the snapshot -> FAIL as expected
+PASS timer_kit mutation: stopwatch pause discards accumulated time -> FAIL as expected
+PASS timer_kit mutation: KV get loses try/catch -> FAIL as expected
+PASS timer_kit mutation: KV set loses try/catch -> FAIL as expected
+PASS timer_kit mutation: bell loses guarded PCM path -> FAIL as expected
+PASS timer_kit mutation: KV key exceeds NVS cap -> FAIL as expected
+PASS timer_kit mutation: lap rows grow without bound -> FAIL as expected
+PASS timer_kit mutation: a CJK UI literal slips in -> FAIL as expected
+PASS timer_kit mutation: font size escapes bundled faces -> FAIL as expected
+PASS timer_kit mutation: canvas budget rises past 230400 px -> FAIL as expected
+PASS timer_kit mutation: playground generated source drifts -> FAIL as expected
+PASS timer_kit mutation: playground manifest drops timer_kit -> FAIL as expected
+PASS timer_kit mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS timer_kit live: controls exposed, single 480x480 canvas, draw calls <= 240
+PASS timer_kit live: READY +/- steppers adjust minutes; RUNNING locks +/- until unlocked
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: FAIL timer_kit live: header press toggles COUNTDOWN / STOPWATCH mode
+
+false !== true
+
+    at Object.<anonymous> (/tmp/lume-r256-wt/tests/timer_kit.js:418:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.1

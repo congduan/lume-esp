@@ -2902,3 +2902,32 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   86 pass / 0 fail / 1 skipped，`lume check examples/counter --no-emu` PASS。
   无出网、无真实 key、无真机；接板后的音频听感 / 时延 / barge-in 手感、
   真实服务商鉴权与错误体格式全部 deferred。
+
+## r256 / shell.SegmentedControl（纯 runtime + app，固件零改动）
+
+- **已落地**：`shell.SegmentedControl` 以纯 View/Text 实现 2..6 选一互斥切换；
+  `value` 是索引或 signal getter 的受控契约，组件不持状态副本；选中段使用
+  theme accent、未选中 surfaceAlt，bound style getter 在 publish 时只改 ATTR
+  （host 实测 `create`/`remove` 均为 0），整段为 ≥48px 高触控热区，圆角 ≤12，`gap=2`。
+  `timer_kit` 的 mode 二态与 `shell_demo` 的三态均已迁移；`.d.ts` + API 文档
+  172 → 173 entries。
+- **Text ink 的 ABI 限制（快照，非“板上已验证”）**：bridge 的 `lume_attr_t`
+  没有 `LUME_ATTR_TEXT_COLOR`，`LUME_NODE_TEXT` 在 C 侧固定白字
+  （`firmware/components/lume-ui-bridge/lume_ui_bridge.c:465`）。因此选中段传出的
+  `color` getter（深色 `bg` ink / 未选中 `text` ink）目前在板上无对应 ATTR，
+  **不能声称深色文字已上板**；host harness 只验证该 getter 的取值随选择变化。
+  如需真深色字，须单独开固件 ABI 刀，本刀不动 firmware。
+- **height 40..128 与 48px 触控红线的取舍**：为对齐 Switch/Slider 家族参数区间，
+  显式 height 允许 40（调用方主动压低热区）；默认 48 满足 DESIGN-TOKENS #3/#125。
+  板上使用建议始终 ≥48。
+- **消费范围**：`settings` 五页是 `ATTR_VISIBLE` 页面树，语义与本控件不属于同一层，
+  本刀不迁移。CO5300 段切换观感、对比度、触感全部 **deferred to board bring-up**。
+- **验证（全部 host / browser 证据，无真机、无固件构建）**：`tests/shell_segmented.js`
+  11 PASS；`tests/shell_demo.js` 4 PASS；`timer_kit` 迁移前 53 PASS / 后 58 PASS；
+  组件族 8 份 harness 0 FAIL；全量 `tests/*.js` 123 份 0 FAIL（原 121 + 2 新）；
+  `npm test --prefix tools/lume` 87 tests / 86 pass / 0 fail / 1 skipped；
+  两份 `lume check --no-emu` PASS；playground build 79 apps + verify 全 PASS；
+  `gen_api_docs.py --check` 绿（173 entries）、`check_website.py` 四类 none、
+  `gen_examples_gallery.py --check` 绿；新增手工代码行非 ASCII 0 命中。
+  原始输出在 `artifacts/r256/`；`git diff origin/main -- firmware/ runtime/prelude`
+  与 `git diff origin/main --stat -- firmware/` 均为空，**未跑 idf.py build/size**。

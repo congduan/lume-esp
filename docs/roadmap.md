@@ -4031,3 +4031,35 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
 - **未做真机验收**：TF 卡真实 seek 延迟、拖拽手感、长曲启动卡顿、音频与帧时
   deferred to board bring-up；host/编译证据只覆盖代码链路。未动 vendored、prelude、
   ui-bridge、gateway、其他 examples；未改里程碑 checkbox；未 push。
+
+### r256 result — `shell.SegmentedControl`（M5 Component library，纯 runtime + app，固件零改动）
+
+基线 `origin/main = c1bdcfe`，worktree `/tmp/lume-r256-wt`，分支
+`r256-segmented-control`。完整证据见 `docs/r256-report.md` 与 `artifacts/r256/`。
+
+- **组件**：`runtime/shell.js` 新增 `SegmentedControl` 并注册进 shell 导出表。
+  契约对齐受控组件家族：`options` 为 2..6 个 ASCII 标签或 `{label,value?}`；
+  `value` 为索引或 signal getter（clamp 到合法区间），组件不持状态副本；
+  `onChange(index)` 只回报；`width/height/x/y/parent/style?`（height 40..128，默认 48）。
+  纯 View/Text 实现，选中段 bound `background` getter 取 theme accent、未选中
+  surfaceAlt，publish 时只发 ATTR、不 createNode；整段为点击热区，圆角 ≤12、gap=2。
+  `shell.dispose(root)` 经既有 `cleanups` 链移除全部节点。
+- **契约与消费**：`.d.ts` 新增 `SegmentedOption` / `SegmentedControlProps` /
+  `SegmentedControl`，API 目录 172 → 173 entries，`website/api.html` 重生成。
+  `examples/timer_kit/app.js` 的 mode 二态改用共享控件（保留旧测试锚点并新增段级锚点，
+  既有断言不回退）；`examples/shell_demo/app.js` 加三段 signal 驱动演示。`settings`
+  五页属 `ATTR_VISIBLE` 页面树语义，本刀不迁移。
+- **验证**：`tests/shell_segmented.js` 11 PASS（含 options 越界 / 受控 value /
+  onChange 载荷 / dispose / ATTR-only 重渲染 / accent+surfaceAlt 取色 / ASCII / mutation
+  proof）；新 `tests/shell_demo.js` 4 PASS；`timer_kit` 迁移前 53 PASS、后 58 PASS；
+  组件族 8 份 harness 0 FAIL；全量 `tests/*.js` 123 份 0 FAIL（原 121 + 2 新）；
+  `npm test --prefix tools/lume` 87 tests / 86 pass / 0 fail / 1 skipped；
+  两份 `lume check --no-emu` PASS；playground build 79 apps + verify 全 PASS；
+  `gen_api_docs.py --check` 绿（173 entries）、`check_website.py` 四类 none、
+  `gen_examples_gallery.py --check` 绿；新增手工代码行非 ASCII 0 命中。
+- **固件零改动**：`git diff origin/main -- firmware/ runtime/prelude` 与
+  `git diff origin/main --stat -- firmware/` 均为空；**未跑 `idf.py build` / `idf.py size`**。
+- **未做真机验收**：bridge 无 `LUME_ATTR_TEXT_COLOR`，Text 深色 ink getter 当前在板上
+  无对应 ATTR（已登记 `KNOWN-SIMPLIFICATIONS.md` r256）；CO5300 触控手感、段切换观感、
+  对比度、sleep current、radio、bundle 推送全部 deferred to board bring-up；host/browser
+  证据只覆盖代码链路。未改里程碑 checkbox；未 push。

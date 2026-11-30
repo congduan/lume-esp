@@ -1,0 +1,8 @@
+PASS tests/shell_components.js
+PASS tests/shell_demo.js
+PASS tests/shell_keyboard.js
+PASS tests/shell_segmented.js
+PASS tests/shell_slider.js
+PASS tests/shell_sparkline.js
+PASS tests/clickwheel.js
+PASS tests/colorpicker.js
