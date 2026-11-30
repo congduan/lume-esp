@@ -305,6 +305,34 @@ declare namespace lume.ui.shell {
   /** Boolean toggle: track + knob Views with theme-token state colours.
    * A press anywhere on the root emits onChange(!value); no internal state. */
   function Switch(props?: SwitchProps): lume.ui.Node;
+  /** One mutually exclusive choice from 2..6 labelled segments (r256). */
+  interface SegmentedOption {
+    /** Printable ASCII label rendered in the segment. */
+    label: string;
+    /** Optional app-side payload; onChange still receives the segment index. */
+    value?: unknown;
+  }
+  interface SegmentedControlProps {
+    parent?: lume.ui.Node;
+    /** 2..6 plain ASCII labels, or {label, value?} records; other lengths throw. */
+    options: Array<string | SegmentedOption>;
+    /** Selected index, or a signal getter returning one; clamped to [0, options.length-1].
+     * Controlled: the component holds no copy of the state. Defaults to 0. */
+    value?: number | (() => number);
+    /** Called with the pressed segment's index. Does not set the value itself. */
+    onChange?: (index: number) => void;
+    /** Total width in px (default screen width - 48); segment height in px
+     * (40..128, default 48; use >=48 on board for the touch-target red line). */
+    width?: number; height?: number;
+    x?: number; y?: number;
+    style?: lume.ui.Style;
+  }
+  /** Controlled N-way segmented control. Pure View/Text: the selected segment
+   * uses the accent fill, others surfaceAlt, through bound background getters
+   * so a signal publish rewrites only attributes (no node rebuild). No Canvas.
+   * dispose(node) removes the root, segments and labels. CO5300 contrast and
+   * touch feel are deferred to board bring-up. */
+  function SegmentedControl(props?: SegmentedControlProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */

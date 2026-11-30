@@ -436,6 +436,81 @@
     cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
     return root;
   }
+  /* r256: controlled N-way segmented control. The selected index stays in the
+   * app's signal (or as a plain number); the component holds no state copy,
+   * exactly like the r151 form primitives. Pure View/Text composition: no
+   * Canvas, no pixel budget, and every node joins the shell dispose chain.
+   * Labels are printable ASCII (r64). Selected/unselected fills are bound
+   * style functions, so a signal publish rewrites only ATTR_BG_COLOR on each
+   * segment -- no node rebuild. On-device contrast/touch feel is deferred to
+   * board bring-up. */
+  function segmentedOptions(options) {
+    if (!Array.isArray(options)) throw new TypeError('lume: SegmentedControl options must be an array');
+    if (options.length < 2 || options.length > 6)
+      throw new RangeError('lume: SegmentedControl requires 2..6 options');
+    return options.map(function (entry) {
+      var plain = typeof entry === 'string';
+      var label = plain ? entry : (entry && !Array.isArray(entry) ? entry.label : undefined);
+      if (typeof label !== 'string' || !/^[\x20-\x7E]*$/.test(label))
+        throw new TypeError('lume: SegmentedControl labels must be printable ASCII strings');
+      return { label: label, value: plain ? undefined : entry.value };
+    });
+  }
+  function indexValue(name, value, fallback) {
+    var v = value === undefined ? fallback : value;
+    if (typeof v !== 'function' && (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v))
+      throw new TypeError('lume: ' + name + ' must be an integer index or a signal function');
+    return v;
+  }
+  function readIndex(v, count) {
+    var i = typeof v === 'function' ? v() : v;
+    if (!isFinite(i) || Math.floor(i) !== i) return 0;
+    return Math.max(0, Math.min(count - 1, i));
+  }
+  function SegmentedControl(p) {
+    p = p || {};
+    callback('SegmentedControl onChange', p.onChange);
+    var options = segmentedOptions(p.options);
+    var count = options.length;
+    var screen = typeof __lumeScreen === 'object' ? __lumeScreen : {w:480,h:480};
+    var width = positive('SegmentedControl width', p.width, Math.max(40, screen.w - 48), 16384);
+    var height = p.height === undefined ? 48 : p.height;
+    if (!isFinite(height) || Math.floor(height) !== height || height < 40 || height > 128)
+      throw new RangeError('lume: SegmentedControl height must be 40..128 pixels');
+    var value = indexValue('SegmentedControl value', p.value, 0);
+    var gap = 2, radius = Math.min(12, Math.floor(height / 2));
+    /* The ink getters mirror Switch's theme-token colouring. The current
+     * bridge has no per-node text colour attribute, so on-board text follows
+     * the label default; see docs/KNOWN-SIMPLIFICATIONS.md (r256). */
+    var accent = color('accent', '#40D8B0'), off = color('surfaceAlt', '#1C3449');
+    var darkInk = color('bg', '#07111D'), ink = color('text', '#F2F7FB');
+    function selected(i) { return readIndex(value, count) === i; }
+    var style = { x: p.x === undefined ? Math.floor((screen.w - width) / 2) : p.x,
+      y: p.y === undefined ? 24 : p.y, width: width, height: height,
+      display: 'flex', flexDirection: 'row', gap: gap, padding: 0,
+      borderRadius: radius, background: color('surface', '#132435'), scroll: 'none' };
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var root = View({ parent: p.parent, style: style }, []);
+    var nodes = [root];
+    var segmentWidth = Math.floor((width - gap * (count - 1)) / count);
+    function addSegment(i) {
+      /* Give the last segment the rounding remainder so gaps + segments add
+       * up to exactly `width` (deterministic ATTR_WIDTH on the host too). */
+      var w = segmentWidth + (i === count - 1 ? width - gap * (count - 1) - segmentWidth * count : 0);
+      var segment = View({ parent: root, style: {
+        width: w, height: height, borderRadius: radius, padding: 0, gap: 0,
+        display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        background: function () { return selected(i) ? accent() : off(); }, scroll: 'none' },
+        onPress: function () { if (p.onChange) p.onChange(i); } });
+      nodes.push(segment);
+      nodes.push(Text({ parent: segment, text: options[i].label,
+        style: { fontSize: 14, scroll: 'none',
+          color: function () { return selected(i) ? darkInk() : ink(); } } }));
+    }
+    for (var i = 0; i < count; i++) addSegment(i);
+    cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
+    return root;
+  }
   function Slider(p) {
     p = p || {};
     callback('Slider onChange', p.onChange);
@@ -1012,6 +1087,7 @@
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
+  shell.SegmentedControl = SegmentedControl;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
