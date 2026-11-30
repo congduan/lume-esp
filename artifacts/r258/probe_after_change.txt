@@ -1,0 +1,18 @@
+[1] garbage
+    DATA 9
+    ERR bad-magic 0
+    DATA 9
+    data=2 err=1 dropped=15 state=0
+[2] 1 byte dropped
+    ERR bad-crc 9
+    DATA 9
+    data=1 err=1 reason=bad-crc dropped=11 state=0
+[3] torn + B + C
+    ERR bad-crc 9
+    DATA 9
+    data=1 err=1 reason=bad-crc dropped=28 state=0
+[4] abort preserving LUM window
+    before abort state=2 sync_n=4 payload_n=5
+    after abort state=3 dropped=5
+    DATA 9
+    data=1 err=0 reason= dropped=0 state=0

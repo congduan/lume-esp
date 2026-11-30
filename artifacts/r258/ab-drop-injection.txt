@@ -1,0 +1,11 @@
+=== OLD (HEAD codec, parser_init on timeout) ===
+  stream: torn A header+2 payload bytes, then first 3 bytes of B's magic, then rest of B and C
+    state before timeout = 2
+    parser_init: state=0 (window discarded)
+    ERR bad-magic len=0
+    DATA len=9
+=== NEW (r258 codec, abort_frame keeps window) ===
+  stream: torn A header+2 payload bytes, then first 3 bytes of B's magic, then rest of B and C
+    state before timeout = 2
+    abort_frame: state=3 dropped=5
+    DATA len=9

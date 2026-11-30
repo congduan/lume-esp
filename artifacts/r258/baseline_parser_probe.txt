@@ -1,0 +1,22 @@
+BASELINE lume_frame.c parser behavior (pre-change)
+[1] valid A + 12 garbage 0xFF + valid B (expect bad-magic then resync)
+  case1
+    EVENT DATA len=9
+    EVENT ERR reason=bad-magic len=0
+    EVENT DATA len=9
+    => data=2 err=1 reason=bad-magic errlen=0 state=0
+[2] valid A with ONE byte dropped mid-payload + valid B immediately
+  case2
+    EVENT ERR reason=bad-crc len=9
+    EVENT DATA len=9
+    => data=1 err=1 reason=bad-crc errlen=9 state=0
+[3] torn A (header + 4 payload bytes) + valid B immediately (no timeout)
+  case3
+    EVENT ERR reason=bad-crc len=9
+    EVENT DATA len=9
+    => data=1 err=1 reason=bad-crc errlen=9 state=0
+[4] bad magic XXXX + valid A
+  case4
+    EVENT ERR reason=bad-magic len=0
+    EVENT DATA len=9
+    => data=1 err=1 reason=bad-magic errlen=0 state=0

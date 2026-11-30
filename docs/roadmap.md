@@ -183,11 +183,12 @@ Next, in the order I would take it:
    16.7 KB minimum free, while 48 lines needs 46 KB, so this cannot move until
    internal RAM is freed elsewhere. Full-canvas `render` measures 26 ms average,
    so it is the next lever once memory allows.
-5. **USB CDC reliability under load.** With an app at full frame rate, host
-   transfers lose bytes (`frame rejected: bad-crc`, `screenshot payload truncated
-   456240 != 460800`, launch ACK timeouts). Not a rendering defect, but it blocks
-   automated visual checks, so the screenshot-scan regression harness described
-   below cannot run in CI before it is fixed.
+5. **USB CDC reliability under load.** **LANDED in r258** (see `### r258 result`
+   below; this entry is kept for the historical rationale). With an app at full
+   frame rate, host transfers lose bytes (`frame rejected: bad-crc`, `screenshot
+   payload truncated 456240 != 460800`, launch ACK timeouts). Not a rendering
+   defect, but it blocks automated visual checks, so the screenshot-scan
+   regression harness described below cannot run in CI before it is fixed.
 6. **Move whole-frame examples onto retained paths** — **LANDED in r49**, kept
    for the historical rationale (re-verified in r248; see `### r49 result` and
    `docs/r248-report.md`). The dispatch named `dashboard`, `watchface` and
@@ -4087,3 +4088,29 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
 - **未做真机验收**：本刀只证明 ATTR 链路与编译产物，不证明 CO5300 上文字对比度/观感；
   sleep current、radio、bundle 推送等板上指标继续 deferred。未改里程碑 checkbox；
   未 push。
+
+### r258 result — USB CDC 满负载传输可靠性收口
+
+基线 `origin/main = 1f28ec3`（2026-11-30）；worktree `/tmp/lume-r258-wt`，分支
+`r258-usb-reliability`。完整证据见 `docs/r258-report.md` 与 `artifacts/r258/`。
+
+- **先证后写**：`lume_frame.c` 自 r26 已有滑动窗口 + RESYNC（坏 magic / bad-crc 后可
+  恢复）；探针实证的真正缺口是「丢弃字节无诊断」与「撕裂半帧时 ST_BODY 吞掉下一帧
+  magic，且 USB RX 超时用 `parser_init` 全量重置窗口」。不引入会误伤 payload 内合法
+  magic 字符串的推测式 resync。
+- **固件**：parser 增加 `dropped_bytes` 计数与 `lume_frame_parser_abort_frame()`（保留
+  rolling window）；`usb_rx_task` 日志丢弃字节数、超时 abort 后重置 `last_rx` 防重复
+  timeout 回复；`lume_tx_write_retry` 迭代上限改为按长度计算，消除 325B S64 行被切成
+  >16 次短写时的误报 `shot-tx`。**线格式与帧类型零改动**，旧 host 完全兼容。
+- **host**：`transport.js` 增加 opt-in PAUS/RESM 传输窗口（CLI USB 路径开启，默认关），
+  重试判定泛化到可重试的非帧错误；`shot.js` 截断错误置 `retryable`；`lume.js` 在
+  USB `openDevice` 开启窗口。PAUS 在当前固件只停应用 JS tick（`__lume_pause`），不停
+  LVGL task / 面板，已如实登记。
+- **验证**：两份新/扩展 harness（14 + 27 项）、全量 `tests/*.js` 0 FAIL、
+  `npm test --prefix tools/lume` 90 pass、两份 `lume check --no-emu` PASS、
+  playground build+verify 与三个站点脚本全绿；`idf.py build` / `idf.py size` 绿
+  （Flash Code 2,055,420 / Flash Data 855,204 / DIRAM 247,199；IRAM 16,384 Remain 0
+  硬线未破；Total 3,051,879）。
+- **未做真机验收**：真实 USB-Serial/JTAG 电气层、满帧率下真实丢字节率、bad-crc 复现与
+  截图实测吞吐无法在本环境验收；device-sim 无 USB 字节注入点，以编解码器层 A/B 注入
+  替代。板上指标继续 deferred，不假称已修复真机问题。未改里程碑 checkbox；未 push。
