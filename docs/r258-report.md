@@ -125,8 +125,9 @@ Project build complete.
 - **板上验收 pending**：真机 USB-Serial/JTAG 电气层、满帧率下的真实丢字节率、bad-crc
   复现、截图实测吞吐、PAUS 对实际帧泵的影响均**无法在本环境验收**。交付物是固件编译绿
   + host/编解码器全链路证据 + 状态机正确性证明，**不假称已修复真机问题**。
-- **PAUS 语义不完整**：只停应用 JS tick，不停 LVGL task / 面板（需 lume-board 层改动，
-  超出本刀改动面）；已通过 host 窗口接出，固件侧补齐留待接板轮。
+- **PAUS 语义不完整（r258 当时状态）**：只停应用 JS tick，不停 LVGL task / 面板（需
+  lume-board 层改动，超出 r258 改动面）；已通过 host 窗口接出。固件侧渲染暂停窗已在
+  **r259** 补齐，见 `docs/r259-report.md` 与 `docs/roadmap.md` 的 `### r259 result`。
 - **device-sim 注入不可行**：无 USB 帧字节注入点；以编解码器层 A/B 注入替代，见 §1。
 - **未改帧线格式、未新增帧类型、未改里程碑 checkbox、未 push**；`docs/build.md`
   cross-check 表无需变更（协议描述未变）。

@@ -1,0 +1,8 @@
+PASS power-up default state: unpaused, panel awake, no redraw
+PASS PAUS parks only the frame pump; RESM unparks it
+PASS idempotent PAUS (3x) and redundant RESM (2x)
+PASS rx-timeout / reconnect fallback releases a stranded window
+PASS panel sleep/wake interaction: no panel DCS from window API
+PASS SHOT inside PAUS window completes without deadlock (4 polls vs 500-poll timeout)
+PASS r259 render-pause state machine: 47 checks
+PASS r259 source wiring: dispatch, fallbacks, capture path, no wire change

@@ -4104,8 +4104,8 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   >16 次短写时的误报 `shot-tx`。**线格式与帧类型零改动**，旧 host 完全兼容。
 - **host**：`transport.js` 增加 opt-in PAUS/RESM 传输窗口（CLI USB 路径开启，默认关），
   重试判定泛化到可重试的非帧错误；`shot.js` 截断错误置 `retryable`；`lume.js` 在
-  USB `openDevice` 开启窗口。PAUS 在当前固件只停应用 JS tick（`__lume_pause`），不停
-  LVGL task / 面板，已如实登记。
+  USB `openDevice` 开启窗口。PAUS 当时只停应用 JS tick（`__lume_pause`），不停
+  LVGL task / 面板，已如实登记；**r259 已在固件侧补齐渲染暂停窗，见 `### r259 result`**。
 - **验证**：两份新/扩展 harness（14 + 27 项）、全量 `tests/*.js` 0 FAIL、
   `npm test --prefix tools/lume` 90 pass、两份 `lume check --no-emu` PASS、
   playground build+verify 与三个站点脚本全绿；`idf.py build` / `idf.py size` 绿
@@ -4114,3 +4114,30 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
 - **未做真机验收**：真实 USB-Serial/JTAG 电气层、满帧率下真实丢字节率、bad-crc 复现与
   截图实测吞吐无法在本环境验收；device-sim 无 USB 字节注入点，以编解码器层 A/B 注入
   替代。板上指标继续 deferred，不假称已修复真机问题。未改里程碑 checkbox；未 push。
+
+### r259 result — PAUS 语义固件侧补齐（渲染暂停窗）
+
+基线 `origin/main = a195497`（2026-11-30）；worktree `/tmp/lume-r259-wt`，分支
+`r259-paus-fw-window`。完整证据见 `docs/r259-report.md` 与 `artifacts/r259/`。
+
+- **先证后写**：paused 分支跳过 `capture_tick`/`lv_timer_handler`，而 SHOT 的完成信号
+  来自 REFR_READY；CLI 的 `screenshot()` 又被 `withPause()` 包住，因此「窗内 SHOT」
+  是常规路径。实证 `lv_inv_area()` 只 resume 刷新计时器而不立即使其 due，故 paused
+  分支必须持续轮询 capture pending 并驱动刷新，不能只调一次 `lv_timer_handler()`。
+- **固件**：新增零平台依赖的 `lume_render_pause.h`（生产状态机，host 直接编译）；
+  `lume_board.c` 公开 `lume_board_pause_rendering()/resume_rendering()`，PAUS 幂等、
+  不碰 panel DCS，RESM 不唤醒睡着的面板；paused 分支在 capture pending 时补服务，
+  正常帧路径零回退。`lume_hotreload.c` 的 PAUS/RESM dispatch 接通两半语义，并在
+  USB rx 超时与 TCP 连接建立/结束时做幂等兜底。**线格式与帧类型零改动**。
+- **死锁取舍**：选「paused 分支仍服务 capture」（改动面最小、无 RESM 竞态）；放弃
+  SHOT 临时解除暂停（竞态）与新增 `lv_refr_now()` 完成路径（第二套语义）。窗内 SHOT
+  约 4 次 10 ms 轮询完成，远低于 5 s timeout。
+- **验证**：新 harness（47 checks + 源码接线）、全量 `tests/*.js` 0 FAIL、
+  `npm test --prefix tools/lume` 90 pass、两份 `lume check --no-emu` PASS、
+  playground build+verify（79 apps）与三个站点脚本全绿；`idf.py build` / `idf.py size`
+  绿（Flash Code 2,055,728 / Flash Data 855,204 / DIRAM 247,191；IRAM 16,384 Remain 0
+  硬线未破；Total 3,052,187，较 r258 +308 B）。
+- **未做真机验收**：真实 USB-Serial/JTAG 电气层、满帧率下 PAUS 对丢字节率/帧率的实际
+  改善只能板上验收，继续 deferred。device-sim 无 USB 帧字节注入点，设备级窗口内截图
+  smoke 不可行，以 host 生产状态机 C 层 A/B（有修复 vs 死锁对照）替代。不假称已修复
+  真机问题；未改里程碑 checkbox；未 push。
