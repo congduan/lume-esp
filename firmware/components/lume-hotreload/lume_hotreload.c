@@ -871,22 +871,34 @@ static void usb_rx_task(void *arg)
             for (int i = 0; i < n; i++) {
                 lume_frame_parser_feed(&s_usb_parser, chunk[i]);
             }
+            /* r258: report how many stream bytes the codec threw away while
+             * sliding its magic window. A non-zero value is the firmware-side
+             * signature of USB CDC byte loss under load. */
+            size_t dropped = lume_frame_parser_take_dropped(&s_usb_parser);
+            if (dropped > 0) {
+                ESP_LOGW(TAG, "USB RX resync discarded %u byte(s)",
+                         (unsigned)dropped);
+            }
         } else if (usb_parser_mid_frame(&s_usb_parser) &&
                    (TickType_t)(xTaskGetTickCount() - last_rx) >=
                        pdMS_TO_TICKS(USB_RX_FRAME_TIMEOUT_MS)) {
             /* Lost bytes mid-frame strand the length-counted parser in ST_BODY
-             * or ST_HDR with no frame timeout in lume_frame.c. Release any
-             * staged PSRAM buffer, reset to ST_MAGIC, and notify the host so
-             * it can resync and retry instead of waiting 15 s for ACK timeout. */
+             * or ST_HDR with no frame timeout in lume_frame.c. Abort the frame
+             * (freeing staged PSRAM) but KEEP the rolling magic window so a
+             * new frame straddling the timeout boundary is still recognised;
+             * notify the host so it can retry instead of waiting 15 s for ACK. */
             size_t stalled_len = s_usb_parser.payload_len;
-            ESP_LOGW(TAG, "USB RX frame idle timeout (state=%d got=%u/%u); reset",
+            ESP_LOGW(TAG, "USB RX frame idle timeout (state=%d got=%u/%u); abort",
                      (int)s_usb_parser.state, (unsigned)s_usb_parser.payload_n,
                      (unsigned)stalled_len);
-            if (s_usb_parser.payload != NULL) {
-                psram_free(s_usb_parser.payload);
-            }
-            lume_frame_parser_init(&s_usb_parser, psram_alloc, psram_free,
-                                   on_frame_event, &s_usb_sink);
+            lume_frame_parser_abort_frame(&s_usb_parser);
+            size_t dropped = lume_frame_parser_take_dropped(&s_usb_parser);
+            ESP_LOGW(TAG, "USB RX resync discarded %u byte(s) on frame abort",
+                     (unsigned)dropped);
+            /* The abort may land in ST_HDR if the preserved window already
+             * held a magic; arm a FRESH timeout so one stalled frame cannot
+             * emit a stream of "timeout" replies on every empty poll. */
+            last_rx = xTaskGetTickCount();
             reply_line(s_usb_sink, false, stalled_len, "timeout");
         }
     }

@@ -48,7 +48,14 @@ export function decodeShot(lines) {
   const b64 = lines.map(l => SHOT_DATA.exec(l)).filter(Boolean).map(m => m[1]).join('');
   const data = Buffer.from(b64, 'base64');
   if (data.length !== bytes) {
-    throw new Error(`screenshot payload truncated: ${data.length} != ${bytes} bytes`);
+    /* r258: a whole S64 line lost on the USB CDC TX path is a transport
+     * failure, not a malformed image. Mark it retryable so the transport can
+     * re-arm the capture under a fresh PAUS window; the message is unchanged
+     * so the scan harness still reports a clean failure when retries are off. */
+    const err = new Error(`screenshot payload truncated: ${data.length} != ${bytes} bytes`);
+    err.retryable = true;
+    err.shotReason = 'truncated';
+    throw err;
   }
   if (crc32(data) !== crc) {
     throw new Error('screenshot CRC mismatch - retry (device log noise corrupted the stream)');

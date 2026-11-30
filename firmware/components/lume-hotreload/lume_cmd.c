@@ -4,6 +4,7 @@
  * compiled verbatim on the host by tests/apps_protocol.c.
  */
 #include "lume_cmd.h"
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -254,7 +255,12 @@ bool lume_tx_write_retry(const uint8_t *buf, size_t len, int max_retries,
 
     size_t sent = 0;
     int stall_retries = 0;
-    const int max_iters = max_retries + 16;
+    /* r258: every successful write advances at least one byte, so `len`
+     * successful iterations suffice, plus `max_retries` stalls. The old
+     * fixed `max_retries + 16` cap aborted a 325-byte S64 line split into
+     * more than 16 short writes under USB load with a spurious "shot-tx". */
+    const int max_iters = len > (size_t)(INT_MAX - max_retries - 2)
+                          ? INT_MAX : (int)len + max_retries + 2;
 
     for (int iter = 0; iter < max_iters && sent < len; iter++) {
         int w = ops->write(buf + sent, len - sent, ops->user);

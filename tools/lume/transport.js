@@ -1,5 +1,5 @@
 import { SerialPort } from 'serialport';
-import { frame, cmdFrame, bytecodeFrame, replFrame, decodeReplLines } from './protocol.js';
+import { CONTROL, frame, cmdFrame, bytecodeFrame, replFrame, decodeReplLines } from './protocol.js';
 import { decodeShot, formatShotError } from './shot.js';
 
 const ACK_TIMEOUT_MS = 15000;
@@ -61,6 +61,12 @@ export function attachPort(port, selected, {
   maxRetries = DEFAULT_MAX_RETRIES,
   resyncDelayMs = DEFAULT_RESYNC_DELAY_MS,
   ackTimeoutMs = ACK_TIMEOUT_MS,
+  // r258: opt-in PAUS/RESM bracket around large transfers. The device pauses
+  // the app JS tick (no new LVGL dirty areas) while the bytes move, so an app
+  // at full frame rate cannot starve the USB CDC ring. Default off so older
+  // firmwares / mock ports see byte-for-byte the same write stream.
+  pauseWindow = false,
+  pauseSettleMs = 20,
 } = {}) {
   const retryLimit = Number.isInteger(maxRetries) && maxRetries >= 0 ? maxRetries : DEFAULT_MAX_RETRIES;
   let pending = null;
@@ -216,8 +222,12 @@ export function attachPort(port, selected, {
         return await sendOnce(bytes, kind, extraFactory);
       } catch (err) {
         lastErr = err;
-        const canRetry = Boolean(err && err.retryable &&
-          (err.frameError ? true : (err.timeout && retryOnTimeout)) &&
+        // r258: frame-layer rejections already carry their own retryable
+        // flag; timeouts honour retryOnTimeout; other errors (e.g. a lost S64
+        // line reported as "screenshot payload truncated") opt in with
+        // err.retryable. No new frame types are invented on the wire.
+        const canRetry = Boolean(err && err.retryable === true &&
+          (err.timeout ? retryOnTimeout : true) &&
           port.isOpen && attempt < retryLimit);
         if (!canRetry) throw err;
         // Drive the device parser back into ST_RESYNC and drain any preamble
@@ -235,26 +245,42 @@ export function attachPort(port, selected, {
   };
   const pushFrame = async bytes =>
     sendWithRetry(bytes, 'bundle', () => ({ length: bytes.length - 12 }));
+  /* r258: bracket large transfers with the existing PAUS/RESM control frames
+   * (no wire change). Firmware turns PAUS into __lume_pause, which stops the
+   * app tick and therefore new LVGL dirty areas; RESM always runs in finally
+   * so a failed transfer cannot leave the app paused. Control frames are
+   * written raw: they have no reply and must not enter the retry state. */
+  const withPause = async fn => {
+    if (!pauseWindow) return fn();
+    await writeRaw(CONTROL.pause);
+    try {
+      if (pauseSettleMs > 0) await sleep(pauseSettleMs);
+      return await fn();
+    } finally {
+      await writeRaw(CONTROL.resume);
+    }
+  };
   return {
     path: selected,
     async push(source) {
-      return pushFrame(frame(source));
+      return withPause(() => pushFrame(frame(source)));
     },
     /** r43b: push a bytecodePayload() buffer in a "LUMB" frame. */
     async pushBytecode(payload) {
-      return pushFrame(bytecodeFrame(payload));
+      return withPause(() => pushFrame(bytecodeFrame(payload)));
     },
     /** Command frame answered by CMD OK/ERR (store/list/remove/meta). */
     async command(text) {
-      return sendWithRetry(cmdFrame(text), 'cmd', () => ({ lines: [] }));
+      return withPause(() => sendWithRetry(cmdFrame(text), 'cmd', () => ({ lines: [] })));
     },
     /** Command frame answered by the engine's RELOAD OK/ERR (launch/home). */
     async commandReload(text) {
-      return sendWithRetry(cmdFrame(text), 'launch', () => ({}));
+      return withPause(() => sendWithRetry(cmdFrame(text), 'launch', () => ({})));
     },
     /** SHOT command: full-frame RGB565 screenshot streamed back as S64 lines. */
     async screenshot() {
-      return sendWithRetry(cmdFrame('SHOT'), 'shot', () => ({ shotLines: [], shotStarted: false }));
+      return withPause(() => sendWithRetry(cmdFrame('SHOT'), 'shot',
+        () => ({ shotLines: [], shotStarted: false })));
     },
     /** r115 REPL: eval one JS expression on the device's current app ctx. */
     async repl(expr) {

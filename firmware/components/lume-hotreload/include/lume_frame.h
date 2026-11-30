@@ -143,6 +143,7 @@ typedef struct {
     size_t   payload_len;
     size_t   payload_n;
     uint32_t want_crc;
+    size_t   dropped_bytes;                /* r258: bytes discarded while resyncing */
     lume_frame_alloc_fn alloc;
     lume_frame_free_fn  free_fn;
     lume_frame_event_fn on_event;
@@ -154,6 +155,18 @@ void lume_frame_parser_init(lume_frame_parser_t *p,
                             lume_frame_event_fn on_event, void *user);
 /* Feed ONE byte. Emits at most one event per completed unit. */
 void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t byte);
+
+/* r258: return and clear the number of bytes discarded since the last call
+ * while seeking a magic (bad magic, bad CRC, rejected frames, resync padding,
+ * and bytes abandoned by an abort). Single-owner counter: only the task that
+ * feeds this parser reads it. */
+size_t lume_frame_parser_take_dropped(lume_frame_parser_t *p);
+
+/* r258: abort a stalled mid-frame parse (ST_MAGIC/ST_HDR/ST_BODY) and return
+ * to resync. Unlike lume_frame_parser_init(), the rolling sync window and all
+ * injected callbacks are PRESERVED, so a magic straddling the abort boundary
+ * can still be recognised. Staged bytes are freed and counted as dropped. */
+void lume_frame_parser_abort_frame(lume_frame_parser_t *p);
 
 /* ---- §2 WiFi-OTA channel helpers ---- */
 /* Token = 16 random bytes hex-encoded = 32 lowercase hex chars + NUL.

@@ -221,6 +221,9 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
                 p->kind = LUME_FRAME_KIND_REPL;
                 enter_hdr(p);
             } else {
+                /* Four consumed bytes carried no usable magic (r258: account
+                 * for them so the RX task can log how much stream was lost). */
+                p->dropped_bytes += LUME_FRAME_MAGIC_LEN;
                 reject(p, "bad-magic", 0);
                 enter_resync(p);
             }
@@ -232,6 +235,9 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
         if (kind != 0) {
             p->kind = magic_kind_to_frame_kind(kind);
             enter_hdr(p);          /* the 4 magic bytes were just consumed */
+        } else {
+            /* One more byte skipped while sliding the window forward. */
+            p->dropped_bytes++;
         }
         break;
     }
@@ -244,9 +250,11 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
             p->want_crc = load_le32(p->hdr + LUME_FRAME_LEN_LEN);
 
             if (total_len == 0) {
+                p->dropped_bytes += LUME_FRAME_HDR_LEN;
                 reject(p, "empty", 0);
                 enter_resync(p);
             } else if (total_len > LUME_FRAME_MAX_PAYLOAD) {
+                p->dropped_bytes += LUME_FRAME_HDR_LEN;
                 reject(p, "too-large", total_len);
                 enter_resync(p);
             } else {
@@ -256,6 +264,7 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
                 if (p->payload == NULL) {
                     /* oom: still consume exactly total_len bytes to stay
                      * aligned; NULL payload == discard mode. */
+                    p->dropped_bytes += total_len;
                     reject(p, "oom", total_len);
                 }
                 p->state = LUME_FRAME_ST_BODY;
@@ -275,6 +284,9 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
             }
             uint32_t got = lume_frame_crc32(p->payload, p->payload_len);
             if (got != p->want_crc) {
+                /* The whole staged frame is untrustworthy; the sliding window
+                 * now hunts for the next magic. Count those bytes (r258). */
+                p->dropped_bytes += p->payload_len;
                 reject(p, "bad-crc", p->payload_len);
                 release_payload(p);
                 enter_resync(p);
@@ -296,6 +308,24 @@ void lume_frame_parser_feed(lume_frame_parser_t *p, uint8_t b)
         }
         break;
     }
+}
+
+size_t lume_frame_parser_take_dropped(lume_frame_parser_t *p)
+{
+    size_t n = p->dropped_bytes;
+    p->dropped_bytes = 0;
+    return n;
+}
+
+void lume_frame_parser_abort_frame(lume_frame_parser_t *p)
+{
+    /* Bytes already consumed from a stalled frame are unrecoverable. Count
+     * header/body/magic fragments, free staging, then resume the SAME rolling
+     * window: a magic ending at (or just before) the abort boundary must not
+     * be thrown away when the USB RX idle timeout fires. */
+    p->dropped_bytes += (size_t)p->magic_n + (size_t)p->hdr_n + p->payload_n;
+    release_payload(p);
+    enter_resync(p);
 }
 
 /* ------------------------------------------------------------------ */

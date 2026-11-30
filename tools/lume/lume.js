@@ -185,7 +185,10 @@ async function appMeta(dir) {
 }
 
 async function openDevice({ ota, token, otaPort, port }) {
-  return ota ? openOta(ota, token, otaPort ?? OTA_PORT_DEFAULT) : openPort(port);
+  /* r258: USB transfers bracket large payloads with PAUS/RESM so a full-frame
+   * app cannot starve the CDC ring. WiFi OTA keeps its own channel/reply path. */
+  return ota ? openOta(ota, token, otaPort ?? OTA_PORT_DEFAULT)
+             : openPort(port, { pauseWindow: true });
 }
 
 /* Install (STORE) then start (LAUNCH). Both steps are separate commands so the
