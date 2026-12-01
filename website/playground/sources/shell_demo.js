@@ -8,6 +8,9 @@ const pages = ['Home', 'Sensors', 'Settings'];
 /* r260: the only state is this signal; Stepper's +/- report clamped values
  * straight back through onChange (no internal copy). */
 const amount = signal(5);
+/* r261: Checkbox joins the same controlled family; the checked state lives
+ * in this signal and the component holds no copy. */
+const wifiOn = signal(false);
 
 View({ style: {
   width: '100%', height: '100%', background: '#0B1E3F', scroll: 'none',
@@ -26,6 +29,7 @@ View({ style: {
   Button({ title: 'Toast', style: { width: 180, height: 48 },
     onPress: () => lume.ui.shell.Toast.show('Saved', {durationMs:2000}) }),
   Text({ text: () => 'stepper ' + amount(), style: {} }),
+  Text({ text: () => 'wifi ' + (wifiOn() ? 'on' : 'off'), style: {} }),
 ]);
 
 /* r256: controlled three-way selector. The signal is the only state; the
@@ -44,6 +48,15 @@ lume.ui.shell.Stepper({
   min: 1, max: 60, step: 1,
   onChange: v => amount.set(v),
   x: 72, y: 160, width: 336, height: 48,
+});
+
+/* r261: controlled checkbox; a press only reports the suggested next value,
+ * the signal write-back keeps the glyph and status Text in sync (ATTR only). */
+lume.ui.shell.Checkbox({
+  value: () => wifiOn(),
+  label: () => 'wifi ' + (wifiOn() ? 'on' : 'off'),
+  onChange: v => wifiOn.set(v),
+  x: 72, y: 224, boxSize: 40,
 });
 
 lume.ui.shell.StatusBar({ shape: 'round', left: 'Shell demo',
