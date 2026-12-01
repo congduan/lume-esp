@@ -96,6 +96,7 @@
 
 优先级从高到低（此清单由主控维护，做完划掉）：
 1. **CI scan 门禁 dashboard ROI 重标定**（r233 改布局后失效，一次性小刀）
+   - 已收于 r269：`tools/lume/scan_specs.json` 的 `grid-bottom` ROI `[84,282,424,290]` → `[84,272,424,280]`（面板下沿从 290 移到 280）；`screenshot --scan 5 examples/dashboard` 5/5 PASS、speedometer 5/5 不回归。详见 `docs/r269-report.md`。
 2. Rendering backlog 剩余项评估（#4 大 draw buffer 被内存卡着——写「明确不做」结论）
 3. 84 examples 的 harness 覆盖缺口（r227 后新增 app 的断言补齐检查）
 4. KNOWN-SIMPLIFICATIONS 周期性复审（过期登记清理）

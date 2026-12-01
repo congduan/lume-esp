@@ -1,0 +1,10 @@
+lume screenshot --scan 5 examples/dashboard
+
+frames: 5   source: artifacts/check/dashboard/scan
+[FAIL] frame  0  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=0]  changed=0  bbox=-  oob=0  static-hits=0  MISSING: grid-bottom: 0 < 130 ink
+[FAIL] frame  1  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=0]  changed=0  bbox=-  oob=0  static-hits=0  MISSING: grid-bottom: 0 < 130 ink
+[FAIL] frame  2  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=0]  changed=183  bbox=148,310,188,324  oob=0  static-hits=0  MISSING: grid-bottom: 0 < 130 ink
+[FAIL] frame  3  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=0]  changed=63  bbox=148,313,157,323  oob=0  static-hits=0  MISSING: grid-bottom: 0 < 130 ink
+[FAIL] frame  4  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=0]  changed=274  bbox=148,310,193,324  oob=0  static-hits=0  MISSING: grid-bottom: 0 < 130 ink
+
+RESULT: FAIL (5 frames, 5 failed; exit 1)
