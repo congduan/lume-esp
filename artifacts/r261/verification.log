@@ -1,0 +1,41 @@
+=== r261 host verification (main takeover close-out) ===
+
+--- node tests/shell_checkbox.js ---
+PASS shell_checkbox default contract: square box + empty glyph, whole row is the touch target
+PASS shell_checkbox label adds a right-hand text node at boxSize + 12
+PASS shell_checkbox checked state: accent fill, ASCII x glyph, dark ink
+PASS shell_checkbox parameter validation carries the Checkbox prefix (Switch style)
+PASS shell_checkbox controlled value: presses only report, never write the app state
+PASS shell_checkbox signal publish repaints ATTRs only: no createNode, no new effects
+PASS shell_checkbox theme accent / surfaceAlt / bg / text tokens drive the bound getters
+PASS shell_checkbox all UI strings are printable ASCII and no Canvas is created
+PASS shell_checkbox dispose removes root + box + glyph (+ label) and is idempotent
+PASS shell_checkbox mutation proof: removing the export or the bound value goes red
+PASS 10 shell Checkbox cases
+
+--- node tests/shell_demo.js ---
+PASS shell_demo demo source imports shell.js and declares the controlled contract
+PASS shell_demo three whole-segment press targets mount with no extra Canvas
+PASS shell_demo pressing a segment writes the page signal and updates Text in place
+PASS shell_demo mutation proof: breaking the onChange write-back goes red
+PASS 4 shell demo cases
+
+--- node tests/shell_components.js (tail) ---
+PASS shell Toast replaces current and resets timer
+PASS shell Toast fades then removes itself
+PASS 20 shell component cases
+
+--- design_token_audit ---
+PASS zero unaccepted DESIGN-TOKENS violations
+AUDIT apps=79 violations=0 (round=0 square=0) accepted=163 (round=59 square=104)
+
+--- playground_manifest ---
+PASS playground manifest 79 apps match generated sources and examples; removal/addition mutation caught
+
+--- check_website ---
+API duplicates: none
+API signatures not found in lume.d.ts: none
+
+--- npm test --prefix tools/lume ---
+# pass 89
+# fail 0

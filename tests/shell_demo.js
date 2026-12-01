@@ -40,6 +40,10 @@ check('demo source imports shell.js and declares the controlled contract', () =>
   assert.ok(source.includes('options: pages'));
   assert.ok(source.includes('value: () => page()'));
   assert.ok(source.includes('onChange: i => page.set(i)'));
+  /* r261: the Checkbox demo follows the same controlled contract. */
+  assert.ok(source.includes('lume.ui.shell.Checkbox({'));
+  assert.ok(source.includes('value: () => wifiOn()'));
+  assert.ok(source.includes('onChange: v => wifiOn.set(v)'));
   assert.ok([...source.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)]
     .every(m => /^[\x00-\x7F]*$/.test(m[1] !== undefined ? m[1] : m[2])), 'ASCII UI literals');
 });
