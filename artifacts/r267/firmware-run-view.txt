@@ -1,0 +1,27 @@
+
+✓ v0.5.0 Build firmware · 46667981538
+Triggered via push about 6 minutes ago
+
+JOBS
+✓ build (2_16, waveshare_esp32_s3_touch_amoled_2_16, true) in 4m5s (ID 142715084098)
+✓ build (1_8, waveshare_esp32_s3_touch_amoled_1_8, false) in 3m52s (ID 142715084478)
+✓ build (1_75c, waveshare_esp32_s3_touch_amoled_1_75c, false) in 4m38s (ID 142715084606)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4, softprops/action-gh-release@v2. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build (2_16, waveshare_esp32_s3_touch_amoled_2_16, true): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build (1_8, waveshare_esp32_s3_touch_amoled_1_8, false): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build (1_75c, waveshare_esp32_s3_touch_amoled_1_75c, false): .github#2
+
+
+ARTIFACTS
+lume-firmware-97-2_16
+lume-firmware-97-1_8
+lume-firmware-97-1_75c
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/congduan/lume-esp/actions/runs/46667981538
