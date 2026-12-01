@@ -1,0 +1,748 @@
+docs/roadmap.md:6:- [x] ESP-IDF 5.5 project skeleton + Waveshare BSP (`waveshare/esp32_s3_touch_amoled_2_16`)（代码链路完整；实机验收（点屏/触摸方向/推包）待接板）
+docs/roadmap.md:7:- [x] QuickJS-NG as IDF component, engine task with PSRAM heap（代码链路完整；实机验收（点屏/触摸方向/推包）待接板）
+docs/roadmap.md:8:- [x] LVGL integrated as render backend (hidden from JS)（代码链路完整；实机验收（点屏/触摸方向/推包）待接板）
+docs/roadmap.md:9:- [x] Native bridge: minimal declarative View/Text/Button → lv_obj ops（代码链路完整；实机验收（点屏/触摸方向/推包）待接板）
+docs/roadmap.md:10:- [x] CST9220 touch events → QuickJS event loop → JS callback（代码链路已通；mirror_y/swap_xy 方向待实机确认）
+docs/roadmap.md:11:- [x] Hot reload over USB CDC（JS 源码推包 + engine runtime 重置；代码链路完整，实机推包验证待接板。bytecode 化留后续）
+docs/roadmap.md:12:- [x] Demo app: interactive button counter,全程 JS（代码链路完整；实机验收（点屏/触摸方向/推包）待接板）
+docs/roadmap.md:15:- [x] GPIO / PWM / ADC bindings（r6/r7 代码完成 + Codex review 通过；实机采样精度/驱动能力验收待接板）
+docs/roadmap.md:16:- [x] AXP2101 power bindings (battery telemetry, power off/reboot)（r8 代码完成 + Codex review P-with-fixes，两条 follow-up 已修并复测；实机电池读数/powerOff 验收待接板。reboot 绑定归 lume.system，已由 r141 落地为 `lume.system.reboot()`（真机重启验收仍缺））
+docs/roadmap.md:17:- [x] QMI8658 IMU bindings (poll + motion interrupt)（r9 代码完成 + Codex review P-with-fixes（唯一发现：ODR 文档命名 vs 6DOF 有效速率，已修）+ 主控独立复测通过后勾选。polled-only：lume_pins.h 无 IMU INT 定义，运动/数据就绪 INT 中断留接板轮；验收 = 编译绿 + size 达标 + Waveshare 官方例程自查；真机读数验收留接板轮）
+docs/roadmap.md:18:- [ ] WiFi + HTTP client bindings（r11 代码完成：新组件 `lume-net` + `lume.net` / `lume.net.http` 绑定，station/WPA2-PSK/同步 httpGet/status 状态机；验收 = 编译绿 + IRAM 16384 不超 + 逐条对照 ESP-IDF v5.5.5 头文件与官方 station/esp_http_client example 自查。WiFi IRAM_OPT/RX_IRAM_OPT=n 压住 IRAM；Flash Code 844742→1398890（+554148，WiFi 栈传递链接 libnet80211/libpp/liblwip/wpa_supplicant/mbedtls，r10 基线被 gc 掉，见 KNOWN-SIMPLIFICATIONS r11 归因）。真机连 WiFi / HTTP 实测留主控接板轮，故整行保持未勾选）
+docs/roadmap.md:19:- [ ] NVS KV store + LittleFS partition（r10 Kv（`lume.storage.kv`）**代码完成 + Codex review N→必修（5 发现：map_err 吞 ESP_OK、string 边界值读写不对称、内嵌 NUL key、keys() 吞异常、get() 负值判别歧义）→ 主控已修 + 复审 P-with-fixes（1 发现已修）+ 独立复测绿（IRAM 16384 不变，Flash Code 824086→844742，其中 libnvs_flash.a 首链 14537B / liblume-storage.a 1723B）+ 已推送**。r12 LittleFS / `lume.storage.Fs` 代码完成（组件固定 1.22.3，分区 subtype 改为 littlefs，首挂失败自动格式化；构建与尺寸见 r12 战报）；真机首次挂载、读写和掉电持久性验收留主控接板轮，故整行保持未勾选）
+docs/roadmap.md:20:- [ ] ES8311/ES7210 audio playback/record（r13 `lume-audio` + `lume.audio`：16 kHz/16-bit/stereo 裸 PCM 同步放音及最多 10 秒录音，ES8311/ES7210 寄存器序列对照 Waveshare Arduino 示例；构建与尺寸见 r13 战报。GPIO46 PA 实际时序和真机放音/录音验收留接板轮，故整行保持未勾选）
+docs/roadmap.md:25:- [x] List virtualization, image rendering (PNG/JPG decode)（r19 List 窗口化；r22 PNG/JPG 字节源、PSRAM RGB565/RGB565A8、Image 与 sizeOf 已完成，构建及 host harness 通过。真机视觉、透明混合、缩放与滚动手感验收留接板轮）
+docs/roadmap.md:26:- [x] Animation primitives (tween/transition)（r15 代码完成：LVGL lv_anim 桥接、signal transition、lume.anim.to/cancel、完成事件回流与滑入示例；host harness/构建/size 验证，真机视觉流畅度待接板）
+docs/roadmap.md:27:- [x] Canvas self-drawing widget（r16 代码完成：LVGL RGB565 canvas + PSRAM 预算、Canvas/onDraw 绘制 API、signal effect 重绘与折线图 flex 混排示例；host harness/构建/size 见 r16 战报。代码项已勾选；真机像素、时序和视觉验收留接板轮）
+docs/roadmap.md:28:- [x] Gesture layer (tap/swipe/long-press/pan)（r21 代码完成：复用 LVGL 对象事件做按目标命中/滚动仲裁/`lv_indev_get_gesture_dir()`，纯 JS 手势状态机识别六类事件（tap/swipe/longpress/pan/panstart/panend），`lume.gesture.on(target,type,cb)` 返回注销函数；阈值集中在 `lume.gesture.tuning` 并以 LVGL 默认起步；longpress 后不双发 tap/onPress、可滚动容器手势让给 List 滚动。构建绿 + IRAM 16384 不变 + 24 例 host harness（含 review 必修回归）+ 既有 harness 全绿。代码项已勾选；真机手感、阈值舒适度和与 List 滚动冲突的表现留接板轮。详见 docs/KNOWN-SIMPLIFICATIONS.md r21）
+docs/roadmap.md:29:- [x] App lifecycle（r17：生命周期钩子、BACK/PAUS/RESM 协议、timer、热替换释放链；真机待验收）
+docs/roadmap.md:30:- [x] Theme system（r18：lume.theme flat color tokens + default radius，命名色通过 owned effect 在 theme.set 时重发 ATTR；fontScale 仅登记，真机视觉待接板验收。详见 docs/brookesia-learnings.md 和 KNOWN-SIMPLIFICATIONS）
+docs/roadmap.md:38:- [ ] WiFi OTA channel (TCP push, port + auth token)（r26/r96 代码完成：r26 落地 lwIP TCP 监听与帧解析，r96 把明文 token 比对升级为 HMAC-SHA256 每连接挑战应答，补 `lume.ota.status()/setToken()`、`lume.net.otaStatus()`（含 hmac 字段）与 CLI `--host` / `--ota`（legacy alias）/ `--token` / `--ota-port`，端口 8765 由 WiFi GOT_IP 自动托管监听、无 start/stop；详见 r96 战报与 `runtime/types/lume.d.ts`。真机推包与 HMAC 握手端到端验收待接板，故整行保持未勾选）
+docs/roadmap.md:43:host tests. Browser access over real WiFi remains a board acceptance item; see
+docs/roadmap.md:58:are unchanged because full scope and on-device acceptance are still pending:
+docs/roadmap.md:65:  system, no CI harness run, no site API docs. On-device feel pending board bring-up.
+docs/roadmap.md:78:on-device acceptance are still pending:
+docs/roadmap.md:88:  no on-device acceptance. r32 removed the embedded JS prelude canvas `480`
+docs/roadmap.md:109:  hot-switch, no multi-board CI matrix and NO on-device acceptance.
+docs/roadmap.md:129:  NO on-device acceptance** (no power-on, touch, color, gap, reset timing,
+docs/roadmap.md:138:records what the canvas work left undone, with the on-device numbers that justify
+docs/roadmap.md:220:   24 face-frames. See `docs/r225-report.md`; on-device tearing/PSRAM acceptance
+docs/roadmap.md:221:   still deferred to board bring-up.
+docs/roadmap.md:231:metric, NOT board wall-clock; on-device smoothness and dropped frames are still
+docs/roadmap.md:232:pending board bring-up. This records the r46 switch work; it does not schedule
+docs/roadmap.md:263:Closes rendering-backlog item 1 on the host/simulator; on-device acceptance is
+docs/roadmap.md:264:still pending board bring-up. `canvas_line` / `canvas_disc` (integer Bresenham
+docs/roadmap.md:298:- **Not on-device acceptance**: host / esp32sim evidence only. AMOLED colour,
+docs/roadmap.md:311:annulus in C. On-device acceptance is still pending board bring-up.
+docs/roadmap.md:362:- **Not on-device acceptance** — host / esp32sim evidence only. AMOLED colour,
+docs/roadmap.md:369:### r49 result — rendering backlog #6 + #7 (host / esp32sim, no on-device acceptance)
+docs/roadmap.md:508:**Verification (all host / esp32sim, EXIT=0; NO real device / 无真机):**
+docs/roadmap.md:520:the r49 baseline (no firmware C change, +0 B). On-device acceptance (display /
+docs/roadmap.md:531:`examples/mario/app.js` is untouched. Pure host/browser evidence, NOT on-device
+docs/roadmap.md:558:**Verification (all host / browser, EXIT=0; NO real device / 无真机):**
+docs/roadmap.md:570:0x2ca8f0). On-device acceptance (display / touch / audio / sleep current /
+docs/roadmap.md:604:- **Not on-device acceptance**: host / simulator evidence only. AMOLED colour
+docs/roadmap.md:606:  bulk defines and sprite demo feel remain pending board bring-up. The P2 row
+docs/roadmap.md:632:  **结论：host/emu 口径下滚动类 @20fps 可行且有余量；真机帧率/触摸/PSRAM
+docs/roadmap.md:633:  仍未验，不得声称硬件验收**。P1 flappy 立项的 spike 数据由此得到「模拟侧可行」
+docs/roadmap.md:640:- **未做**：flappy 同构 mini demo（留 P1 评估）、真机验收、真 framebuffer
+docs/roadmap.md:670:  与 retainImage 串联吞吐、PSRAM 余量与 bundle 推送均待接板，不声称硬件验收。
+docs/roadmap.md:771:- **C：`audio.recordStream` + `audio.stopStream`**——r72 已实现：64 KiB PSRAM RX 环、独立音频任务、八块有界引擎队列与最旧块淘汰；首个受益者 `examples/spectrum`。E 刀可直接复用 16 kHz PCM 帧上行，真机时延与双向 DMA 并发仍待接板验收。
+docs/roadmap.md:783:- 真机验收项照例 pending board：时延预算、双 DMA 并发、触摸打断手感、esp_websocket
+docs/roadmap.md:784:  在真机 WiFi 下的稳定性。
+docs/roadmap.md:796:   上限解锁。风险低；真机功耗数字 pending board。
+docs/roadmap.md:887:+ `idf.py size`（IRAM Remain 0）+ playground/browser stub 同步 + 真机 pending
+docs/roadmap.md:932:Host regression raw summary: 22 `tests/*.js` scripts printed `PASS`; `npm test --prefix tools/lume` printed `# tests 44`, `# pass 43`, `# fail 0`, `# skipped 1`. All evidence here is host or esp32sim. Physical display, touch, memory fragmentation, power, radio, storage and bundle push remain pending board acceptance; the counter does not count direct C/canvas PSRAM allocations or task stacks (see `KNOWN-SIMPLIFICATIONS.md`).
+docs/roadmap.md:951:| **一键飞行（Flappy 类）**（已落地 r105，见 `docs/archive/r105-flapdot-report.md`；`examples/flapdot/`：单点触摸拍翅 + hash 确定性柱对 + 难度渐窄缺口 + KV hiscore） | 单点触摸玩法与硬件形态天作之合；障碍柱水平推进 = 镜头动场景，脏区只救局部动 | 🟢 纯 app 层落地：单 480x400 canvas（192,000 px < 230,400 预算），柱体为原生 fillRect 分带（未走 drawImage，spike 的 blit 路线留作后续优化）；脏区实测稳态增量最大 20,680 px/帧；KV `hisc.flapdot`（12 字符）；host harness 13 组 + 60s smoke 全绿。**接板 60s p95/p99 实测仍是硬门槛**，真机未验（r83 spike 结论继续有效） |
+docs/roadmap.md:957:| **体感挥杆迷你高尔夫**（已落地 r123，见本节 r123 result；`examples/minigolf/`） | IMU 挥杆速度触发击球——手表形态差异化王牌（手机做不了）；关卡程序化生成无素材依赖 | `examples/minigolf/app.js`：demo 拖拽瞄准+HIT / IMU 峰值挥杆双模式（无 IMU 自动降级，compass 先例）；6 关确定性生成、par=1 由 harness 72×14 网格搜索证明一杆可解；Coulomb 摩擦+坡度+环障回弹；单 480x480 canvas=230,400 px，静态层每关一条 retainSegments（6 条）、球/瞄准线脏区重画；KV `hisc.golf`（9 字符）存全场最少总杆；12-case harness + emu 触摸注入实证一杆进洞；纯 app 层，真机手感 deferred |
+docs/roadmap.md:965:本刀起，roadmap 在「经典 app 复刻生态」下新开**Retro classics**叙事行，收编自研、原创近似的街机/益智/段码 LCD 风格像素游戏（不点名原商标、不逐像素复制原始精灵位图）。已落地四款：`examples/invaders/`、`examples/frogger/`（r68）、`examples/sokoban/`、`examples/lcd_dual/`（r69），均在 playground 26-app 列表内；像素字体统一沿用 14px Montserrat，真机手感/帧率/音效待接板验收。详见 `docs/archive/r68-retro-report.md`、`docs/archive/r69-retro2-report.md` 与 `docs/KNOWN-SIMPLIFICATIONS.md`（r68/r69）。
+docs/roadmap.md:969:与上面的社区复刻候选**无关**：教育品类自开叙事行，不放在 Retro classics / 复刻表里。已落地 `examples/abc123/`（`docs/archive/r70-abc-report.md`、`docs/archive/r73-abc-svg-report.md`）：36 张卡（A-Z + 0-9），顺序 / 随机 / 小写 / 竖排 Aa 对照四模式，全屏单手势点屏翻页 + 顶部 HUD 切模式，点击弹跳反馈；早期版本用 Canvas 画数字圆点和 A-E 图标，当前已移除该底部图形并改为静态黑底。Text 字号仍被 bridge 钉死在 14/20/32 三档；r73 将大字形改为 DejaVu Sans Bold 轮廓生成的 mini-SVG，由 Image 节点渲染。esp32sim 首卡解码明显较慢，真机翻页延迟、点屏/色彩/触感待接板验收。
+docs/roadmap.md:975:| **猜词游戏（Wordle 类）** | 热度高、每日一题适合「每天看一眼圆屏」粘性叙事 | 🟡 r149：键盘直输完整版已落地（`examples/wordle`，5×6 网格 / 绿黄灰反馈 / 屏上键盘 + 字母态条 / KV 连胜），原 🔴 blocked「无键盘组件」缺口已解除（r148 `shell.Keyboard` + r149 消费）。r165：原「无 RTC → 无墙钟」blocker 已由 r128 `lume.system.time()` 解除，**app 层每日一题机制已落地**（日序号确定性选词 / 同日同词跨日换词 / `DAY #N` / `wr.day` 跨日连胜规则）。本行仍不标完成：真机输入手感、圆屏安全区、每日一题真机验收（冷启动未 SNTP 的 dayIndex=0 与校时跳词边界、跨日 KV 持久化）与 HTML 完整词表 deferred（详见 r149 / r165 result 与 KNOWN-SIMPLIFICATIONS r149 / r165）。变体 `examples/wordring` 保留 |
+docs/roadmap.md:979:| **儿童绘本故事播放器（StoryBook）** | 圆屏 + TF 卡 + 免插网是儿童设备标准形态；`lume.audio.mp3`（TF 解码）/Image 插画/typewriter 字幕/gesture 翻页/mochi 表情全部现成，纯 app 层可落地 | 🟡 计划 r172（简报已备）：TF 卡故事包协议（`storybook/<名>/page-NN.mp3` + meta：插画/字幕/情绪/互动热点）+ 书架/阅读/自动翻页/续读 + mochi 陪伴 + 无卡降级内置示例。无 TTS（家长 TTS 预生成，内容可控是卖点）；真机音频/触摸 deferred |
+docs/roadmap.md:980:| **Agent Experience（AX）基建线** | Lume 的目标作者就是 AI agent——把 agent 派工的实战摩擦产品化 | ✅ 四刀全部落地：r171 manifest 单源化 + `lume check --visual`（已落地）；r172 `lume context`（机器可读快照，已落地 r199）；r173 MCP server（已落地 r206：`lume mcp` ndjson JSON-RPC stdio server，六工具 lume_check / lume_bundle / lume_manifest / lume_context / lume_help / lume_deploy，零 SDK 依赖，见 `docs/r206-report.md`；真机 deploy 验收 deferred）；r174 examples 元数据检索（已落地 r207：`lume examples [name] [--json]`，运行时解析 page.js 元数据单源 + manifest ∪ examples/ 目录并集，见 `docs/r207-report.md`）。原 r174 编号已被 2026-11-23 retained-paths 轮占用，故顺延 |
+docs/roadmap.md:988:纯 app 层刀（无固件改动）：`examples/fishtank/app.js` 鱼身从 r87 的 5 条变宽线段改为 4 站点 `fillEllipse` 椭圆链（沿鱼体轴采样，轴对齐图元贴合任意朝向），腹部叠浅色椭圆（深背浅腹）、条纹鱼叠深色横斑、背鳍/鳃线用小椭圆、眼睛用 `fillCircle`；绘制顺序按体型降序（近大远小）。每帧 137 次绘制调用（<200 断言，简报预算 250 未用满）。验证全绿：`tests/fishtank.js`（60s smoke + 觅食/进食/摆尾 + prelude 集成）、`lume check --no-emu` PASS、全量 `tests/*.js` 0 FAIL、`npm test` 43 pass/0 fail、playground 重生成（35 apps）、simulator verify.js 10 PASS、浏览器截图 3 张 vision 验收确认鱼形已圆润化（橙白条纹鱼可辨为小丑鱼风格）。取舍：最小体型鱼 4 站点仍偏蝌蚪感（加站点超预算）；真机 30fps/色彩/手感 pending board。详见 `docs/archive/r90-fishtank-ellipse-report.md`。本轮引擎额度尽中断（engine_exit=1），主控接管收口。
+docs/roadmap.md:1017:接板验收（真机 mbedTLS/AES 硬件路径、WS/OTA/配网消费方接入、时延与功耗）未做，
+docs/roadmap.md:1049:0 / 0 / +672。IRAM 硬线未破，新代码全在 flash `.text/.rodata`。接板验收（真机
+docs/roadmap.md:1082:收益口径（诚实）：**空载功耗/帧率上限量化收益 pending board**——5 ms
+docs/roadmap.md:1114:invaders 93 ms），**不宣称 emu 20 fps 达标**；真机帧率/IMU 方向/触摸观感/
+docs/roadmap.md:1143:真机音频/时延/触摸 barge-in 手感/功耗 deferred to board bring-up。详见
+docs/roadmap.md:1166:9.216 MB/s 像素写入为推算非实测；真机 CO5300 渐层台阶感、IMU 轴向/阈值、触摸
+docs/roadmap.md:1167:唤醒延迟、PMIC 电流均 deferred to board bring-up。详见
+docs/roadmap.md:1191:诚实口径：真机触摸手感、帧率、NVS 持久化、功耗均 deferred to board
+docs/roadmap.md:1192:bring-up，未声称硬件验证。详见 `docs/archive/r105-flapdot-report.md`。
+docs/roadmap.md:1220:诚实口径：无真机 deploy/launch 校验、无新固件 emu（哨兵用预构建图像），
+docs/roadmap.md:1221:端到端 mismatch 拒绝留接板轮；真机触摸/显示/功耗全部 deferred to board bring-up，
+docs/roadmap.md:1255:无 TLS/鉴权，沿用 LAN 信任模型；无真机验证、无 playStream 边收边播时延、无双 DMA 并发验收。
+docs/roadmap.md:1278:真 WiFi、实测时延、真板 token 流程 deferred to board bring-up，不声称硬件验收。
+docs/roadmap.md:1316:ASR/LLM/TTS 未接、选型未拍板**，无 API key / TLS / 鉴权（LAN 信任模型）。真机 WiFi 下
+docs/roadmap.md:1318:to board bring-up，**未声称硬件验证**。commits 拆分、未推送。
+docs/roadmap.md:1348:诚实口径：无真机，全部宿主证据；触摸方向、init 序列实机正确性、PMIC/音频/复位/
+docs/roadmap.md:1349:持久化/bundle 推送 deferred to board bring-up，不声称硬件验收；不做运行时切板、
+docs/roadmap.md:1351:"未真机核对"状态。commits 拆分、未推送。
+docs/roadmap.md:1368:1.8/1.75c 无真机验收不发布二进制——不夸大就绪度）。
+docs/roadmap.md:1384:firmware.yml push 触发自行验证，三板绿 + 板宏证据齐全即闭环）；三板真机验收
+docs/roadmap.md:1467:诚实口径：无真机、不出网、无真实 API key / 端点；真机 WiFi、时延预算、双 DMA
+docs/roadmap.md:1504:诚实口径：无真机 / 无出网 / 无真实 key；真机 WiFi、SSE 长连接稳定性、流式 TTS、
+docs/roadmap.md:1540:诚实口径：无真机，未做板级 REPL 收发——`tools/gateway/device-sim.js` 是 WebSocket
+docs/roadmap.md:1603:诚实口径：无真机 / 无出网 / 无真实 key；上游转写事件形状为适配性假设（单点收口
+docs/roadmap.md:1604:`asr-stream.js`，可在接真实端点时替换），真机 ASR 时延 / barge-in / 旧设备实际行为
+docs/roadmap.md:1643:诚实口径：真机环形交互手感、触摸命中半径、帧率 deferred to board；无词典校验、无每日一题、随机抽词等取舍见 `docs/KNOWN-SIMPLIFICATIONS.md` r118 节。commits 按 feat / test / docs 拆分，不推送（主控轮负责 push）。
+docs/roadmap.md:1874:真机时延 / barge-in 手感 / 双 DMA deferred to board，未声称真机验证。
+docs/roadmap.md:1974:§4.1 / §8.1.9.1 / §10。真机时延 / barge-in 手感 / 双 DMA deferred，未声称真机验证。
+docs/roadmap.md:2042:7. **取舍登记**：真机 IMU 持握姿态、挥杆阈值舒适度、触屏拖拽力度手感 deferred to board；
+docs/roadmap.md:2043:   验收口径 = 编译/宿主/emu 全绿 + 逻辑自洽，不声称真机验证。写入 KNOWN-SIMPLIFICATIONS。
+docs/roadmap.md:2130:真机挥杆手感 / 触屏力度 / 帧率 / 掉电持久性 deferred，未声称真机验证。
+docs/roadmap.md:2157:**验证**（全部原始输出摘录；调度轮口径=编译绿+size+host harness，真机插卡验收留接板轮）：
+docs/roadmap.md:2168:**取舍与未验项**：真机插卡 mount/读写/容量/掉电持久性/CD 全部 deferred；10 MHz 默认
+docs/roadmap.md:2171:（留真机验收后再勾）。
+docs/roadmap.md:2189:**验证**（宿主口径，真机插卡 deferred；原始输出见本轮日志）：
+docs/roadmap.md:2205:roadmap M2 的 TF 卡行本轮仍不勾（留真机插卡验收后再勾）。
+docs/roadmap.md:2235:**验证**（宿主口径；真机插卡 deferred，未声称真机验证；原始输出见本轮日志）：
+docs/roadmap.md:2245:详见 docs/KNOWN-SIMPLIFICATIONS.md r127 节。roadmap M2 的 TF 卡行本轮仍不勾（留真机插卡验收后再勾）。
+docs/roadmap.md:2281:**验证**（真机 SNTP 实测 deferred；不声称真机验证）：
+docs/roadmap.md:2332:**验证**（真机 SNTP 实测 deferred；不声称真机验证）：
+docs/roadmap.md:2382:**验证**（真机 SNTP 实测 deferred；不声称真机验证）：
+docs/roadmap.md:2433:**验证**（真机 SNTP + verified HTTPS 全链路 deferred；不声称真机验证）：
+docs/roadmap.md:2487:**验证**（真机 OTA 推包 / HMAC 握手端到端 deferred；不声称真机验证）：
+docs/roadmap.md:2544:**验证**（真机 ADC 采样精度 / atten 电压范围 / eFuse 曲线 deferred；不声称真机验证）：
+docs/roadmap.md:2598:**验证**（真机 mbedTLS / 触屏手感 deferred；不声称真机验证）：
+docs/roadmap.md:2661:**验证**（真机 miniz 实测 / 触屏手感 deferred；不声称真机验证）：
+docs/roadmap.md:2727:**验证**（真机面板/触屏 deferred；不声称真机验证）：
+docs/roadmap.md:2782:**验证**（真机面板/触屏 deferred；不声称真机验证）：
+docs/roadmap.md:2813:**验证**（原始输出；真机 deferred，不声称真机验证）：
+docs/roadmap.md:2866:**验证（原始输出；真机 deferred，不声称真机验证）**：
+docs/roadmap.md:2907:**验证（原始输出；真机 deferred，不声称真机验证）**：
+docs/roadmap.md:2952:**验证（原始输出；真机 deferred，不声称真机验证）**：
+docs/roadmap.md:2968:  断言链：native 日志 → 软件复位 → 引擎重启，全部命中。模拟器证据，非真机。
+docs/roadmap.md:2986:**验证（原始输出；真机 deferred，不声称真机验证）**：
+docs/roadmap.md:3008:  日志中 `lume-ble: BLE stack not initialized`、`i2s ... allocate DMA buffer failed`、`battPercent: no battery connected` 是模拟器环境噪声，非 JS eval 失败；`eval failed` / `RELOAD ERR` 零命中。仍是模拟器证据，非真机。
+docs/roadmap.md:3010:**commits（未推送）**：`7e0cef4 feat(settings): add two-stage Reboot row to General page`（含 playground 生成物与清单）；`b0d94fd test(r143): reboot consumer harness and guard updates for 51-app manifest`；docs(r143) 本提交。日志仅留 `/tmp/r143-*.txt` 与 `/tmp/r143-emu-settings/`，artifacts 只留最终日志；worktree 保留 gitignore 软链，未进提交。ASCII 纪律全满足。未跑 codex review（主控轮负责）。真机重启、USB 断连/串口重枚举、3 s 窗口手感全部 deferred。
+docs/roadmap.md:3022:**验证（原始输出；真机 deferred，不声称真机验证）**：`for t in tests/*.js` → `done`，0 FAIL；`npm test --prefix tools/lume` → `pass 50 / fail 0 / skipped 0`（软链 gitignore 的 `bin/qjsc` 与 `node_modules` 后对齐基线）；`check_website.py` → missing/invented/duplicates 均 none；`lume check examples/net_check --no-emu` 与 `counter --no-emu` 均 `RESULT: PASS`。全链 `tools/emu-net/run.sh examples/net_check` **exit 1**，`[NETCHECK] init PASS` / `connect PASS` / `ip FAIL timeout`，无 `ALL PASS`（负结果）。`git diff 254c096 HEAD -- firmware/` 为空，未跑 `idf.py build/size`。
+docs/roadmap.md:3036:**验证（原始输出；真机 deferred，不声称真机验证）**：
+docs/roadmap.md:3054:**commits（未推送）**：`feat(hr_monitor app + playground 清单)` / `test(hr_monitor harness + 52-app 口径同步)` / `docs(r146)`。实验产物仅留 `/tmp`，仓库只进源码 + docs。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）。真机 BLE 广播/GATT 发现/notify 吞吐/WiFi+BLE 共存/睡眠电流全部 deferred，统一为「模拟器/宿主证据，非真机」。
+docs/roadmap.md:3068:**验证（原始输出；编译/宿主证据，非真机）**：
+docs/roadmap.md:3080:- **M5 Board abstraction checkbox 不勾**：无第二块板目标、无运行时切换、无真机验收——本刀只是给未来第二板 / 运行时探测留的桩。板级项（显示/触摸/sleep current/radio/第二板探测）全部 deferred，**不声称真机验证**，统一为「编译/宿主证据，非真机」。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；commits 拆 feat / test / docs，**未推送**，未跑 codex review（主控轮负责）。
+docs/roadmap.md:3099:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3108:**里程碑口径**：M5 Component library 行仍不勾（组件仍需真机触控验收）；P2 表「猜词游戏（Wordle 类）🔴 blocked」行不勾，但 result 注明**键盘缺口已部分解锁**：`lume.ui.shell.Keyboard` 已可作为后续 Wordle 类候选的 ASCII 字母输入原语；完整解锁仍需真实词游 app、字典/状态逻辑与真机输入手感验收（详见 KNOWN-SIMPLIFICATIONS r148 节）。真机触控手感、显示/触摸/sleep current/radio 全部 deferred，**不声称真机验证**。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）；未跑 codex review（主控轮负责）。
+docs/roadmap.md:3128:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3137:**里程碑口径**：P2 表「猜词游戏（Wordle 类）」行**不勾**，仅更新缺口措辞指向 r149——键盘直输完整版已落地，原 🔴 blocked 缺口已解除；剩余 deferred：真机输入手感/误触/圆屏安全区、每日一题与更大字典/_allowed guess_ 表。真机显示/触摸/sleep current/radio 全部 deferred，**不声称真机验证**。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）；未跑 codex review（主控轮负责）。
+docs/roadmap.md:3162:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3171:**里程碑口径**：M5 Component library 行仍不勾（三控件仍需真机触控/渲染验收）；真机 Slider 拖动手感、Switch 命中率、Progress 渲染、圆屏安全区全部 deferred，**不声称真机验证**。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）；未跑 codex review（主控轮负责）。
+docs/roadmap.md:3189:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3199:**里程碑口径**：M5 Component library 行仍不勾（键帽染色仍需真机触控/渲染验收）；真机键帽配色对比度、误触/连打、圆屏安全区全部 deferred，**不声称真机验证**。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）；未跑 codex review（主控轮负责）。
+docs/roadmap.md:3223:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3232:**里程碑口径**：M5 Component library 行仍不勾——三控件被消费 ≠ 真机验收；真机触控命中、Slider 拖感、计时精度、响听听感、圆屏安全区全部 deferred，**不声称真机验证**。ASCII 纪律全满足（全文件非 ASCII 字节 0，字号仅 14/20/32）；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）。
+docs/roadmap.md:3254:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3264:**里程碑口径**：M5 Component library 行仍不勾（三控件被消费 ≠ 真机验收）；真机触控命中、圆屏安全区遮挡、背光联动、radio 状态、滑动/循环手感全部 deferred，**不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；磁盘紧张，临时产物只留 `/tmp`，未清主仓 build/。
+docs/roadmap.md:3276:2. `onLaunch` 语义实证（:638-639）：传 `p.onLaunch` 则**只调宿主回调**，不落 `lume.apps.launch`；未传才走真机 app 切换。本 app 传宿主回调记录 `launch <id>`，harness live 断言 `launch` 消息数为 0。
+docs/roadmap.md:3287:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3297:**里程碑口径**：M5 Component library 行仍不勾（组件被消费 ≠ 真机验收）；真机触控命中、9 宫格图标渲染/配色、编辑态滑动手感、app 切换语义全部 deferred，**不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；磁盘紧张，临时产物只留 `/tmp`，未清主仓 build/。
+docs/roadmap.md:3327:| `launcher` | `lume.apps.launch/setBoot/entries` | 设备端启动器（真机 boot 语义），gallery 已有 `launcher_grid` 作展示替代 |
+docs/roadmap.md:3340:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3348:- 磁盘 `/` 余 4.9G；构建日志只留 `/tmp/r161-playground-build{1,2,3}.txt`，未在主仓 artifacts 新增日志；不声称真机验证。
+docs/roadmap.md:3350:**里程碑口径**：纯清单刀，无里程碑 checkbox 变化；真机显示/触控/无线电/persistence 全部 deferred，**不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；未推送。
+docs/roadmap.md:3369:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3379:**里程碑口径**：M5 Component library 行仍不勾（组件被消费 ≠ 真机验收）；编辑态真实触控命中、edit 按钮手感、back 滑动手感、status `EDIT` 在 AMOLED 上的可读性**全部 deferred，不声称真机验证**。r160 登记的「editing 不对外暴露」遗留就此收口。
+docs/roadmap.md:3401:**验证（原始输出；宿主/编译证据，非真机）**：
+docs/roadmap.md:3411:**里程碑口径**：Dialog 获得第二个真实消费方（files + settings），但组件被消费 ≠ 真机验收；危险按钮 danger 配色在 AMOLED 上的对比度、模态命中率、两段式→模态手感差异**全部 deferred，不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；未推送。
+docs/roadmap.md:3432:**验证（原始输出见 `/tmp/r164-final-verify.txt`；宿主/编译证据，非真机）**：
+docs/roadmap.md:3442:**里程碑口径**：examples/ 的两段式 confirm 信号清零、Modal 消费方增至 settings + hr_monitor + files，但组件被消费 ≠ 真机验收；真关机与 BLE 广播的真实行为、danger 配色在 CO5300 AMOLED 上的对比度、模态命中率与两段式→模态手感差异**全部 deferred，不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；未推送。磁盘紧张，最终日志只留 `/tmp/r164-final-verify.txt`。
+docs/roadmap.md:3459:5. 冷启动诚实：未 SNTP 时 dayIndex=0 → `WORDS[0]`='about'，UI 不伪装；真机 SNTP 后自动切真实日序号，同日内可能跳词，如实登记。
+docs/roadmap.md:3465:**验证（原始输出见 `/tmp/r165-final-verify.txt`；宿主/编译证据，非真机）**：
+docs/roadmap.md:3475:**里程碑口径**：P2 wordle 行的「每日一题」blocker（无 RTC→无墙钟）由 r128 `lume.system.time()` 解除，本刀落地 app 层日序号机制；但真机输入手感、圆屏安全区、每日一题真机验收（冷启动未 SNTP 的 dayIndex=0、校时跳词、跨日 KV 持久化）与 HTML 完整词表仍 deferred，**本行仍不标完成**，不声称真机验证。未改 vendored（QuickJS/LVGL）、未跑 codex review（主控轮负责）、未推送。磁盘紧张，最终日志只留 `/tmp/r165-final-verify.txt`。
+docs/roadmap.md:3497:**验证（原始输出见 `/tmp/r167-final-verify.txt`；宿主/编译证据，非真机）**：
+docs/roadmap.md:3507:**里程碑口径与取舍**：M5 gallery 行不动——`website/examples.html` 是策展型七卡结构，本轮刻意不改画廊（color_demo 只在 playground 清单中可编辑/预览，不新增策展卡），checkbox 不动。playground 是浏览器 stub，`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf）；ColorPicker 色环手感、S/V 滑条精度、hex 展示与 KV 恢复的真机行为**全部 deferred，不声称真机验证**。未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）；未推送。磁盘 `/` 紧张，artifacts 只留 `/tmp/r167-final-verify.txt`，worktree 重建后 git 状态干净。
+docs/roadmap.md:3531:**验证（全部宿主机 / esp32sim 证据，非真机；原始日志 `artifacts/r212/`）**：5 份更新 harness 全绿（新增 `<=240` 与 10-tick idle 0 绘制断言）；全量回归 `TOTAL_JS=111 FAIL_JS=0`；`npm test --prefix tools/lume` 76 pass / 0 fail；`node tools/playground/build.mjs` 74 apps 重建通过；Playwright `tools/playground/verify.mjs` 全 PASS（含 `all examples load without runtime errors`）；`check_website.py` 四类 none；`firmware/`/`runtime/`/`prelude_runner.js` diff 为空；未跑 `idf.py build`；新增字面量全 ASCII；未 push。真机帧率、触控手感、PSRAM 峰值与 AMOLED 实拍全部 deferred，不声称真机验收。详见 `docs/r212-report.md` 与 `docs/KNOWN-SIMPLIFICATIONS.md` r212 节。
+docs/roadmap.md:3533:### r224 result — rendering backlog #3: speedometer 色带迁原生 Arc widget（host + esp32sim，无真机验收）
+docs/roadmap.md:3564:- **Not on-device acceptance**: host/esp32sim evidence only. AMOLED colour,
+docs/roadmap.md:3565:  touch, frame time, sleep current and radio remain deferred to board bring-up.
+docs/roadmap.md:3568:### r227 result — 466×466 圆屏自适应迁移第一批（29/29 崩溃 app 收口，纯 app 层，无真机验收）
+docs/roadmap.md:3591:- **Not on-device acceptance**: 466 CO5300 round visuals, touch, frame time,
+docs/roadmap.md:3592:  PSRAM peak and double-buffer behaviour remain deferred to board bring-up.
+docs/roadmap.md:3595:### r228 result — 合并 r225 悬尾分支（r226/r227 watchface 双线收敛，纯 app + test + docs，无真机验收）
+docs/roadmap.md:3618:- **Not on-device acceptance**: PSRAM peak, singleBuffer tearing feel and
+docs/roadmap.md:3619:  asynchronous IMU trigger behaviour remain deferred to board bring-up.
+docs/roadmap.md:3622:### r229 result — playground round mode runs native 466x466 `__lumeScreen` (website/tools only, no board acceptance)
+docs/roadmap.md:3645:- **Not on-device acceptance**: native 466 CO5300 visuals, touch hit accuracy,
+docs/roadmap.md:3646:  frame time and PSRAM peak stay deferred to board bring-up; the pre-existing
+docs/roadmap.md:3650:### r230 result — 11 个 (240,240) 锚点圆屏 app 原生 466 对齐（app only，无真机验收）
+docs/roadmap.md:3677:- **Not on-device acceptance**: native 466 CO5300 visuals, touch hit
+docs/roadmap.md:3678:  accuracy, frame time and PSRAM peak stay deferred to board bring-up; the
+docs/roadmap.md:3682:### r231 result — watchface 五面角标圆屏裁切修复 + 角落安全区审计收口（app + test + docs，无真机验收）
+docs/roadmap.md:3711:- **Not on-device acceptance**: CO5300 466 visuals, touch feel, frame time
+docs/roadmap.md:3712:  and PSRAM peak remain deferred to board bring-up; browser screenshots and
+docs/roadmap.md:3716:### r234 result — round app DESIGN-TOKENS 红线审计 + 修复刀（app + test + docs，无真机验收）
+docs/roadmap.md:3746:- **Not on-device acceptance**: CO5300/CST9220 touch feel, readability, frame
+docs/roadmap.md:3747:  time, and PSRAM peak remain deferred to board bring-up. Full record:
+docs/roadmap.md:3772:- **Not on-device acceptance**: the 44px key touch feel, 12px text readability
+docs/roadmap.md:3773:  on CO5300, frame time and PSRAM peak are still deferred to board bring-up;
+docs/roadmap.md:3776:### r232 result — modular 四卡重排，最后 2 处圆屏文字裁切清零（app + test + docs，无真机验收）
+docs/roadmap.md:3800:- **Not on-device acceptance**: CO5300 466 visuals, touch hit accuracy,
+docs/roadmap.md:3801:  frame time and PSRAM peak stay deferred to board bring-up; browser shots
+docs/roadmap.md:3829:- **Not on-device acceptance**: CO5300 466 look, touch feel, frame time and
+docs/roadmap.md:3830:  PSRAM peak stay deferred to board bring-up. Full record: `docs/r236-report.md`.
+docs/roadmap.md:3832:### r244 result — `lume.dsp` 原生原语（路线 #6 合并评估落地；firmware build + host，无真机验收）
+docs/roadmap.md:3853:- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；音频路径、
+docs/roadmap.md:3854:  512 点帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+docs/roadmap.md:3856:### r245 result — `lume.dsp.iir` biquad 二阶节（RBJ 系数 + DF2T；firmware build + host，无真机验收）
+docs/roadmap.md:3887:- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、
+docs/roadmap.md:3888:  帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+docs/roadmap.md:3890:### r247 result — stateful IIR 流式滤波 + peakingEQ（firmware build + host，无真机验收）
+docs/roadmap.md:3919:- **未做真机验收**：host 数值对拍与 host ms 数不代表 ESP32-S3；16 kHz 音频路径、
+docs/roadmap.md:3920:  帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+docs/roadmap.md:3922:### r249 result — `lume.dsp.iir` 高阶/级联 biquad + 独立 iirReset（firmware build + host，无真机验收）
+docs/roadmap.md:3962:  级联（登记即可）。**未做真机验收**：host 数值对拍与 host ms 数不代表
+docs/roadmap.md:3964:  to board bring-up。
+docs/roadmap.md:3966:### r254 result — ID3v2 APIC 封面（`mp3.apic` 固件绑定 + music_player 真封面消费，firmware build + host，无真机验收）
+docs/roadmap.md:3999:- **未做真机验收**：TF 卡真实 APIC 读取、JPEG/PNG 板上解码渲染、圆屏观感、
+docs/roadmap.md:4000:  tap 手感、PSRAM 峰值、音频与帧时全部 deferred to board bring-up；host/编译证据
+docs/roadmap.md:4032:- **未做真机验收**：TF 卡真实 seek 延迟、拖拽手感、长曲启动卡顿、音频与帧时
+docs/roadmap.md:4033:  deferred to board bring-up；host/编译证据只覆盖代码链路。未动 vendored、prelude、
+docs/roadmap.md:4063:- **未做真机验收**：bridge 无 `LUME_ATTR_TEXT_COLOR`，Text 深色 ink getter 当前在板上
+docs/roadmap.md:4065:  对比度、sleep current、radio、bundle 推送全部 deferred to board bring-up；host/browser
+docs/roadmap.md:4088:- **未做真机验收**：本刀只证明 ATTR 链路与编译产物，不证明 CO5300 上文字对比度/观感；
+docs/roadmap.md:4114:- **未做真机验收**：真实 USB-Serial/JTAG 电气层、满帧率下真实丢字节率、bad-crc 复现与
+docs/roadmap.md:4116:  替代。板上指标继续 deferred，不假称已修复真机问题。未改里程碑 checkbox；未 push。
+docs/roadmap.md:4140:- **未做真机验收**：真实 USB-Serial/JTAG 电气层、满帧率下 PAUS 对丢字节率/帧率的实际
+docs/roadmap.md:4143:  真机问题；未改里程碑 checkbox；未 push。
+docs/roadmap.md:4168:  board bring-up，不声称真机验收；未改里程碑 checkbox；未 push。
+docs/KNOWN-SIMPLIFICATIONS.md:3:## r125 — TF 卡（microSD）SPI 模式 `lume.storage.Sd`（固件刀；无真机/无插卡）
+docs/KNOWN-SIMPLIFICATIONS.md:9:  missing/invented/duplicates 均 none。**无真机插卡验证**：真实 mount、读卡容量、读写/
+docs/KNOWN-SIMPLIFICATIONS.md:10:  掉电持久性、CD 行为全部 deferred to board-connected round。
+docs/KNOWN-SIMPLIFICATIONS.md:28:  对齐 mp3_decoder 先例；更高速度档留真机实测后再调。
+docs/KNOWN-SIMPLIFICATIONS.md:30:## r107 / 语音网关 D 刀（协议先行 + mock 上游；host 证据，无真机/无真实上游）
+docs/KNOWN-SIMPLIFICATIONS.md:51:  WS 事件队列背压与音频帧吞吐仍待真机测量（r57 先例）。
+docs/KNOWN-SIMPLIFICATIONS.md:55:- **未验项**：无真机、无 `idf.py build/size`（固件零改动）、无 `playStream` 边收边播时延、
+docs/KNOWN-SIMPLIFICATIONS.md:57:  （见下方 r108 段）；但真机项（WiFi 稳定性/时延/双 DMA/barge-in 手感）仍未验。
+docs/KNOWN-SIMPLIFICATIONS.md:59:## r108 / voice_assistant WS transport（E 刀收口；host 证据，无真机/无真实上游）
+docs/KNOWN-SIMPLIFICATIONS.md:72:  `playStream`，-3（队列满）下一 tick 重投同一块。WS 事件队列背压与音频吞吐仍待真机测量。
+docs/KNOWN-SIMPLIFICATIONS.md:74:- **未验项（真机）**：WiFi 下 WS 稳定性、时延预算（开口 <2 s）、双 DMA 并发、
+docs/KNOWN-SIMPLIFICATIONS.md:75:  playStream 边收边播真实时延、触摸 barge-in 手感，一律 deferred to board bring-up；
+docs/KNOWN-SIMPLIFICATIONS.md:77:  **不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:79:## r71 / 本地 Web 服务（C HTTP + JS 路由，host/编译证据，无真机 WiFi 验收）
+docs/KNOWN-SIMPLIFICATIONS.md:86:- **内存纪律**：唯一共享请求缓冲 `LUME_WEB_HEAD_MAX(1024) + LUME_WEB_BODY_MAX(8192) ≈ 9 KiB` 一次性 PSRAM 分配（`MALLOC_CAP_SPIRAM`），2 个并发连接共用，不按连接翻倍；响应体不额外拷贝，从 JS 自有内存按 512 B 分块 `send()`。C 层中间面 ~9 KiB，低于 r33 叠加账 16 KiB 线；请求体转成 JS 字符串时 QuickJS 会另有分配，合并峰值须真机测量，不能把 C 缓冲值冒充整机峰值。请求体 8192 B 硬上限，超出 413。
+docs/KNOWN-SIMPLIFICATIONS.md:88:- **验证口径（host + 编译，非真机）**：`tests/webserver.js` 8 例全绿（精确路由 / 404 / query 解析 / token 403 / 8 KiB body / start-stop 生命周期 / 全链 + handler 异常 500）；`tests/webserv_parse.c` gcc `-Wall -Wextra -Werror` 51 checks PASS（请求行 / header / body 截取 / 畸形输入 / 边界 / token 常数比较）；固件 `idf.py build` + `idf.py size` 与 IRAM 16384 硬线见 `docs/archive/r71-webserv-report.md` 原始输出。esp32sim 无 host 网络回环时，以「C 解析单测 + JS 路由 host 测试」双证据替代，不做假的网络回环断言。
+docs/KNOWN-SIMPLIFICATIONS.md:89:- **仍 open（真机验收）**：手机/浏览器经真实 WiFi 打开 `http://<ip>:8080/?key=...`、屏幕大字可读性、握手/DHCP 后自动监听与掉线停服、表单 POST 写 KV 后 abc123 侧轮询消费、并发 2 连接与 8 KiB body 的真机内存峰值、与 OTA(8765) 同时监听的射频共存，一律未验。`examples/web_config/` 只做服务端通路 + 演示页，不改 abc123 本体（主控后续排线）。
+docs/KNOWN-SIMPLIFICATIONS.md:90:## r73 / abc123 SVG 字形（host + esp32sim，真机待验）
+docs/KNOWN-SIMPLIFICATIONS.md:94:- 字形 Image 声明 320×320 像素，r58 会按此尺寸光栅化。r58 的逐像素逐边采样在 MCU 软浮点上过慢（每个字形数十秒），现已改为 fill-only 闭合路径的扫描线 parity 填充：每个子扫描行只求一次边交点，再按区间覆盖 2×2 子采样；带 stroke 的通用路径仍走原采样器。macOS clang `-O2` 实测 320² 字形 A/B/O/8 由 21.7/28.8/36.3/100.0 ms 降到 0.4/0.5/0.3/0.6 ms；优化前后 8 个字形 + 9 个单测场景的 alpha 哈希逐项一致，`tests/lume_svg_test.c`、`tests/abc123.js`、`npm test --prefix tools/lume` 全绿。主机模拟器和 playground 仍以 Image 占位符显示，不能拿其截图验 SVG 画质。真机 SVG 解码耗时、翻页触感、PSRAM 峰值和 AMOLED 外观待接板验收。
+docs/KNOWN-SIMPLIFICATIONS.md:96:## r70 / abc123 幼儿字母数字卡（host + browser + esp32sim 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:106:- **仍 open（全部真机验收）**：点屏/色彩、弹跳动画流畅度、HUD 在真机 AMOLED 的可读性、20ms tick 帧率、bundle 推送一律未验。`lume check` 绿 + 10 条 host harness 绿 + 25-app 浏览器 verify 绿 + esp32sim 截图 ≠ 真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:112:- **处置**：emu.yml 截图矩阵移除 image_gallery（本地 `tools/emu/run.sh examples/image_gallery` 仍可用）。在此之前 playbook 已登记过「image_gallery 在模拟器里只有背景——先怀疑 esp32sim 图像绘制保真度」——本条是该已知问题的 CI 环境强化版：Image 节点的解码路径在 esp32sim + CI runner 组合下存在未定位的行为分歧。接板后用真机验收 image_gallery；esp32sim 的 Image/decode 保真度问题单独跟踪，不在 CI 门禁里硬扛。
+docs/KNOWN-SIMPLIFICATIONS.md:114:## r45 / 1.8 寸板驱动级缺口收口（编译期 + 模拟器证据，仍无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:118:- **如实记录：模拟器/编译期/官方源码证据 ≠ 真机验收**。三个缺口是**驱动级**收口：① CST816S 寄存器表来自官方驱动/datasheet/SensorLib 与 esp32sim 模型，② TCA9554 位映射与时序来自官方 demo，③ gap 值来自官方 BSP/demo/esp32sim。但**板子仍未上电点亮**：点屏、色彩、触摸方向与坐标映射（BSP identity 映射需实机核对）、16 列 gap 实机效果、TCA9554 复位时序与电压、CST820 芯片实际 ID、PMIC 上电、ES8311 音频、睡眠电流/触摸唤醒、WiFi/BLE radio、TF 卡、持久化、bundle 推送一律**未验证**。r44 的 esp32sim 368×448 截图只证明渲染管线在模拟器能跑，且其串口日志正好是 CST9220 协议打在 CST820 模型上的 `checkcode 00000000`，不证明任何板上行为。本轮既没有新增 esp32sim 触摸/复位/gap 逐项验证，也没有任何真机数据。
+docs/KNOWN-SIMPLIFICATIONS.md:123:- **仍 open（与 r44 相同，外加全部真机验收）**：SDMMC-vs-SDSPI（TF 卡）、ES7210 缺失（恒不 ACK）、运行时切板 / 多板 CI / 真第二块目标演示、以及上一段列出的全部板级验收。`docs/roadmap.md` 的 M5 "Board abstraction for additional targets" **保持 `[ ]` 未勾选**：有第二块编译期 profile 且驱动路径已收口，但无运行时切板、无多板 CI、无真机点亮，不满足 "additional targets demonstrated"。
+docs/KNOWN-SIMPLIFICATIONS.md:125:## r44 / M5 Board abstraction 第二块板（编译期 profile，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:132:- **全部板级验收留接板轮**：点屏、色彩、触摸方向与坐标映射（BSP 的 `swap_xy/mirror_x/mirror_y = 0` 已作为 profile 的 identity 映射，但需实测）、16 列 gap、PMIC 上电时序与电压、ES8311 音频、睡眠电流 / 触摸唤醒、WiFi/BLE radio、TF 卡、持久化、bundle 推送，一律未验证。`docs/roadmap.md` 的 M5 "Board abstraction for additional targets" **保持未勾选**：只有一块新板 profile、无运行时切板、无多板 CI、无真机验收，不满足 "additional targets demonstrated"。
+docs/KNOWN-SIMPLIFICATIONS.md:135:- **esp32sim 截图（仅交叉对照，不能当真机验收）**：上游 pin 的 `esp32sim` 已内建 `waveshare-amoled18-v2` 板型，无需给 `tools/emu/esp32sim-56ea9b2-lume.patch` 加映射；以 `EMU_SKIP_BUILD=1 EMU_BOARD=waveshare-amoled18-v2` 用新板固件跑通 `tools/emu/run.sh examples/counter`，产出 368×448 PNG，`RELOAD OK` 与两次 `app eval ok` 都在。但串口日志里触摸探测是 `checkcode 00000000` / `resolution 0 x 0` / `chip type 0x0000`，正是 CST9220 协议打在 CST820 模型上的结果；截图也无法验证 16 列 gap、方向、色彩、时序。**这张图只证明 368×448 的渲染管线在模拟器里能跑，不证明任何板上行为。**
+docs/KNOWN-SIMPLIFICATIONS.md:137:## r43b JS 运行时优化（GC 测量 / 字节码装载）；真机验收待接板
+docs/KNOWN-SIMPLIFICATIONS.md:140:- **字节码装载只在 esp32sim 验证**：`qjsc -b -C` 产出的字节码能被真机固件的 `JS_ReadObject` + `JS_EvalFunction` 装载；版本不匹配会返回负错误码、`ESP_LOGE` 并回退，不崩溃。实际启动时间、真机装载耗时、`--bytecode` 经 USB/WiFi-OTA 推送（VER 预检、STORE/LAUNCH 二进制落盘、ACK 时序）和长跑 GC 行为留接板轮。见 `docs/archive/r43b-bytecode-report.md`。
+docs/KNOWN-SIMPLIFICATIONS.md:168:## r34 host fixes; board acceptance pending
+docs/KNOWN-SIMPLIFICATIONS.md:223:本轮打通 USB Serial/JTAG（USB CDC）推包链路后，以下行为按 M1 口径从简，**实机推包验证待接板**：
+docs/KNOWN-SIMPLIFICATIONS.md:259:真机采样精度验收留主控接板轮（本轮无板，验收 = 编译绿 + size 达标 + API 对照自查）。
+docs/KNOWN-SIMPLIFICATIONS.md:290:遥测 + powerOff 部分。以下按 M1/M2 口径从简，真机电池读数 / powerOff 行为验收留主控接板轮
+docs/KNOWN-SIMPLIFICATIONS.md:347:`lume-imu` + `lume.imu` 绑定）。以下按 M1/M2 口径从简，真机 IMU 读数 /
+docs/KNOWN-SIMPLIFICATIONS.md:424:`lume-storage` + 嵌套命名空间 `lume.storage.kv` 绑定）。自包含、不依赖真机：
+docs/KNOWN-SIMPLIFICATIONS.md:427:真机掉电重启后的 kv 持久性验收留主控接板轮（本轮验收 = 编译绿 + size 达标 +
+docs/KNOWN-SIMPLIFICATIONS.md:475:  落盘（持久性真机验收留接板轮）。
+docs/KNOWN-SIMPLIFICATIONS.md:507:`lume-net` + `lume.net` / `lume.net.http` 绑定）。自包含、不依赖真机即可编译
+docs/KNOWN-SIMPLIFICATIONS.md:510:失败（收敛到 `-3`）。以下按 M1/M2 口径从简，**真机连 WiFi / HTTP 实测验收
+docs/KNOWN-SIMPLIFICATIONS.md:600:  `http://`/`https://` 前缀、≤512 字节。真机 HTTPS 能力（cert bundle 或
+docs/KNOWN-SIMPLIFICATIONS.md:623:  r11 风格进度注记「r11 代码完成 + 编译绿 + size 达标 + ESP-IDF 自查，真机
+docs/KNOWN-SIMPLIFICATIONS.md:639:- 音频寄存器取自 Waveshare `examples/arduino/06_ES7210/es7210.cpp` 与 `07_ES8311/es8311.c`；仅实现示例中的 16 kHz 配置。ADC 示例用独立 I2S1 RX；DAC 示例用 I2S 标准模式。这里 I2S0 主机 TX 发共用时钟，I2S1 从机 RX 接同网时钟。真机需确认 GPIO matrix 共线输入、双声道排序及 PA 实际行为。
+docs/KNOWN-SIMPLIFICATIONS.md:651:- Containers are **not scrollable by default**: the bridge strips LVGL's `LV_OBJ_FLAG_SCROLLABLE` from every `View` at creation (LVGL's own default is scrollable + `LV_SCROLLBAR_MODE_AUTO`, so an overflowing flex child used to grow a scrollbar and swallow drags before the gesture recognizer saw them). `style.scroll` re-adds the flag; `scroll:'none'` stays accepted as an explicit no-op. `Text`/`Button`/`Arc` keep LVGL's default so a label's `longMode:'scroll'` still works, and the active screen is handled where the global gesture registers. Board acceptance of the new default is pending.
+docs/KNOWN-SIMPLIFICATIONS.md:678:- Signal callbacks and text draw cost have host/build validation only. Real-device rendering, timing, and visual quality remain for the board acceptance round.
+docs/KNOWN-SIMPLIFICATIONS.md:704:- GPIO11 is polled by LVGL in the current board driver (`lume_touch.c:226-230`, `GPIO_INTR_DISABLE`), despite the earlier brief's interrupt premise. The vendor CST9217 driver selects a falling edge for `levels.interrupt = 0`; the board BSP sets that value (`Waveshare-ESP32-components/display/touch/esp_lcd_touch_cst9217/esp_lcd_touch_cst9217.c:75-85`, `bsp/esp32_s3_touch_amoled_2_16/esp32_s3_touch_amoled_2_16.c:481-485`). Sleep uses an ext0 low-level wake; preexisting low INT returns `-2`. After wake the pad is returned from RTC IO to digital input before LVGL resumes. The controller's INT pulse width and behavior during ESP light sleep have no confirmed vendor guarantee, so reliability needs board measurement.
+docs/KNOWN-SIMPLIFICATIONS.md:719:- **Verification scope**: `idf.py build` + `idf.py size` (IRAM 16384/16384 unchanged) + 24-case host harness (`tests/gestures.js`, pure state machine + integration + example, incl. 3 `r21-fix` regression cases for the Codex review findings) + all pre-existing host harnesses are green. **Real-device feel, threshold comfort, and the actual on-board tap/swipe/pan vs List-scroll conflict are NOT verified** (no board); acceptance is deferred to the main controller's board round, the M3 code item is checked in r22 while board acceptance stays pending.
+docs/KNOWN-SIMPLIFICATIONS.md:739:- `tools/lume` sends esbuild IIFE JavaScript source over the existing USB Serial/JTAG protocol. There is no on-device bytecode compiler or WiFi OTA path in this slice. The embedded demo remains the boot fallback and a failed eval restores the last good app.
+docs/KNOWN-SIMPLIFICATIONS.md:748:推包通道（`lume-hotreload` 扩展 + `tools/lume` CLI）。**真机 WiFi 推包实测留接板轮**，
+docs/KNOWN-SIMPLIFICATIONS.md:797:- **无板不验证项（接板后由主控轮实测）**：① 真机连 WiFi 拿 IP 后 OTA server 是否如期
+docs/KNOWN-SIMPLIFICATIONS.md:798:  bind；② 真机 `lume deploy --ota` 推包 → 热替换链端到端；③ 真机 token 鉴权 AUTH
+docs/KNOWN-SIMPLIFICATIONS.md:801:  真机一律留接板验收。
+docs/KNOWN-SIMPLIFICATIONS.md:810:- **线程假设（待真机验证）**：GAP/GATT 调用从 engine 任务发出（由 NimBLE host 内部锁串行化），事件回到 host 任务；共享状态用 `portMUX_TYPE` 临界区保护，临界区内只写标志/拷贝 ≤20 字节。`ble_gatts_notify_custom()` 的 `os_mbuf` 所有权按 IDF bleprph 示例约定交给协议栈（成功/失败均不手动释放）；若目标 IDF 版本行为不同，可能出现泄漏或重复释放，需接板后用 heap 追踪确认。
+docs/KNOWN-SIMPLIFICATIONS.md:815:- **roadmap 不动**：`docs/roadmap.md` 的里程碑定义不因本轮修改，也没有为 BLE 新增/勾选里程碑；真机验收留主控接板轮，与 r11/r13 的处理一致。
+docs/KNOWN-SIMPLIFICATIONS.md:817:## r27 / 首次真机 bring-up：LVGL 9 tick 缺失（已修）
+docs/KNOWN-SIMPLIFICATIONS.md:819:- **现象（真机 Waveshare ESP32-S3-Touch-AMOLED-2.16，MAC `28:84:85:90:7e:64`，chip rev v0.2 / 8MB PSRAM）**：刷入 0.1.0 release 包后板级初始化全绿（AXP2101 `0x4a`、CO5300 QSPI 480x480、CST9220 480x480、QMI8658、LittleFS、NVS KV、WiFi station、hot-reload、OTA token），但应用永远进不去：屏幕无内容，`lume-engine` 每 ~350 ms 重启一次。
+docs/KNOWN-SIMPLIFICATIONS.md:830:- **真机验证（ESP-IDF v5.5.5 全量构建 → esptool 刷写 → `Hash of data verified`）**：
+docs/KNOWN-SIMPLIFICATIONS.md:841:- **仍未验收**：画面观感（颜色/朝向/亮度）、触摸手感与 tap/swipe/longpress/pan 识别、帧率与撕裂、PSRAM draw buffer 下 QSPI DMA 的长期稳定性、音频、WiFi/OTA、BLE、light sleep 电流。本次只证明"LVGL 渲染 + ui-bridge 排空 + 触摸事件"这条最小闭环在真机上跑通，不代表整机验收通过。
+docs/KNOWN-SIMPLIFICATIONS.md:843:## r28 / 真机渲染性能实测（LVGL perf monitor）
+docs/KNOWN-SIMPLIFICATIONS.md:845:- **背景**：真机上切 dark/light 主题时肉眼可见掉帧。分析指向整屏重绘（480x480 RGB565 = 460800 B），但需要客观数据确认瓶颈在渲染还是传输，因此临时启用 LVGL sysmon perf monitor（`LV_USE_SYSMON` + `LV_USE_PERF_MONITOR` + `LV_USE_PERF_MONITOR_LOG_MODE`），日志经 `lv_log_register_print_cb` 转发到 `ESP_LOGI("lvgl-perf")`，并补 `LV_SYSMON_GET_IDLE` 桩（`LV_USE_OS 0` 没有 idle 统计，CPU 列恒为 100%，不可用）。
+docs/KNOWN-SIMPLIFICATIONS.md:869:- **问题**：真机上整屏变色（dark/light 主题切换）能看到一条刷新线从上往下扫。r28 实测该次重绘 `render 39 ms + flush 29 ms ≈ 68 ms`。
+docs/KNOWN-SIMPLIFICATIONS.md:872:- **尝试 A（失败，已回退）**：把 draw buffer 改成整屏 480 行 + `LV_DISPLAY_RENDER_MODE_FULL`，期望一帧一次提交。真机日志：
+docs/KNOWN-SIMPLIFICATIONS.md:881:- **真机验证（构建 → 刷写 hash verified → 启动）**：
+docs/KNOWN-SIMPLIFICATIONS.md:890:- **2026-11-24 低风险刷新对齐（采用）**：`firmware/components/lvgl/lv_conf.h` 增加 `LV_DEF_REFR_PERIOD 15`（LVGL 默认 33）与 `LV_OBJ_STYLE_CACHE 1`；draw buffer 仍保持 20 行内部 SRAM DMA 双缓冲，不改 50 行 PSRAM、不改 `LV_USE_OS`。`idf.py -B build-local build` 通过（`lume.bin` `0x2e6a90`），烧录三件套 hash verified；`abc123` 重新部署成功，截图确认黑底、字形与上下文案正常。线条观感是否减轻仍需人眼在真机确认；无 TE 只能减轻，不能根除。
+docs/KNOWN-SIMPLIFICATIONS.md:902:- **真机验证（r30 接板，已通过）**：固件由 CI（`espressif/idf:v5.5.5`）构建，产物 `lume-firmware-7` 经 `esptool.py write_flash @flash_args` 烧入板子（hash verified）。启动日志 `boot app 'dashboard' (5243 bytes)` → `runtime up; eval app 'dashboard'` → `app eval ok; entering event loop`，证明存储读取、boot 恢复与 UI 构建在真机成立。命令通道：`lume apps list` 返回 `dashboard / device_monitor / file_manager` 三个已安装 app；`lume apps launch device_monitor` 收到 `RELOAD OK` 且随后日志出现 `js: device_monitor refresh #41`（旧 app 的 timer 已随 runtime 释放）；`lume apps home` 收到 `RELOAD OK`，设备回到 home 网格，从网格点击图标又能启动 app 并写回 `.current`（硬件复位后再次 boot 到该 app）。**切换后只有一个 app 存活这一点在真机上得到确认**。
+docs/KNOWN-SIMPLIFICATIONS.md:903:- **真机暴露并已修复的缺陷**：`LIST` 最初在板上**完全没有回复**（既无 `CMD OK` 也无 `CMD ERR`，连 `frame rejected` 都没有）。根因是 `lume_apps_list()` 把 2 KiB 的 id 表放在调用者栈上，而 `LIST` 跑在 4 KiB 栈的 USB/OTA RX 任务里，进入 LittleFS 前就溢出复位。修复：id 表改 PSRAM 分配（`lume_apps.c`），并把 `USB_RX_STACK` / `OTA_TASK_STACK` 提到 8 KiB（两个 RX 任务现在都要解析命令并访问 LittleFS，不再是纯 memcpy）。提交 `a0d0041`。这类缺陷主机 harness 结构上无法覆盖——host 没有任务栈。
+docs/KNOWN-SIMPLIFICATIONS.md:904:- **仍未验证**：① 真机 LittleFS 写入/擦除耗时与 `lume dev` 反复安装的寿命影响；② 200 KiB 级 bundle 的 `STORE` 耗时与安装失败的掉电表现；③ 切换延迟的量化值（可用但未计时）、切换瞬间的闪烁/黑屏；④ home 网格的观感、图标尺寸与点击手感是否达标；⑤ 多 app 长时间使用下的内存碎片；⑥ `lume apps remove` 与 `-6 busy` 分支只在主机 harness 覆盖，真机未逐例验证。
+docs/KNOWN-SIMPLIFICATIONS.md:950:  并补上 gallery 的 `examples/shell_demo/`）。真机显示/触摸方向、bundle 推送、
+docs/KNOWN-SIMPLIFICATIONS.md:971:  无真机，本轮不声明板上行为已验证；M5 Board abstraction 仍未勾选。
+docs/KNOWN-SIMPLIFICATIONS.md:999:  时的表现）与真实 net 状态切换需真机确认。
+docs/KNOWN-SIMPLIFICATIONS.md:1001:## r34 AI infrastructure: deferred board acceptance
+docs/KNOWN-SIMPLIFICATIONS.md:1008:- Host harnesses check request shape, key storage, response/error handling, and a Node local HTTP POST round trip. The latter does not execute ESP-IDF C transport. Real WiFi, TLS, DeepSeek response, and on-device UI behavior await board acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1010:## r35 / 真机截图调试通道（SHOT 命令）
+docs/KNOWN-SIMPLIFICATIONS.md:1031:- **真机验收（通过，2026-11-14，USB 通道）**：固件烧录后连续两次
+docs/KNOWN-SIMPLIFICATIONS.md:1047:- Toast 是单实例，新 `show()` 顶替当前并重置显示时长；淡出 180ms 后移除。浮层不注册点击处理，不应拦截触摸；真机触摸待验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1052:- Canvas 最多接收八个显式局部矩形。局部无效化与实际 CO5300 传输面积、画面完整性、撕裂效果待真机确认；目前主机 harness 只验证消息参数与游戏逻辑。
+docs/KNOWN-SIMPLIFICATIONS.md:1057:- LRC 只接受 UTF-8 和最多 32767 字节；GBK 不支持，坏字节以替换字符显示。无 LRC 时显示歌名。时长依比特率估算，VBR 文件的进度可能漂移。**r255 已落地定位跳转**：`lume.audio.mp3.seekMs(ms, byteOffset?)` 用 leading window 加权平均比特率估算字节位置、在 3 帧窗内向前对齐到完整帧头（或按显式 byte offset 精确跳），并驱动 music_player 进度环拖拽。播放位置仍由逐帧 decode 的累积样本数驱动，没有独立的硬件进度回调；TF 真机 seek 延迟与拖拽手感 deferred to board bring-up。
+docs/KNOWN-SIMPLIFICATIONS.md:1058:- `playStream` 将 16 块以内的 PCM 复制到 PSRAM 队列并立即返回；单帧解码及 TF 读仍占用 engine timer tick，20 ms 截止时间、实际 DMA 排空和 ES8311 44.1 kHz 时钟须接板量测。真机音频、歌词同步、暂停/切歌、长曲稳定性尚未验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1064:- ID3v2.3/2.4 解析 TIT2/TPE1/TALB，支持 Latin-1、UTF-16 BOM、UTF-8 和常见 unsynchronisation。**r254 已落地 APIC 封面**：`lume.audio.mp3.apic(path)` 返回 `{mime:'image/jpeg'|'image/png', data:ArrayBuffer} | null | 负值码`；只认 JPEG/PNG（`jpg` 别名归一），picture 上限 256 KiB（超限 `-3`），不支持 MIME `-2`，压缩/加密帧跳过，标签 unsync 只收缩 APIC 头部、二进制 picture 原样保留；music_player 用 `Image({src})` 显示真封面，vinyl 保留为兜底，换曲释放旧节点。压缩/加密帧、ID3v2.2 `PIC`、GBK LRC 和逐字歌词仍未实现。文本帧限 4096 B，标签限 16 MiB；TF 真机读封面与板上解码渲染 deferred to board bring-up。
+docs/KNOWN-SIMPLIFICATIONS.md:1065:- 曲库递归至四层、最多 256 首，按 ID3 标题或文件名排序；库页每页四首。`music.last` 每五秒保存文件与位置；**r255 起重启恢复曲目时 open 成功后调 `seekMs(saved.positionMs)`（clamp 到已知估算时长，负值码静默从头播），进度环 pan 拖拽实时高亮预览、panend 落点续播**。跳到存储位置不再逐帧解码到目标，而是一次 4 KiB 头扫描 + 3 帧窗对齐；但 TF 卡真实 seek 延迟、长曲启动卡顿与拖拽手感仍待板上性能评估。`lrc.offsets` 是文件路径到毫秒偏移的 JSON 映射，因 NVS 单 key 最长 15 字符，无法直接使用 `lrc.offset.<file>`；UI 每次增减 0.5 秒。KV 的 4 KiB 单值上限也限制了大量文件的偏移映射。
+docs/KNOWN-SIMPLIFICATIONS.md:1066:- 音频、歌词观感、TF 子目录可靠性、排序与恢复时延、帧率和 NVS 持久化均未在真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1070:A patched esp32sim board model can boot the unmodified Lume firmware, inject JS bundles, and export 480×480 CO5300 screenshots in CI. The emulator's SPI/I2C models attach by host/bus/address and do not validate every physical GPIO route. The AXP2101 and audio codecs are register stubs; TF media, PMIC electrical behavior, audio output, touch timing and actual display timing remain unmodeled. The first CI version uploads artifacts for manual review, without a pixel baseline or a frame-rate gate. This is automated simulator evidence, not real-board acceptance. `image_gallery` currently evaluates and creates an Image node but its emulator screenshot shows background only. The no-IMU `gravity_ball` variant (then called `imu_ball`) does not crash; it uses the app's downward-gravity fallback and logs repeated QMI8658 warnings. See `docs/archive/r39b-emu-report.md`.
+docs/KNOWN-SIMPLIFICATIONS.md:1082:- 切换相位测量复用 r36b 的 `esp_timer_get_time()` 基建，新增 opt-in `CONFIG_LUME_SWITCH_PROFILE`（默认关），覆盖 teardown（JS_FreeRuntime 单列）、runtime 创建（NewRuntime2 / NewContext / register_bindings 单列）、prelude eval、app eval、首帧 UI 就绪五相位。相位耗时与指令计数来自 esp32sim 的确定性模拟时钟 / 累计指令计数（相位边界停机取样），是 **sim 指令计数 / 相对耗时口径，不是真机墙钟**；真机切换耗时、掉帧、触摸手感均未验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1083:- prelude 字节码缓存：`lume_prelude_js` / `lume_home_js` / `lume_demo_js` 首次用 `JS_Eval` COMPILE_ONLY + `JS_WriteObject` 编译为 PSRAM 常驻字节码，后续切换 `JS_ReadObject` + `JS_EvalFunction` 直载跳过解析。缓存带 magic + 打包 QJS 版本 + 源码 FNV-1a hash，校验不符或加载异常即丢弃并回退源码 eval，杜绝跨版本错读。sim 口径下 prelude eval 74245 → 12079 µs（~6×），单次切换 87536 → 25392 µs（−71%）、prelude 指令 18.9 M → 3.4 M（−82%）；常驻缓存实测 prelude 98395 B + home 8416 B = 106811 B。`lume_demo_js` 是单次启动兜底，缓存无实测收益，机制同构保留。**这些加速数字是 esp32sim 指令计数 / 模拟微秒，不是真机墙钟**；真机解析 / 反序列化耗时与 GC 时序待接板量。启动一次性编译开销摊到后续每次切换。
+docs/KNOWN-SIMPLIFICATIONS.md:1084:- 屏幕过渡只实现 C1 crossfade-through-black：LVGL task 在 `lv_layer_top()` 建全屏黑色可点击覆盖层，淡入（默认 200 ms）盖住旧屏后引擎才 RESET/teardown，新 app 首帧 `FIRSTFRAME` 消息到达（或 500 ms 兜底）后淡出。**过渡消除了裸空白期，但真机流畅度、动画掉帧、覆盖层触摸吞掉与 AMOLED 实际观感未验**；触摸吞掉仅由可点击顶层覆盖层的 LVGL 命中保证，真机命中待验收。覆盖层是一个 LVGL rect，不是旧屏快照，故无 ~450 KB 帧缓冲临时分配；PSRAM 红线未被触及。时长 `CONFIG_LUME_APP_TRANSITION_MS`（默认 200），`CONFIG_LUME_APP_TRANSITION_DISABLE=y` 关闭后行为与 r46 之前一致（回归验证：0 条过渡日志、立即重建、app eval OK、截图完整）。
+docs/KNOWN-SIMPLIFICATIONS.md:1089:## r47 / Canvas 抗锯齿光栅（rendering backlog #1，host + sim 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1100:- **仍 open（全部真机验收）**：AMOLED 实际色彩 / 灰阶观感、笔画手感、局部脏区边界、板上帧时间、针脚双混合在真机是否可见，以及其余全部板级项一律未验；以上为 host / esp32sim 证据，不是真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1102:## r48 / Canvas 原生抗锯齿环弧 op（rendering backlog #2，host + sim 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1115:- **仍 open（全部真机验收）**：AMOLED 实际色彩 / 灰阶观感、弧边手感、接缝在真机是否可见、板上帧时间，以及其它全部板级项一律未验；以上为 host / esp32sim 证据，不是真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1117:## r49 / rendering backlog #6 + #7（host + esp32sim 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1125:  - **scan spec 的 ROI / 阈值是 esp32sim 截图标定值**：`tools/lume/scan_specs.json` 的 static-layer ROI、`minInk`、`dynamicRegion`、`inkThreshold`/`changeThreshold`、`start`/`step` 均按 480×480、当前主题色、IMU 静止的 esp32sim 画面标定；`dashboard` 需 `press 0` BOOT 动作切到 canvas 可见的 TRACE 页（默认 GAUGE 页 canvas 被 metric cards 遮住）。真机色彩/几何/刷新率变化需重新标定，工具本身不假设真机像素。
+docs/KNOWN-SIMPLIFICATIONS.md:1128:- **仍 open（全部真机验收，无板）**：AMOLED 实际色彩 / 灰阶、retained path 回放与 span 缓存的真机帧时间、dirty rect 边界、半帧 blit 在真机是否可见、scan spec 标定是否需按真机重写、`screenshot` 真机 SHOT/OTA 通道（本轮只有 esp32sim 数据源）、以及其余全部板级项（点屏、触摸、睡眠电流、radio、持久化、bundle 推送等）一律未验。以上为 host / esp32sim 证据，不是真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1130:## r50 / CI 测试流水线（host + esp32sim 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1132:- **范围**：把既有本地验证闭环搬进 GitHub Actions —— 新增 `.github/workflows/tests.yml`（host 回归矩阵：22 JS harness + `npm test` + 8 C 断言 + 两个 py 脚本 + 可选 `check --no-emu`），并在 `.github/workflows/emu.yml` 截图矩阵后追加 `screenshot --scan 5` 门禁步。纯 YAML/文档改动：未改固件 C、prelude C 字符串、bridge ABI、帧协议、vendored quickjs-ng/lvgl、`runtime/types/lume.d.ts`；未推送、未 rebase 他人提交。验收口径仍是「编译绿 + host/emu 证据」，**不等于真机验收**。
+docs/KNOWN-SIMPLIFICATIONS.md:1134:  - **真机在环（hardware-in-the-loop）完全不在 CI**：runner 上没有板，CI 不验证点屏/色彩/触摸方向与手感、音频、睡眠电流 / 触摸唤醒、radio、持久化、USB/WiFi bundle 推送、SHOT/OTA 真机通道。`tests.yml` 与 `emu.yml` 的全部证据都是 host 编译断言或 esp32sim 截图。CI 绿灯仅代表「这些 host/sim 检查没退化」，任何板级指标仍留接板轮。
+docs/KNOWN-SIMPLIFICATIONS.md:1135:  - **esp32sim 的时间确定性依赖 ROM 版本 + 固定输入**：`screenshot --scan N` 的 N 帧是「固定固件 + 固定 app frame + 固定 script，在递增 `--max-seconds` 上跑 N 次确定性执行」的 N 个相继时刻（不是单次运行连截）。`tools/emu/fetch-rom.sh` 把 S3 mask ROM ELF 固定在 `20260528`（sha256 `c0ce0f33…`），CI 本地缓存与之一致；但 ROM 版本一变，指令计数 / `--max-seconds` 采样落点就会漂移，`tools/lume/scan_specs.json` 的 `roi` / `minInk` / `dynamicRegion` / `start` / `step` 标定需重新校准。spec 与 ROM 的耦合是人工维护，CI 没有「ROM 漂移自动失效」检测（只有 fetch-rom.sh 的 sha 校验）；真机像素/刷新率变化更要重新标定。
+docs/KNOWN-SIMPLIFICATIONS.md:1141:- **仍 open（全部真机验收，无板）**：上述所有板级项一律未验；此外 CI 的 ROM/spec 耦合、白名单触发面、PR 门禁与产物上传的真实 runner 行为均待首次推送后观察。本轮为宿主 / 模拟器证据，不是真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1146:- Host harness, firmware compilation, and esp32sim evidence do not verify LittleFS persistence or display/touch behavior on the physical board. Board acceptance remains pending.
+docs/KNOWN-SIMPLIFICATIONS.md:1148:## r55 / mario 浏览器模拟器验证（host / 浏览器证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1151:- **与 esp32sim 证据的差异（如实登记）**：浏览器输入是 DOM 点击 → `/input` press + `/input` 注入的 `longpress` 手势（HIGH jump），esp32sim 则是固件内定时 `actions.txt` 触摸脚本；`sim.js` 用真实 50 ms wall-clock `Date.now()` 泵 `__lume_tick()`，物理按真实时间推进、非周期确定，帧时序与 esp32sim 固定指令计数不同，故断言打在 HUD Text 文案而非像素 diff / 帧号。浏览器路径稳定复现 `BRICK 25` → `COIN 35`（数值为实测、非硬凑），但**未**复现 esp32sim 更长的 `STOMP 85` / `LEVEL 2 185`（需踩敌 / 到旗杆，浏览器脚本不覆盖）；两条腿覆盖面不同，均非真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1152:- **仍 open**：浏览器验证不在 CI（Playwright 安装重、易超时，见 r50；入口与手工命令已补入该条目）；上述全部板级项（点屏 / 色彩 / 触摸方向与手感 / 音频 / 睡眠电流 / radio / 持久化 / USB/WiFi bundle 推送）一律未验。本轮为 host / 浏览器证据，不是真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1163:- The Node prelude harness checks the async button callback and reactive Text update. Firmware execution and Promise job scheduling require esp32sim or board verification; Node vm microtasks alone do not validate QuickJS's queue. Physical board acceptance remains open.
+docs/KNOWN-SIMPLIFICATIONS.md:1168:- The engine event queue is bounded. A saturated queue can drop WS events; message payloads are freed on post failure and after dispatch. Sustained streaming throughput and backpressure still need board measurement.
+docs/KNOWN-SIMPLIFICATIONS.md:1170:- The host C test covers message ownership and continuation frames; the Node test covers callback routing and text/binary types. esp32sim has no connected WS echo endpoint in this worktree. Physical WiFi association, TLS trust, reconnect behavior, frame throughput, memory peaks, and touch responsiveness during audio streaming remain pending board acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1172:## r58b mini-SVG host implementation; board acceptance pending
+docs/KNOWN-SIMPLIFICATIONS.md:1176:- Host harness, firmware build and emulator checks do not constitute board acceptance. Display appearance, touch feel, memory pressure under real workload and transfer behavior remain for on-device verification.
+docs/KNOWN-SIMPLIFICATIONS.md:1177:- The original fill and stroke sampler visited every flattened edge for each covered pixel sample; a 100×100 circle icon did not finish app evaluation within the emulator's 8-second simulated window. Fill-only closed paths now use a scanline parity rasterizer with unchanged 2×2 AA coverage; stroked paths still use the per-sample edge scan. Latency for complex/stroked SVGs still needs board profiling before treating them as interactive assets.
+docs/KNOWN-SIMPLIFICATIONS.md:1179:## r65 / 桌面宠物（host + esp32sim 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1184:- **交互实证口径**：tap→抚摸（`lume.gesture.on(scene,'tap')`）、longpress→喂食、IMU 幅度偏离 ~9.81 且 debounce 后→惊醒。手势经 prelude 的归一化 DOWN/MOVE/UP 流驱动；esp32sim 用独立 `/tmp` 脚本注入 `touch x y 1/1/0`，串口实证 `PET PET happy=75 state=HAPPY`。**翻腕惊醒只在 host harness 用注入 IMU 样本验证**——esp32sim 默认静止 IMU，未做真机翻腕；启动瞬间的近零 IMU 向量被当作「传感器未就绪」忽略，避免开机误惊醒。
+docs/KNOWN-SIMPLIFICATIONS.md:1188:- **仍 open（全部真机验收）**：点屏/色彩、触摸方向与手感、翻腕（IMU）惊醒的真机手感与轴向/阈值、睡眠电流、bundle 推送与持久化跨断电、20–30 fps 真机帧率、KV 真机跨电源周期保存一律未验。`lume check` 绿 + host harness 绿 + esp32sim 截图 ≠ 真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1190:## r68 / Retro classics 双刀（host + browser + esp32sim 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1195:- **KV key 实证纠正**：任务简报写 `hiscore.invaders`（16 字符），但 `firmware/components/lume-storage/lume_kv.c:42-50` 实证 NVS key 上限 15 字符，16 字符键在真机会被拒。实际用 `hisc.invaders`（13 字符）与 `hisc.frogger`（12 字符）。浏览器 runtime 的 `storage.kv` 是 `get:()=>null, set:()=>0` 的 no-op 桩（非内存 map），两 app 的 `gameHigh/gameSave` 用 try/catch + 内存分兜底，KV 失败静默降级已覆盖（verify.mjs 24-app 全绿）。
+docs/KNOWN-SIMPLIFICATIONS.md:1198:- **emu 性能证据口径**：10 s emu 的 PERF 打点（`INVADER/FROGGER PERF js_avg_ms=...`）测的是模拟器内 JS+桥接耗时，不等于真机帧率；`[emu] stop` 的 INSNs 是 esp32sim 确定性指令计数，core1 高于 counter 是编队/横列 spans 回放量更大所致，非掉帧。两 app 串口均无 `eval failed|RELOAD ERR`、无 dropped-frame 日志；唯一的 `phy: error: pll_cal exceeds 2ms!!!` 是模拟器 PHY 校准噪声，与 app 无关。
+docs/KNOWN-SIMPLIFICATIONS.md:1199:- **仍 open（全部真机验收）**：点屏/色彩、触摸 pan/tap 手感与阈值、20 ms tick 真机帧率与编队重绘掉帧、音效（两 app 未加音效，pending）、KV 真机跨电源周期持久化、bundle 推送一律未验。`lume check` 绿 + 双 harness 绿 + 24-app 浏览器 verify 绿 + esp32sim 截图 ≠ 真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1205:- ES7210 in esp32sim is a register stub and supplies no real microphone samples. Host synthetic sine/chirp injection validates callback routing and rendering logic only. Microphone sound quality, callback time, end-to-end latency, queue drops under WiFi/UI load, TX/RX shared-clock behavior, and 16 kHz duplex capture/playback remain pending board acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1206:## r69 / Retro classics 第三刀（host + browser + esp32sim 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1210:- **KV key 实证纠正（与 r68 同款）**：简报写 `hisc.soko_progress`（18 字符），但 `firmware/components/lume-storage/lume_kv.c:42-50` 的 NVS key 上限是 15 字符，18 字符键在真机会被拒。实际收敛为 `hisc.soko_pg`（12 字符）；LCD 用 `hisc.lcd`（8 字符）。浏览器 runtime 的 `storage.kv` 仍是 no-op 桩，两 app 的 `gameHigh/gameSave`/进度读写用 try/catch 静默降级，26-app 浏览器 verify 全绿实证无中断。
+docs/KNOWN-SIMPLIFICATIONS.md:1215:- **音效**：两 app 均无音效，与 r68 两 app 一致（pending board），不是遗漏。
+docs/KNOWN-SIMPLIFICATIONS.md:1216:- **emu 性能证据口径**：10 s emu 的 `SOKO/LCD PERF js_avg_ms=...` 是模拟器内 JS+桥接耗时，不等于真机帧率；`[emu] stop` 的 INSNs 是 esp32sim 确定性指令计数。串口无 `eval failed|RELOAD ERR`、无掉帧日志；唯一 `error` 行是 PHY 校准噪声，与 app 无关。
+docs/KNOWN-SIMPLIFICATIONS.md:1217:- **仍 open（全部真机验收）**：点屏/色彩、幽灵段在真机非背光 LCD 上的实际可见度与对比、swipe/tap 阈值手感、真机帧率、音效、KV 跨电源持久化、bundle 推送一律未验。`lume check` 绿 + 双 harness 绿 + 26-app 浏览器 verify/交互绿 + esp32sim 截图 ≠ 真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1225:## r75 / Memory Match (host + esp32sim evidence, no board acceptance)
+docs/KNOWN-SIMPLIFICATIONS.md:1228:- **No sound effects**, consistent with the r68/r69 retro apps (pending board, not an omission).
+docs/KNOWN-SIMPLIFICATIONS.md:1231:- Still open (all board acceptance): real touch feel, flip-back pacing on-device, KV persistence across power cycles, bundle push. `lume check` green + 12-case harness green + emu screenshot reviewed do not equal hardware acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1233:## r76 / Minesweeper (host + esp32sim evidence, no board acceptance)
+docs/KNOWN-SIMPLIFICATIONS.md:1238:- **Grid geometry is harness-locked** (CELL=38 GAP=2 GX=41 GY=64 -> grid 398x398, right edge 439 / bottom edge 462, top edge clears the BEST text row at y=48). The single 480x480 canvas consumes the entire 230,400 px budget. Round-screen corner occlusion (grid corners / RESTART outer edge beyond the inscribed circle) follows the existing examples precedent (memory/sokoban), deferred to board acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1239:- Still open (all board acceptance): long-press threshold feel on-device, 1 Hz timer drift, KV persistence across power cycles, bundle push. `lume check` green + 15-case harness green + emu screenshot reviewed do not equal hardware acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:1244:- **Bitmap source is JS pixels only**: `retainImage(slot, w, h, Uint16Array)` takes an app-computed RGB565 array; there is no PNG/SVG/JPEG decode on device (the r58 mini-SVG rasteriser remains the only on-device vector path). Rationale: decoding would blow the JS budget (~0.5 Mops/s) the retained path exists to avoid.
+docs/KNOWN-SIMPLIFICATIONS.md:1249:## r83 / 全屏精灵卷轴 POC（app/工具层，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1263:  已登记 emu 触摸 IC 与 CST9220 驱动不匹配，真机 tap/swipe 阈值手感未验；
+docs/KNOWN-SIMPLIFICATIONS.md:1277:- **仍 open（全部真机验收）**：真机帧率与 p95/p99、AMOLED 色彩、PSRAM 批量
+docs/KNOWN-SIMPLIFICATIONS.md:1279:  harness 绿 + emu 截图人工检视 + 31-app 浏览器 verify 绿 ≠ 硬件验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1282:## r84 / lume.imgscale RGB565 缩放（host + 固件构建证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1302:- **待真机验收**：缩放耗时、缩略图视觉质量、与 retainImage 串联的实际吞吐、
+docs/KNOWN-SIMPLIFICATIONS.md:1303:  大图 PSRAM 余量与 bundle 推送均 pending board。host 单样本性能对照
+docs/KNOWN-SIMPLIFICATIONS.md:1305:  固件 `idf.py size` 绿 ≠ 硬件验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1307:## r85 / lume.image.decode 像素出口 + gallery 缩略（host + 固件构建证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1323:  用 nearest，视觉质量待真机确认。
+docs/KNOWN-SIMPLIFICATIONS.md:1333:- **待真机验收**：缩略解码耗时、retainImage 串联吞吐、PSRAM 峰值、TF 卡
+docs/KNOWN-SIMPLIFICATIONS.md:1334:  （<=64 KiB）实际读取成功率、bundle 推送与 AMOLED 观感均 pending board；
+docs/KNOWN-SIMPLIFICATIONS.md:1359:- **接板验收 deferred**：真机 mbedTLS/AES 硬件加速路径、吞吐与时延、WS 鉴权/
+docs/KNOWN-SIMPLIFICATIONS.md:1385:  吞吐；真机 DEFLATE 解压耗时/功耗未测。
+docs/KNOWN-SIMPLIFICATIONS.md:1386:- **接板验收 deferred**：真机热更新大包解压、日志/历史数据压缩存储消费方接入、
+docs/KNOWN-SIMPLIFICATIONS.md:1402:- **功耗/帧率量化收益 pending board**：调度轮无真机功耗计，也不改
+docs/KNOWN-SIMPLIFICATIONS.md:1404:  周期本身，r93 不宣称解锁帧率；真机 A/B（r92 vs r93 固件 + profile + 功耗计）
+docs/KNOWN-SIMPLIFICATIONS.md:1412:  esp32sim 加载同一份 `lume.bin`，与真机共用 `lvgl_task`（`tools/emu/run.sh:37-43`），
+docs/KNOWN-SIMPLIFICATIONS.md:1431:  无板/浏览器 `read()===null` → demo 慢转重力（compass 先例），真机 IMU
+docs/KNOWN-SIMPLIFICATIONS.md:1432:  轴向/增益/甩动阈值均未接板核对，pending board。
+docs/KNOWN-SIMPLIFICATIONS.md:1437:  emu 20 fps 已达标**；真机帧率/功耗/观感 deferred 到接板验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1448:  D 未拍板），真机「开口 <2 s」时延预算未验证。
+docs/KNOWN-SIMPLIFICATIONS.md:1455:  无网络、无 mic 恒为 DEMO；`MODE LIVE` 仅在 harness 注入下覆盖，未在真机
+docs/KNOWN-SIMPLIFICATIONS.md:1465:  AMOLED 观感、barge-in 实际延迟、功耗全部 deferred to board bring-up；
+docs/KNOWN-SIMPLIFICATIONS.md:1493:  多客户端串行行为一律 deferred to board bring-up，不声称硬件验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1495:## r109 / 1.75" 圆屏板 profile 三类差异复核（编译期 + 宿主证据，仍无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:1501:  按 r45 先例 + 现有序列自查），**不是本轮新读到的例程原文，也未真机核对**。
+docs/KNOWN-SIMPLIFICATIONS.md:1508:  无硬芯片 ID 校验，故未新增驱动分叉。**未真机核对**：触摸方向/手感/INT 行为一律
+docs/KNOWN-SIMPLIFICATIONS.md:1509:  deferred to board bring-up。
+docs/KNOWN-SIMPLIFICATIONS.md:1514:  （r45 先例），init 表 CASET 保留物理列起点。**未真机核对**：点屏、色彩、gap 实机效果、
+docs/KNOWN-SIMPLIFICATIONS.md:1520:  与 `413a6af`。**未真机核对**：PMIC 轨电压/上电顺序、ES7210/ES8311 音频链路、
+docs/KNOWN-SIMPLIFICATIONS.md:1525:  圆屏实际裁切/观感仍 deferred to board bring-up**，宿主断言只证明下发几何正确。
+docs/KNOWN-SIMPLIFICATIONS.md:1530:- **仍 open**：运行时切板、多板 CI、以及上述全部板级真机验收；`docs/roadmap.md` 的
+docs/KNOWN-SIMPLIFICATIONS.md:1538:  无真机验收的编译期 profile，发布其二进制会夸大就绪度（矩阵 `release: true`
+docs/KNOWN-SIMPLIFICATIONS.md:1551:- **仍 open**：三板真机验收全部 deferred；运行时切板不做；M5
+docs/KNOWN-SIMPLIFICATIONS.md:1554:## r113 / OpenAI 兼容上游适配器（三段 one-shot；host 假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1560:  简单且对兼容端点要求最低；代价是首字时延 = 完整录音时长 + 三段串行 HTTP。真机
+docs/KNOWN-SIMPLIFICATIONS.md:1571:    上游转写协议仍为适配性假设，真机时延 deferred（见下方 r117 条目）。
+docs/KNOWN-SIMPLIFICATIONS.md:1574:  一轮管线跑完才 idle + close。真机触摸 barge-in 手感 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1581:  可能提前收口——v1 接受该风险；真机停顿分布未测。
+docs/KNOWN-SIMPLIFICATIONS.md:1585:- **无真机 / 无出网 / 无真实 key**：全部证据来自 `node:http` 本地假 OpenAI 端点 +
+docs/KNOWN-SIMPLIFICATIONS.md:1587:  git / docs 硬编码；真机 WiFi 稳定性、playStream 边收边播时延、双 DMA 并发全部
+docs/KNOWN-SIMPLIFICATIONS.md:1591:## r114 — chat 段 SSE 流式化（真 delta；宿主假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1599:  真机时延预算仍 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1612:  中止（已播段保留）。真机 barge-in（用户中途插话打断朗读）手感 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1616:- **仍 open**：无真机 / 无出网 / 无真实 key；真机 WiFi、SSE 长连接稳定性、流式
+docs/KNOWN-SIMPLIFICATIONS.md:1639:- **端到端 deferred to board**：无真机；`tools/gateway/device-sim.js` 是 WebSocket
+docs/KNOWN-SIMPLIFICATIONS.md:1645:## r116 — 按句流式 TTS（chat delta 切句 → 串行单在途合成 → 边合成边播；宿主假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1663:  用户可能听到缺句，真机容忍度 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1666:  不重试。真机 barge-in（中途插话打断朗读）手感 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1669:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；全部证据来自本地假端点 +
+docs/KNOWN-SIMPLIFICATIONS.md:1673:## r117 — 流式 ASR（上行帧到即转写；协议 v1.1 `transcript-delta`；宿主假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1688:  REST 全文替换（真机观感未测）。
+docs/KNOWN-SIMPLIFICATIONS.md:1697:  typewriter OOM 教训；真机可读性 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1700:  该路径；未在真机旧固件上实测。
+docs/KNOWN-SIMPLIFICATIONS.md:1701:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；全部证据来自本地假转写 WS
+docs/KNOWN-SIMPLIFICATIONS.md:1706:## r118 — 字母环猜词 Wordle 变体（纯 app 层；host harness + --no-emu 哨兵，无真机）
+docs/KNOWN-SIMPLIFICATIONS.md:1710:- **环形交互手感 pending board**：tap 左弧/右弧旋转、tap 环心确认，纯 tap 单手设计（无键盘、无 swipe 依赖）。26 个小字形环在 480x430 上字高仅 7px，靠环心大号选中字母补偿可读性；命中半径、连续旋转速度、帧率、误触率全部待接板验收。harness 只验证 host 手势管线与绘制流（含 ~60s smoke），不代表真机手感。
+docs/KNOWN-SIMPLIFICATIONS.md:1713:- **仍 open / 诚实口径**：无真机；主仓与 worktree 均无 build 三件套，且本轮零固件改动按纪律不跑 `idf.py build` / `idf.py size`；全部证据来自 host harness（真 prelude 手势/绘制流）与 `--no-emu` 哨兵。真机视觉、触摸、性能 deferred to board。
+docs/KNOWN-SIMPLIFICATIONS.md:1715:## r119 — 语音网关设备 token 门（共享 token 非 HMAC；宿主/假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1734:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；证据来自 host harness
+docs/KNOWN-SIMPLIFICATIONS.md:1739:## r120 — 语音网关多轮记忆与可配置人设（宿主/假端点证据，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1760:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；证据来自宿主 harness
+docs/KNOWN-SIMPLIFICATIONS.md:1766:## r121 — voice_assistant 设备侧多轮记忆适配（纯 app + Node 层，无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1784:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；证据来自宿主 harness
+docs/KNOWN-SIMPLIFICATIONS.md:1789:  第一轮 user+assistant 且两轮仅 1 次 hello）。真机时延 / barge-in 手感 / 双 DMA deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1792:## r122 — voice_assistant 断连不丢历史（hello.resume 可选字段；无真机/无出网）
+docs/KNOWN-SIMPLIFICATIONS.md:1817:- **仍 open / 诚实口径**：无真机 / 无出网 / 无真实 key；证据来自宿主 harness
+docs/KNOWN-SIMPLIFICATIONS.md:1822:  （`artifacts/r122-smoke.log`，第二轮 chat 请求体含第一轮 user+assistant）。真机时延 /
+docs/KNOWN-SIMPLIFICATIONS.md:1826:## r123 — 体感挥杆迷你高尔夫 `examples/minigolf`（纯 app 层；无真机）
+docs/KNOWN-SIMPLIFICATIONS.md:1836:  实测的轴向反转；`SIGN_Y = 1` 未在板上核对。真机持握姿态、阈值舒适度、方向直觉全部
+docs/KNOWN-SIMPLIFICATIONS.md:1837:  deferred to board，不声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:1848:  不是真机试打；搜索只覆盖离散角度/力度，不能证明连续控制空间里的最优性。
+docs/KNOWN-SIMPLIFICATIONS.md:1857:  speed=268` → `GOLF HOLE L1 strokes=1`。真机挥杆手感、触摸力度、帧率、掉电持久性 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:1858:  固件/runtime 源码零改动；emu 镜像为本地编译产物，未据此声称固件改动或真机验收。
+docs/KNOWN-SIMPLIFICATIONS.md:1860:## r124 — voice_assistant 真 push-to-talk（纯 app 层；零固件 / 零协议帧改动，无真机）
+docs/KNOWN-SIMPLIFICATIONS.md:1896:  **真机按住手感 / 时延 / 双 DMA 并发 deferred to board，未声称真机验证。固件 / runtime
+docs/KNOWN-SIMPLIFICATIONS.md:1899:## r126 — image_gallery 的 Sd-first 读图（纯 app 层；零固件 / 零 runtime，无真机插卡）
+docs/KNOWN-SIMPLIFICATIONS.md:1910:- **真机插卡验收 deferred**：宿主 harness 只做源码静态断言，主机无卡；SPI 挂载、真实
+docs/KNOWN-SIMPLIFICATIONS.md:1911:  `/gallery/*` 文件、读速、容量与掉电持久性均未在板上验证，不声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:1921:## r127 — examples/files 的 Sd 浏览（app + 工具清单；零固件 / 零 runtime，无真机插卡）
+docs/KNOWN-SIMPLIFICATIONS.md:1935:  禁删并 ASCII 提示 `Cannot delete SD entry`。代价：真机未插卡验证前，SD 侧删除只在源码
+docs/KNOWN-SIMPLIFICATIONS.md:1949:- **真机插卡验收 deferred**：宿主 harness 只做源码静态断言 + 变异实证，没有跑行为级探针
+docs/KNOWN-SIMPLIFICATIONS.md:1952:  在板上验证，不声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:1978:  30 s 上限；真机延迟分布未实测。
+docs/KNOWN-SIMPLIFICATIONS.md:1979:- **真机 SNTP 实测 deferred**：宿主 harness 只做静态契约/注册/错误码/阻塞注释断言 +
+docs/KNOWN-SIMPLIFICATIONS.md:1983:  harness + 契约自洽，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:1997:- **无真机 SNTP 往返验收**：本轮只改 app JS，SNTP 断言全为宿主静态契约 + 变异
+docs/KNOWN-SIMPLIFICATIONS.md:1999:  功耗/启动延迟全部留接板轮；**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2023:- **无真机 SNTP 往返验收**：本轮只改 app JS，SNTP 断言全为宿主静态契约 + 变异实证。
+docs/KNOWN-SIMPLIFICATIONS.md:2025:  启动延迟全部留接板轮；**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2054:- **无真机 SNTP + TLS 全链路验收**：本轮只改 `examples/weather/app.js`，SNTP 断言全为宿主
+docs/KNOWN-SIMPLIFICATIONS.md:2056:  冷启动首刷成功率和功耗全部留接板轮；**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2096:- **真机 OTA 端到端 deferred**：本轮全部为宿主源码静态断言 + 变异实证，加一次有限运行时
+docs/KNOWN-SIMPLIFICATIONS.md:2099:  恢复、真机推包全部留接板轮。**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2115:- **真机 ADC 精度与 atten 实测 deferred**：ESP32-S3 的 0/2.5/6/12 dB 衰减对应量程、
+docs/KNOWN-SIMPLIFICATIONS.md:2119:- **readMv 校准曲线只在真机生效**：固件用 curve-fitting + eFuse 校准位换算 mV；若芯片
+docs/KNOWN-SIMPLIFICATIONS.md:2145:- **宿主注入的是真 node:crypto，不是真机 mbedTLS**：`lume.crypto` 的权威路径是 ESP-IDF
+docs/KNOWN-SIMPLIFICATIONS.md:2149:  不证明固件实现在真机上与这些向量一致；mbedTLS 的 NIST 向量与错误码分支仍由
+docs/KNOWN-SIMPLIFICATIONS.md:2150:  `tests/crypto.js` / `tests/crypto_host.c` 在宿主编译真 C 源码覆盖，真机实测 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2183:- **宿主注入的是 node:zlib，不是真机 miniz**：`lume.compress.inflate` 的权威路径是
+docs/KNOWN-SIMPLIFICATIONS.md:2187:  解压渲染/字节统计/压缩比/错误分支/循环逻辑正确，不证明固件在真机上的 DEFLATE
+docs/KNOWN-SIMPLIFICATIONS.md:2189:  真机 miniz 实测仍 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2221:- **宿主跑的是 prelude JS + imgscale 桩，不是真机 C 绑定**：`lume.imgscale.scale` 的权威
+docs/KNOWN-SIMPLIFICATIONS.md:2225:  的按钮/HUD/错误分支/像素结果逻辑正确，不证明真机 CO5300 面板上缩放图样的观感、
+docs/KNOWN-SIMPLIFICATIONS.md:2226:  帧率与触屏手感；这些仍 deferred，未声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:2256:- **宿主/浏览器跑的是 C 语义的 JS 镜像，不是真机 C 绑定**：`lume.math` 的权威路径是
+docs/KNOWN-SIMPLIFICATIONS.md:2261:  不是 ESP32-S3 上的 C。它证明 app 的四 API 调用/HUD/反弹/防御分支逻辑正确，不证明真机
+docs/KNOWN-SIMPLIFICATIONS.md:2262:  CO5300 面板上的粒子观感、帧率与触屏手感；这些仍 deferred，未声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:2270:  均为整数取整的演示值，未经真机调参。acc 交错 `[ax0,ay0,...]` 且 ax 恒为 0，水平运动
+docs/KNOWN-SIMPLIFICATIONS.md:2302:- **真机与收尾**：所有板级项（显示/触摸/音频/睡眠电流/radio/持久化）仍 deferred；本轮证据为 host harness + esp32sim，不是真机验收。固件 C 零 diff，构建 size 与 r137 基线逐字节一致（2041168 / 853084 / 247491 / IRAM 16384 Remain 0 / Total 3036023），IRAM 硬线未破。磁盘 before 5.4G → after 6.0G，已删两个 337M build 目录，日志仅留 `/tmp`。未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2308:- **denials=0 的诚实边界**：本轮 drill 输出 `oom-inject: window closed after 0 denials`。原因是 `examples/clock` 帧在 t=9.0 才 stage，**窗口 5.0–6.0 s 内没有 QuickJS 分配落入**（开机内置 home 不按 1 s 节拍分配），与 drill docstring 假设不符。drill 正则 `\d+` 接受 0 且总退出 0，主验收达标；但「窗口内确实发生 N>0 次分配拒绝」未被本 app 时序覆盖，登记为未证实的边界。钩子有效性由三路证据支撑：profile-only 代码路径、host 语法门（default 47 / profile 51 checks）、ELF 字符串对拍（default 0 条 `oom-inject`，profile 3 条）。真机/后续 drill 需补 denial-positive 场景，本轮不声称已验证。
+docs/KNOWN-SIMPLIFICATIONS.md:2314:- **真机与收尾**：所有板级项仍 deferred，证据为 host harness + esp32sim，**不声称真机验证**。ASCII 纪律：新增日志与 harness 输出全 ASCII；未改 vendored（QuickJS/LVGL）、未改 JS API 契约与 `.d.ts`。commits 拆 feat / test / docs，未推送；日志仅留 `/tmp`，收尾删两个 build 目录，测试临时物未进仓。未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2320:- **esp32sim 大帧丢弃的实证纠偏（最终 recycle 帧）**：r140 固件在 profile 构建比 r139 多约 600 B（两条绑定 + namespace），esp32sim 在此指令时序下丢弃原 3445 B 的 `clock.frame`（t=9.0 帧写入后仅见 staging 分配、无 `engine recv RELOAD`，`RELOAD OK` 永不出现）。曾临时加两条日志验证：日志改变时序后大帧恢复送达，证明是**模拟器帧投递时序敏感**而非固件逻辑错误。稳定性收敛方案：最终 recycle 校验改用 10 B 的 LUME source 帧 `var a = 1;`，`RELOAD OK \d+` 断言与「运行时回收」语义完全不变；`build_frame`/`examples/clock` 依赖从 drill 移除。真机上大帧无此问题，此为 esp32sim 环境事实，非产品缺陷。
+docs/KNOWN-SIMPLIFICATIONS.md:2327:- **真机与收尾**：所有板级项仍 deferred，证据为 host harness + esp32sim，**不声称真机验证**。ASCII 纪律全满足；commits 拆 feat / test / docs，未推送；日志仅留 `/tmp`，收尾删两个 build 目录。未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2334:- **host 断言只覆盖编译期契约**：`tests/apps_protocol.c` default mode 的 5 条断言 pin 的是共享头里的 namespace / method / native / log / ASCII token，**不运行 QuickJS、不证明运行时对象真的存在**（该 harness 只链 `lume_frame.c` / `lume_cmd.c`）。运行时存在性由 default ELF 字符串（`reboot requested` = 1、`_systemReboot` = 2）与 emu 重启 drill 覆盖；真机由接板轮覆盖。profile mode 不加断言（57 checks 不回归），default 52 checks（47 + 5）。
+docs/KNOWN-SIMPLIFICATIONS.md:2335:- **emu 重启 drill（可选加分项达成，但仍是模拟器证据）**：`tools/emu/check_reboot.py` 注入一条 `LUMR` REPL 帧 `lume.system.reboot();`，断言 native 日志 → esp32sim `chip reset ... cause 0xc (RTC_SW_CPU_RESET)` / `rst:0xc (RTC_SW_CPU_RST)` → 复位后再次出现 `engine task up` 的链条。实跑 `EXIT=0`，三链全中。**这不等于真机验证**：硅片复位原因、PMIC 掉电时序、复位延迟、真实串口时序均未实测；真机重启实测 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2339:- **不做消费方 app**：本轮只交绑定 + 契约 + host/emu 断言，不写消费方 app，留后续刀（同 r125→r126 节奏）。真机重启、PMIC 协同、在途状态保全全部 deferred；**不声称真机验证**。commits 拆 feat / test / docs，未推送；收尾删 `firmware/build/`，worktree 净空。未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2343:- **真机重启验收 deferred**：宿主 harness 只证明「两段门 + 守卫 + 调用点」的源码契约，esp32sim 只证明 settings app bundle 能被真实固件 `app eval ok`；**两者都不触发 `lume.system.reboot()`**。硅片复位原因、PMIC 掉电时序、复位延迟、真实串口重枚举均未实测；板级重启验收留接板轮，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2344:- **两段门参数口径**：复用 r132 OTA setToken 的形状，`rebootConfirm` + `rebootArmTimer`：首拍 `set(true)`、清旧 timer、`setTimeout(..., 3000)` 后 `return`，按钮标题翻为 `Confirm reboot?`；3 s 内第二拍 `set(false)`、清 timer 并调用 reboot，超时回退到 `Reboot`。3 s 与文案是写死的防误触演示值，未在真机上调手感，也无配置面；`rebootNote` 只在守卫未命中时显示 `'reboot n/a'`。参数口径与 r132 保持一致，是有意复用而非遗漏可配置性。
+docs/KNOWN-SIMPLIFICATIONS.md:2355:- **不硬造修复的取舍**：不放宽 runner 的 `--exit-on`/超时换绿灯，不改固件伪造「ALL PASS」。`WIFI_PS_NONE` 固件实验（E10）两段构建完成但无改善，已 `git checkout --` 回退，**不构成固件 diff，故 11 个 app-only 守卫 BASE 不重钉、无需 `idf.py size`**。M4 WiFi OTA 行保持不勾；复验条件（上游 >1.2.0、定位具体子系统、真机接板）逐条写在 r144 报告。
+docs/KNOWN-SIMPLIFICATIONS.md:2358:- **真机与收尾**：所有板级项（WiFi 关联、HTTP、TF、显示、触摸、sleep current、radio）仍 deferred，**不声称真机验证**。stock build/merge_bin、临时 flash.bin、失败实验日志全在 `/tmp`，不进仓；artifacts 仅留最终诊断。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；commits 拆 infra / docs，未推送；未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2364:- **遥测 ASCII 格式口径**：`write()` 发定宽 `'HR ' + ('00' + n).slice(-3)`（如 `HR 072`，6 字节 ≤ 20B），BPM 在 60–99 间循环模拟，`setInterval(sendHr, 1000)` 节流 ≥1s 防刷爆 8 包 FIFO（满时丢最旧包）；只在 `state === CONNECTED && subscribed` 时发。`('00' + n).slice(-3)` 是 ES5-safe 补零，避开 `padStart` 在目标 QuickJS 上的可用性假设。格式与节流值是防误触/防拥塞的演示口径，未在真机调吞吐手感。
+docs/KNOWN-SIMPLIFICATIONS.md:2365:- **两段门 + 防御守卫**：广播启停复用 r132/r143 的 arm→3s→return 形状（`toggleArm` + `toggleArmTimer`），首拍只 arm、第二拍才 `start()`/`stop()`，防误触断链。无 BLE 栈（playground/stub）时 `typeof lume.ble !== 'undefined'` 守卫命中即降级为 ASCII note，不调用任何 `lume.ble.*`、不崩。3s 窗口与文案写死，无配置面，真机手感未调。
+docs/KNOWN-SIMPLIFICATIONS.md:2366:- **无真机 BLE 验收**：宿主 harness 只证明「两段门 + 守卫 + typeof 判别 + 节流 + 截断」的源码契约；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout；playground 是浏览器 stub。**三者都不触发真实 NimBLE 广播/GATT 发现/notify**。广播可见性、连接稳定、notify 吞吐、WiFi+BLE 共存、睡眠电流、与 nRF Connect/Web BLE 的互通全部 deferred 到接板轮，**不声称真机验证**，统一为「模拟器/宿主证据，非真机」。r25 已有的板级待验收项继续有效。
+docs/KNOWN-SIMPLIFICATIONS.md:2379:- **验证与收尾口径**：`node tests/board_abi.js` 15 条全绿（`ALL CHECKS PASSED`）；全量 `tests/*.js` 0 FAIL；`npm test` 50/0/0；`check_website.py` 三项 none；`lume check examples/counter --no-emu` PASS；`idf.py build` / `idf.py size` 均 exit 0。build 后磁盘 91%，`rm -rf firmware/build` 后回到 90%，日志仅留 `/tmp/lume-r147-*.log`。真机显示/触摸/第二板探测/sleep current/radio 全部 deferred，**不声称真机验证**，统一为「编译/宿主证据，非真机」。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；commits 拆 feat / test / docs，未推送；未跑 codex review（主控轮负责）。
+docs/KNOWN-SIMPLIFICATIONS.md:2383:- **无真机触控手感验收**：宿主 harness 只证明键位节点、`Button` press → `onPress` 回调路由、40 px 几何下限与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不做 eval/layout/perf。真实触摸命中率、误触、连打、长按、AMOLED 圆屏边角遮挡、戴手套/湿手手感全部未实测；键尺寸 40–128 px / gap 0–32 px 是源码契约而非调参结果。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2385:- **Wordle 完整解锁仍缺什么**：本刀只把「无键盘组件」这一缺口部分解锁（P2 表 Wordle 行仍 🔴、不勾）；完整消费仍需：真实 Wordle app（字典、6×5 网格、颜色反馈、每日一题状态）、对 ASCII 字母以外的输入语义（大小写、标点、复制粘贴/IME）的取舍、真机输入手感与圆屏安全区验收，以及 M5 Component library 整体的接板验收。`examples/keyboard_demo` 只是最小单行输入示例，不是词游。
+docs/KNOWN-SIMPLIFICATIONS.md:2393:- **无真机输入手感验收**：宿主 harness 只证明 QWERTY 键节点、真实 `Button` press → `onKey` / `onBackspace` / `onSubmit` 路由、键尺寸下限与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout/perf；playground 是浏览器 stub。真实触摸命中率、连打误触、长按、AMOLED 圆屏边角与安全区遮挡、戴手套/湿手手感**全部未实测**；`keySize:40 / gap:0 / y:300` 是为了让十列在 480 px 内落下的布局取值，不是手感调参结果。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2396:- **胜负结算与 KV 口径**：结算用原生 `Text` HUD 行（`WIN IN n - TAP NEW` / `LOST - WORD - TAP NEW`）+ 常驻 `NEW` 按钮，**不是模态 Dialog**（无遮罩/无焦点管理），避免引入额外节点与 dispose 复杂度。`hisc.wordle` 记**最长**连胜、`wordle.cur` 记当前连胜（均 ≤15 字符，NVS 上限实证于 `lume.d.ts:631-674`）；读值只接受非负 number，所有读写包 `try/catch`，NVS 不可用时退化为易失记录。真机断电持久性 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2402:- **无真机触控/渲染验收**：宿主 harness 只证明三控件的节点结构、受控回调路由、40 px 下限、pan→值域/step 映射、`ATTR_WIDTH` 更新与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout/perf；playground 是浏览器 stub。真实触摸命中率、Slider 拖动手感、误触、长按、AMOLED 圆屏边角与安全区遮挡、戴手套/湿手手感**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2404:- **拖动回调口径：每 pan 但仅在量化值变化时发**：`panstart` 捕获当前值，`pan` 按 `startValue + dx*(max-min)/width` 映射后取整到 `step`；只有量化结果与上一次不同才发 `onChange`，`panend` 只结束拖拽、不补发。这样既有实时反馈又避免每帧抖动（step=5 时 4 帧落在同一 5 单位桶只发 1 次）。代价：`pan` 事件本身仍由 LVGL 节流决定，真机频率未测；若后续要「panend 才发」的省电口径，需改 JSDoc 与 harness 的「每步一次」断言。
+docs/KNOWN-SIMPLIFICATIONS.md:2415:- **无真机触控/配色验收**：宿主 harness 只证明键帽背景经 `ATTR_BG_COLOR` 正确写入、按键 press 路由、缺省色与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout/perf；playground 是浏览器 stub。三种键帽色（`#166B3E` / `#8A6A12` / `#30343E`）与键帽默认文字色的对比度、真实触控命中率、误触/连打、AMOLED 圆屏边角与安全区遮挡、戴手套/湿手手感**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2423:- **无真机触控/计时精度/响听听感验收**：宿主 harness 跑真 app + 真 prelude，但时钟是注入的假 `lume._systemTime`，`press`/`gesture` 是宿主派发，`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf），playground 是浏览器 stub。真实 Slider 拖动手感、Switch/LAP 命中率、误触、AMOLED 圆屏边角与安全区遮挡、戴手套/湿手手感、gettimeofday 在 SNTP 前后的真实跳变、蜂鸣器实际听感与音量**全部未实测**。板级验收 deferred，**不声称真机验证**，统一为「宿主/编译证据，非真机」。
+docs/KNOWN-SIMPLIFICATIONS.md:2424:- **`lume.system.now()` 不存在（简报纠偏）**：`runtime/types/lume.d.ts` 只有 `lume.system.time()`（`:451`，prelude `lume_scripts.c:471` 转 `lume._systemTime()`），两者都是毫秒、都读 gettimeofday；`Date.now()` 是等价的全局入口。app 统一用 `tkNow()` 包 `lume.system.time()`，好处是 harness 可覆盖 `lume._systemTime` 注入假时钟。原简报的 `now()` 若真写进代码会在 `lume check` 的未知成员扫描与实机 eval 中失败。
+docs/KNOWN-SIMPLIFICATIONS.md:2425:- **计时精度口径（绝对时基差值，非 tick 计数）**：`lume.system.setInterval` 在 prelude 里由 20 ms 引擎队列驱动的 `__lume_tick` 触发，且跳过 missed periods（`lume_scripts.c:501`），若用 `setInterval` 累加计数会系统性漂移。本 app 的倒计时 `left = max(0, endAt - tkNow())`、秒表 `elapsed = swAccum + tkNow() - swStartAt()` 都是绝对时间差；显示精度 10 ms（`mm:ss.cc`）来自 `Math.floor(ms/10)%100`，是**格式化分辨率**而非硬件计时精度，真机晶振误差与 SNTP 跳变 deferred。TICK_MS=100 只是刷新节奏，不是时基。
+docs/KNOWN-SIMPLIFICATIONS.md:2426:- **暂停语义取舍**：暂停时 `cdPausedMs = max(0, endAt - tkNow())` / `swAccum += tkNow() - swStartAt()`，恢复时把锚点重设为 `tkNow() + 快照`；暂停期间推进的墙钟时间被完全排除。另一处防御：`tick()` 在 `!running()` 时直接返回，避免引擎排空与 pause 竞态时残留 tick 改写冻结读数。代价：暂停/恢复各读一次 `lume.system.time()`，若恰好跨过 SNTP 校时瞬间会出现一次阶跃，未做单调时钟补偿（真机场景 deferred）。
+docs/KNOWN-SIMPLIFICATIONS.md:2427:- **best 记录口径取舍**：`hisc.timer` 记「真正走到 0 的倒计时中最短的设定分钟数」——完成 1 分钟即写入 1，之后更长的完成不会覆盖；中途 RESET 不记。这是可证、可复现的口径，但「最短」意味着记录值越小越难被刷新，与常见「最长坚持」直觉相反，已写进 JSDoc 与 harness。`timer.best` 记「START → 3 次 LAP 且用时 ≤60 s 的秒表钻」的 ms 值（第 3 次 LAP 才结算，更小更好）；固定 3-LAP 是人为约定的口径，不是秒表硬件自带语义；若主控认为牵强，可只保留 `hisc.timer` 单键而删掉本键（对应 harness 断言需同步）。两键均 10 字符（NVS 上限 15），读只接受非负有限 number，读写全包 try/catch，NVS 不可用退化为易失记录，真机断电持久性 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2429:- **隐藏面板的取舍**：非活动模式面板通过绑定 `x` getter 移到屏外（x=1000）。`__pixel` 拒绝负值，故不能用 -1000；x=1000 在 480 屏外，真机不可触。代价：面板节点仍驻留、仍订阅 signal effect（两个面板共约 30 个节点），未做按模式的节点销毁/重建；`__lume_shutdown()` 仍全量回收，harness 已证 effects/timers 归零。
+docs/KNOWN-SIMPLIFICATIONS.md:2436:- **无真机触控/背光/radio 验收**：宿主 harness 跑真 app + 真 prelude + 真 `runtime/shell.js`，但 `press` 是宿主派发、`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf），playground 是浏览器 stub。IconButton / Card 的真实触摸命中率、误触、戴手套/湿手手感、AMOLED 圆屏边角与安全区遮挡**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2437:- **WiFi / Bluetooth 是模拟态，不是真实 radio**：状态只存在于本地 signal，只经 `lume.storage.kv` 持久化；app **从不调用** `lume.net.*` / `lume.ble.*`。accent 背景色变化仅表达 UI 开关感，不代表 ESP32 已连接 AP 或已广播 BLE。真机联网/广播、失败重试、状态回读 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2441:- **安全区几何与卡片压缩取舍**：`safeInsets('round',480)` 得 top=70/right=71/bottom=71/left=70、内接方形边长 339。为在 339 px 内放下标题 + 2×2 卡片 + RESET，卡宽 163、卡高 122，并用 `padding:8/gap:4` 覆盖 Card 默认 `padding:16/gap:12`；Card 的 surface 背景、12 px 圆角、column flex 仍继承。代价是卡片内边距比 shell 默认值紧，文字/按钮间距偏紧凑；真机观感 deferred。harness live 断言无 safe-bounds warning。
+docs/KNOWN-SIMPLIFICATIONS.md:2442:- **KV 口径与失效退化**：四键 `cc.wifi`/`cc.ble`/`cc.vol`/`cc.brt`（6..7 字符 ≤ NVS 15 上限）；flag 只接受 number `0|1`，step 只接受 `[lo,hi]` 内整数，其它值（含负错误码、字符串、NaN）一律回落默认；get/set 全包 try/catch，NVS 抛异常时退化为易失默认值、UI 仍可操作但不持久。真机断电持久性与 NVS 满盘行为 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2449:- **无真机触控/图标渲染/app 切换验收**：宿主 harness 跑真 app + 真 prelude + 真 `runtime/shell.js`，但 `press` / `gesture` 是宿主派发、`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf），playground 是浏览器 stub。9 宫格真实触摸命中率、误触、编辑态滑动手感、48×48 图标在 AMOLED 上的字形清晰度、颜色对比度、戴手套/湿手手感**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2450:- **显式 apps 字面量而非 app store**：简报指出 host harness 无法 stub app store，且固件端 boot-pinned 场景与「列出已装 app」语义冲突。app 用 9 个硬编码精选 app（counter / timer_kit / control_center / keyboard_demo / wordle / weather / music_player / clock / settings），**从不读 `lume.apps.entries()`**。代价：新增 app 不会自动出现在网格里，必须改 app.js 字面量；好处是宿主与真机语义一致、可精确锁画布预算。实机若要从已装 app 动态生成，需另起一刀并同步 harness。
+docs/KNOWN-SIMPLIFICATIONS.md:2451:- **onLaunch 是演示语义，不真切 app**：宿主回调只把 `launch <id>` 写进 status signal，**不调用真机 app 切换**。实证 `runtime/shell.js:638-639`：传 `onLaunch` 即覆盖默认 `lume.apps.launch(id)`；harness live 断言 `launch` 消息数为 0。真机 app 切换/返回栈语义留固件刀；本 app 仅是 `shell.Launcher` 的首个消费与画布/回调/编辑态验证载体。
+docs/KNOWN-SIMPLIFICATIONS.md:2460:- **本刀性质与验收边界**：纯清单缺口补齐， firmware / runtime / examples 源码零改动，`git diff 362af44 HEAD -- firmware/ runtime/ examples/` 原始输出为空，故未跑 `idf.py build`、IRAM 16384 硬线未触碰。浏览器 playground 是 stub，`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf）；两 app 的真实界面、触控、音频与网络行为**全部未实测**，板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2462:- **差集 16 app 有意不入 gallery（逐个实证，见 `docs/roadmap.md` r161 表）**：`ai_chat`（在线 AI + WiFi）、`app_manager`（设备端 app 管理）、`ble_uart`（BLE 外设）、`device_monitor`（PMIC/IMU/BLE/net 多硬件）、`gestures`（IMU 手势）、`imu_poll`（IMU）、`launcher`（真机 boot/启动，gallery 已有 `launcher_grid` 替代）、`mochi`（手势硬件，简报初核漏列、本刀实证补登）、`net_check` / `nettest_open`（WiFi/HTTP）、`shell_demo`（内部 shell 组件演示，roadmap 早记「gallery does not list」）、`spectrum`（麦克风 recordStream）、`svg_icon`（r58 SVG 栅格化渲染探针，r98 起故意不进选择列表）、`typewriter_min`（6 行 emu smoke fixture，与已入列 `typewriter` 重复）、`web_config`（内置 web 服务器）、`ws_echo`（WebSocket 对端）。大类为硬件依赖 / 内部演示 / 协议对端，无「该入列而遗漏」者。
+docs/KNOWN-SIMPLIFICATIONS.md:2469:- **无真机触控/视觉验收**：宿主 harness 跑真 app + 真 prelude + 真 `runtime/shell.js`，但 `press` / `gesture` 是宿主派发、`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf）、playground 是浏览器 stub。edit 按钮真实触摸命中率、编辑态 back 滑动手感、误触、status 行 `EDIT` 在 AMOLED 上的字号/对比度/可读性、戴手套/湿手手感**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2481:- **无真机触控/配色对比度验收**：宿主 harness 跑真 app + 真 prelude + 真 `runtime/shell.js`，live 用真实 `press` 派发到 Dialog 的 handler 节点；但 `lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf），playground 是浏览器 stub。danger 按钮 `#C62828` 背景在 CO5300 AMOLED 上的文字对比度、模态遮罩 0.65 不透明度的观感、Cancel/Rotate/Reboot 的真实触摸命中率与误触、戴手套/湿手手感**全部未实测**。板级验收 deferred，**不声称真机验证**。
+docs/KNOWN-SIMPLIFICATIONS.md:2482:- **stub 降级语义：显示 ASCII note，不直接执行危险动作**：实证 playground 因 `tools/playground/build.mjs` 把 shell.js 编进消费 app，`lume.ui.shell.Dialog` 在浏览器与宿主均为 function；但为防「无 Dialog 的假 stub」导致 app 启动即抛或静默执行，两处调用前加 `typeof lume.ui.shell.Dialog === 'function'` 防御，缺失时分别写 `rotate n/a (no dialog)` / `reboot n/a (no dialog)`。**刻意不采用「回落直接执行」**：直接执行会绕过模态确认、对 OTA token 轮换与 esp_restart 这类不可逆操作是安全回归；显示 note 虽让 stub 下无法完成操作，但保留「绝不未经确认就动危险动作」的语义，与 app 既有的 `volNote` / `otaNote` / `rebootNote` 降级风格一致。代价：极简 stub 无 Dialog 时按钮只给 note、无替代确认路径；真机/playground 正常路径不受影响。
+docs/KNOWN-SIMPLIFICATIONS.md:2484:- **`lume.system.reboot` 防御位置变化但语义不变**：原 `typeof lume.system.reboot !== 'function'` + `rebootNote.set('reboot n/a')` 从旧「二次 tap 执行路径」整体移入 Dialog 的 Reboot onPress 内；Cancel、模态展示阶段都不探测该 binding。无 binding 的 stub 下点 Reboot 仅写 note、不抛异常（live 实证）。真机 `reboot()` 仍 `never`、直接 esp_restart，未持久化状态丢失的边界不变。
+docs/KNOWN-SIMPLIFICATIONS.md:2490:- **无真机验收（不声称真机验证）**：宿主 harness 跑真 app + 真 prelude + 真 `runtime/shell.js`，live 用真实 `press` 派发到 Dialog 的 handler 节点；但 `lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf），playground 是浏览器 stub。`lume.pmic.powerOff()` 的真实关机时序、BLE 广播/连接/共存、danger 按钮配色在 CO5300 AMOLED 上的文字对比度、遮罩 0.65 不透明度的观感、Cancel/危险按钮的真实触摸命中率与误触、戴手套/湿手手感**全部未实测**。板级验收 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2499:- **冷启动 dayIndex=0 是诚实行为，不伪装**：`wdDayIndex()` 直接用 `lume.system.time()`（unix 毫秒）除以 86400000。未 SNTP 的冷启动返回 1970 起小值 → dayIndex=0 → `WORDS[0]`='about' 固定词；这与 `runtime/types/lume.d.ts` r128 原文「a small number near zero ... treat small values as 'clock not set' on a cold boot」一致。app 不在 UI 上假装已校时、不填一个伪 epoch；`DAY #0` 如实显示。该口径使「每天看一眼」的粘性叙事在未联网的板上退化为「首词固定」，属已知限制而非 bug。真机 SNTP 校时后的行为见下条。
+docs/KNOWN-SIMPLIFICATIONS.md:2500:- **校时跳词边界（如实登记）**：SNTP 成功后 `time()` 从 1970 小值跳到真实 epoch，dayIndex 从 0 跳到真实日序号；若用户在开机后、校时前已看过 `WORDS[0]`（或已开局），校时后的下一次 NEW（或同一局内 HUD）会切到另一词与另一个 `DAY #N`。本轮刻意不做「等校时才允许开局 / 锁住首个词直到次日」的门控——那会引入 WiFi 依赖与状态机，超出纯 app 刀范围。此跳变只在真机冷启动路径出现，宿主 harness 用注入固定时钟覆盖，不模拟该边界。
+docs/KNOWN-SIMPLIFICATIONS.md:2501:- **新增 KV 键 `wr.day` 与连胜跨日规则**：`wr.day`（7 字符，≤15 上限）记**最后一次赢的 dayIndex**，不是「上次玩的 dayIndex」；这样只需一个键即可表达「连胜天」：开局时若 `day - wr.day >= 2` 就清零 `wordle.cur`（漏掉一整天），同日重开与次日开局都续连胜，`hisc.wordle` 永不降。代价：输掉当天的一局不会单独写 `wr.day`，但 `wordle.cur` 已被 loss 分支清零，次日续 0 正确；一局跨午夜才赢时按**开局那天的 dayIndex**记账（`s.day`），而非胜利时刻的钟，避免「昨天的题记到今天」。未做「每个日题只计一次」（同一天可重复赢并累加连胜），也未做真机断电后 NVS 持久性验收（deferred）。
+docs/KNOWN-SIMPLIFICATIONS.md:2503:- **HUD `DAY #N` 取绝对日序号**：N = `wdDayIndex()` 原值（如 20483），不用 `%300+1`。理由：绝对序号与选词用的 `dayIndex % WORDS.length` 解耦，同一天词表变动也不会让显示含义漂移；代价是数字较大（14 px 字体下整行 HUD 仍在 480 px 内，静态/live 未做像素级测宽，真机排版 deferred）。
+docs/KNOWN-SIMPLIFICATIONS.md:2504:- **范围控制与零改动实证**：仅 `examples/wordle/app.js` + 4 个 playground 生成物 + `tests/wordle.js` 改动；`firmware/`、`runtime/`、`.d.ts`、vendored、`tools/`、`examples/wordring` 全未动。`git diff ca6719a HEAD -- firmware/ runtime/ tools/` 与工作树版原始输出均为空，未跑 `idf.py build`，IRAM 16384 硬线未触碰。守卫 BASE 从 `80e76b2` 重钉到本轮 feat `6dddec1`（app 层 feat，零 diff 语义不变，未自比较/未删守卫），wordle 存量 smoke flake 本轮未触发。ASCII 纪律全满足；commits 拆 feat `6dddec1` / test `674d461` / docs，未推送；未跑 codex review（主控轮负责）；最终日志只留 `/tmp/r165-final-verify.txt`。**无真机验收（不声称真机验证）**：词表主观难度、连续多天真机开词的粘性、键帽手感与圆屏安全区全部 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2508:- **无真机验收（不声称真机验证）**：playground 是浏览器 stub，`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf）；ColorPicker 色环/滑条的真实触控手感、hex 展示、KV 恢复与 AMOLED 配色对比度全部 deferred，板级验收未涉及。
+docs/KNOWN-SIMPLIFICATIONS.md:2521:- **视觉取舍**：水草保留摆动但降到每 8 个物理 tick（约 267 ms / 每 4 个绘制帧）换一次相位，相位变化帧额外发布一个 424×134 的水草带脏盒；比原本每 30 Hz 全幅刷新便宜得多。光斑仍静态（摆动会把大片水域反复弄脏）；气泡停止上浮（原先 10 个气泡的并集脏盒几乎横跨整屏，慢速漂移不值这个刷新量）。鱼、鱼食、投喂、摆尾、弹跳仍按原语义运动。macOS 无 `idf.py build` / 真机，15 Hz 实际观感、水草 3.75 Hz 摆动是否够自然、AMOLED 色彩与触摸手感 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2530:- **无真机验收（不声称真机验证）**：宿主 harness 跑真组件 + 真 prelude；`lume check --no-emu` 只做 esbuild bundle（不跑 eval/layout/perf）；playground 是浏览器 stub。折线的 AMOLED 实际配色对比度、面积带观感、点标尺寸、Canvas 刷新时序与像素预算全部 deferred 到 board bring-up。
+docs/KNOWN-SIMPLIFICATIONS.md:2531:- **fillArea 无 alpha 的取舍**：RGB565 Canvas 的 `__canvasColor` 只接受 `#RRGGBB` / 24-bit number（无 alpha），且无多边形填充原语。按整数列用现有 `line()` 从曲线画到底边、取主题 `surfaceAlt` 作低对比面积带，不引入新绘制原语；这是视觉折中而非半透明实现，真机观感待验收。
+docs/KNOWN-SIMPLIFICATIONS.md:2540:- **宿主 harness 不覆盖真实 401 握手门**：`tools/gateway/server.js` 只校验 hello.auth（phase `await-hello`），没有实现 r187 的升级阶段 401。宿主 live 断言只能证明 header 由真 prelude 构造、并原样送到 `_connect` 边界（`Authorization: Bearer <token>\r\n`）；真网关在升级阶段接受/拒绝、明文 `ws://` 上的令牌暴露面、TLS 终止方式**全部未实测**，deferred 到 board bring-up / 部署验收。不声称真机验证。
+docs/KNOWN-SIMPLIFICATIONS.md:2549:- **两门串联仍未实测真机**：升级门 401（`--token` / `GATEWAY_TOKEN`）与 hello 门 1008（`--device-token` / `GATEWAY_DEVICE_TOKEN`）早已在网关实现，本轮未改 `tools/gateway/`。E2E 用真 server + 真 ws-client 证明 T1≠T2 部署形态全通、两枚 token 互换后各自被另一门拒绝；这是**宿主语义桥**，不声称真机验证。明文 `ws://` 令牌暴露面与 TLS 终止方式仍 deferred，沿用 r195 节口径。
+docs/KNOWN-SIMPLIFICATIONS.md:2559:- **无真机验收与范围**：证据为宿主 harness / esbuild bundle / 浏览器 stub；Sparkline 在 AMOLED 上的配色对比度、点标尺寸、面积带、刷新时序与触控手感全部 deferred 到 board bring-up，**不声称真机验证**。本轮 firmware/ runtime/ vendored（QuickJS/LVGL）/ tools/lume/ 零改动；未 push。
+docs/KNOWN-SIMPLIFICATIONS.md:2568:- **env 只是宿主文件事实**：`qjsc=true` 仅表示 `tools/lume/bin/qjsc` 软链存在；esp32sim 真实路径 `tools/emu/.cache/bin/esp32sim` 在本 worktree 不存在，故 `esp32sim=false`。两者都不代表设备侧能力或真机可用性，板级验收 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2577:- **验证口径**：`node tests/ota_consumers.js` 18 check + 18 mutation 全 PASS / EXIT=0；全量 `tests/*.js` 110 个 harness 0 FAIL（`FULL_LOOP_EXIT=0`，6 个 C 编译 harness 需 150s/测试预算，20s 预算下 `ec=124` 属验证参数而非 flake）；`npm test --prefix tools/lume` 57 pass / 0 fail。未跑 `idf.py build`、未 push、未做真机验收，板级指标继续 deferred。
+docs/KNOWN-SIMPLIFICATIONS.md:2585:- **deploy 无板语义**：无 `port` 且无 `host+token` 时立即回 `isError` + 指引文本，绝不挂起等待串口超时；「真机推包验收」本身仍是 deferred，不声称验证。
+docs/KNOWN-SIMPLIFICATIONS.md:2594:- **验证与待验收口径**：全部 draw-call 统计、像素比对与 `esp32sim` 指令数 A/B（`invaders` total `-60.9%`、`frogger` `-50.7%`、`sokoban` `-24.5%`、`minesweeper` `-3.8%`；`sokoban`/`minesweeper` 固件 TFT PNG 0 像素差异）均为主机与仿真器证据，**不代表真机硬件验收**。真机 CO5300 刷新帧率（`lume-perf` p95/p99）、触控延迟、PSRAM 多轮热重载峰值与 AMOLED 色彩表现仍 deferred 至接板验收。
+docs/KNOWN-SIMPLIFICATIONS.md:2596:## r221 / Canvas `singleBuffer` opt-in（roadmap rendering-backlog #7，host + firmware build 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2600:- **未迁示例 & 诚实口径**：本轮为纯机制刀，不迁移任何 `examples/*`。宿主 harness 仅验证 prelude 参数校验、消息流（4 参默认 vs 5 参 opt-in）、JS 预算加减与 dispose 退账及 C 源码/ABI 编译；**480×480 真机上 `singleBuffer` 实际节省的 PSRAM 峰值、碎片表现、以及全帧重绘/脏区场景下的实际撕裂观感均未在真机验证，全部 deferred 至 board bring-up**。
+docs/KNOWN-SIMPLIFICATIONS.md:2602:## r222 / USB CDC 推包链路 load 下可靠性（roadmap rendering-backlog #5，host + firmware build 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2606:- **诚实口径**：全部证据为宿主机可执行测试（`tests/ota_protocol.c` 700 轮丢/插/翻字节 fuzz 63/63 PASS、`npm test --prefix tools/lume` 81/81 PASS、111 份 `tests/*.js` 0 FAIL）与 `idf.py build && idf.py size`（`+264 B` 总镜像、`+0 B` IRAM / 静态 DIRAM、`+3 KiB` 运行期内部堆）；**真机全帧率渲染并发 USB CDC 推包稳定性、实际 RX ring 水位、与 screenshot 截断修复后验收全部 deferred 至 board bring-up**。
+docs/KNOWN-SIMPLIFICATIONS.md:2608:## r223 / device->host screenshot TX 链路修复与 device `screenshot --scan N`（host + firmware build 验证，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2611:- **CLI `screenshot --scan N` 真机通道扩展（`tools/lume/shot.js`、`transport.js`、`ota.js`、`scan.js`、`lume.js`）**：保留 r49 既有的 esp32sim `--scan` 路径，新增 `--port`/`--host` 真机连拍模式 `scanDevice()`，逐帧校验完整性（无截断 / CRC / `shot-tx`）及可选静态区域脏区断言；`shot.js` 提供 `formatShotError()` 与 `rgbFromRgb565()`。
+docs/KNOWN-SIMPLIFICATIONS.md:2612:- **诚实口径**：全部证据为宿主机单测（`tests/shot_tx.c` 25/25 PASS、`tests/apps_protocol.c` 52/52 PASS、`npm test --prefix tools/lume` 87/87 PASS、112 份 `tests/*.js` 0 FAIL、`lume check examples/counter --no-emu` PASS、`ADDED_NON_ASCII=0`）与 `idf.py build && idf.py size`（`+828 B` 总镜像、`+0 B` IRAM / 静态 DIRAM、`lume-hotreload` 0 warning）；**真机串口/OTA `screenshot` 满帧负载防截断与 `screenshot --scan N --port` 端到端实测全部 deferred 至 board bring-up**。
+docs/KNOWN-SIMPLIFICATIONS.md:2614:## r224 / speedometer 三色带迁原生 Arc widget（roadmap rendering-backlog #3，host + emu 证据，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2621:- **验证与待验收**：`idf.py build && idf.py size` `BUILD_SIZE_EXIT=0`，Flash Code / Data / DIRAM / IRAM / Total 对 r223 全部 **+0 B**（本轮 app JS only，固件 C 零 diff，IRAM 16384 红线未破）；112 份 `tests/*.js` 0 FAIL，`npm test --prefix tools/lume` 87 tests / 86 pass / 0 fail，`bridge_protocol.c` + `apps_protocol.c` 52/52，`lume check examples/speedometer --no-emu` PASS，`ADDED_NON_ASCII=0`；emu 两份 tft.png 与像素扫描见 `artifacts/r224/`。**真机 AMOLED 色带观感、touch、帧时间与功耗全部 deferred 至 board bring-up，host/emu 证据不等于硬件验收。**
+docs/KNOWN-SIMPLIFICATIONS.md:2623:## r227 — 29 个 466 审计崩溃 app 的自适应迁移（纯 app 层；无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2625:- **取舍：内联 app 层 shim 而非逐坐标字面量改写**。29 份 app 约 400 KB 源码，逐字面量改写既不可控也无法证明 480 像素零差异；改为每 app 内联同一段 shim（约 100 行），从 `__lumeScreen` 推导 `SW/SH`（`typeof` 守卫 + fallback 480），把 480 逻辑坐标按 `SW/480`、`SH/480` 等比缩放。`__A_ADAPT === false` 时所有 wrapper 原样转发，因此 480 恒等；代价是 466 下每层 Canvas 绘制多一次 JS 函数调用，**性能 A/B 未在 esp32sim/真机做**。
+docs/KNOWN-SIMPLIFICATIONS.md:2629:- **RGB565 像素 diff 的替代证据**：worktree 无 `esp32sim` 缓存、无宿主 RGB565 光栅化 harness。以「29/29 app 在 480 下 before/after 原生消息流逐字节相同（冻结时钟）」作为等价且更强的证据；不声称做过像素采样或真机比对。
+docs/KNOWN-SIMPLIFICATIONS.md:2633:- **验证与待验收**：466/480 全量审计均 `ok=74 fail=0`（before 466 为 45/29），全量 `tests/*.js` 0 FAIL，`npm test` 87/87 PASS，构建幂等，哨兵/`check_website.py` 四类 none 全绿；`firmware/`/`runtime/`/`tools/lume/`/prelude/vendored 零改动，未跑 `idf.py build`。真机 CO5300 圆屏观感、触控、帧率、PSRAM 峰值与多画布双缓冲行为 deferred to board bring-up。详见 `docs/r227-report.md` 与 `artifacts/r227/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2635:## r225 / watchface 五面选择性迁 `singleBuffer`（roadmap rendering-backlog #7 首个消费刀，纯 app + test 层，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2640:- **验证与待验收**：112 份 `tests/*.js` 0 FAIL，`npm test --prefix tools/lume` 87/87 PASS，`lume check examples/watchface --no-emu` PASS，playground 74 apps 重建 + `check_website.py` none，`git diff origin/main -- firmware/ runtime/` 空 -> 未跑 `idf.py build`。**真机 PSRAM 峰值、singleBuffer 全帧重绘的撕裂观感与异步 IMU 触发下的表现全部 deferred 至 board bring-up，本报告不构成硬件验收。**
+docs/KNOWN-SIMPLIFICATIONS.md:2642:## r228 — 合并 r225 悬尾分支（与 r226/r227 watchface 双线收敛，纯 app + test + docs，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2648:- **验证与待验收**：112 份 `tests/*.js` 0 FAIL，`npm test --prefix tools/lume` 87/87 PASS，`playground/build.mjs` 重建幂等，`check_website.py` 四类 none，`playground/verify.mjs` 全 PASS（74 app 加载）；`git diff origin/main -- firmware/ runtime/` 空 -> 未跑 `idf.py build`。**真机 PSRAM 峰值、singleBuffer 全帧重绘的撕裂观感与异步 IMU 触发下的表现全部 deferred 至 board bring-up，本报告不构成硬件验收。** 详见 `docs/r228-report.md` 与 `artifacts/r228/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2650:## r229 — playground 圆屏原生 466 注入（纯 website/tools 层，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2657:- **验证与待验收**：改动前/后 `verify.mjs` 全 PASS（18/18，新增「live session 466 真注入」与「74/74 原生圆屏加载」，旧 16 守卫全留）；`build.mjs` 二次构建已跟踪文件零漂移；112 份 `tests/*.js` 0 FAIL、`npm test` 87/0、`check_website.py` 四类 none、`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**真机 CO5300 466 观感、触摸命中精度、帧率与 PSRAM 峰值 deferred to board bring-up；截图/宿主证据不等于硬件验收。** 详见 `docs/r229-report.md` 与 `artifacts/r229/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2659:## r230 — 11 个硬锚点圆屏 app 原生 466 对齐（纯 app 层，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2662:- **shim 取舍与 r227 的边界**：沿用 r227 per-app 内联 `__A_*` shim 与 480 恒等口径，但实证发现 r227 的 `__A_View/Text/Button/Image` 把整个 props 交给只处理 style 的 `__A_style`，DOM 坐标实际不缩放（已迁移 `clock_round` 466 下根 View 仍为 480x480）。本轮补 `__A_props(p)` 只缩放 `p.style`，并为 `List` 缩放 `itemHeight`；480 时 wrapper 原样转发，480 流逐字节恒等（`TOTAL=11 IDENTICAL=11 DIFFERENT=0`）。代价是 466 下多一层 JS 函数调用，性能 A/B 未在 esp32sim/真机做。
+docs/KNOWN-SIMPLIFICATIONS.md:2664:- **验证与待验收**：466/480 双审计均 `ok=74 fail=0`，112 份 `tests/*.js` 0 FAIL，`npm test` 87/87 PASS，`verify.mjs` 18/18 PASS（74 app 原生 466 加载），`check_website.py` 四类 none，`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`；6 张原生 466 圆屏 Playwright 截图目视居中无裁切。新增非 ASCII 行 0，存量中文文案未动。**真机 CO5300 466 观感、触控命中精度、帧率与 PSRAM 峰值 deferred to board bring-up；宿主/截图证据不等于硬件验收。** 详见 `docs/r230-report.md` 与 `artifacts/r230/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2666:## r231 — watchface 五面角标迁入圆屏安全区 + 圆屏角落审计收口（纯 app + test + docs，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2671:- **验证与待验收**：466/480 双审计均 `ok=74 fail=0`；113 份 `tests/*.js` 0 FAIL；`npm test` 87/87；`verify.mjs` 18/18 PASS（74 app 原生 466 加载）；`check_website.py` 四类 none；`lume check --no-emu` 两 app PASS；canvas 预算断言未改仍绿；`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**新增 UI 字面量 0；真机 CO5300 466 观感、触控命中与手感、帧时间、PSRAM 峰值等 deferred to board bring-up；浏览器截图/宿主证据不等于硬件验收。** 详见 `docs/r231-report.md` 与 `artifacts/r231/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2673:## r232 — modular 四卡重排收口最后 2 处圆屏文字裁切（纯 app + test + docs，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2677:- **验证与待验收**：466/480 双审计均 `ok=74 fail=0`；`tests/*.js` 0 FAIL；`npm test` 0 fail；`verify.mjs` 全 PASS（74 app 原生 466 加载）；`check_website.py` 四类 none；canvas 预算断言未改仍绿（modular 面零 canvas，未引入任何 canvas）；`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**新增 UI 字面量 0；真机 CO5300 466 观感、触控命中与手感、帧时间、PSRAM 峰值等 deferred to board bring-up；浏览器截图/宿主证据不等于硬件验收。** 详见 `docs/r232-report.md` 与 `artifacts/r232/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2679:## r237 — watchface 第六面 ASTRO：DEMO 语义与近似月相口径（纯 app + test + docs，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2684:- **验证与待验收**：六面 swipe 断言 `[1,2,3,4,5,0]` PASS；`AUDIT round_apps=37 risks=0 watchface=0`（六角标 host `LUME / ASTRO@(78,76) near=154 far=221`）；`design_token_audit` `violations=0 accepted=163` 不变；114 份 `tests/*.js` 0 FAIL；`npm test` 0 fail；`verify.mjs` 18 PASS / 0 FAIL；`check_website.py` 四类 none；native 466 astro 截图目视无裁切（`artifacts/r237/shots/6-astro-round-466.png`）；`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**新增非 ASCII 字面量 0；前五面几何/文案零改动；真机 CO5300 466 观感、触控命中与手感、帧时间、PSRAM 峰值等 deferred to board bring-up，浏览器截图/宿主证据不等于硬件验收。** 详见 `docs/r237-report.md` 与 `artifacts/r237/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2686:## r238 — 新 app `examples/simon`：四色序列记忆（纯 app + test + docs，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2692:- **验证与待验收**：`tests/simon.js` 8 组 PASS；全量 `tests/*.js` 0 FAIL；`npm test` 86 pass / 0 fail / 1 skipped；`verify.mjs` 全 PASS（75 apps 含 native 466）；`build.mjs` 75 bundles 且 `BUILD_EXIT=0`；`check_website.py` 四类 none；`gen_examples_gallery.py --check` 75 cards PASS；`lume check examples/simon --no-emu` PASS；`design_token_audit` violations=0 / accepted=163 不变；`git diff origin/main -- firmware/ runtime/ tools/lume/` 空，未跑 `idf.py build`。**真机 CO5300 466 观感、四象限触控命中与手感、音频听感、帧时间与 PSRAM 峰值全部 deferred to board bring-up；宿主/harness/浏览器截图证据不等于硬件验收。** 详见 `docs/r238-report.md` 与 `artifacts/r238/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2694:## r239 - apply_canvas_draw AA ledger + repeatable AA quality gate (host only, no board acceptance)
+docs/KNOWN-SIMPLIFICATIONS.md:2713:- **Still open (board acceptance)**: AMOLED colour/greyscale perception, stroke feel, on-board frame time and dirty-region seams remain deferred; host pixel gates are not hardware acceptance.
+docs/KNOWN-SIMPLIFICATIONS.md:2715:## r244 — `lume.dsp` 原语的未做项与待验收（host / firmware build，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2737:- **真机全部 deferred**：DSP 的 16 kHz 音频路径、spectrum 512 点帧时、音频听感、
+docs/KNOWN-SIMPLIFICATIONS.md:2739:  硬件验收。详见 `docs/r244-report.md` 与 `artifacts/r244/`。
+docs/KNOWN-SIMPLIFICATIONS.md:2741:## r245 — `lume.dsp.iir` biquad 的未做项与待验收（firmware build + host，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2762:- **真机全部 deferred**：RBJ/DF2T 只在 QuickJS host 对拍；16 kHz 音频路径、帧时、
+docs/KNOWN-SIMPLIFICATIONS.md:2766:## r247 — stateful IIR + peakingEQ 结账（firmware build + host，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2779:- **仍未做（非本轮范围）**：高阶/级联 biquad、独立 `iirReset` API；真机 16 kHz
+docs/KNOWN-SIMPLIFICATIONS.md:2780:  音频路径、帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+docs/KNOWN-SIMPLIFICATIONS.md:2782:## r248 — rendering backlog #6 收口（host 计数 + firmware build，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2804:- **验证（全部 host / firmware build，无真机）**：`idf.py build` + `idf.py size`
+docs/KNOWN-SIMPLIFICATIONS.md:2812:- **仍 open（全部真机验收，无板）**：retained path 回放的实际帧时、dirty rect 边界、
+docs/KNOWN-SIMPLIFICATIONS.md:2813:  点屏/触摸、睡眠电流、radio、持久化、bundle 推送等一律 deferred to board bring-up；
+docs/KNOWN-SIMPLIFICATIONS.md:2816:## r249 — 高阶/级联 biquad + 独立 iirReset 结账（firmware build + host，无真机验收）
+docs/KNOWN-SIMPLIFICATIONS.md:2837:- **验证（全部 host / firmware build，无真机）**：隔离 env `idf.py build` exit 0，
+docs/KNOWN-SIMPLIFICATIONS.md:2847:- **仍 open（全部真机验收，无板）**：16 kHz 音频路径、帧时、级联滤波实际听感、
+docs/KNOWN-SIMPLIFICATIONS.md:2848:  touch、sleep current、radio、持久化、bundle 推送 deferred to board bring-up；
+docs/KNOWN-SIMPLIFICATIONS.md:2880:- **仍未验收**：所有数字为 esp32sim 模拟口径与 host 编译口径；真机 PSRAM 峰值、
+docs/KNOWN-SIMPLIFICATIONS.md:2882:  board bring-up。22.74% 余量偏薄，新增常驻 PSRAM 消费者必须重算台账；未 push。
+docs/KNOWN-SIMPLIFICATIONS.md:2903:  无出网、无真实 key、无真机；接板后的音频听感 / 时延 / barge-in 手感、
+docs/KNOWN-SIMPLIFICATIONS.md:2924:  本刀不迁移。CO5300 段切换观感、对比度、触感全部 **deferred to board bring-up**。
+docs/KNOWN-SIMPLIFICATIONS.md:2925:- **验证（全部 host / browser 证据，无真机、无固件构建）**：`tests/shell_segmented.js`
+docs/KNOWN-SIMPLIFICATIONS.md:2938:  历史快照；**板上视觉仍未验收**（display/touch feel deferred to board bring-up）。
+docs/KNOWN-SIMPLIFICATIONS.md:2955:  sleep current、radio、bundle 推送等全部 **deferred to board bring-up**；本刀不声称真机验证。
+docs/hardware-api.md:132:**NOT verified** — no board, on-device acceptance is deferred. See
+docs/hardware-api.md:403:(compile + size + host harness only); on-device acceptance is deferred to a
+README.md:137:| Iteration | Rebuild + flash (minutes) | **Hot reload over USB (seconds)** + host simulator + on-device screenshots (`lume screenshot`) |
+README.md:184:and does not need a board.
+README.md:239:bring-up.
+README.md:444:| **M4 — tooling** (`lume` CLI ✅, host simulator ✅, WiFi OTA code complete + HMAC auth ✅, esp-emu network runner available (r144 association still failing) / on-device radio check pending) | 🚧 |
+README.md:448:> On-device acceptance (visuals, touch feel, sleep current, radio range) is pending
+README.md:449:> board bring-up and tracked per-item in [docs/roadmap.md](docs/roadmap.md).
+README.zh-CN.md:29:**真机画面** —— 从设备抓取，不是模拟器：
+README.zh-CN.md:82:| 迭代 | 重建 + 烧录（分钟级） | **USB 热重载（秒级）** + 宿主模拟器 + 真机截图（`lume screenshot`） |
+README.zh-CN.md:161:- 一次性推送到真机：`node tools/lume/lume.js deploy hello`（需要已烧录固件的板子）。
+README.zh-CN.md:189:[Playground](https://congduan.github.io/lume-esp/playground/) 收录 66 份屏幕应用 bundle；当前选择器列出的 48 个可直接在浏览器中试用。这里是带硬件桩的 prelude 语义模拟；触摸手感、时序和硬件行为仍需真机验收。
+README.zh-CN.md:200:最终的视觉与性能验证仍然要在真机上做；见[模拟器细节](docs/build.md#host-simulator)。
+README.zh-CN.md:212:**esp-emu** 覆盖虚拟网络路径与可选 TF 探测。已记录的 r144 运行仍在 WiFi 关联阶段失败，r142 TF 探测在卡初始化阶段失败；两者均不构成真机验收。安装见
+README.zh-CN.md:330:- **事件驱动渲染循环** —— LVGL 任务等待定时器或通知唤醒；省电幅度仍需真机测量
+README.zh-CN.md:355:| **M4 —— 工具链**（`lume` CLI ✅、宿主模拟器 ✅、WiFi OTA 代码完成 + HMAC 鉴权 ✅、esp-emu 网络 runner 已具备（r144 关联仍失败）/ 真机射频待确认） | 🚧 |
+README.zh-CN.md:358:> **如实说明**：“代码完成”意味着编译通过、宿主测试通过并已复审。真机验收（视觉、触摸手感、
+docs/r179-report.md:108:  user-mode 网络），**不是真机**。本轮结论只对 esp-emu v1.2.0 的 WiFi/SoftAP 模型成立。
+docs/r179-report.md:109:- 真机 WiFi 首次关联、DHCP、HTTP、吞吐、与 NimBLE 共存、sleep current、显示/触摸等
+docs/r179-report.md:110:  **全部仍 deferred**，不声称任何硬件验收。
+docs/r179-report.md:112:  在固件侧的接收/处理诊断；或在真机板 bring-up 时重测该组合。
+docs/r185-report.md:5:全部证据来自宿主 harness / 浏览器模拟器 / esp32sim；**未连接真机，真机帧率、触摸手感、
+docs/r185-report.md:156:- 未连真机：显示方向、触摸手感、实际帧率、睡眠电流、音频、WiFi OTA 均 deferred，
+docs/r185-report.md:160:- `draw` 消息数是 UI 队列压力的代理指标，不等于真机 LVGL 刷新次数；浏览器 stub 与
+docs/r190-report.md:5:未声称任何真机验收**。磁盘余量约束下，生成器验证按 r186 先例用 host gcc 代替全量固件构建。
+docs/r190-report.md:107:由 GOT_IP 门自动托管；真机推包 deferred。按 M2 未勾选行先例补注「代码完成（r26/r96）+
+docs/r190-report.md:108:真机推包验收待接板」，整行保持 `- [ ]`，未改里程碑定义，未改勾选状态。
+docs/r191-report.md:114:  red line). No on-device claim is made.
+docs/r192-report.md:6:`idf.py build` (host-only round). No on-device claim is made.
+docs/r194-report.md:3:基线 `origin/main 569d9d4`（2026-11-26），worktree `/tmp/lume-r194-wt`，分支 `r194-playground-build-baseline`。全部证据为宿主机证据；真机显示/触控/功耗未实测，deferred 到 board bring-up。
+docs/r194-report.md:32:分类规则：浏览器 stub 可降级运行→注册（build.mjs + page.js 元数据 + index.html script 标签 + 生成物 + gallery 全链路同步）；真机硬件/服务端/模拟器测试夹具/重复变体→跳过。
+docs/r194-report.md:41:| `launcher` | 跳过 | 与已注册 `launcher_grid` 重复，且启动 pin 语义依赖真机多应用运行时 |
+docs/r195-report.md:4:`r195-va-handshake-auth`。全部证据为宿主机证据；真机网关 401 拒绝、板上连接、
+docs/r195-report.md:5:TLS/部署形态均未实测，deferred 到 board bring-up。
+docs/r197-report.md:125:- **仅为宿主语义桥，不声称真机验证**：本轮证明 app 构造的 header/hello 字节、
+docs/r197-report.md:127:  明文 `ws://` 令牌暴露面、TLS 终止方式、触摸手感全部 deferred to board
+docs/r197-report.md:128:  bring-up / 部署验收，与 r195/r196 口径一致。
+docs/r198-report.md:3:基线 `origin/main b97e2ea`（2026-11-26，r197 已收口），worktree `/tmp/lume-r198-wt`，分支 `r198-sparkline-migration`。**全部证据为宿主机证据**；真机显示 / 触控 / 配色对比度 / 刷新时序未实测，deferred 到 board bring-up，不声称真机验证。
+docs/r198-report.md:65:- 诚实口径：宿主机 harness 证明的是源码契约与 bundle 可构建；Sparkline 的 AMOLED 实际配色对比度、点标尺寸、面积带观感、Canvas 刷新时序与触控手感一律 deferred 到 board bring-up，**不声称真机验证**。
+docs/r199-report.md:3:基线：**实际 HEAD `83fd750` / `origin/main` 同指**（2026-11-26，r200-ui-quality 合并点），worktree `/tmp/lume-r199-wt`，分支 `r199-lume-context`。**全部证据为宿主机证据**；不涉及真机显示 / 触控 / 射频 / 功耗，不声称真机验证。改动面仅 `tools/lume/`、`tests/`、`docs/`、`artifacts/r199/`。
+docs/r199-report.md:56:- 无真机验收；AX 快照仅描述宿主可实证的仓库事实，`env` 中的 `qjsc` / `esp32sim` 只表示宿主文件存在性，不代表设备侧能力。
+docs/r200-ui-quality-report.md:5:**诚实口径**：本轮全部证据为宿主机 harness、Playwright 浏览器圆屏（466×466）渲染截图与视觉自检证据；真机 AMOLED 实屏观感、物理触控手感、背光与音频仍 deferred 到 board bring-up，**不声称真机验收**。
+docs/r200-ui-quality-report.md:83:## 5. 遗留项（留后续组件刀与真机验收）
+docs/r200-ui-quality-report.md:91:3. **真机硬件验收**：全部 9 个 app 在 CO5300 480×480 AMOLED 实屏的亮度、对比度、触控命中率、音频蜂鸣与 BLE 实播均 deferred 至 board bring-up。
+docs/r201-round-ui-batch2-report.md:6:**诚实口径**：全部证据为宿主机 harness + Playwright 浏览器 466×466 圆屏渲染与两轮视觉自检；真机 AMOLED 实屏观感、物理触控、背光与音频 deferred 到 board bring-up，**不声称真机验收**。
+docs/r201-round-ui-batch2-report.md:114:## 5. 遗留项（留后续组件刀 / 批次二 / 真机验收）
+docs/r201-round-ui-batch2-report.md:119:4. **真机硬件验收**：12 个 app 在 CO5300 480×480 AMOLED 实屏的亮度、对比度、触控命中率、BLE/WiFi、音频均 deferred 到 board bring-up。
+docs/r202-round-ui-batch3-report.md:6:**诚实口径**：全部证据为宿主机 harness、Playwright 浏览器 466×466 圆屏渲染与两轮视觉自检；真机 AMOLED 实屏观感、物理触控、背光与音频 deferred 到 board bring-up，**不声称真机验收**。
+docs/r202-round-ui-batch3-report.md:133:## 5. 遗留项（留后续组件刀 / 真机验收）
+docs/r202-round-ui-batch3-report.md:139:5. **真机硬件验收**：15 个 app 在 CO5300 480×480 AMOLED 实屏的亮度、对比度、触控命中率、BLE/WiFi、音频均 deferred 到 board bring-up。
+docs/r203-shell-knife1-report.md:121:- 真机验收（显示/触控手感/睡眠电流/无线）不在本轮范围：green build + green host harness ≠ 硬件可用。
+docs/r204-translate-report.md:5:> **Honest verification boundary**: All visual screenshots, tests, and draw-call counts are host-side evidence (Node `prelude_runner` + headless Chromium Playwright over `website/playground/` in 466/480 round mode). CO5300 AMOLED panel emission, physical touch feel, audio output, real QMI8658 IMU step calibration, and radio/battery hardware remain deferred to on-device bring-up.
+docs/r205-report.md:134:- 未 push；未跑 `idf.py build`（firmware 零改动）；未做真机验收，板级指标仍 deferred。
+docs/r205-report.md:144:> **诚实口径**：全部截图、帧绘制调用计数与回归测试均为宿主机验证（Node `prelude_runner` + 无头 Chromium Playwright 480×480 / playground 圆屏模式）；CO5300 真机 AMOLED 发光观感、触控手感、实测 WiFi/BLE/IMU/音频仍 deferred 至 board bring-up，**不声称真机验收**。
+docs/r206-report.md:36:## 4. 验收（原始输出见 `/tmp/r206-final-verify.txt`；宿主证据，非真机）
+docs/r206-report.md:48:- `lume_deploy` / 截图类工具的**真机验收**未做：无板环境下 deploy 只验收「无板 → 结构化错误 + 指引」；USB/WiFi 真实推包留 board bring-up，不声称验证。
+docs/r206-report.md:58:> **诚实口径**：全部截图、帧绘制调用计数、节点统计与 111/111 宿主回归均为宿主机验证（Node `prelude_runner` + 无头 Chromium Playwright 480×480 / playground 圆屏模式）；CO5300 真机 AMOLED 发光观感、触控手感、实测 Wi-Fi/BLE 射频、ADC eFuse 校准、TF 卡 SPI 挂载仍 deferred 至 board bring-up，**不声称真机验收**。
+docs/r207-report.md:25:- 目录集合 = `manifestApps()`（playground manifest，73 项）∪ examples/ 真实目录（82 项）：`registered` 是 per-app 布尔，不做过滤——9 个未注册项（`ai_chat, device_monitor, games, launcher, net_check, nettest_open, typewriter_min, web_config, ws_echo`，与 r169 分类结论一致：需真机/服务端/重复变体）以 `-` 前缀可见，`metaSource:'fallback'` 标记无 page.js 元数据的条目。
+docs/r207-report.md:29:## 3. 验收（宿主证据，非真机）
+docs/r207-report.md:41:- `lume_deploy` 类真机验收（本轮无板交互，全宿主）。
+docs/r207-report.md:42:- 9 个未注册 example 的注册审计仍按 r169 结论维持跳过（需真机/服务端/重复变体）。
+docs/r210-report.md:6:- 全部证据均为**宿主 harness / prelude_runner / esbuild bundle**；无真机、无截图、无 playground 重建。圆屏观感、触感、可点手感 deferred 到 board bring-up。
+docs/r210-report.md:87:4. **对比度**：未引入新配色对，沿用 primitive 色板（`text-hi #F2F7FB` / `accent #40D8B0` 对深底），无新增低对比组合；真机目测 deferred。✓
+docs/r210-report.md:118:本轮全部为宿主 harness / prelude runner / bundle 证据，**不是真机验收**。圆屏实际观感、手指触感、贴边可点性、BLE/音频行为均 deferred 到 board bring-up；未抓取任何截图（磁盘约束），artifacts 只留文本原始输出。
+docs/r212-report.md:6:- **Verification scope**: Host prelude runner (`tests/lib/prelude_runner.js`), browser playground + Playwright (`tools/playground/verify.mjs`), CLI unit tests (`npm test --prefix tools/lume`), full JS host regression (`111/111`), and deterministic `esp32sim` instruction-count A/B on the same `lume.bin` firmware image. **No real hardware board was attached; on-device frame rate, touch latency, PSRAM peak headroom, and AMOLED visual inspection remain deferred.**
+docs/r212-report.md:195:## Deferred (Pending Board Bring-Up)
+docs/r212-report.md:197:- Real-device FPS (`lume-perf` p95/p99), QSPI flush smoothness, AMOLED sprite color fidelity, touch responsiveness, and PSRAM headroom during multi-app reload cycles are **not verified on hardware** and remain deferred to board bring-up.
+docs/r213-report.md:7:8|- 全部证据均为**宿主 harness / prelude_runner / esbuild bundle**；无真机、无截图、未跑 `idf.py build`（本轮零 firmware 改动）。圆屏观感、触感、可点手感 deferred 到 board bring-up。
+docs/r213-report.md:95:96|所有结论仅由宿主 harness、`prelude_runner` 坐标 dump 与 esbuild bundle 支撑。圆屏上的实际观感、触控手感、文字换行后的像素效果均**未做真机验证**，deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r213-report.md:105:102|- **Verification environment**: Host Linux + Python 3 + Node.js + Playwright Chromium (local HTTP server serving `website/`). On-device acceptance remains pending per repository policy.
+docs/r214-report.md:11:- 全部证据均为 **宿主 harness / prelude_runner / esbuild bundle**；无真机、无截图、未跑 `idf.py build`（本轮零 firmware 改动）。圆屏观感、触感、实际排版像素 deferred 到 board bring-up。
+docs/r214-report.md:91:- `--no-emu` 按 CLI 设计跳过 eval/layout/perf；布局结论来自坐标 dump 与宿主 harness，不冒充布局 lint 或真机截图。
+docs/r214-report.md:102:所有结论仅由宿主 harness、`prelude_runner` 坐标 dump 与 esbuild bundle 支撑。圆屏上的实际观感、触控手感、卡片内文字换行后的像素效果均**未做真机验证**，deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r214-report.md:280:### 3. Scope Separation (Host vs On-Device)
+docs/r214-report.md:282:This round modified only static website design assets (`website/`, `scripts/gen_examples_gallery.py`). All checks above are host-side browser/static verifications; physical ESP32-S3-Touch-AMOLED-2.16 board acceptance remains deferred as documented in `docs/KNOWN-SIMPLIFICATIONS.md` and `docs/roadmap.md`.
+docs/r215-report.md:6:- 全部证据均为 **宿主 harness / `prelude_runner` 坐标 dump / esbuild bundle**；**无真机、无截图、未跑 `idf.py build`**（本轮零 `firmware/` / `runtime/` / `tools/` / `tests/` 改动）。圆屏实机观感、触控手感、实际像素渲染效果全部 deferred 到 board bring-up。
+docs/r215-report.md:117:- `--no-emu` 按 CLI 设计跳过 eval/layout/perf；布局合规结论来自 `prelude_runner` 实测坐标 dump 与宿主 harness，不冒充仿真器截图或真机验收。
+docs/r215-report.md:128:所有结论仅由宿主 harness、`prelude_runner` 坐标 dump 与 esbuild bundle 支撑。480×480 圆屏上的实际视觉观感、手指触控手感、游戏游玩节奏与像素渲染效果均**未做真机验证**，deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r216-report.md:6:- 全部结论仅由 **宿主 harness、`prelude_runner` 坐标 dump、Playwright playground 加载检查与 esbuild bundle** 支撑；**无真机、无硬件截图、未跑 `idf.py build`**（本轮零 `firmware/` / `runtime/` / `prelude` / `tools/` 改动）。480×480 圆屏上的实际视觉观感、手指触控手感、小格扫雷/青蛙操作舒适度均 deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r216-report.md:109:- **真机验收留待**：所有 4 个 app 的 480×480 AMOLED 圆屏实机观感、手指点击精度（特别是 `minesweeper` 25px 格盘与 `frogger` 21px 车道）与帧率表现均未实机验证，deferred 到 board bring-up。
+docs/r217-report.md:7:- 全部结论仅由 **宿主 harness、`prelude_runner` 坐标 dump、Playwright playground 74 app 加载检查与 esbuild bundle** 支撑；**未动 `firmware/` 与 prelude，未跑 `idf.py build`，无真机验收**。480×480 AMOLED 圆屏上的实机视觉与手指触控手感留待 board bring-up；本报告不构成硬件验收。
+docs/r217-report.md:106:- **未做 / deferred**：真机显示效果、44px 字母键与 66px 控键在 2.16" 圆屏上的实际拇指点击精度与误触率均 deferred 到 board bring-up；未动 `firmware/` 与 prelude，未跑 `idf.py build`，未 push。
+docs/r218-report.md:7:- **诚实口径**：全部结论仅由 **宿主机 harness、esbuild IIFE + `prelude_runner` 坐标 dump、Playwright 74-app playground 验证与 `lume check --no-emu`** 支撑；**未动 `firmware/`、`runtime/`、prelude、vendored 与 `tests/`，未跑 `idf.py build`，无真机验收**。480×480 AMOLED 圆屏实机观感、触控手感与亮度表现一律 deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r219-report.md:10:- **诚实口径**：全部结论仅由 **宿主机 harness（102 份 `tests/*.js` 全量回归）、esbuild IIFE + `prelude_runner` 几何 dump、Playwright 74-app playground 验证、`lume check --no-emu` 与 `scripts/check_website.py`** 支撑；**未动 `firmware/`、prelude 与 vendored，未跑 `idf.py build`，无真机验收**。480×480 AMOLED 圆屏上的实机观感、触控精度、音频 handoff 听感等一律 deferred 到 board bring-up；本报告不构成硬件验收。
+docs/r220-report.md:10:- **诚实口径**：全部结论仅由**宿主机 harness（111 份 `tests/*.js` 改前/改后全量回归）、`prelude_runner` 几何与绘制 dump、esbuild bundle (`lume check --no-emu`)、Playwright 74-app playground 验证与 `scripts/check_website.py`** 支撑；**480×480 AMOLED 真机上的圆 thumb 视觉观感、拖动手感、抗锯齿效果与物理触控精度全部 deferred 到 board bring-up，本报告不构成硬件验收。**
+docs/r220-report.md:100:至此，`docs/r200-ui-quality-report.md` §5 遗留 1 全部 4 项均已完成宿主机层面收口；r200 §5 遗留 3（全部 app 的真机 AMOLED 观感、触控命中率、背光与音频）仍按原则 **deferred 至 board bring-up**。
+docs/r221-report.md:8:- **诚实口径**：全部结论由**宿主机 harness（111 份 `tests/*.js` 改前/改后全量回归、新增 `singleBuffer` 断言与默认路径对照）、`bridge_protocol.c` C11 `-Wall -Wextra -Werror` ABI 编译、`npm test --prefix tools/lume`、`lume check examples/counter --no-emu`、playground `prelude.js` 逐字节校验、`scripts/check_website.py` 与 ESP-IDF `idf.py build && idf.py size`** 支撑；**未在真机验收——480×480 AMOLED 板上 `singleBuffer` 实际节省的 PSRAM 峰值与碎片、全帧重绘/脏区下的真实撕裂观感与刷屏时序全部 deferred 至 board bring-up，本报告不构成硬件验收。**
+docs/r221-report.md:55:| 典型代价 | 省去 1 份 `w × h × 2` B PSRAM（480×480 理论省 `460,800 B`，实机待测），且 `canvas_publish` 跳过 buffer swap | 维持 2× PSRAM（`front + work`）以保证每帧原子切换 / 脏区原子 `memcpy` |
+docs/r221-report.md:79:- **未由宿主机覆盖（留待 board bring-up）**：真实 LVGL 9.3 + ESP-IDF PSRAM 堆上的 `work == front` 运行时分配、多画布并发绘制时 480×480 实际省出的 PSRAM 峰值与碎片表现、以及 CO5300 屏上全帧/脏区撕裂观感。
+docs/r221-report.md:112:- **唯一必修点**：宿主侧对混合 1×/2× 池的可执行覆盖不足（原有 refund 断言只测单 1× 池；`work==front` 的 C 运行时执行物理上只能真机验证，维持 deferred 口径）。
+docs/r222-report.md:8:- **诚实口径**：本轮全部验收依据为**宿主机可执行证据（`tests/ota_protocol.c` 700 轮随机丢/插/翻字节 fuzz 63/63 PASS、`tools/lume/lume.test.js` mock serial port 分块/节流/重试单测 81/81 PASS、`tests/apps_protocol.c` 52/52 PASS、111 份 `tests/*.js` 全量回归 0 FAIL、`lume check examples/counter --no-emu` PASS、`ADDED_NON_ASCII=0`）与 ESP-IDF `idf.py build`（`lume_hotreload.c` 0 warning）+ `idf.py size`**。**未进行真机带载推包端到端验收——480×480 AMOLED 板上全帧率渲染并发 USB CDC 推包吞吐、真实 USJ RX ring 水位、WiFi/BLE 共存下的内部 DMA 余量、以及 `screenshot` 截断真机复测全部 deferred 至 board bring-up，本报告不构成硬件验收。**
+docs/r223-report.md:9:  2. `tools/lume/scan.js` 与 `tools/lume/lume.js` 已存在 r49 落地的 **esp32sim 专用** `lume screenshot --scan <N> <app-dir> [--json]`，但此前不支持真机串口/OTA（传 `--port`/`--host` 仍强制走 esp32sim 且强校验 `<app-dir>` 必填）。本轮在不破坏既有 esp32sim `--scan` 与 `scan.test.js` 的前提下，扩展真机通道 `scanDevice()` 与 CLI `--port`/`--host` 路径。
+docs/r223-report.md:12:- **诚实口径**：本轮全部验收证据为**宿主机可执行测试（C11 `tests/shot_tx.c` 25/25 PASS、`tests/apps_protocol.c` 52/52 PASS、`npm test --prefix tools/lume` 87/87 PASS、112 份 `tests/*.js` 全量回归 0 FAIL、`lume check examples/counter --no-emu` PASS、`ADDED_NON_ASCII=0`）与 ESP-IDF `idf.py build`（`lume-hotreload` 0 warning）+ `idf.py size`**。**未进行真机串口/OTA 端到端连拍验收——480x480 AMOLED 板上全帧率渲染并发 `SHOT` 吞吐、真实 USJ TX ring 水位、以及真机 `lume screenshot --scan N --port` 实测全部留待主控接板轮，本报告不构成硬件验收。**
+docs/r224-report.md:4:`r224-speedometer-arc`（未 push）。本轮证据全部是 host / esp32sim，**不是真机验收**。
+docs/r224-report.md:127:- 真机视觉、色带 AMOLED 观感、touch、帧时间、功耗全部 deferred 至 board bring-up；
+docs/r224-report.md:128:  host/emu 证据不等于硬件验收。
+docs/r225-report.md:5:全部来自宿主机 harness；真机 PSRAM / 撕裂观感 deferred 至 board bring-up。
+docs/r225-report.md:113:**诚实口径**：以上全部是 host 证据，不构成硬件验收。真机 AMOLED 上
+docs/r225-report.md:115:第六面扩展后的帧时间均 deferred 至 board bring-up。
+docs/r226-report.md:17:- **诚实口径**：全部证据为宿主机 harness、CLI 单测与无头 Chromium Playwright 浏览器模拟截图（prelude 语义模拟，非真机 CO5300 466×466 1.75C 或 480×480 2.16 硬件实测）；真机观感、触控与外设表现仍 deferred 到 board bring-up。
+docs/r227-report.md:12:- **口径**：全部证据为宿主机 harness / CLI 单测 / 构建产物，**无真机**；466×466 圆屏观感、触控、帧率、PSRAM 实测全部 deferred to board bring-up。未跑 `idf.py build`（`firmware/` 零改动）。
+docs/r227-report.md:85:- 真机 466×466 CO5300 圆屏的实际观感（圆度、裁切、AA 边缘）、触控命中、帧率、PSRAM 峰值与多画布双缓冲行为：deferred to board bring-up。
+docs/r227-report.md:86:- shim 在 466 下引入的额外 JS 调用开销：宿主审计只验证正确性，未做 esp32sim/真机性能 A/B。
+docs/r228-report.md:10:- **口径**：全部证据为宿主机 harness / CLI 单测 / 构建产物 / 浏览器 playground，**无真机**；466/480 CO5300 圆屏观感、触控、帧率、PSRAM 峰值、singleBuffer 撕裂观感与异步 IMU 触发行为 deferred to board bring-up。`firmware/`/`runtime/` 零改动，`git diff origin/main -- firmware/ runtime/` 为空，**未跑 `idf.py build`**。
+docs/r228-report.md:108:- 真机 CO5300 480/466 圆屏观感、触控、帧率、PSRAM 峰值未验。
+docs/r229-report.md:14:- **口径**：全部证据为宿主机 Playwright 浏览器 / 宿主测试 / 构建产物，**无真机**；`firmware/`、`runtime/`、prelude、`examples/*/app.js`、`tools/lume/` 零 diff，未跑 `idf.py build`。
+docs/r229-report.md:45:- 浏览器截图不构成真机验收：CO5300 圆屏显示、触摸手感、帧率、PSRAM 峰值、功耗均 deferred。
+docs/r229-report.md:90:- 真机 CO5300 466 圆屏视觉、触控映射（原生坐标下的命中精度）、帧率与 PSRAM 峰值。
+docs/r230-report.md:59:每条消息相同即渲染器输入相同，等价于像素级零差异（宿主证据，非真机）。
+docs/r230-report.md:117:- 真机 CO5300 466 圆屏的实际观感（圆度、AA 边缘、触控命中精度）、帧率、PSRAM 峰值与 shim 引入的额外 JS 调用开销：deferred to board bring-up。浏览器截图与宿主证据不构成硬件验收。
+docs/r231-report.md:8:- **证据口径**：本轮视觉结论来自 Playwright 浏览器原生 466 圆屏截图（`.device-wrap.round` / `device=466px` / transform 恒等），是 **host/browser 证据，不是真机验收**。AMOLED 真机色彩、触控命中、边缘观感仍 deferred to board bring-up。
+docs/r231-report.md:124:真机 CO5300 466 观感、触摸命中与手感、帧时间、PSRAM 峰值、WiFi/持久化等一律 deferred to board bring-up；浏览器截图和宿主断言不构成硬件验收。未 push；commits 按 feat / test / docs 拆分；git 身份 `congduan`。
+docs/r232-report.md:9:- **证据口径**：以下视觉结论来自 Playwright 浏览器 native 466 圆屏截图（`.device-wrap.round` / `device=466px` / transform 恒等），是 **host/browser 证据，不是真机验收**。CO5300 466 观感、触控命中与手感、帧时间、PSRAM 峰值 deferred to board bring-up。
+docs/r232-report.md:105:r231 登记的最后 2 处 `accepted` 例外已清零，圆屏角落审计 guard 恢复为「watchface 出现任何裁切即 fail」并已负向验证。宿主与浏览器证据齐备，但**不等于硬件验收**；真机显示、触控与功耗仍 deferred to board bring-up。
+docs/r233-report.md:15:- **诚实口径**：本轮所有视觉与几何验收均基于 Playwright 浏览器 480×480 方屏渲染与 host prelude harness，属于 **host/browser 证据，非真机硬件验收**。真机 AMOLED 边缘观感、触控手感、PSRAM 与帧时延仍 deferred to board bring-up。
+docs/r233-report.md:131:## 5. 仍未验收（真机 deferred）
+docs/r233-report.md:133:真机 Waveshare ESP32-S3-Touch-AMOLED 实屏观感、触控热区手感、QMI8658 / 音频 / 帧率与 PSRAM 峰值均未在板子上验证，保持 deferred to board bring-up。
+docs/r234-report.md:18:- **诚实口径**：本轮所有审计、单测与截图验收均在 Linux 宿主 prelude VM 与 Playwright 浏览器 466×466 圆屏渲染中完成，属于 **host/browser 证据，非真机硬件验收**。真机 CO5300 显示效果、CST9220 触控热区手感、PSRAM 峰值与帧时延仍 deferred to board bring-up。
+docs/r234-report.md:113:## 6. 仍未验收（真机 deferred）
+docs/r234-report.md:115:真机 Waveshare ESP32-S3-Touch-AMOLED-2.16（466×466 CO5300 / CST9220）实际触控热区手感、小字清晰度、WiFi/BLE 交互与 PSRAM/帧率峰值均未在硬件板卡上验证，继续保持 deferred to board bring-up。
+docs/r235-report.md:94:## 6. Not on-device acceptance
+docs/r235-report.md:98:the 44px keys, frame time and PSRAM peak remain deferred to board bring-up.
+docs/r236-report.md:6:runtime, tools, or DESIGN-TOKENS.md changes. No push. Not on-device acceptance.
+docs/r236-report.md:80:On-device CO5300 466 look and feel, touch hit accuracy, frame time and PSRAM
+docs/r236-report.md:81:peak are deferred to board bring-up. Host audits and browser screenshots are
+docs/r237-report.md:1:# r237 — watchface 第六面：ASTRO 天文面（纯 app + test + docs，无真机验收）
+docs/r237-report.md:78:## 5. Deferred（非硬件验收）
+docs/r237-report.md:80:真机 CO5300 466 观感、星点/月盘的实际亮度与对比、触控命中与手感、帧时间、PSRAM 峰值均 deferred to board bring-up。月相是简化平均公式的 DEMO 近似，未接入任何真实星历/传感器数据。宿主断言与浏览器截图不是硬件验收；本轮固件零改动，未跑 `idf.py build`。
+docs/r238-report.md:1:# r238 — 新 app `examples/simon`：四色序列记忆（纯 app + test + docs，无真机验收）
+docs/r238-report.md:97:见 `docs/KNOWN-SIMPLIFICATIONS.md` 的 r238 节。要点：音频为 DEMO 级短音合成，宿主无真音频；无真机验收；不发 commit 以外的外部写操作；未 push。
+docs/r239-report.md:1:# r239 - Canvas AA quality gate + per-op AA ledger (host only, no board acceptance)
+docs/r239-report.md:89:Host pixel gates, a green build and `idf.py size` are not on-device acceptance.
+docs/r239-report.md:91:seams and all other board-level metrics stay deferred to board bring-up.
+docs/r240-report.md:1:# r240 - `device_monitor` round registration + unregistered-app ledger (host only, no board acceptance)
+docs/r240-report.md:114:No board was used. On-device CO5300 round visuals, touch feel, frame time,
+docs/r240-report.md:116:all deferred to board bring-up. Browser stubs return fixed values; the
+docs/r241-report.md:1:# r241 - `ai_chat` playground registration + `lume.ai` browser stub (host only, no board acceptance)
+docs/r241-report.md:120:DeepSeek call. On-device WiFi provisioning, NVS key storage, HTTP status codes, TLS, model
+docs/r241-report.md:121:output, touch feel and frame time are deferred to board bring-up. No firmware build was run
+docs/r242-report.md:1:# r242 — `web_config` playground 注册 + `lume.net.web` 浏览器 stub（host only，无真机验收）
+docs/r242-report.md:52:伪请求响应，不代表真机 HTTP 行为。
+docs/r242-report.md:97:未使用真机。`lume.net.web` 在浏览器里是内存路由表 + 伪请求引擎，不是真实 TCP/HTTP 服务；
+docs/r242-report.md:98:token 校验、403/404/欢迎页只验证了 JS 侧语义。真机上的 socket 绑定、WiFi 关联、HTTP 状态码、
+docs/r242-report.md:99:并发连接、8 KiB body 上限、app 切换自动 stop、touch/显示/电流等一律留待 board bring-up。
+docs/r243-report.md:1:# r243 — `ws_echo` playground 注册 + `lume.net.ws` 浏览器 stub（host only，无真机验收）
+docs/r243-report.md:99:未使用真机。`lume.net.ws` 在浏览器里是内存连接表 + echo 引擎，不是真实 TCP/WebSocket 服务；
+docs/r243-report.md:101:一律未验证。真机上的回投时序、错误码、断线重连、touch/显示/电流等留待 board bring-up。
+docs/r244-report.md:1:# r244 — `lume.dsp` 原语（路线 #6 与 fft 合并评估）+ 消费方接入（host / firmware build，无真机验收）
+docs/r244-report.md:100:  （标注 `host single sample; not ESP32-S3`，不代表真机）。
+docs/r244-report.md:162:- **真机全部 deferred**：DSP 数值只在 QuickJS host 对拍；Goertzel/RMS/peak 的
+docs/r245-report.md:1:# r245 — `lume.dsp.iir` biquad 二阶节（RBJ 系数 + DF2T，firmware build + host，无真机验收）
+docs/r245-report.md:117:- **真机全部 deferred**：系数与 DF2T 只在 QuickJS host 对拍；16 kHz 音频路径、CPU 帧时、touch、sleep current、radio 等未验证。host ms 数与 host 数值对拍不是 ESP32-S3 实测，不构成硬件验收。
+docs/r247-report.md:4:分支 `r247-dsp-iir-stateful`。实施岗，无真机验收。
+docs/r247-report.md:96:- **真机全部 deferred**：host 数值对拍与 host ms 数不是 ESP32-S3 实测；
+docs/r247-report.md:97:  16 kHz 音频路径、帧时、touch、sleep current、radio 留待 board bring-up。
+docs/r248-report.md:4:`/tmp/lume-r248-wt`，分支 `r248-backlog6-retained-paths`。实施岗，无真机验收。
+docs/r248-report.md:105:- **真机全部 deferred**：host 消息计数、r49 的 esp32sim 指令数与 36 fps probe
+docs/r248-report.md:107:  radio、持久化、bundle 推送留待 board bring-up。
+docs/r250-report.md:4:`/tmp/lume-r250-wt`，分支 `r250-bundle-deflate`。实施岗，无真机验收。
+docs/r250-report.md:89:- 真机全部 deferred；本报告不构成硬件验收。
+docs/r251-report.md:69:- 所有数字是 esp32sim 模拟口径与 host 编译口径；真机 PSRAM 峰值、快照渲染观感、
+docs/r251-report.md:70:  app 切换丝滑度、touch / radio / sleep current 全部 deferred to board bring-up，
+docs/r251-report.md:71:  本刀不构成硬件验收。
+docs/r252-report.md:4:裁决后的实施刀：把 `LV_USE_SNAPSHOT` 接进 app 切换路径，不改里程碑定义，不碰真机验收。
+docs/r252-report.md:69:独立事件触发」得到满足，满屏解码仍不可能在飞。真机 PSRAM 峰值仍 deferred。
+docs/r252-report.md:96:  触摸遮挡、真机 PSRAM 峰值全部 deferred to board bring-up，本刀不构成硬件验收。
+docs/r253-report.md:202:  **无出网、无真实 API key、无真实服务商线协议验证、无真机**。
+docs/r253-report.md:203:- 不动 `firmware/`，无 `idf.py build` / `idf.py size`；真机音频听感、链路时延、
+docs/r253-report.md:204:  barge-in 手感、WiFi / 持久化 / bundle 推送均 deferred to board bring-up。
+docs/r254-report.md:183:- **无真机验收**：TF 卡真实 APIC 读取、JPEG/PNG 板上解码渲染、圆屏观感、tap 手感、
+docs/r254-report.md:184:  PSRAM 峰值、音频与帧时全部 deferred to board bring-up。host/编译证据只覆盖代码链路，
+docs/r254-report.md:185:  不构成硬件验收。
+docs/r255-report.md:173:## 6. 未做真机验收 / 边界
+docs/r256-report.md:104:## 4. 已知简化 / 真机 deferred
+docs/r256-report.md:114:  **deferred to board bring-up**；host/browser 证据只覆盖代码链路，不声称真机验证。
+docs/r257-report.md:149:- **未做真机验收**：本刀只证明 ATTR 链路与编译产物。CO5300 上文字对比度 / 观感、
+docs/r257-report.md:150:  touch feel、sleep current、radio、bundle 推送等全部 deferred to board bring-up。
+docs/r258-report.md:125:- **板上验收 pending**：真机 USB-Serial/JTAG 电气层、满帧率下的真实丢字节率、bad-crc
+docs/r258-report.md:127:  + host/编解码器全链路证据 + 状态机正确性证明，**不假称已修复真机问题**。
+docs/r260-report.md:104:- **deferred to board bring-up**：CO5300 上的对比度与观感、Stepper 连打 / 误触手感、
+docs/r260-report.md:105:  48px 热区的真实触感、sleep current、radio、bundle 推送等板上指标，本刀一律不声称真机验收。
+docs/r262-report.md:59:## 4. 真机验收边界
+docs/r262-report.md:61:本轮全部验证在 Linux 宿主侧完成（`prelude_runner`、`lume check --no-emu`、`check_website.py`、`tests/*.js`）。文档中涉及的板级视觉表现、CO5300 对比度、触摸手感、USB/WiFi 推包延迟、射频与功耗等指标均明确标注为 **deferred to board bring-up**，未宣称真机验收通过。
+docs/r263-report.md:11:   - **验证回路**：四级阶梯（`--no-emu` → 含 emu → `--visual` → 真机 `dev`/`deploy`）、exit code `0/1` 契约与 `--json` 判据、`skipped` 不等于 PASS；
+docs/r263-report.md:58:| 13 | `node tools/lume/lume.js` 的 `dev` / `deploy` | 需要已烧录固件的板子，本轮**未跑**（不伪造真机证据）；guide 明确标注为需板回路 | — |
+docs/r263-report.md:80:{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"lume_check","description":"Verify a Lume app: bundle it, (optionally) boot it under the esp32s3 emulator, run layout assertions and print a machine-readable result. exitCode 0 = all pass. Fast path: noEmu=true.","inputSchema":{"type":"object","properties":{"appDir":{"type":"string","description":"App directory, relative to the repo root (e.g. \"examples/counter\")"},"noEmu":{"type":"boolean","description":"Skip the emulator step (fast bundle-only check). Default true"},"timeout":{"type":"number","description":"Emulator step limit in seconds (default 120)"}},"required":["appDir"]}},{"name":"lume_bundle","description":"Bundle a Lume app with esbuild exactly like `lume check` step 1 and report the byte size. Use it to sanity-check syntax and size before deploying. Nothing is written to the repo.","inputSchema":{"type":"object","properties":{"appDir":{"type":"string","description":"App directory, relative to the repo root"}},"required":["appDir"]}},{"name":"lume_manifest","description":"List every app registered in the playground manifest and the on-device firmware app list. Read-only, no board needed.","inputSchema":{"type":"object","properties":{}}},{"name":"lume_context","description":"One-shot machine-readable repo snapshot (r199): version, head, branch, manifest, examples, unregistered apps, harnesses, API catalog, env. Use this FIRST to orient before touching the repo.","inputSchema":{"type":"object","properties":{"skipCheck":{"type":"boolean","description":"Skip the sentinel app check (fast). Default true"}}}},{"name":"lume_help","description":"Full `lume` CLI usage text. Zero-exploration reference for agent authors.","inputSchema":{"type":"object","properties":{}}},{"name":"lume_deploy","description":"Install and launch a Lume app on a board over USB serial (--port) or WiFi OTA (--host + --token). WITHOUT a board it returns an isError result explaining how to connect one; it never hangs.","inputSchema":{"type":"object","properties":{"appDir":{"type":"string","description":"App directory, relative to the repo root"},"port":{"type":"string","description":"USB serial device path (e.g. /dev/ttyACM0)"},"host":{"type":"string","description":"Board IP for WiFi OTA push"},"token":{"type":"string","description":"32-hex OTA token (required with host)"},"otaPort":{"type":"number","description":"OTA TCP port (default 8765)"},"id":{"type":"string","description":"Explicit app id (default derived from the directory name)"},"ephemeral":{"type":"boolean","description":"Push without installing (hot-reload slot)"}},"required":["appDir"]}}]}}
+docs/r263-report.md:105:## 5. 真机验收边界
+docs/r263-report.md:107:本轮全部验证在 Linux 宿主侧完成（Node / esbuild / MCP stdio / `check --no-emu` / `check_website.py` / `npm test`）。`check --visual` 因本机无 Playwright 如实 FAIL，已在 guide 与本报告标注为前置条件，未把该失败包装成通过。文档中涉及的板级显示、CO5300 对比度、触摸手感、USB/WiFi 推包延迟、射频与功耗均保持 **deferred to board bring-up**；`lume dev` / `lume deploy` 未在无板环境执行，未宣称真机验收。
+docs/r264-report.md:27:无板路径为主线，dev/deploy 标注「需要已烧录 Lume 固件的板子」；不宣称真机效果；

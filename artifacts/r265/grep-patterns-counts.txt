@@ -1,0 +1,44 @@
+# r265 收编 grep 证据（原始输出）
+# 基线: 3f4b4d604a3cec844690c55ceab3f7ac0602cb9a r265-q1-acceptance-ledger
+
+FILES: docs/roadmap.md docs/KNOWN-SIMPLIFICATIONS.md docs/hardware-api.md README.md README.zh-CN.md docs/r*-report.md
+
+=== PATTERN: pending[ -]?(board|device|hardware)|真机|on[- ]device|deferred to board|bring[- ]?up|待板|待真机|未上板|硬件验收|实机|设备上验证|board acceptance|retest on (board|device)|need(s|ed)? (a )?board|真实硬件 ===
+HITS=748
+    351 docs/KNOWN-SIMPLIFICATIONS.md
+    208 docs/roadmap.md
+      9 README.zh-CN.md
+      6 README.md
+      5 docs/r263-report.md
+      5 docs/r242-report.md
+      5 docs/r214-report.md
+      4 docs/r221-report.md
+
+=== PATTERN: 接板|板级|待验|未验|unsourced|TODO\(board\)|未实测|未量化|待接板 ===
+HITS=236
+    159 docs/KNOWN-SIMPLIFICATIONS.md
+     40 docs/roadmap.md
+      6 README.zh-CN.md
+      3 docs/r228-report.md
+      2 docs/r245-report.md
+      1 docs/r263-report.md
+      1 docs/r262-report.md
+      1 docs/r260-report.md
+
+=== PATTERN: 相机|camera|摄像头 ===
+HITS=4
+      2 docs/roadmap.md
+      1 docs/r204-translate-report.md
+      1 docs/KNOWN-SIMPLIFICATIONS.md
+
+=== PATTERN: 手机.{0,30}(部署|推包|deploy)|LumeBridge ===
+HITS=0
+
+=== PATTERN: lume screenshot --scan|lume repl|lume deploy --ota|lume fput|idf.py monitor ===
+HITS=11
+      5 docs/r223-report.md
+      2 docs/roadmap.md
+      2 docs/KNOWN-SIMPLIFICATIONS.md
+      1 README.md
+      1 docs/r263-report.md
+

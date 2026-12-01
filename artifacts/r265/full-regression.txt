@@ -1,0 +1,3 @@
+# r265 全量回归：for t in tests/*.js; do node $t || echo "FAIL $t"; done
+# baseline: 3f4b4d604a3cec844690c55ceab3f7ac0602cb9a
+TOTAL_JS=128 FAIL_JS=0
