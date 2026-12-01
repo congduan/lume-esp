@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="A sourced fact table comparing Lume with MicroPython, ESP-IDF, Toit and JerryScript for ESP32 development.">
+  <title>Compare ESP32 options · Lume</title>
+  <link rel="canonical" href="https://congduan.github.io/lume-esp/compare.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lume">
+  <meta property="og:url" content="https://congduan.github.io/lume-esp/compare.html">
+  <meta property="og:title" content="Compare ESP32 options · Lume">
+  <meta property="og:description" content="A sourced fact table comparing Lume with MicroPython, ESP-IDF, Toit and JerryScript for ESP32 development.">
+  <meta property="og:image" content="https://congduan.github.io/lume-esp/assets/og-cover.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Compare ESP32 options · Lume">
+  <meta name="twitter:description" content="A sourced fact table comparing Lume with MicroPython, ESP-IDF, Toit and JerryScript for ESP32 development.">
+  <link rel="alternate" hreflang="zh" href="https://congduan.github.io/lume-esp/compare.html?lang=zh">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell nav">
+      <a class="brand" href="index.html" aria-label="Lume home"><span class="brand-mark">L</span>lume<span class="brand-dot">.</span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html" aria-current="false"><span data-en="Overview" data-zh="概览">Overview</span></a>
+        <a href="guide.html" aria-current="false"><span data-en="Guide" data-zh="上手">Guide</span></a>
+        <a href="api.html" aria-current="false"><span data-en="API" data-zh="API">API</span></a>
+        <a href="examples.html" aria-current="false"><span data-en="Examples" data-zh="示例">Examples</span></a>
+        <a href="playground/index.html"><span data-en="Playground" data-zh="在线体验">Playground</span></a>
+        <a href="faq.html" aria-current="false"><span data-en="FAQ" data-zh="问答">FAQ</span></a>
+        <a href="compare.html" aria-current="true"><span data-en="Compare" data-zh="对照">Compare</span></a>
+      </nav>
+      <div class="nav-actions">
+        <a class="gh-badge-link" href="https://github.com/congduan/lume-esp" target="_blank" rel="noopener" aria-label="Lume GitHub stars">
+          <img src="https://img.shields.io/github/stars/congduan/lume-esp?style=flat&amp;logo=github&amp;label=Stars&amp;color=08788c&amp;labelColor=0f1720" alt="GitHub stars" height="20">
+        </a>
+        <button id="lang-toggle" type="button" aria-label="Switch language">中文</button>
+        <button id="theme-toggle" type="button" aria-label="Switch color theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-intro shell reveal">
+      <span class="eyebrow">05 / COMPARE</span>
+      <h1 data-en="Choose your ESP32 workflow." data-zh="选择你的 ESP32 开发路线。">Choose your ESP32 workflow.</h1>
+      <p class="lead" data-en="A fact table for frontend developers evaluating Lume, MicroPython, ESP-IDF, Toit and JerryScript. Every claim points to official documentation." data-zh="面向前端开发者的技术选型事实对照：Lume、MicroPython、ESP-IDF、Toit 与 JerryScript。每项论断都指向官方文档。">A fact table for frontend developers evaluating Lume, MicroPython, ESP-IDF, Toit and JerryScript. Every claim points to official documentation.</p>
+    </section>
+
+    <section class="section shell" style="padding-top:24px">
+      <div class="callout"><span data-en="How to read this table: sources were checked on 2026-12-01, and each non-Lume claim links to an official source below. Where official docs do not describe a feature, the cell says so rather than guessing. Refer to the linked docs for current wording." data-zh="阅读方式：来源于 2026-12-01 核验，每个非 Lume 论断都在下方链接到官方来源。官方文档未描述的能力，单元格会明确说明，而不是猜测。最新表述请以所链接文档为准。">How to read this table: sources were checked on 2026-12-01, and each non-Lume claim links to an official source below. Where official docs do not describe a feature, the cell says so rather than guessing. Refer to the linked docs for current wording.</span></div>
+      <div class="table-scroll" style="margin-top:24px">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span data-en="Dimension" data-zh="维度">Dimension</span></th>
+              <th scope="col"><span data-en="Lume" data-zh="Lume">Lume</span></th>
+              <th scope="col"><span data-en="MicroPython" data-zh="MicroPython">MicroPython</span></th>
+              <th scope="col"><span data-en="ESP-IDF" data-zh="ESP-IDF">ESP-IDF</span></th>
+              <th scope="col"><span data-en="Toit" data-zh="Toit">Toit</span></th>
+              <th scope="col"><span data-en="JerryScript (bare metal)" data-zh="JerryScript（裸机方案）">JerryScript (bare metal)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><span data-en="Declarative UI framework" data-zh="声明式 UI 框架">Declarative UI framework</span></th>
+              <td><span data-en="Yes. Signals bind state to View, Text and Button; CSS-style flex layout; LVGL stays a hidden render backend." data-zh="有。signals 把状态绑定到 View、Text 和 Button；类 CSS flex 布局；LVGL 只是隐藏的渲染后端。">Yes. Signals bind state to View, Text and Button; CSS-style flex layout; LVGL stays a hidden render backend.</span><sup><a href="#src15" aria-label="Source 15">[15]</a></sup> <sup><a href="#src17" aria-label="Source 17">[17]</a></sup></td>
+              <td><span data-en="No declarative UI framework in the official core library; Python modules and imperative display APIs are documented instead." data-zh="官方核心库没有声明式 UI 框架；文档提供的是 Python 模块与命令式显示 API。">No declarative UI framework in the official core library; Python modules and imperative display APIs are documented instead.</span><sup><a href="#src1" aria-label="Source 1">[1]</a></sup> <sup><a href="#src3" aria-label="Source 3">[3]</a></sup></td>
+              <td><span data-en="Not a declarative UI framework: C and C++ components, drivers and RTOS; UI is built with imperative C APIs." data-zh="不是声明式 UI 框架：官方 SDK 提供 C/C++ 组件、驱动与 RTOS；UI 通过命令式 C API 构建。">Not a declarative UI framework: C and C++ components, drivers and RTOS; UI is built with imperative C APIs.</span><sup><a href="#src7" aria-label="Source 7">[7]</a></sup></td>
+              <td><span data-en="A high-level language for scripts and ESP32 apps; official docs do not describe a declarative UI component framework." data-zh="面向脚本与 ESP32 应用的高级语言；官方文档未描述声明式 UI 组件框架。">A high-level language for scripts and ESP32 apps; official docs do not describe a declarative UI component framework.</span><sup><a href="#src9" aria-label="Source 9">[9]</a></sup> <sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="A lightweight JavaScript engine with on-device compile and peripheral access; no UI framework in the official description." data-zh="轻量 JavaScript 引擎，支持设备端编译与外设访问；官方介绍中没有 UI 框架。">A lightweight JavaScript engine with on-device compile and peripheral access; no UI framework in the official description.</span><sup><a href="#src12" aria-label="Source 12">[12]</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row"><span data-en="Hot reload (code to device)" data-zh="热更新（改代码到真机）">Hot reload (code to device)</span></th>
+              <td><span data-en="USB source push on save, an optional bytecode path and WiFi OTA. Docs describe seconds; no latency benchmark has been measured." data-zh="保存即经 USB 推送源码，另有可选字节码路径与 WiFi OTA。文档称秒级；尚无已测得的延迟基准。">USB source push on save, an optional bytecode path and WiFi OTA. Docs describe seconds; no latency benchmark has been measured.</span><sup><a href="#src15" aria-label="Source 15">[15]</a></sup> <sup><a href="#src16" aria-label="Source 16">[16]</a></sup></td>
+              <td><span data-en="Interactive REPL with paste and raw-paste modes; official docs describe interactive code entry, not a file-watch device workflow." data-zh="带粘贴与 raw-paste 模式的交互式 REPL；官方文档描述交互式代码输入，而非监听文件变化的推包流程。">Interactive REPL with paste and raw-paste modes; official docs describe interactive code entry, not a file-watch device workflow.</span><sup><a href="#src2" aria-label="Source 2">[2]</a></sup></td>
+              <td><span data-en="The documented flow is toolchain build plus flash; the get-started guide does not present a JS-style source hot reload." data-zh="文档化流程是工具链编译后烧录；上手指南没有 JS 式源码热更新。">The documented flow is toolchain build plus flash; the get-started guide does not present a JS-style source hot reload.</span><sup><a href="#src6" aria-label="Source 6">[6]</a></sup></td>
+              <td><span data-en="Official docs describe WiFi live reload in about two seconds through the Jaguar development container." data-zh="官方文档描述通过 Jaguar 开发容器经 WiFi 约两秒实时重载。">Official docs describe WiFi live reload in about two seconds through the Jaguar development container.</span><sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="Engine-level compile and execute; official docs do not present a file-watch hot-reload flow." data-zh="引擎级编译与执行；官方文档未给出监听文件变化的热更新流程。">Engine-level compile and execute; official docs do not present a file-watch hot-reload flow.</span><sup><a href="#src12" aria-label="Source 12">[12]</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row"><span data-en="Language and entry barrier" data-zh="语言与门槛">Language and entry barrier</span></th>
+              <td><span data-en="JavaScript or TypeScript. App work needs Node.js 18+ and a Lume-flashed board; no C toolchain on the app developer machine." data-zh="JavaScript 或 TypeScript。写应用需要 Node.js 18+ 与已烧录 Lume 固件的板子；应用开发者机器无需 C 工具链。">JavaScript or TypeScript. App work needs Node.js 18+ and a Lume-flashed board; no C toolchain on the app developer machine.</span><sup><a href="#src15" aria-label="Source 15">[15]</a></sup> <sup><a href="#src16" aria-label="Source 16">[16]</a></sup></td>
+              <td><span data-en="A lean implementation of Python 3; code is Python, entered at the REPL or stored as files on the device." data-zh="Python 3 的精简实现；写的是 Python，通过 REPL 输入或作为文件存放在设备上。">A lean implementation of Python 3; code is Python, entered at the REPL or stored as files on the device.</span><sup><a href="#src1" aria-label="Source 1">[1]</a></sup> <sup><a href="#src2" aria-label="Source 2">[2]</a></sup></td>
+              <td><span data-en="C and C++ per the official product page. A toolchain, CMake and Ninja are required; IDE and CLI builds are supported." data-zh="按官方产品页为 C 和 C++。需要交叉工具链、CMake 与 Ninja；支持 IDE 与命令行构建。">C and C++ per the official product page. A toolchain, CMake and Ninja are required; IDE and CLI builds are supported.</span><sup><a href="#src7" aria-label="Source 7">[7]</a></sup> <sup><a href="#src6" aria-label="Source 6">[6]</a></sup></td>
+              <td><span data-en="The Toit language, not JavaScript; an open-source compiler, virtual machine and standard libraries targeting ESP32." data-zh="Toit 语言，不是 JavaScript；开源编译器、虚拟机与标准库面向 ESP32。">The Toit language, not JavaScript; an open-source compiler, virtual machine and standard libraries targeting ESP32.</span><sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="JavaScript, but embedding is C work: a C99 compiler and CMake are build prerequisites." data-zh="语言是 JavaScript，但接入属于 C 工作：构建前提是 C99 编译器与 CMake。">JavaScript, but embedding is C work: a C99 compiler and CMake are build prerequisites.</span><sup><a href="#src13" aria-label="Source 13">[13]</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row"><span data-en="License and commercial use" data-zh="开源许可与商用">License and commercial use</span></th>
+              <td><span data-en="MIT in the repository LICENSE; permissive, with no separate commercial-use restriction." data-zh="仓库 LICENSE 为 MIT，宽松许可，无额外商用限制。">MIT in the repository LICENSE; permissive, with no separate commercial-use restriction.</span><sup><a href="#src18" aria-label="Source 18">[18]</a></sup></td>
+              <td><span data-en="MIT per the official license page; permissive." data-zh="官方许可页为 MIT，宽松许可。">MIT per the official license page; permissive.</span><sup><a href="#src4" aria-label="Source 4">[4]</a></sup></td>
+              <td><span data-en="Most components are Apache 2.0; third-party components use compatible permissive licenses." data-zh="大部分组件为 Apache 2.0；第三方组件使用兼容的宽松许可。">Most components are Apache 2.0; third-party components use compatible permissive licenses.</span><sup><a href="#src7" aria-label="Source 7">[7]</a></sup> <sup><a href="#src8" aria-label="Source 8">[8]</a></sup></td>
+              <td><span data-en="LGPL-2.1 in the official repository LICENSE; the optional Artemis fleet service is documented as premium beyond ten devices." data-zh="官方仓库 LICENSE 为 LGPL-2.1；可选的 Artemis 设备管理服务在十台之后为付费方案。">LGPL-2.1 in the official repository LICENSE; the optional Artemis fleet service is documented as premium beyond ten devices.</span><sup><a href="#src11" aria-label="Source 11">[11]</a></sup> <sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="Apache 2.0 in the official repository LICENSE." data-zh="官方仓库 LICENSE 为 Apache 2.0。">Apache 2.0 in the official repository LICENSE.</span><sup><a href="#src14" aria-label="Source 14">[14]</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row"><span data-en="UI component ecosystem" data-zh="UI 组件生态">UI component ecosystem</span></th>
+              <td><span data-en="13 optional JS shell components plus Canvas, animations and themes; LVGL stays behind the JS API." data-zh="13 个可选 JS shell 组件，加上 Canvas、动画与主题；LVGL 隐藏在 JS API 之后。">13 optional JS shell components plus Canvas, animations and themes; LVGL stays behind the JS API.</span><sup><a href="#src15" aria-label="Source 15">[15]</a></sup></td>
+              <td><span data-en="The official library reference lists Python and hardware libraries, not a declarative component kit." data-zh="官方库参考列出 Python 与硬件库，而非声明式组件集。">The official library reference lists Python and hardware libraries, not a declarative component kit.</span><sup><a href="#src3" aria-label="Source 3">[3]</a></sup></td>
+              <td><span data-en="The official SDK description lists RTOS, drivers, networking and a component registry, not a declarative UI kit." data-zh="官方 SDK 介绍列出 RTOS、驱动、网络与组件仓库，而非声明式 UI 组件集。">The official SDK description lists RTOS, drivers, networking and a component registry, not a declarative UI kit.</span><sup><a href="#src7" aria-label="Source 7">[7]</a></sup></td>
+              <td><span data-en="Containers and packages; official docs focus on sensors, peripherals and services, not declarative UI widgets." data-zh="容器与包；官方文档聚焦传感器、外设与服务，而非声明式 UI 控件。">Containers and packages; official docs focus on sensors, peripherals and services, not declarative UI widgets.</span><sup><a href="#src9" aria-label="Source 9">[9]</a></sup> <sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="An engine and a C API reference; official docs do not list a UI component kit." data-zh="引擎与 C API 参考；官方文档未列出 UI 组件集。">An engine and a C API reference; official docs do not list a UI component kit.</span><sup><a href="#src12" aria-label="Source 12">[12]</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row"><span data-en="Debugging and tooling" data-zh="调试与工具链">Debugging and tooling</span></th>
+              <td><span data-en="CLI dev, deploy and check, an app-context JavaScript REPL, device screenshots, a host simulator and serial logs." data-zh="CLI dev、deploy 与 check，运行中的应用上下文 JavaScript REPL，设备截图，宿主模拟器与串口日志。">CLI dev, deploy and check, an app-context JavaScript REPL, device screenshots, a host simulator and serial logs.</span><sup><a href="#src16" aria-label="Source 16">[16]</a></sup></td>
+              <td><span data-en="REPL with auto-indent, completion and paste modes; tools/pyboard.py executes code through the raw REPL." data-zh="支持自动缩进、补全与粘贴模式的 REPL；tools/pyboard.py 通过 raw REPL 执行代码。">REPL with auto-indent, completion and paste modes; tools/pyboard.py executes code through the raw REPL.</span><sup><a href="#src2" aria-label="Source 2">[2]</a></sup></td>
+              <td><span data-en="GCC cross toolchain, OpenOCD JTAG, core dump analysis, tracing and VS Code or Eclipse IDEs." data-zh="GCC 交叉工具链、OpenOCD JTAG、core dump 分析、 tracing，以及 VS Code 或 Eclipse IDE。">GCC cross toolchain, OpenOCD JTAG, core dump analysis, tracing and VS Code or Eclipse IDEs.</span><sup><a href="#src7" aria-label="Source 7">[7]</a></sup> <sup><a href="#src6" aria-label="Source 6">[6]</a></sup></td>
+              <td><span data-en="The Toit CLI and the Jaguar development service over local WiFi; OTA support is documented for deployment." data-zh="Toit CLI 与经本地 WiFi 工作的 Jaguar 开发服务；部署方面有 OTA 支持文档。">The Toit CLI and the Jaguar development service over local WiFi; OTA support is documented for deployment.</span><sup><a href="#src10" aria-label="Source 10">[10]</a></sup></td>
+              <td><span data-en="Command-line build and test scripts including tools/build.py and tools/run-tests.py; no integrated device workflow in the docs." data-zh="命令行构建与测试脚本，如 tools/build.py 和 tools/run-tests.py；文档中没有集成的设备开发流程。">Command-line build and test scripts including tools/build.py and tools/run-tests.py; no integrated device workflow in the docs.</span><sup><a href="#src13" aria-label="Source 13">[13]</a></sup></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine" style="margin-top:12px"><span data-en="Timing statements are quoted from documentation, not measured here. This table does not establish a performance benchmark." data-zh="时间相关表述引自文档，本页未实测。本表不构成性能跑分。">Timing statements are quoted from documentation, not measured here. This table does not establish a performance benchmark.</span></p>
+      <div class="callout" style="margin-top:20px"><span data-en="Acceptance boundary: this is a documentation-level fact table, not a benchmark. Lume board metrics remain pending in docs/board-acceptance.md; no row here claims on-device verification." data-zh="验收边界：本表是文档级事实对照，不是跑分。Lume 的真机指标仍按 docs/board-acceptance.md 台账待测；表中任何一行都不代表已通过真机验收。">Acceptance boundary: this is a documentation-level fact table, not a benchmark. Lume board metrics remain pending in docs/board-acceptance.md; no row here claims on-device verification.</span> <sup><a href="#src19" aria-label="Source 19">[19]</a></sup></div>
+    </section>
+
+    <section class="section shell prose" id="sources" style="padding-top:8px">
+      <h2 data-en="Sources" data-zh="来源">Sources</h2>
+      <ol>
+        <li id="src1"><span data-en="MicroPython documentation overview" data-zh="MicroPython 官方文档总览">MicroPython documentation overview</span>: <a href="https://docs.micropython.org/en/latest/index.html" target="_blank" rel="noopener">https://docs.micropython.org/en/latest/index.html</a></li>
+        <li id="src2"><span data-en="MicroPython - The Interactive Interpreter Mode (REPL)" data-zh="MicroPython 交互式解释器模式（REPL）">MicroPython - The Interactive Interpreter Mode (REPL)</span>: <a href="https://docs.micropython.org/en/latest/reference/repl.html" target="_blank" rel="noopener">https://docs.micropython.org/en/latest/reference/repl.html</a></li>
+        <li id="src3"><span data-en="MicroPython - Library Reference" data-zh="MicroPython 库参考">MicroPython - Library Reference</span>: <a href="https://docs.micropython.org/en/latest/library/index.html" target="_blank" rel="noopener">https://docs.micropython.org/en/latest/library/index.html</a></li>
+        <li id="src4"><span data-en="MicroPython - License information (MIT)" data-zh="MicroPython 许可信息（MIT）">MicroPython - License information (MIT)</span>: <a href="https://docs.micropython.org/en/latest/license.html" target="_blank" rel="noopener">https://docs.micropython.org/en/latest/license.html</a></li>
+        <li id="src5"><span data-en="ESP-IDF Programming Guide - ESP32" data-zh="ESP-IDF 编程指南 - ESP32">ESP-IDF Programming Guide - ESP32</span>: <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/index.html" target="_blank" rel="noopener">https://docs.espressif.com/projects/esp-idf/en/stable/esp32/index.html</a></li>
+        <li id="src6"><span data-en="ESP-IDF - Get Started (toolchain, CMake and Ninja)" data-zh="ESP-IDF 上手指南（工具链、CMake 与 Ninja）">ESP-IDF - Get Started (toolchain, CMake and Ninja)</span>: <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/index.html" target="_blank" rel="noopener">https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/index.html</a></li>
+        <li id="src7"><span data-en="Espressif - ESP IoT Development Framework (C/C++, Apache 2.0, tools)" data-zh="乐鑫 ESP-IDF 产品页（C/C++、Apache 2.0、工具）">Espressif - ESP IoT Development Framework (C/C++, Apache 2.0, tools)</span>: <a href="https://www.espressif.com/en/products/sdks/esp-idf" target="_blank" rel="noopener">https://www.espressif.com/en/products/sdks/esp-idf</a></li>
+        <li id="src8"><span data-en="ESP-IDF repository LICENSE (Apache 2.0)" data-zh="ESP-IDF 仓库 LICENSE（Apache 2.0）">ESP-IDF repository LICENSE (Apache 2.0)</span>: <a href="https://github.com/espressif/esp-idf/blob/master/LICENSE" target="_blank" rel="noopener">https://github.com/espressif/esp-idf/blob/master/LICENSE</a></li>
+        <li id="src9"><span data-en="Toit homepage - scripts and embedded applications" data-zh="Toit 官网 - 脚本与嵌入式应用">Toit homepage - scripts and embedded applications</span>: <a href="https://toit.io/" target="_blank" rel="noopener">https://toit.io/</a></li>
+        <li id="src10"><span data-en="Toit documentation - Get started (live reload, containers, Artemis)" data-zh="Toit 文档 - 上手（实时重载、容器、Artemis）">Toit documentation - Get started (live reload, containers, Artemis)</span>: <a href="https://docs.toit.io/getstarted" target="_blank" rel="noopener">https://docs.toit.io/getstarted</a></li>
+        <li id="src11"><span data-en="Toit repository LICENSE (LGPL-2.1)" data-zh="Toit 仓库 LICENSE（LGPL-2.1）">Toit repository LICENSE (LGPL-2.1)</span>: <a href="https://github.com/toitlang/toit/blob/master/LICENSE" target="_blank" rel="noopener">https://github.com/toitlang/toit/blob/master/LICENSE</a></li>
+        <li id="src12"><span data-en="JerryScript homepage - a JavaScript engine for IoT" data-zh="JerryScript 官网 - 面向 IoT 的 JavaScript 引擎">JerryScript homepage - a JavaScript engine for IoT</span>: <a href="https://jerryscript.net/" target="_blank" rel="noopener">https://jerryscript.net/</a></li>
+        <li id="src13"><span data-en="JerryScript - Getting Started (build prerequisites and scripts)" data-zh="JerryScript 上手文档（构建前提与脚本）">JerryScript - Getting Started (build prerequisites and scripts)</span>: <a href="https://jerryscript.net/getting-started/" target="_blank" rel="noopener">https://jerryscript.net/getting-started/</a></li>
+        <li id="src14"><span data-en="JerryScript repository LICENSE (Apache 2.0)" data-zh="JerryScript 仓库 LICENSE（Apache 2.0）">JerryScript repository LICENSE (Apache 2.0)</span>: <a href="https://github.com/jerryscript-project/jerryscript/blob/master/LICENSE" target="_blank" rel="noopener">https://github.com/jerryscript-project/jerryscript/blob/master/LICENSE</a></li>
+        <li id="src15"><span data-en="Lume README - UI model, shell components, hot reload and toolchain boundary" data-zh="Lume README - UI 模型、shell 组件、热更新与工具链边界">Lume README - UI model, shell components, hot reload and toolchain boundary</span>: <a href="https://github.com/congduan/lume-esp/blob/main/README.md" target="_blank" rel="noopener">https://github.com/congduan/lume-esp/blob/main/README.md</a></li>
+        <li id="src16"><span data-en="Lume build and development docs - CLI, USB push, REPL, screenshots and simulator" data-zh="Lume 构建与开发文档 - CLI、USB 推送、REPL、截图与模拟器">Lume build and development docs - CLI, USB push, REPL, screenshots and simulator</span>: <a href="https://github.com/congduan/lume-esp/blob/main/docs/build.md" target="_blank" rel="noopener">https://github.com/congduan/lume-esp/blob/main/docs/build.md</a></li>
+        <li id="src17"><span data-en="Lume reactivity design - signals model" data-zh="Lume 响应式设计 - signals 模型">Lume reactivity design - signals model</span>: <a href="https://github.com/congduan/lume-esp/blob/main/docs/reactivity-design.md" target="_blank" rel="noopener">https://github.com/congduan/lume-esp/blob/main/docs/reactivity-design.md</a></li>
+        <li id="src18"><span data-en="Lume repository LICENSE (MIT)" data-zh="Lume 仓库 LICENSE（MIT）">Lume repository LICENSE (MIT)</span>: <a href="https://github.com/congduan/lume-esp/blob/main/LICENSE" target="_blank" rel="noopener">https://github.com/congduan/lume-esp/blob/main/LICENSE</a></li>
+        <li id="src19"><span data-en="Lume board acceptance ledger - pending on-device metrics" data-zh="Lume 真机验收台账 - 待测的真机指标">Lume board acceptance ledger - pending on-device metrics</span>: <a href="https://github.com/congduan/lume-esp/blob/main/docs/board-acceptance.md" target="_blank" rel="noopener">https://github.com/congduan/lume-esp/blob/main/docs/board-acceptance.md</a></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <strong>lume<span class="accent">.</span></strong>
+          <p data-en="Declarative JavaScript UI and hardware runtime for ESP32-S3 AMOLED boards." data-zh="面向 ESP32-S3 AMOLED 开发板的声明式 JavaScript UI 与硬件运行时。">Declarative JavaScript UI and hardware runtime for ESP32-S3 AMOLED boards.</p>
+          <div class="footer-badges">
+            <a class="gh-badge-link" href="https://github.com/congduan/lume-esp" target="_blank" rel="noopener" aria-label="GitHub repository">
+              <img src="https://img.shields.io/github/stars/congduan/lume-esp?style=flat&amp;logo=github&amp;label=Stars&amp;color=08788c&amp;labelColor=0f1720" alt="GitHub stars" height="20">
+            </a>
+            <a class="gh-badge-link" href="https://github.com/congduan/lume-esp/blob/main/LICENSE" target="_blank" rel="noopener" aria-label="MIT License">
+              <img src="https://img.shields.io/badge/license-MIT-08788c?style=flat&amp;labelColor=0f1720" alt="MIT license" height="20">
+            </a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Documentation" data-zh="文档">Documentation</h3>
+          <ul>
+            <li><a href="index.html" data-en="Overview" data-zh="概览">Overview</a></li>
+            <li><a href="guide.html" data-en="Quickstart Guide" data-zh="上手指南">Quickstart Guide</a></li>
+            <li><a href="api.html" data-en="API Reference" data-zh="API 参考">API Reference</a></li>
+            <li><a href="compare.html" data-en="Comparison" data-zh="竞品对照">Comparison</a></li>
+            <li><a href="faq.html" data-en="FAQ &amp; Caveats" data-zh="问答与边界">FAQ &amp; Caveats</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Explore" data-zh="探索">Explore</h3>
+          <ul>
+            <li><a href="examples.html" data-en="Examples Gallery" data-zh="示例画廊">Examples Gallery</a></li>
+            <li><a href="playground/index.html" data-en="Browser Playground" data-zh="在线体验">Browser Playground</a></li>
+            <li><a href="index.html#screenshots" data-en="Firmware Screenshots" data-zh="固件截图">Firmware Screenshots</a></li>
+            <li><a href="index.html#roadmap" data-en="Roadmap" data-zh="路线图">Roadmap</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3 data-en="Resources" data-zh="资源">Resources</h3>
+          <ul>
+            <li><a href="https://github.com/congduan/lume-esp" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="https://github.com/congduan/lume-esp/issues" target="_blank" rel="noopener" data-en="Issue Tracker" data-zh="问题反馈">Issue Tracker</a></li>
+            <li><a href="https://github.com/congduan/lume-esp/blob/main/docs/hardware-api.md" target="_blank" rel="noopener" data-en="Hardware Contract" data-zh="硬件接口契约">Hardware Contract</a></li>
+            <li><a href="https://github.com/congduan/lume-esp/blob/main/LICENSE" target="_blank" rel="noopener" data-en="MIT License" data-zh="MIT 许可证">MIT License</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-en="MIT License · Not affiliated with Espressif Systems or Waveshare." data-zh="MIT 许可证 · 与乐鑫（Espressif）或微雪（Waveshare）无关联。">MIT License · Not affiliated with Espressif Systems or Waveshare.</span>
+        <span data-en="Screenshots rendered by esp32sim; on-device acceptance pending." data-zh="截图由 esp32sim 渲染；真机验收待完成。">Screenshots rendered by esp32sim; on-device acceptance pending.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
