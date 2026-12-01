@@ -167,6 +167,44 @@ try {
     if (!/error|unexpected/i.test(await page.locator('#error').textContent())) throw Error('no compile error');
     if (errors.length) throw Error(errors.join('\n'));
   });
+  await check('guided lessons load preset source, show a bilingual task card, and compile every preset', async () => {
+    await page.locator('#editor-tab').click();
+    // Preset markers are taken from each lesson's own source; screen render
+    // proves the lesson went through runEditor()/esbuild and the live session.
+    const presets = [
+      ['first-change', 'TOTAL TAPS'],
+      ['cap-and-max', 'TAP COUNTER'],
+      ['accent-color', 'ACCENT COLOR'],
+      ['stopwatch', 'STOPWATCH']
+    ];
+    const picker = page.locator('#lesson-picker');
+    if (await picker.locator('option').count() !== presets.length + 1) throw Error('lesson picker options missing');
+    for (const [id, marker] of presets) {
+      await picker.selectOption(id);
+      await page.locator('#lesson-card:not([hidden])').waitFor();
+      const source = await page.locator('#source-code').inputValue();
+      if (!source.includes(marker)) throw Error(`${id}: preset source missing ${marker}`);
+      if (id === 'first-change') {
+        const canonical = await page.evaluate(() => window.LUME_SOURCES.counter);
+        if (source !== canonical) throw Error('lesson 1 is not the untouched LUME_SOURCES.counter source');
+      }
+      const tasks = await page.locator('#lesson-card ol li').count();
+      if (tasks < 1 || tasks > 2) throw Error(`${id}: unexpected task count ${tasks}`);
+      if (await page.locator('#lesson-card a').count() !== 3) throw Error(`${id}: next-step links missing`);
+      await page.locator('#device').getByText(marker, { exact: true }).waitFor();
+      if (await page.locator('#error').isVisible()) throw Error(`${id}: ${await page.locator('#error').textContent()}`);
+      console.log(`  ${id}: ${source.length} chars, ${tasks} tasks, screen "${marker}"`);
+    }
+    const enTitle = await page.locator('#lesson-card h3').textContent();
+    await page.locator('#lang-toggle').click();
+    await page.locator('#lesson-card h3').getByText('第 4 课', { exact: false }).waitFor();
+    const zhTitle = await page.locator('#lesson-card h3').textContent();
+    if (zhTitle === enTitle) throw Error('lesson card did not follow document.documentElement.lang');
+    await page.locator('#lang-toggle').click();
+    await page.locator('#lesson-card h3').getByText(enTitle, { exact: true }).waitFor();
+    console.log(`  bilingual card: "${enTitle}" -> "${zhTitle}" -> "${enTitle}"`);
+    if (errors.length) throw Error(errors.join('\n'));
+  });
   await page.locator('#examples-tab').click();
   await check('hash restores editor source and share copies reloadable URL', async () => {
     const sample = "View({style:{width:480,height:480,background:'#111111'}},[Text({text:'Shared test'})]);";
