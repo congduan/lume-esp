@@ -163,6 +163,81 @@ Lume replaces that loop:
 LVGL never leaks into app code. It is a rendering backend, the way UIKit sits behind
 React Native.
 
+## Your first app in 10 minutes
+
+New to embedded? Start here. This path needs **no board**: you will write TypeScript,
+verify it, and watch it run in the browser. Unless a step says otherwise, commands
+run from the repository root.
+
+### 0-2 min: install the toolchain
+
+You need Node.js 18+ and git. There is no C toolchain, no ESP-IDF and no cross
+compiler for app development.
+
+```bash
+git clone https://github.com/congduan/lume-esp.git lume
+cd lume
+npm ci --prefix tools/lume
+```
+
+That last command installs the `lume` CLI and esbuild. It does not flash anything
+and does not need a board.
+
+### 2-4 min: create the app
+
+```bash
+node tools/lume/lume.js create hello
+cd hello
+```
+
+Five files are generated:
+
+| File | What it is |
+|---|---|
+| `app.ts` | the entry: a typed signal driving two text labels and two buttons |
+| `package.json` | `npm run check` / `npm run sim`; `lume.entry` points at `app.ts` |
+| `tsconfig.json` | pulls in the repo's `lume.d.ts` so `signal` / `View` / `Text` get editor hints |
+| `README.md` | the same commands, kept next to your code |
+| `.gitignore` | ignores `node_modules/` and `dist/` |
+
+`signal`, `View`, `Text` and `Button` are globals injected by the Lume runtime;
+you never import them.
+
+### 4-7 min: verify and watch it in the browser
+
+```bash
+npm run check
+npm run sim
+```
+
+`npm run check` is a board-free bundle check: it prints `RESULT: PASS` and the
+bundle byte count. `npm run sim` starts the host simulator — open
+<http://localhost:8765>. You should see `Taps: 0` and `Doubled: 0` plus two
+buttons; clicking `+1` updates both labels from the same signal.
+
+### 7-10 min: change one line
+
+In `app.ts`, change `'Taps: '` to `'Clicks: '` and save. The simulator watches the
+entry file and reloads automatically; refresh the page and the new label appears.
+There is no firmware rebuild and no flashing in this loop.
+
+**With a board** (requires a board already flashed with Lume firmware, connected
+over USB Serial/JTAG): from the repository root run
+`node tools/lume/lume.js dev hello`. Every save pushes a fresh bundle; `p` / `r` /
+`b` pause, resume and go back, `Ctrl+C` exits. See [build and development](docs/build.md)
+for the serial port and frame protocol.
+
+### Where to go next
+
+- Push once to a real board: `node tools/lume/lume.js deploy hello` (requires a flashed board).
+- From React? [docs/for-react-devs.md](docs/for-react-devs.md) maps signals, flex and timers to what you already know.
+- Let an AI agent write the app: [docs/agent-guide.md](docs/agent-guide.md) and [docs/agent-prompts.md](docs/agent-prompts.md).
+- No board at all? The [static Playground](https://congduan.github.io/lume-esp/playground/) runs 66 bundled screen apps in the browser.
+
+`check --no-emu` and the simulator verify the JS/UI pipeline on the host. They do
+not verify display colors, touch feel or power draw; those stay open until board
+bring-up.
+
 ## Quick Start
 
 With Node.js 18+ and Lume firmware on the board:

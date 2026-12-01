@@ -1,0 +1,2 @@
+=== for t in tests/*.js; do node $t || echo FAIL $t; done (after allowlist maintenance) ===
+TOTAL=128 FAILS=0

@@ -1,0 +1,19 @@
+=== npm run sim from /tmp/r264-smoke (port 8891) ===
+SIM_PID=4075495
+HTTP_ROOT=200
+--- GET /messages ---
+{"generation":1,"reset":true,"messages":[["gesture",0],["create",1,1,0,0,0],["attr",1,55,32],["attr",1,0,"Taps: 0"],["create",2,1,0,0,0],["attr",2,55,20],["attr",2,0,"Doubled: 0"],["create",3,2,0,0,0],["attr",3,4,0],["attr",3,0,"+1"],["press",3],["create",4,2,0,0,0],["attr",4,4,0],["attr",4,0,"Reset"],["press",4],["create",5,0,0,0,0],["attr",5,1,728639],["attr",5,16,100],["attr",5,17,100],["attr",5,7,1],["attr",5,8,2],["attr",5,9,2],["attr",5,11,16],["attr",1,6,5],["attr",2,6,5],["attr",3,6,5],["attr",4,6,5]],"next":27,"error":null}
+GEN_BEFORE=1
+GEN_AFTER=2
+--- labels after hot reload ---
+["Clicks: 0","Doubled: 0"]
+ERROR=null
+--- sim stdout/stderr ---
+
+> r264-smoke@0.1.0 sim
+> node "/tmp/lume-r264-wt/tools/simulator/sim.js" app.ts
+
+sim loaded /tmp/r264-smoke/app.ts: 27 messages
+Lume Host Simulator http://localhost:8891 (/tmp/r264-smoke/app.ts)
+sim loaded /tmp/r264-smoke/app.ts: 27 messages
+SIM_STOPPED

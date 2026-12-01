@@ -106,6 +106,65 @@ Lume 换掉了这整套循环：
 
 LVGL 永远不会漏进应用代码。它只是渲染后端，就像 React Native 背后的 UIKit。
 
+## 十分钟写出第一个 app
+
+没碰过嵌入式？从这里开始。这条路线**不需要板子**：写 TypeScript、验证、在浏览器里看到它跑起来。除特别说明，命令都在仓库根目录执行。
+
+### 0-2 分钟：装工具
+
+需要 Node.js 18+ 和 git。写应用不需要 C 工具链、不需要 ESP-IDF、不需要交叉编译器。
+
+```bash
+git clone https://github.com/congduan/lume-esp.git lume
+cd lume
+npm ci --prefix tools/lume
+```
+
+最后一条安装 `lume` CLI 和 esbuild；它不会烧录任何东西，也不需要板子。
+
+### 2-4 分钟：创建 app
+
+```bash
+node tools/lume/lume.js create hello
+cd hello
+```
+
+生成五个文件：
+
+| 文件 | 作用 |
+|---|---|
+| `app.ts` | 入口：一个带类型的 signal 驱动两个文本标签和两个按钮 |
+| `package.json` | `npm run check` / `npm run sim`；`lume.entry` 指向 `app.ts` |
+| `tsconfig.json` | 引入仓库的 `lume.d.ts`，让编辑器识别 `signal` / `View` / `Text` |
+| `README.md` | 同样的命令清单，就放在代码旁边 |
+| `.gitignore` | 忽略 `node_modules/` 和 `dist/` |
+
+`signal`、`View`、`Text`、`Button` 是 Lume 运行时注入的全局变量，不需要 import。
+
+### 4-7 分钟：验证并在浏览器里看效果
+
+```bash
+npm run check
+npm run sim
+```
+
+`npm run check` 是不依赖板子的 bundle 检查：输出 `RESULT: PASS` 和 bundle 字节数。`npm run sim` 启动宿主模拟器——打开 <http://localhost:8765>。你会看到 `Taps: 0` 和 `Doubled: 0` 两个标签以及两个按钮；点 `+1`，两个标签由同一个 signal 同时更新。
+
+### 7-10 分钟：改一行看变化
+
+在 `app.ts` 里把 `'Taps: '` 改成 `'Clicks: '` 并保存。模拟器监视入口文件并自动重载；刷新页面即可看到新文案。这个循环里没有固件重建，也没有烧录。
+
+**有板子时**（需要**已烧录 Lume 固件**的板子，通过 USB Serial/JTAG 连接）：在仓库根目录运行 `node tools/lume/lume.js dev hello`。每次保存都会推送新 bundle；`p` / `r` / `b` 分别是暂停、继续、返回，`Ctrl+C` 退出。串口和帧协议细节见[构建与开发](docs/build.md)。
+
+### 接下来
+
+- 一次性推送到真机：`node tools/lume/lume.js deploy hello`（需要已烧录固件的板子）。
+- 从 React 转过来？[docs/for-react-devs.md](docs/for-react-devs.md) 把 signals、flex 和定时器映射到你熟悉的概念。
+- 让 AI agent 写 app：[docs/agent-guide.md](docs/agent-guide.md) 和 [docs/agent-prompts.md](docs/agent-prompts.md)。
+- 完全没有板子？[静态 Playground](https://congduan.github.io/lume-esp/playground/) 在浏览器里跑了 66 个打包好的屏幕应用。
+
+`check --no-emu` 和模拟器只验证宿主机上的 JS/UI 链路，不验证屏幕色彩、触摸手感和功耗；这些要等接板验收。
+
 ## 快速开始
 
 需要 Node.js 18+，并且板子上已烧录 Lume 固件：

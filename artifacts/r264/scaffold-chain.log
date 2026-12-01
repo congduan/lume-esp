@@ -1,0 +1,71 @@
+=== [1] create ===
+Created /tmp/r264-smoke
+CREATE_EXIT=0
+=== scaffold files ===
+total 288
+drwxrwxr-x    2 ubuntu ubuntu   4096 Dec  1 20:06 .
+drwxrwxrwt 1173 root   root   266240 Dec  1 20:06 ..
+-rw-rw-r--    1 ubuntu ubuntu    712 Dec  1 20:06 app.ts
+-rw-rw-r--    1 ubuntu ubuntu     20 Dec  1 20:06 .gitignore
+-rw-rw-r--    1 ubuntu ubuntu    296 Dec  1 20:06 package.json
+-rw-rw-r--    1 ubuntu ubuntu   2736 Dec  1 20:06 README.md
+-rw-rw-r--    1 ubuntu ubuntu    294 Dec  1 20:06 tsconfig.json
+=== package.json ===
+{
+  "name": "r264-smoke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node \"/tmp/lume-r264-wt/tools/lume/lume.js\" check . --no-emu",
+    "sim": "node \"/tmp/lume-r264-wt/tools/simulator/sim.js\" app.ts"
+  },
+  "lume": {
+    "entry": "app.ts"
+  }
+}
+=== tsconfig.json ===
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": [
+      "ES2020"
+    ]
+  },
+  "include": [
+    "app.ts",
+    "../lume-r264-wt/runtime/types/lume.d.ts"
+  ]
+}
+=== [2] check --no-emu ===
+lume check /tmp/r264-smoke
+
+[PASS] bundle   402 bytes (19 ms)
+[SKIP] eval     --no-emu
+[SKIP] layout   requires emulator screenshot (--no-emu)
+[SKIP] perf     profile disabled
+
+RESULT: PASS (4 steps, 0 failed; exit 0)
+CHECK_EXIT=0
+=== [3] npm run check (from scaffold dir) ===
+
+> r264-smoke@0.1.0 check
+> node "/tmp/lume-r264-wt/tools/lume/lume.js" check . --no-emu
+
+lume check .
+
+[PASS] bundle   402 bytes (18 ms)
+[SKIP] eval     --no-emu
+[SKIP] layout   requires emulator screenshot (--no-emu)
+[SKIP] perf     profile disabled
+
+RESULT: PASS (4 steps, 0 failed; exit 0)
+NPM_CHECK_EXIT=0
+=== [4] tsc --noEmit (global tsc 6.0.3) ===
+Version 6.0.3
+TSC_EXIT=0
