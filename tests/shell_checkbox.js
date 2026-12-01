@@ -61,11 +61,12 @@ check('default contract: square box + empty glyph, whole row is the touch target
   const s = launch(), root = s.ctx.root, kids = kidsOf(s, root), glyph = glyphOf(s, root);
   assert.equal(kids.length, 1, 'no label: box only (the glyph lives inside the box)');
   assert.equal(lastAttr(s, root, 2), 40, 'default width is boxSize');
-  assert.equal(lastAttr(s, root, 3), 40, 'default 40px touch target');
+  assert.equal(lastAttr(s, root, 3), 48, 'default 48px touch target (box centered inside)');
   assert.equal(lastAttr(s, root, 18), 24, 'default x');
   assert.equal(lastAttr(s, root, 19), 24, 'default y');
-  assert.equal(lastAttr(s, kids[0], 2), 40, 'box fills the row');
+  assert.equal(lastAttr(s, kids[0], 2), 40, 'box fills the row width');
   assert.equal(lastAttr(s, kids[0], 3), 40, 'box is square');
+  assert.equal(lastAttr(s, kids[0], 19), 4, 'box vertically centered in the 48px row');
   assert.equal(lastAttr(s, kids[0], 1), 0x1C3449, 'unchecked box uses theme surfaceAlt');
   assert.ok(lastAttr(s, kids[0], 12) <= 8, 'box radius within the 8px cap');
   assert.equal(lastAttr(s, glyph, 0), '', 'unchecked glyph is empty');
@@ -79,7 +80,7 @@ check('label adds a right-hand text node at boxSize + 12', () => {
   assert.equal(lastAttr(s, root, 2), 240, 'row grows to boxSize + 200 label strip');
   assert.equal(lastAttr(s, label, 0), 'WiFi', 'plain string label');
   assert.equal(lastAttr(s, label, 18), 52, 'label sits at boxSize + 12');
-  assert.equal(lastAttr(s, label, 3), 40, 'label height matches the touch target');
+  assert.equal(lastAttr(s, label, 3), 48, 'label height matches the touch target');
   const sig = launch('label:function(){return t();}', 'globalThis.t=signal("BT");');
   const sigLabel = labelOf(sig, sig.ctx.root);
   evalIn(sig, 't.set("BLE")');
