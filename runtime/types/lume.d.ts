@@ -361,6 +361,30 @@ declare namespace lume.ui.shell {
    * dispose(node) 移除 root、三个段与三个文本节点。CO5300 对比度、连打与
    * 误触手感 deferred to board bring-up。 */
   function Stepper(props?: StepperProps): lume.ui.Node;
+  /** 复选框 props（r261）。与 Switch/Stepper 同族：受控组件，value 由 app
+   * 持有，组件不保存状态副本。 */
+  interface CheckboxProps {
+    parent?: lume.ui.Node;
+    /** 当前勾选状态，或返回 boolean 的 signal getter。受控：组件不持状态
+     * 副本。默认 false。 */
+    value?: boolean | (() => boolean);
+    /** 按下时只回报建议的下一个布尔值（!当前值），不自行写回 value。 */
+    onChange?: (checked: boolean) => void;
+    /** 勾选框右侧的可选标签；可打印 ASCII 字符串或返回字符串的 signal
+     * getter（r64：固件字体无 Unicode 符号字形）。 */
+    label?: string | (() => string);
+    /** 正方形勾选框边长 px（24..128，默认 40；板上触控红线建议 >=40）。 */
+    boxSize?: number;
+    x?: number; y?: number;
+    style?: lume.ui.Style;
+  }
+  /** 受控复选框：正方形 View + 可选 ASCII 标签，禁用 Canvas。勾选框用
+   * accent / surfaceAlt 底，勾形是可打印 ASCII 'x'（未勾选时留空），文字取
+   * bg / text 主题色；这些取色与勾形 Text 都是 bound getter，signal publish
+   * 只发 ATTR（不重建节点）。整行（勾选框 + 标签）是触控目标，与 Switch
+   * 同构。dispose(node) 移除 root、勾选框与标签节点。CO5300 对比度、触控
+   * 手感与标签换行 deferred to board bring-up。 */
+  function Checkbox(props?: CheckboxProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */

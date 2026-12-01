@@ -589,6 +589,62 @@
     cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
     return root;
   }
+  /* r261: controlled checkbox. A square check View plus an optional ASCII
+   * label, following the r151/r256/r260 controlled family: the checked state
+   * lives in the app's signal (or as a plain boolean), the component holds no
+   * state copy, and a press only reports the suggested next value through
+   * onChange. Pure View/Text -- no Canvas, no pixel budget. The check glyph
+   * is the printable ASCII 'x' (r64: non-ASCII glyphs are tofu in the
+   * firmware font), drawn through a bound text getter that stays empty while
+   * unchecked, so a publish only posts ATTR_TEXT / ATTR_TEXT_COLOR /
+   * ATTR_BG_COLOR -- no node rebuild. The whole row (box + label) is the
+   * touch target, like Switch. On-device contrast, hit-target feel and label
+   * wrapping are deferred to board bring-up. */
+  function Checkbox(p) {
+    p = p || {};
+    callback('Checkbox onChange', p.onChange);
+    var boxSize = p.boxSize === undefined ? 40 : p.boxSize;
+    if (!isFinite(boxSize) || Math.floor(boxSize) !== boxSize || boxSize < 24 || boxSize > 128)
+      throw new RangeError('lume: Checkbox boxSize must be 24..128 pixels');
+    /* The touch target is the whole row; like Switch it never dips below the
+     * 48px design-token minimum, even when the drawn box is smaller. The box
+     * is vertically centered inside the taller row. */
+    var height = p.height === undefined ? Math.max(48, boxSize) : p.height;
+    if (!isFinite(height) || Math.floor(height) !== height || height < 48 || height > 128)
+      throw new RangeError('lume: Checkbox height must be 48..128 pixels');
+    var value = boolValue('Checkbox value', p.value, false);
+    var label = p.label;
+    if (label !== undefined && typeof label !== 'function' &&
+        (typeof label !== 'string' || !/^[\x20-\x7E]*$/.test(label)))
+      throw new TypeError('lume: Checkbox label must be a printable ASCII string or a signal function');
+    function checked() { return readBool(value); }
+    function toggle() { if (p.onChange) p.onChange(!checked()); }
+    var accent = color('accent', '#40D8B0'), off = color('surfaceAlt', '#1C3449');
+    var darkInk = color('bg', '#07111D'), ink = color('text', '#F2F7FB');
+    var labelWidth = label === undefined ? 0 : 200;
+    var radius = Math.min(8, Math.floor(boxSize / 4));
+    var insetY = Math.floor((height - boxSize) / 2);
+    var root = View({ parent: p.parent, style: {
+      x: p.x === undefined ? 24 : p.x, y: p.y === undefined ? 24 : p.y,
+      width: boxSize + labelWidth, height: height, scroll: 'none' }, onPress: toggle }, []);
+    var nodes = [root];
+    var box = View({ parent: root, style: {
+      position: 'absolute', x: 0, y: insetY, width: boxSize, height: boxSize,
+      borderRadius: radius, padding: 0, gap: 0, display: 'flex',
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      background: function () { return checked() ? accent() : off(); }, scroll: 'none' } }, []);
+    nodes.push(box);
+    nodes.push(Text({ parent: box, text: function () { return checked() ? 'x' : ''; },
+      style: { fontSize: 20, scroll: 'none',
+        color: function () { return checked() ? darkInk() : ink(); } } }));
+    if (label !== undefined) nodes.push(Text({ parent: root,
+      text: typeof label === 'function' ? label : String(label),
+      style: { position: 'absolute', x: boxSize + 12, y: 0,
+        width: Math.max(1, labelWidth - 12), height: height, fontSize: 16,
+        color: ink, scroll: 'none' } }));
+    cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
+    return root;
+  }
   function Slider(p) {
     p = p || {};
     callback('Slider onChange', p.onChange);
@@ -1167,6 +1223,7 @@
   shell.Switch = Switch;
   shell.SegmentedControl = SegmentedControl;
   shell.Stepper = Stepper;
+  shell.Checkbox = Checkbox;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
