@@ -40,6 +40,8 @@ function gitChanged(paths, base) {
 const R166_ALLOWED = [
   // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
   'tools/lume/create.js',
+  // r269: dashboard scan ROI recalibration (pure CLI tooling spec).
+  'tools/lume/scan_specs.json',
 
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
