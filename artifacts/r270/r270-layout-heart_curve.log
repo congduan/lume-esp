@@ -1,0 +1,15 @@
+
+heart_curve: artifacts/check/heart_curve/tft.png
+  card               bbox=[76, 130, 404, 346]
+  button             bbox=[76, 356, 404, 404]
+  title              bbox=[78, 80, 195, 94]
+  caption            bbox=[78, 102, 194, 116]
+  PASS R1 card.left: 76 expected 76 ±1
+  PASS R1 card.right: 404 expected 404 ±1
+  PASS R1 button.left: 76 expected 76 ±1
+  PASS R1 button.right: 404 expected 404 ±1
+  PASS R2 ['card', 'button']: widths [328, 328]
+  PASS R7 ['title', 'caption']: ink left edges [78, 78]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+heart_curve          PASS  PASS  PASS  PASS  PASS  PASS  PASS 

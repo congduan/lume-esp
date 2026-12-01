@@ -1,0 +1,12 @@
+
+files: artifacts/check/files/tft.png
+  back               bbox=[86, 79, 127, 124]
+  header             bbox=[132, 79, 400, 124]
+  list               bbox=[116, 166, 380, 215]
+  new                bbox=[86, 374, 209, 416]
+  view               bbox=[218, 375, 309, 416]
+  del                bbox=[335, 375, 416, 416]
+  row_delete         bbox=[364, 169, 410, 215]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+files                PASS  PASS  PASS  PASS  PASS  PASS  PASS 

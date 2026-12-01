@@ -1,0 +1,33 @@
+
+dashboard: artifacts/check/dashboard/tft.png
+  a                  bbox=[84, 112, 234, 210]
+  b                  bbox=[246, 112, 396, 210]
+  c                  bbox=[84, 222, 234, 320]
+  d                  bbox=[246, 222, 396, 320]
+  tab1               bbox=[84, 352, 184, 400]
+  tab2               bbox=[191, 352, 289, 400]
+  tab3               bbox=[298, 352, 396, 400]
+  a_text             bbox=[96, 127, 185, 195]
+  b_text             bbox=[258, 127, 365, 195]
+  c_text             bbox=[96, 237, 187, 305]
+  d_text             bbox=[258, 237, 335, 305]
+  PASS R1 a.left: 84 expected 84 ±1
+  PASS R1 b.right: 396 expected 396 ±1
+  PASS R5 ['a', 'b']: horizontal gap 12
+  PASS R1 c.left: 84 expected 84 ±1
+  PASS R1 d.right: 396 expected 396 ±1
+  PASS R5 ['c', 'd']: horizontal gap 12
+  PASS R1 tab1.left: 84 expected 84 ±1
+  PASS R1 tab3.right: 396 expected 396 ±1
+  PASS R5 ['tab1', 'tab2', 'tab3']: horizontal gap 7
+  PASS R5 ['tab1', 'tab2', 'tab3']: horizontal gap 9
+  PASS R2 ['a', 'b', 'c', 'd']: widths [150, 150, 150, 150]
+  PASS R4 a/a_text: top=15 bottom=15 difference=0
+  PASS R4 b/b_text: top=15 bottom=15 difference=0
+  PASS R4 c/c_text: top=15 bottom=15 difference=0
+  PASS R4 d/d_text: top=15 bottom=15 difference=0
+  PASS R5 a/c: vertical gap 12
+  PASS R5 b/d: vertical gap 12
+
+app                  R1    R2    R3    R4    R5    R6    R7
+dashboard            PASS  PASS  PASS  PASS  PASS  PASS  PASS 

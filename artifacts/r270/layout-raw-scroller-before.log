@@ -1,0 +1,20 @@
+
+scroller: artifacts/check/scroller/tft.png
+  hudBar             bbox=[44, 6, 436, 48]
+  chip               bbox=[400, 12, 428, 32]
+  title              bbox=[8, 4, 280, 26]
+  stats              bbox=[285, 4, 415, 26]
+  hint               bbox=[8, 26, 285, 44]
+  jumpBtn            bbox=None
+  dashBtn            bbox=None
+  FAIL R1 jumpBtn: no pixels
+  FAIL R1 dashBtn: no pixels
+  FAIL R1 hudBar.left: 44 expected 4 ±1
+  FAIL R1 hudBar.right: 436 expected 476 ±1
+  FAIL R2 ['jumpBtn', 'dashBtn']: widths []
+  PASS R3 title/stats centerY: 15.0 expected 15.0 ±2
+  FAIL R4 hudBar/chip: top=6 bottom=16 difference=10
+  PASS R7 ['title', 'hint']: ink left edges [8, 8]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+scroller             FAIL  FAIL  PASS  FAIL  PASS  PASS  PASS 

@@ -1,0 +1,19 @@
+
+heart_curve: artifacts/check/heart_curve/tft.png
+  card               bbox=[76, 130, 404, 346]
+  button             bbox=[76, 385, 404, 404]
+  title              bbox=None
+  caption            bbox=[78, 80, 195, 90]
+  FAIL R1 title: no pixels
+  FAIL R1 card.left: 76 expected 24 ±1
+  FAIL R1 card.right: 404 expected 456 ±1
+  FAIL R1 button.left: 76 expected 24 ±1
+  FAIL R1 button.right: 404 expected 456 ±1
+  PASS R2 ['card', 'button']: widths [328, 328]
+  FAIL R5 card/button: vertical gap 39
+  FAIL R6 button: height 19 >= 56
+  PASS R6 button: screen inset >= 24
+  FAIL R7 ['title', 'caption']: ink left edges [78]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+heart_curve          FAIL  PASS  PASS  PASS  FAIL  FAIL  FAIL 

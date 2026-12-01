@@ -1,0 +1,17 @@
+
+power_demo: artifacts/check/power_demo/tft.png
+  card               bbox=[44, 110, 436, 342]
+  button             bbox=[44, 362, 436, 410]
+  content            bbox=[162, 189, 314, 262]
+  title              bbox=[46, 48, 108, 56]
+  caption            bbox=[44, 60, 206, 84]
+  PASS R1 card.left: 44 expected 44 ±1
+  PASS R1 card.right: 436 expected 436 ±1
+  PASS R1 button.left: 44 expected 44 ±1
+  PASS R1 button.right: 436 expected 436 ±1
+  PASS R2 ['card', 'button']: widths [392, 392]
+  PASS R4 card/content: top=79 bottom=80 difference=1
+  PASS R7 ['title', 'caption']: ink left edges [46, 44]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+power_demo           PASS  PASS  PASS  PASS  PASS  PASS  PASS 

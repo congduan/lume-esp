@@ -1,0 +1,24 @@
+
+files: artifacts/check/files/tft.png
+  header             bbox=[97, 27, 407, 88]
+  list               bbox=[27, 97, 477, 383]
+  new                bbox=[78, 395, 150, 453]
+  view               bbox=None
+  del                bbox=None
+  back               bbox=None
+  row_delete         bbox=None
+  FAIL R1 view: no pixels
+  FAIL R1 del: no pixels
+  FAIL R1 back: no pixels
+  FAIL R1 row_delete: no pixels
+  FAIL R1 header.left: 97 expected 24 ±1
+  FAIL R1 header.right: 407 expected 456 ±1
+  FAIL R1 list.left: 27 expected 24 ±1
+  FAIL R1 list.right: 477 expected 456 ±1
+  FAIL R2 ['header', 'list']: widths [310, 450]
+  PASS R5 header/list: vertical gap 9
+  PASS R6 new: height 58 >= 56
+  PASS R6 new: screen inset >= 24
+
+app                  R1    R2    R3    R4    R5    R6    R7
+files                FAIL  FAIL  PASS  PASS  PASS  PASS  PASS 

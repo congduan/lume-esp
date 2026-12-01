@@ -1,0 +1,31 @@
+
+imu_poll: artifacts/check/imu_poll/tft.png
+  x                  bbox=[44, 119, 165, 260]
+  y                  bbox=[165, 119, 315, 260]
+  z                  bbox=[315, 119, 436, 260]
+  button             bbox=[44, 362, 436, 410]
+  x_text             bbox=[34, 145, 121, 235]
+  y_text             bbox=[190, 172, 255, 214]
+  z_text             bbox=[330, 145, 442, 235]
+  title              bbox=[46, 47, 114, 52]
+  caption            bbox=[45, 52, 183, 81]
+  status             bbox=[44, 283, 436, 331]
+  FAIL R1 button.left: 44 expected 24 ±1
+  FAIL R1 button.right: 436 expected 456 ±1
+  FAIL R1 status.left: 44 expected 24 ±1
+  FAIL R1 status.right: 436 expected 456 ±1
+  FAIL R1 x.left: 44 expected 24 ±1
+  FAIL R1 z.right: 436 expected 456 ±1
+  FAIL R5 ['x', 'y', 'z']: horizontal gap 0
+  FAIL R5 ['x', 'y', 'z']: horizontal gap 0
+  PASS R4 x/x_text: top=26 bottom=25 difference=1
+  FAIL R4 y/y_text: top=53 bottom=46 difference=7
+  PASS R4 z/z_text: top=26 bottom=25 difference=1
+  PASS R5 x/status: vertical gap 23
+  PASS R5 status/button: vertical gap 31
+  FAIL R6 button: height 48 >= 56
+  PASS R6 button: screen inset >= 24
+  PASS R7 ['title', 'caption']: ink left edges [46, 45]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+imu_poll             FAIL  PASS  PASS  FAIL  FAIL  FAIL  PASS 

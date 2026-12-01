@@ -1,0 +1,31 @@
+
+ai_chat: artifacts/check/ai_chat/tft.png
+  question           bbox=[24, 104, 456, 200]
+  answer             bbox=[24, 224, 456, 368]
+  more               bbox=[24, 396, 112, 452]
+  prompt             bbox=[120, 396, 392, 452]
+  send               bbox=[400, 396, 456, 452]
+  q_text             bbox=[40, 146, 440, 157]
+  a_text             bbox=[41, 290, 410, 304]
+  title              bbox=[26, 28, 108, 42]
+  caption            bbox=[25, 52, 222, 66]
+  PASS R1 question.left: 24 expected 24 ±1
+  PASS R1 question.right: 456 expected 456 ±1
+  PASS R1 answer.left: 24 expected 24 ±1
+  PASS R1 answer.right: 456 expected 456 ±1
+  PASS R1 more.left: 24 expected 24 ±1
+  PASS R1 send.right: 456 expected 456 ±1
+  PASS R5 ['more', 'prompt', 'send']: horizontal gap 8
+  PASS R5 ['more', 'prompt', 'send']: horizontal gap 8
+  PASS R2 ['question', 'answer']: widths [432, 432]
+  PASS R4 question/q_text: top=42 bottom=43 difference=1
+  PASS R4 answer/a_text: top=66 bottom=64 difference=2
+  PASS R5 question/answer: vertical gap 24
+  PASS R6 more: height 56 >= 56
+  PASS R6 more: screen inset >= 24
+  PASS R6 send: height 56 >= 56
+  PASS R6 send: screen inset >= 24
+  PASS R7 ['title', 'caption']: ink left edges [26, 25]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+ai_chat              PASS  PASS  PASS  PASS  PASS  PASS  PASS 

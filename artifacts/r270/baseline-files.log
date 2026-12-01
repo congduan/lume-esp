@@ -1,0 +1,12 @@
+===== files =====
+lume check examples/files
+
+[PASS] bundle   45374 bytes (34 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[FAIL] layout   R1 FAIL  R2 FAIL  R3 PASS  R4 PASS  R5 PASS  R6 PASS  R7 PASS
+       failed rules: R1, R2
+[SKIP] perf     profile disabled
+
+screenshot: artifacts/check/files/tft.png
+RESULT: FAIL (4 steps, 1 failed; exit 1)
+EXIT=1

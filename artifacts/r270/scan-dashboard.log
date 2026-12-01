@@ -1,0 +1,12 @@
+===== scan dashboard =====
+lume screenshot --scan 5 examples/dashboard
+
+frames: 5   source: artifacts/check/dashboard/scan
+[PASS] frame  0  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=2504]  changed=0  bbox=-  oob=0  static-hits=0
+[PASS] frame  1  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=2504]  changed=0  bbox=-  oob=0  static-hits=0
+[PASS] frame  2  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=2504]  changed=183  bbox=148,310,188,324  oob=0  static-hits=0
+[PASS] frame  3  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=2504]  changed=63  bbox=148,313,157,323  oob=0  static-hits=0
+[PASS] frame  4  layers[grid-top=442 grid-upper=2504 grid-lower=2504 grid-bottom=2504]  changed=274  bbox=148,310,193,324  oob=0  static-hits=0
+
+RESULT: PASS (5 frames, 0 failed; exit 0)
+EXIT=0

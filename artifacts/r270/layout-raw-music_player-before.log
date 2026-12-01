@@ -1,0 +1,33 @@
+
+music_player: artifacts/check/music_player/tft.png
+  card               bbox=[23, 145, 457, 269]
+  progress           bbox=[212, 275, 269, 292]
+  library            bbox=None
+  label              bbox=[20, 30, 220, 80]
+  line               bbox=[48, 198, 432, 228]
+  prev               bbox=None
+  pause              bbox=[213, 325, 292, 392]
+  next               bbox=None
+  vol1               bbox=None
+  vol2               bbox=None
+  vol3               bbox=None
+  vol4               bbox=None
+  FAIL R1 library: no pixels
+  FAIL R1 prev: no pixels
+  FAIL R1 next: no pixels
+  FAIL R1 vol1: no pixels
+  FAIL R1 vol2: no pixels
+  FAIL R1 vol3: no pixels
+  FAIL R1 vol4: no pixels
+  PASS R1 card.left: 23 expected 24 ±1
+  PASS R1 card.right: 457 expected 456 ±1
+  FAIL R1 progress.left: 212 expected 24 ±1
+  FAIL R1 progress.right: 269 expected 456 ±1
+  FAIL R2 ['card', 'progress']: widths [434, 57]
+  FAIL R4 card/line: top=53 bottom=41 difference=12
+  FAIL R5 card/progress: vertical gap 6
+  PASS R6 pause: height 67 >= 56
+  PASS R6 pause: screen inset >= 24
+
+app                  R1    R2    R3    R4    R5    R6    R7
+music_player         FAIL  FAIL  PASS  FAIL  FAIL  PASS  PASS 

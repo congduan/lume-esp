@@ -1,0 +1,12 @@
+===== BASELINE dashboard @ 575d761 =====
+lume check examples/dashboard
+
+[PASS] bundle   42604 bytes (39 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[FAIL] layout   R1 FAIL  R2 FAIL  R3 PASS  R4 FAIL  R5 FAIL  R6 FAIL  R7 PASS
+       failed rules: R1, R2, R4, R5, R6
+[SKIP] perf     profile disabled
+
+screenshot: artifacts/check/dashboard/tft.png
+RESULT: FAIL (4 steps, 1 failed; exit 1)
+EXIT=1

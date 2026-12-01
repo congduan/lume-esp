@@ -97,11 +97,13 @@
 优先级从高到低（此清单由主控维护，做完划掉）：
 1. **CI scan 门禁 dashboard ROI 重标定**（r233 改布局后失效，一次性小刀）
    - 已收于 r269：`tools/lume/scan_specs.json` 的 `grid-bottom` ROI `[84,282,424,290]` → `[84,272,424,280]`（面板下沿从 290 移到 280）；`screenshot --scan 5 examples/dashboard` 5/5 PASS、speedometer 5/5 不回归。详见 `docs/r269-report.md`。
-2. Rendering backlog 剩余项评估（#4 大 draw buffer 被内存卡着——写「明确不做」结论）
-3. 84 examples 的 harness 覆盖缺口（r227 后新增 app 的断言补齐检查）
-4. KNOWN-SIMPLIFICATIONS 周期性复审（过期登记清理）
-5. website API 文档与 lume.d.ts 同步校验（例行）
-6. playground 新 app 内容补位（复刻生态 P1 未落地项：流体粒子 SPH 正式版、全屏卷轴完整版——需先 spike）
+2. **layout_expectations.json 同步 r233/r235 后几何**（layout spec 停留在 c49eb96，10 个注册 app 中 9 个失效）
+   - 已收于 r270：10 个注册 app 的 `lume check` layout R1-R7 全 PASS；counter/dashboard `EXIT=0`；CI scan 两条不回归；`check_layout.py` 无 bug 未改。详见 `docs/r270-report.md`。
+3. Rendering backlog 剩余项评估（#4 大 draw buffer 被内存卡着——写「明确不做」结论）
+4. 84 examples 的 harness 覆盖缺口（r227 后新增 app 的断言补齐检查）
+5. KNOWN-SIMPLIFICATIONS 周期性复审（过期登记清理）
+6. website API 文档与 lume.d.ts 同步校验（例行）
+7. playground 新 app 内容补位（复刻生态 P1 未落地项：流体粒子 SPH 正式版、全屏卷轴完整版——需先 spike）
 
 ## 节奏建议
 

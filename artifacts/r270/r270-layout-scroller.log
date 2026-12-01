@@ -1,0 +1,20 @@
+
+scroller: artifacts/check/scroller/tft.png
+  hudBar             bbox=[44, 6, 436, 52]
+  chip               bbox=[396, 12, 428, 32]
+  title              bbox=[54, 13, 130, 23]
+  stats              bbox=[268, 13, 385, 23]
+  hint               bbox=[54, 31, 426, 44]
+  jumpBtn            bbox=[44, 418, 234, 466]
+  dashBtn            bbox=[246, 418, 436, 466]
+  PASS R1 hudBar.left: 44 expected 44 ±1
+  PASS R1 hudBar.right: 436 expected 436 ±1
+  PASS R1 jumpBtn.left: 44 expected 44 ±1
+  PASS R1 dashBtn.right: 436 expected 436 ±1
+  PASS R5 ['jumpBtn', 'dashBtn']: horizontal gap 12
+  PASS R2 ['jumpBtn', 'dashBtn']: widths [190, 190]
+  PASS R3 title/stats centerY: 18.0 expected 18.0 ±2
+  PASS R7 ['title', 'hint']: ink left edges [54, 54]
+
+app                  R1    R2    R3    R4    R5    R6    R7
+scroller             PASS  PASS  PASS  PASS  PASS  PASS  PASS 

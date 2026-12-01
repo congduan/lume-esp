@@ -1,0 +1,30 @@
+
+device_monitor: artifacts/check/device_monitor/tft.png
+  a                  bbox=[24, 88, 228, 215]
+  b                  bbox=[252, 88, 456, 215]
+  c                  bbox=[24, 243, 228, 370]
+  d                  bbox=[252, 243, 456, 370]
+  footer             bbox=[24, 398, 456, 454]
+  a_text             bbox=[41, 107, 135, 195]
+  b_text             bbox=[268, 107, 375, 195]
+  c_text             bbox=[41, 262, 157, 350]
+  d_text             bbox=[268, 261, 374, 350]
+  heading            bbox=[26, 36, 93, 51]
+  right              bbox=[383, 36, 456, 50]
+  PASS R1 footer.left: 24 expected 24 ±1
+  PASS R1 footer.right: 456 expected 456 ±1
+  PASS R1 a.left: 24 expected 24 ±1
+  PASS R1 b.right: 456 expected 456 ±1
+  PASS R5 ['a', 'b']: horizontal gap 24
+  PASS R1 c.left: 24 expected 24 ±1
+  PASS R1 d.right: 456 expected 456 ±1
+  PASS R5 ['c', 'd']: horizontal gap 24
+  PASS R2 ['a', 'b', 'c', 'd']: widths [204, 204, 204, 204]
+  PASS R3 heading/right centerY: 43.5 expected 43.0 ±2
+  PASS R4 a/a_text: top=19 bottom=20 difference=1
+  PASS R4 b/b_text: top=19 bottom=20 difference=1
+  PASS R4 c/c_text: top=19 bottom=20 difference=1
+  PASS R4 d/d_text: top=18 bottom=20 difference=2
+
+app                  R1    R2    R3    R4    R5    R6    R7
+device_monitor       PASS  PASS  PASS  PASS  PASS  PASS  PASS 

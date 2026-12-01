@@ -1,0 +1,10 @@
+
+music_player: artifacts/check/music_player/tft.png
+  bezel              bbox=[23, 23, 457, 457]
+  progress           bbox=[293, 373, 330, 379]
+  pause              bbox=[208, 274, 273, 339]
+  PASS R1 bezel.left: 23 expected 22 ±1
+  PASS R1 bezel.right: 457 expected 458 ±1
+
+app                  R1    R2    R3    R4    R5    R6    R7
+music_player         PASS  PASS  PASS  PASS  PASS  PASS  PASS 

@@ -1,0 +1,39 @@
+
+dashboard: artifacts/check/dashboard/tft.png
+  a                  bbox=[84, 112, 234, 210]
+  b                  bbox=[246, 112, 396, 210]
+  c                  bbox=[84, 222, 240, 355]
+  d                  bbox=[240, 222, 396, 355]
+  tab1               bbox=[84, 390, 165, 400]
+  tab2               bbox=[165, 390, 315, 400]
+  tab3               bbox=[315, 390, 396, 400]
+  a_text             bbox=[35, 90, 215, 200]
+  b_text             bbox=[260, 90, 440, 200]
+  c_text             bbox=[35, 230, 215, 340]
+  d_text             bbox=[260, 230, 440, 340]
+  FAIL R1 a.left: 84 expected 24 ±1
+  FAIL R1 b.right: 396 expected 456 ±1
+  PASS R5 ['a', 'b']: horizontal gap 12
+  FAIL R1 c.left: 84 expected 24 ±1
+  FAIL R1 d.right: 396 expected 456 ±1
+  FAIL R5 ['c', 'd']: horizontal gap 0
+  FAIL R1 tab1.left: 84 expected 24 ±1
+  FAIL R1 tab3.right: 396 expected 456 ±1
+  FAIL R5 ['tab1', 'tab2', 'tab3']: horizontal gap 0
+  FAIL R5 ['tab1', 'tab2', 'tab3']: horizontal gap 0
+  FAIL R2 ['a', 'b', 'c', 'd']: widths [150, 150, 156, 156]
+  FAIL R4 a/a_text: top=-22 bottom=10 difference=32
+  FAIL R4 b/b_text: top=-22 bottom=10 difference=32
+  FAIL R4 c/c_text: top=8 bottom=15 difference=7
+  FAIL R4 d/d_text: top=8 bottom=15 difference=7
+  PASS R5 a/c: vertical gap 12
+  PASS R5 b/d: vertical gap 12
+  FAIL R6 tab1: height 10 >= 56
+  PASS R6 tab1: screen inset >= 24
+  FAIL R6 tab2: height 10 >= 56
+  PASS R6 tab2: screen inset >= 24
+  FAIL R6 tab3: height 10 >= 56
+  PASS R6 tab3: screen inset >= 24
+
+app                  R1    R2    R3    R4    R5    R6    R7
+dashboard            FAIL  FAIL  PASS  FAIL  FAIL  FAIL  PASS 

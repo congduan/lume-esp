@@ -1,0 +1,12 @@
+===== scan speedometer =====
+lume screenshot --scan 5 examples/speedometer
+
+frames: 5   source: artifacts/check/speedometer/scan
+[PASS] frame  0  layers[band-left=706 band-top=626 band-right=999]  changed=0  bbox=-  oob=0  static-hits=0
+[PASS] frame  1  layers[band-left=706 band-top=626 band-right=999]  changed=1470  bbox=211,243,347,382  oob=0  static-hits=0
+[PASS] frame  2  layers[band-left=706 band-top=626 band-right=999]  changed=95  bbox=334,368,346,382  oob=0  static-hits=0
+[PASS] frame  3  layers[band-left=706 band-top=626 band-right=999]  changed=1309  bbox=211,244,346,382  oob=0  static-hits=0
+[PASS] frame  4  layers[band-left=706 band-top=626 band-right=999]  changed=1308  bbox=240,242,346,382  oob=0  static-hits=0
+
+RESULT: PASS (5 frames, 0 failed; exit 0)
+EXIT=0
