@@ -28,7 +28,7 @@
       { "name": "grid-top",    "roi": [84, 82, 424, 90],  "minInk": 150 },
       { "name": "grid-upper",  "roi": [84, 132, 424, 140], "minInk": 150 },
       { "name": "grid-lower",  "roi": [84, 232, 424, 240], "minInk": 150 },
-      { "name": "grid-bottom", "roi": [84, 282, 424, 290], "minInk": 130 }
+      { "name": "grid-bottom", "roi": [84, 272, 424, 280], "minInk": 130 }
     ]
   }
 }
