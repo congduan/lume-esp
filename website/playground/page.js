@@ -165,7 +165,70 @@
   let esbuildReady;
   const shareStatus = document.querySelector('#share-status');
   const maxHashLength = 8192;
-  function status(en, zh) { shareStatus.textContent = document.documentElement.lang === 'zh' ? zh : en; }
+  const lessonPicker = document.querySelector('#lesson-picker');
+  const lessonCard = document.querySelector('#lesson-card');
+  let currentLesson = null;
+  function t(en, zh) { return document.documentElement.lang === 'zh' ? zh : en; }
+  function status(en, zh) { shareStatus.textContent = t(en, zh); }
+  // r266: lessons are static content in lessons.js; the picker and task card
+  // are rebuilt on lang changes (same MutationObserver path as renderList).
+  function renderLessonPicker() {
+    const keep = lessonPicker.value;
+    lessonPicker.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = t('Choose a lesson...', '选择课程...');
+    lessonPicker.append(placeholder);
+    for (const lesson of LUME_LESSONS) {
+      const option = document.createElement('option');
+      option.value = lesson.id;
+      option.textContent = t(lesson.title.en, lesson.title.zh);
+      lessonPicker.append(option);
+    }
+    lessonPicker.value = keep;
+  }
+  function renderLessonCard() {
+    lessonCard.replaceChildren();
+    const lesson = LUME_LESSONS.find(item => item.id === currentLesson);
+    if (!lesson) { lessonCard.hidden = true; return; }
+    lessonCard.hidden = false;
+    const heading = document.createElement('h3');
+    heading.textContent = t(lesson.title.en, lesson.title.zh);
+    const intro = document.createElement('p');
+    intro.textContent = t(lesson.intro.en, lesson.intro.zh);
+    const tasks = document.createElement('ol');
+    for (const task of lesson.tasks) {
+      const item = document.createElement('li');
+      item.textContent = t(task.en, task.zh);
+      tasks.append(item);
+    }
+    const check = document.createElement('p');
+    check.className = 'lesson-check';
+    const checkLabel = document.createElement('strong');
+    checkLabel.textContent = t('Check yourself:', '自查：');
+    check.append(checkLabel, document.createTextNode(' ' + t(lesson.check.en, lesson.check.zh)));
+    const next = document.createElement('p');
+    next.className = 'lesson-next';
+    next.append(document.createTextNode(t('Next:', '下一步：')));
+    for (const link of lesson.next) {
+      const anchor = document.createElement('a');
+      anchor.href = link.href; anchor.target = '_blank'; anchor.rel = 'noopener';
+      anchor.textContent = t(link.en, link.zh);
+      next.append(document.createTextNode(' · '), anchor);
+    }
+    lessonCard.append(heading, intro, tasks, check, next);
+  }
+  function loadLesson(id) {
+    const lesson = LUME_LESSONS.find(item => item.id === id);
+    if (!lesson) return;
+    currentLesson = id;
+    lessonPicker.value = id;
+    setMode('editor');
+    setShape('square', { persist: false, restart: false });
+    sourceCode.value = lesson.source;
+    renderLessonCard();
+    runEditor();
+  }
   async function encodeSource(source) {
     if (typeof CompressionStream !== 'function') return '#code0=' + encodeURIComponent(source);
     const stream = new Blob([new TextEncoder().encode(source)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
@@ -270,6 +333,8 @@
       const entry = examples.find(item => item[0] === option.value);
       if (entry) option.textContent = entry[zh ? 3 : 2];
     }
+    renderLessonPicker();
+    renderLessonCard();
     setMode(mode);
   }
   new MutationObserver(renderList).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -306,6 +371,7 @@
   }
   sourceCode.value = LUME_SOURCES.counter;
   sourcePicker.addEventListener('change', () => { sourceCode.value = LUME_SOURCES[sourcePicker.value]; });
+  lessonPicker.addEventListener('change', () => loadLesson(lessonPicker.value));
   document.querySelector('#examples-tab').addEventListener('click', () => select(current));
   document.querySelector('#editor-tab').addEventListener('click', () => setMode('editor'));
   document.querySelector('#firmware-tab').addEventListener('click', () => setMode('firmware'));
