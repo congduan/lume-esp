@@ -373,8 +373,12 @@ declare namespace lume.ui.shell {
     /** 勾选框右侧的可选标签；可打印 ASCII 字符串或返回字符串的 signal
      * getter（r64：固件字体无 Unicode 符号字形）。 */
     label?: string | (() => string);
-    /** 正方形勾选框边长 px（24..128，默认 40；板上触控红线建议 >=40）。 */
+    /** 正方形勾选框边长 px（24..128，默认 40）。整行触控目标高度独立于
+     * boxSize：默认/下限 48px（DESIGN-TOKENS 触控红线），勾选框在行内垂直
+     * 居中。 */
     boxSize?: number;
+    /** 整行触控目标高度 px（48..128，默认 max(48, boxSize)）。 */
+    height?: number;
     x?: number; y?: number;
     style?: lume.ui.Style;
   }
