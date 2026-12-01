@@ -63,6 +63,9 @@ function gitChanged(paths) {
  * 46th app; r134 adds crypto_check as the 47th; r135 adds archive_view as the
  * 48th. Keep the firmware/runtime/CLI surface pinned to the baseline. */
 const R166_ALLOWED = [
+  // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
+  'tools/lume/create.js',
+
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',

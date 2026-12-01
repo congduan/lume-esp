@@ -56,6 +56,9 @@ function gitChanged(paths, base) {
 
 /* ------------------------ part 1: static guards ------------------------ */
 const R166_ALLOWED = [
+  // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
+  'tools/lume/create.js',
+
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',

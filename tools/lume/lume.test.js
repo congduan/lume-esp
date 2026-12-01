@@ -210,13 +210,19 @@ test('create writes complete offline scaffold and bundles with prelude globals',
   const root = join(parent, 'counter');
   try {
     await create(root);
-    assert.deepEqual((await readdir(root)).sort(), ['.gitignore', 'app.js', 'package.json', 'tsconfig.json']);
+    assert.deepEqual((await readdir(root)).sort(), ['.gitignore', 'README.md', 'app.ts', 'package.json', 'tsconfig.json']);
     const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-    assert.equal(manifest.lume.entry, 'app.js');
-    assert.match(manifest.scripts.sim, /sim\.js" app\.js$/);
+    assert.equal(manifest.lume.entry, 'app.ts');
+    assert.match(manifest.scripts.sim, /sim\.js" app\.ts$/);
+    assert.match(manifest.scripts.check, /check \. --no-emu$/);
+    const tsconfig = JSON.parse(await readFile(join(root, 'tsconfig.json'), 'utf8'));
+    assert.deepEqual(tsconfig.include[0], 'app.ts');
+    assert.match(tsconfig.include[1], /runtime\/types\/lume\.d\.ts$/);
+    assert.ok(tsconfig.compilerOptions.skipLibCheck);
     const output = await bundle(root, { minify: false });
     assert.ok(output.length > 0);
     assert.match(output.toString(), /View\(/);
+    assert.match(output.toString(), /Taps: /);
     const globals = { signal: () => Object.assign(() => 0, { set() {} }), View() {}, Text() {}, Button() {} };
     runInNewContext(output.toString(), globals);
     await assert.rejects(create(root), /already exists/);

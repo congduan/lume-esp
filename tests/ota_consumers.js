@@ -91,6 +91,9 @@ function gitChanged(paths) {
  * tools/lume/ so manifest registration is not misreported as a tooling
  * behaviour change. */
 const R166_ALLOWED = [
+  // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
+  'tools/lume/create.js',
+
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
