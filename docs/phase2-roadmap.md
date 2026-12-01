@@ -56,7 +56,8 @@
 - **N1**：`lume create` 脚手架升级——模板带 TypeScript/热更新/模拟器三件套，README 从「项目结构」改写成「第一个 app 十分钟教程」
 - **N2**：**React 开发者概念映射文档**（docs/for-react-devs.md）：signal↔useState、View+flex↔JSX+CSS、lume.system.setInterval↔useEffect、组件组合模式——逐条可运行的对照示例
 - **N3**：**agent 友好包**（已有 lume mcp/context 基础上产品化）：「用 Cursor/Claude/Codex 写一个 Lume app」的官方 prompt 模板与 demo 视频——2026 年前端开发者的真实入口是 AI agent，这条通道是 Lume 相对传统 SDK 的**不对称优势**
-- **N4**： playground 教程化——在线改代码即时看效果（当前只读），降低「没有板子也想试试」人群的门槛
+- **N4**： playground 教程化——在线改代码即时看效果（编辑器与分享链接已在 r213/r214 可用），降低「没有板子也想试试」人群的门槛
+  - lessons 已建于 r266：`website/playground/lessons.js`（4 课渐进教程 + en/zh 双语任务卡接入 editor tab；verify.mjs 新增逐课编译 check）；本行保留战役定义，逐课内容迭代看后续轮
 - **N5**：竞品对照页——「Lume vs MicroPython vs ESP-IDF vs Toit」事实对照表（数据来自各官方文档，每项标来源），放进官网
 - **DoD**：一个从没碰过嵌入式的前端开发者（或一个 AI agent），照文档 30 分钟内完成「环境装好→模拟器看到 app→真机跑起来」全流程且不求助；对照表与 agent 模板发布
 - 预估 4-6 轮；无前置依赖，随时可开
