@@ -1,0 +1,14 @@
+[PASS] JS block #1 (line 64, shell=false): creates=4, attrs=23
+[PASS] JS block #2 (line 146, shell=false): creates=7, attrs=40
+[PASS] JS block #3 (line 205, shell=false): creates=1, attrs=3
+[PASS] JS block #4 (line 290, shell=true): creates=20, attrs=153
+[PASS] JS block #5 (line 372, shell=true): creates=11, attrs=69
+[PASS] JS block #6 (line 431, shell=false): creates=5, attrs=27
+[PASS] JS block #7 (line 483, shell=false): creates=15, attrs=91
+[PASS] JS block #8 (line 563, shell=false): creates=0, attrs=0
+Total JS blocks executed from docs/for-react-devs.md: 8
+
+examples/counter/app.js empirical trace:
+  initCreates=15, addBtn=12
+  press1=[["attr",2,0,"1"],["attr",4,15,179]]
+  press2=[["attr",2,0,"2"],["attr",4,15,255]]

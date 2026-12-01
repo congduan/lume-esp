@@ -1,0 +1,73 @@
+Markdown local links checked: 51
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../runtime/shell.js -> runtime/shell.js
+  [OK] KNOWN-SIMPLIFICATIONS.md -> docs/KNOWN-SIMPLIFICATIONS.md
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../examples/counter/app.js -> examples/counter/app.js
+  [OK] ../examples/counter/app.js -> examples/counter/app.js
+  [OK] reactivity-design.md -> docs/reactivity-design.md
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../examples/controls_demo/app.js -> examples/controls_demo/app.js
+  [OK] ../examples/timer_kit/app.js -> examples/timer_kit/app.js
+  [OK] ../runtime/shell.js -> runtime/shell.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../examples/controls_demo/app.js -> examples/controls_demo/app.js
+  [OK] ../examples/shell_demo/app.js -> examples/shell_demo/app.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../examples/settings/app.js -> examples/settings/app.js
+  [OK] ../examples/timer_kit/app.js -> examples/timer_kit/app.js
+  [OK] ../examples/app_manager/app.js -> examples/app_manager/app.js
+  [OK] ../examples/files/app.js -> examples/files/app.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../examples/settings/app.js -> examples/settings/app.js
+  [OK] ../examples/timer_kit/app.js -> examples/timer_kit/app.js
+  [OK] ../examples/watchface/app.js -> examples/watchface/app.js
+  [OK] ../examples/music_player/app.js -> examples/music_player/app.js
+  [OK] ../runtime/shell.js -> runtime/shell.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../examples/counter/app.js -> examples/counter/app.js
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] DESIGN-TOKENS.md -> docs/DESIGN-TOKENS.md
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] hardware-api.md -> docs/hardware-api.md
+  [OK] ../examples/launcher/app.js -> examples/launcher/app.js
+  [OK] ../firmware/components/lume-engine/prelude/prelude.js -> firmware/components/lume-engine/prelude/prelude.js
+  [OK] ../examples/settings/app.js -> examples/settings/app.js
+  [OK] ../examples/counter/app.js -> examples/counter/app.js
+  [OK] ../examples/controls_demo/app.js -> examples/controls_demo/app.js
+  [OK] ../examples/shell_demo/app.js -> examples/shell_demo/app.js
+  [OK] ../examples/app_manager/app.js -> examples/app_manager/app.js
+  [OK] ../website/playground/index.html -> website/playground/index.html
+  [OK] hardware-api.md -> docs/hardware-api.md
+  [OK] ../runtime/types/lume.d.ts -> runtime/types/lume.d.ts
+  [OK] build.md -> docs/build.md
+  [OK] DESIGN-TOKENS.md -> docs/DESIGN-TOKENS.md
+
+Fenced code blocks checked: 17
+  Block #01 (ts, line 37, 1 lines): non-ASCII=0
+  Block #02 (jsx, line 43, 14 lines): non-ASCII=0
+  Block #03 (js, line 64, 29 lines): non-ASCII=0
+  Block #04 (jsx, line 115, 26 lines): non-ASCII=0
+  Block #05 (js, line 146, 15 lines): non-ASCII=0
+  Block #06 (jsx, line 182, 18 lines): non-ASCII=0
+  Block #07 (js, line 205, 20 lines): non-ASCII=0
+  Block #08 (jsx, line 254, 29 lines): non-ASCII=0
+  Block #09 (js, line 290, 42 lines): non-ASCII=0
+  Block #10 (jsx, line 347, 20 lines): non-ASCII=0
+  Block #11 (js, line 372, 23 lines): non-ASCII=0
+  Block #12 (jsx, line 417, 9 lines): non-ASCII=0
+  Block #13 (js, line 431, 28 lines): non-ASCII=0
+  Block #14 (jsx, line 466, 12 lines): non-ASCII=0
+  Block #15 (js, line 483, 40 lines): non-ASCII=0
+  Block #16 (js, line 563, 11 lines): non-ASCII=0
+  Block #17 (bash, line 603, 11 lines): non-ASCII=0
+
+SUMMARY: missing_links=0, codeblock_non_ascii=0
