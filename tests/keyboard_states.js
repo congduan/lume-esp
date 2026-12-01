@@ -81,6 +81,8 @@ const R166_ALLOWED = [
   'tools/lume/create.js',
   // r269: dashboard scan ROI recalibration (pure CLI tooling spec).
   'tools/lume/scan_specs.json',
+  // r270: layout expectations synced to r233/r235 app geometry (pure tooling spec).
+  'tools/emu/layout_expectations.json',
 
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
