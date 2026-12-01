@@ -1,0 +1,199 @@
+a9a293b test(r265): collect verification artifacts for the acceptance ledger
+525560e docs(r265): add board acceptance ledger for campaign Q1
+3f4b4d6 docs(r264): add 10-minute first-app tutorial to README (en/zh) and round report
+41d8f13 test(r264): update create scaffold test anchor and allow create.js in R166 guard allowlist
+b6c1fc1 feat(r264): upgrade lume create scaffold to TypeScript entry with README and check script
+1595303 test(r263): add round report and host verification artifacts
+812293d docs(r263): link agent guide from website guide and index
+27db4fe docs(r263): add official AI agent guide and copy-ready prompt templates
+fb2496c chore(fw-sync): publish latest firmware trio for browser esp32sim
+5d94991 Merge r261: controlled shell Checkbox (4 commits, host-verified)
+dcbf032 chore(r261): host verification artifacts and site API docs refresh
+4555fec test(shell): add Checkbox host harness, extend shell_demo cases
+d7b7b61 feat(shell): Checkbox types, shell_demo wiring and playground rebuild
+be45d4e feat(shell): add controlled Checkbox boolean checkbox
+11047d4 docs(r262): add round report and host verification artifacts
+9926fcd docs(r262): add React developers concept mapping guide and website entry
+173130a docs: Phase 2 north star - be the best choice for frontend-driven ESP32 embedded dev
+add8c54 docs: Phase 2 roadmap - theme campaigns (voice assistant, board acceptance, app store, second board, tooling) + standing work pool
+c8a2a6c docs(r260): report, roadmap result and verification artifacts
+40e5768 test(shell): add Stepper host harness
+037b06a feat(shell): add controlled Stepper numeric stepper
+5936eaa chore(fw-sync): publish latest firmware trio for browser esp32sim
+57037c0 docs(r259): report, roadmap result and verification artifacts
+c781429 test(r259): host state-machine harness and allowlist updates
+4c4a047 feat(r259): PAUS drives an LVGL render pause window without panel DCS
+42bacec chore(fw-sync): publish latest firmware trio for browser esp32sim
+a195497 test(r258): append final non-ASCII verification
+a5ce22c docs(r258): report USB CDC reliability evidence and LANDED roadmap entry
+36830cd test(r258): cover resync accounting, abort window and transfer retries
+aef691e feat(r258): harden USB CDC frame RX/TX and host transfer window
+49e1ec8 chore(fw-sync): publish latest firmware trio for browser esp32sim
+1f28ec3 docs(r257): report Text colour ATTR, resolution and evidence
+ebd0a4e test(r257): lock ATTR 58 ABI and cover Text colour repaint
+7a46c06 feat(r257): add LUME_ATTR_TEXT_COLOR and route Text style.color to it
+822fadf docs: record r256 SegmentedControl evidence and deferred board checks
+310ba36 test(shell): cover SegmentedControl contract and regenerate playground artifacts
+de77eb0 feat(shell): add controlled SegmentedControl and wire timer_kit/shell_demo
+4263228 chore(fw-sync): publish latest firmware trio for browser esp32sim
+db7987e test(r255): refresh regression log from committed state
+95728fc docs(r255): record seek/resume implementation, limits and verification
+1fb7c32 test(mp3): seek harness, fixtures, stub sync and r255 evidence
+e8e888a feat(mp3): add seek primitives, seekMs binding and player resume/scrub
+c1bdcfe chore(playground): rebuild bundles for tetris hard-drop ghost fix
+cffcdb6 fix(tetris): mark hard-drop traversal cells to kill swipe-down ghost
+08e78f3 chore(fw-sync): publish latest firmware trio for browser esp32sim
+61dd76c chore(fw-sync): publish latest firmware trio for browser esp32sim
+47c7669 docs(r254): record post-commit guard recheck and final regression log
+f699fdc test(board): allowlist r254 mp3_decoder in zero-diff guard
+827d9e2 docs(r254): APIC cover report, simplifications and roadmap result
+852132b test(mp3): APIC C harness, generated media and guard allowlists
+eca7522 feat(mp3): ID3v2 APIC cover parsing, binding and player consumption
+0997129 merge r253: gateway direct upstream adapter (ASR one-shot+streaming, LLM SSE, sentence-split TTS) — zero new deps, xiaozhi stub retained, 52+24 test cases green
+2249511 docs(r253): direct upstream adaptation assumptions and verification report
+c196684 test(gateway): cover direct upstream and full-chain e2e
+51fa624 feat(gateway): implement direct ASR/LLM/TTS upstream adapter
+81d4283 chore(fw-sync): publish latest firmware trio for browser esp32sim
+b94d5f9 merge r252: app-switch crossfade via old-screen LVGL snapshot — PSRAM single 460800B buffer, graceful degrade, config-gated off path verified symbol-clean
+329cdfd docs(r252): report, PSRAM ledger re-check and raw verification evidence
+4471ce6 test(r252): allow r251 VENDOR.md registration in board_abi zero-diff guard
+cca8185 feat(r252): wire old-screen snapshot through app-switch crossfade
+bb32cdd chore(fw-sync): publish latest firmware trio for browser esp32sim
+13e3b3d docs(r251): PSRAM peak ledger, GO verdict and re-review registration
+94b6310 test(snapshot): freestanding 480x480 RGB565 round-trip gate (r251)
+e4d7a26 feat(lvgl): enable LV_USE_SNAPSHOT config gate (r251)
+fbffd4f merge r250: deflate gate closed — largest bundle 36.4% of 256KiB cap, no consumer for compression
+8864f9b docs(r250): close deflate gate - 256KiB cap blocks no existing bundle
+9d87e43 chore(fw-sync): publish latest firmware trio for browser esp32sim
+55c7b23 docs(r249): close cascade/iirReset follow-ups, correct PTT row, raw gates
+7104503 test(dsp): cascade double gold, cross-chunk oracle, iirReset and -4 codes
+f58c05d feat(dsp): cascaded biquad (8*N state) and independent iirReset
+fd17c45 Merge remote-tracking branch 'origin/main'
+b7223c1 merge r248: backlog #6 verdict — dashboard static geometry already retained (120→0 verified), no example churn
+2167a13 docs(r248): report, backlog #6 status, follow-up closure and raw gate outputs
+7ae6b59 test(r248): count dashboard retained-path geometry per frame
+debb39f chore(fw-sync): publish latest firmware trio for browser esp32sim
+33b594b docs(r247): report, follow-up closure, roadmap result and raw gate outputs
+3c07a8f test(dsp): stateful convergence, peakingEQ gold and spectrum DC blocker cases
+c7bd543 feat(dsp): stateful iirState/iirInit/iirRun streaming and peakingEQ
+37552be chore(fw-sync): publish latest firmware trio for browser esp32sim
+92885fd merge r245: lume.dsp.iir RBJ biquad coefficients + DF2T filter (stateless)
+cf1acdb docs(r245): IIR biquad report, known simplifications and roadmap result
+7a64fb6 test(dsp): gold-vector IIR harness and allowlist r244 lume_dsp.c
+c8066da feat(dsp): add lume.dsp.iir RBJ biquad coefficients and DF2T filter
+0bf9107 chore(fw-sync): publish latest firmware trio for browser esp32sim
+0c45f1f chore(fw-sync): publish latest firmware trio for browser esp32sim
+2911d46 merge r244: lume.dsp primitive (rms/peak/goertzel) + spectrum/voice_assistant consumer migration
+82f0485 docs(r244): report lume.dsp landing and primitive route #6 closure
+44f443e test(r244): add DSP host harness and native spectrum assertions
+70652d8 feat(r244): add lume.dsp primitive and migrate audio consumers
+f1f0aa6 docs(r243): report ws_echo registration, ledger 6->5 and verification evidence
+18033c5 test(r243): add ws_echo host harness and cascade 78->79 count guards
+c844a96 feat(r243): register ws_echo in playground with lume.net.ws browser stub
+af2975b docs(r242): report web_config registration, ledger 7->6 and verification evidence
+8d96eee test(r242): add web_config host harness and cascade 77->78 count guards
+98a3b03 feat(r242): register web_config in playground with lume.net.web browser stub
+2822996 docs(r241): correct regression artifact wording
+c64a574 docs(r241): report ai_chat registration, ledger 8->7 and verification evidence
+d652a29 test(r241): add ai_chat host harness and cascade 76->77 count guards
+405979d feat(r241): register ai_chat in playground with lume.ai browser stub
+3089e1e docs(r240): round registration report, unregistered-app ledger and verification artifacts
+e7bf4ca test(r240): cascade 76-app counts and add device_monitor host harness
+c5d2518 feat(r240): register device_monitor as round playground app with 466 adaptive layout
+3fc4cce docs(r239): register apply_canvas_draw AA ledger and quality-gate report
+ea5f075 test(r239): add pixel-level canvas AA quality gate with empirical thresholds
+8f5808c docs(r238): append final post-commit verification evidence
+4a500d5 docs(r238): report Simon app, DEMO semantics and raw verification evidence
+bbb59b9 test(simon): add host harness and sync 74->75 / 37->38 count guards
+5637390 feat(simon): add four-pad colour sequence memory game and register in playground
+2e85cd6 docs(r237): report ASTRO face, DEMO semantics and raw verification evidence
+30eb1aa test(watchface): sync six-face swipe cycle and round-corner guard
+6a2f5e9 feat(watchface): add sixth ASTRO face with native-widget star chart and DEMO moon phase
+a6a707b docs(r236): report round token closure and raw evidence
+a55f2c6 test(design-tokens): drop stale watchface off-limits exemption
+a8b80b2 feat(watchface): lower card radius from 16 to 12
+6459be0 docs(r232): report modular card relayout and zero-risk audit closure
+1ea7be2 test(round-corner): fail on any watchface clipping, drop accepted exceptions
+d64e83c feat(watchface): relayout modular cards into a 156x88 symmetric grid
+790331a docs(r235): append final all-sources ASCII check result
+0e7def8 docs(r235): refresh final audit and forbidden-diff evidence after commits
+d67799b docs(r235): record square token-fix report, roadmap result and raw evidence
+1e11e99 test(r235): convert square QWERTY deferrals into evidenced exemptions
+028b645 feat(r235): lift square app caption fonts and lower typewriter card radius
+701565e docs(r234): report round-app DESIGN-TOKENS audit, fixes and evidence
+b5fb271 test(audit): add deterministic DESIGN-TOKENS audit harness for all 74 apps
+234be4d feat(examples): fix DESIGN-TOKENS violations on 14 round apps and rebuild playground
+781fc5d docs(r233): report square-margin tightening with before/after evidence
+b1cdc57 test(harness): sync 11 square-app geometry assertions with r233 layout
+5556df9 feat(examples): tighten margins on 32 square apps to 44-48px and rebuild playground
+68e16f8 docs(design-token): add 480x480 square-screen 44px margin clauses
+a04862f docs(r231): report corner-label fix, audit closure and accepted simplifications
+63e2ae2 test(harness): add reusable native-466 round corner safety audit
+4c1f267 feat(examples): move watchface corner labels into native-466 round safe area
+cf81dd7 docs(r230): report 11-app native-466 anchor alignment closure
+373a3d6 test(harness): sync 4 source-text locks with r230 migrated apps
+b3439ca feat(examples): migrate 11 round apps to native-466 adaptive anchors
+25c0aa4 docs(r229): native 466 playground report and acceptance registry
+4f803d1 test(playground): assert native 466 session and all-74 round load
+80e21af feat(playground): inject native 466x466 screen in round mode
+6de2bad merge origin/main (fw-sync + r227 docs)
+52246e4 chore(fw-sync): publish latest firmware trio for browser esp32sim
+ada20ae docs(r228): report merge, budget convergence and verification evidence
+6d2a233 test(r228): assert measured 480 1x px and 466 1x byte budgets
+ec52b67 merge(r228): converge r225 singleBuffer with r226/r227 watchface
+0ce2c7b docs(r227): report 466 adaptive migration, simplification and roadmap entry
+6690b6d test(watchface): assert 466x466 canvas PSRAM budget
+db04854 feat(apps): adapt all 29 466-crashing apps to __lumeScreen
+30b0922 Merge r226-playground-shape: per-app screen shape auto-switch + 466x466 round canvas + safe-area guide
+785abf3 docs(r225): record backlog #7 landing, evidence and verification
+e312f5d test(r225): assert 183472/230400 budget and 1x accounting
+b64d280 feat(r225): migrate watchface digital+analog canvases to singleBuffer
+f8b85a0 docs(r226): record 74-app shape table, 466x466 empirical audit, and verification artifacts
+be3c3d4 test(r226): sync 7-tuple catalog assertions and verify round auto-switch, safe-area guide, and 466 screen option
+e4e424b feat(r226): auto-switch playground screen shape per app, parameterize runtime screen, add round safe-area guide
+1b310d6 docs(r224): record rendering backlog #3 landing, A/B evidence and verification
+750c45a feat(r224): migrate speedometer colour bands to native Arc widgets
+4c9583f chore(fw-sync): publish latest firmware trio for browser esp32sim
+75db189 docs(r223): record screenshot TX fix, device --scan mode and verification artifacts
+e523287 test(hotreload): add C shot-tx abort tests and mock-serial device scan tests
+e8fa504 feat(hotreload): harden screenshot TX reliability and add device screenshot --scan mode
+b9e98eb chore(fw-sync): publish latest firmware trio for browser esp32sim
+1ba6394 docs(r222): record USB CDC reliability diagnosis, screenshot attribution and verification artifacts
+cab311a test(hotreload): add frame-codec drop/insert/flip fuzz and mock-serial chunk/retry tests
+bd2b409 feat(hotreload): harden USB CDC push reliability with chunking, retry, RX buffer/priority and idle timeout
+4e89f47 test(canvas): pin mixed 1x/2x pool refund exactness and repeat-removal no-op (r221 review fix)
+34e7d1c chore(fw-sync): publish latest firmware trio for browser esp32sim
+d49196c docs(r221): add Canvas singleBuffer opt-in report
+a343eee chore(artifacts): record r221 regressions, ABI check, and firmware build/size
+cc93a4c docs(canvas): document r221 singleBuffer opt-in and budget trade-off
+92159be test(canvas): cover singleBuffer opt-in, 1x budget, and re-pin prelude golden
+a45b215 chore(playground): rebuild website/playground/prelude.js mirror for r221
+551e9f1 feat(canvas): add opt-in singleBuffer create flag and 1x PSRAM budget
+b9f3f8a docs(r220): close r200 legacy-1 remaining items (Slider roundThumb default & prelude Text radius verification)
+7725612 chore(artifacts): record r220 regressions, Slider dumps, task2 repro and verification evidence
+f128230 chore(playground): re-sync controls_demo source mirror and sources.js for r220
+99ec701 test(slider): migrate shell_slider golden to round default and keep roundThumb:false parity
+0438ef8 feat(shell): default Slider roundThumb to true and drop redundant opt-in in controls_demo
+84eb7ad docs(r219): report r218 deferred closure, StatusBar round fix, single-octave piano and exemptions
+b438bc1 chore(artifacts): record r219 regression, geometry dumps and verification evidence
+4084c0d chore(playground): re-sync generated source mirrors and sources.js for r219
+eedb6e7 test(r219): migrate StatusBar round and single-octave piano geometry anchors
+2c434df feat(piano): convert piano to single-octave 7x46px layout inside [75,405] safe area
+ecb0a31 feat(shell): tighten round StatusBar 8px inside SafeArea and adapt shell_demo
+8b74024 docs(r218): report 74-app round-screen safe-area audit closure and 10 P0 fixes
+3422d69 chore(artifacts): record r218 74-app audit, before/after geometry and verification evidence
+84174cd chore(playground): re-sync generated source mirrors and sources.js for r218
+867d7bb feat(examples): fit 10 round-screen P0 apps inside [76,404] safe area
+253aa83 docs(r217): report Keyboard touch-target upgrade, geometric proof and verification
+16744ed chore(artifacts): record r217 geometry before/after, harnesses, playground and ASCII evidence
+6e7d33c chore(playground): re-sync generated source mirrors and sources.js for r217
+be22e51 test(keyboard): migrate Keyboard geometry anchors and golden fixture to r217 48px spec
+68cfbaa feat(examples): migrate wordle and keyboard_demo to 44x48 tapered Keyboard inside R<=240
+0a86464 feat(shell): raise Keyboard keyHeight floor to 48px and taper SPACE to 3x
+e94b9b9 docs(r216): report safe-area batch8 deferred items, test anchor table and verification
+eb23e49 chore(artifacts): record r216 geometry, regression, ota_consumers, playground and ASCII evidence
+d4cd368 chore(playground): re-sync generated source mirrors and sources.js for r216
+4326e48 feat(minesweeper): fit 10x10 grid and tiles inside round safe square below HUD
+44928a9 feat(frogger): fit 13x13 grid, lanes and frog inside round safe square
+e4e3741 feat(invaders): fit formation, UFO, cannon and ground inside round safe square
+4f7c688 feat(dashboard): fit tab bar and SYSTEM/TRACE/GAUGE layouts inside round safe square
