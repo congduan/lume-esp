@@ -356,7 +356,8 @@ lume.power.sleepNow();                // touch the screen to wake up
 | **M5 —— 生态**（组件库、含 SafeArea 的启动器壳层、板抽象） | 🚧 13 个可选 JS 壳层组件与双语文档站已落地；板抽象未开始 |
 
 > **如实说明**：“代码完成”意味着编译通过、宿主测试通过并已复审。真机验收（视觉、触摸手感、
-> 睡眠电流、射频距离）仍待接板，逐项跟踪在 [docs/roadmap.md](docs/roadmap.md)。
+> 睡眠电流、射频距离）仍待接板，逐项跟踪在 [docs/board-acceptance.md](docs/board-acceptance.md)
+> （r265 建立；[docs/roadmap.md](docs/roadmap.md) 保留历史登记）。
 
 文档：[docs/roadmap.md](docs/roadmap.md) ·
 [响应式设计](docs/reactivity-design.md) ·

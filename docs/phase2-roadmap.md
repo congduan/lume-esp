@@ -44,6 +44,7 @@
 ### 战役 Q：Quality board acceptance（真机验收还债）★ 与 P 并行
 **为什么**：260 轮积累的全部「pending board」项是项目最大的可信度负债；用户手上有板子（2.16）。「最佳选择」的声誉必须建立在真机证据上。
 - **Q1**：建「board acceptance 台账」（docs/board-acceptance.md）——把 roadmap 里所有 pending board 项收编成 checklist（视觉色彩/触摸手感/功耗电流/WiFi 稳定性/OTA 端到端/音频输出/TF/录音/ light sleep 电流/IMU 方向），每项标注验证方法与预期值
+  - 台账已建于 r265：`docs/board-acceptance.md`（82 项 / 14 类，含来源、验证方法、预期值/定标说明、状态与留空结果栏）；本行保留战役定义，逐项执行看 Q2
 - **Q2**：台账逐项执行——每项「跑一遍+拍照/录屏+数字记录」，结果写回台账（PASS/FAIL/调参后 PASS）；FAIL 项转化为修复轮
 - **Q3**：OTA/USB 从手机 app 推真机板的端到端实测（r236-r238 的手机部署链路真机验证，含 USB ACK 问题复测）
 - **Q4**：真机功耗画像——light sleep 电流、WiFi 常开电流、屏幕常亮电流（AXP2101 可测），产出续航估算表

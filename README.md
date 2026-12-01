@@ -446,7 +446,8 @@ components are in progress.
 
 > **Honesty note**: "code complete" means compiles green, host-tested, and reviewed.
 > On-device acceptance (visuals, touch feel, sleep current, radio range) is pending
-> board bring-up and tracked per-item in [docs/roadmap.md](docs/roadmap.md).
+> board bring-up and tracked per-item in [docs/board-acceptance.md](docs/board-acceptance.md)
+> (built in r265; [docs/roadmap.md](docs/roadmap.md) keeps the historical registrations).
 
 Documentation: [docs/roadmap.md](docs/roadmap.md) ·
 [reactivity design](docs/reactivity-design.md) ·
