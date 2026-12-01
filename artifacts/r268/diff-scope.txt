@@ -1,0 +1,15 @@
+=== git diff origin/main --stat -- firmware/ runtime/ tools/ examples/ playground/ ===
+=== END (empty output above means no changes) ===
+=== full change surface ===
+ M docs/phase2-roadmap.md
+ M website/faq.html
+ M website/index.html
+ M website/sitemap.xml
+?? artifacts/r268/
+?? website/compare.html
+=== diff stat vs origin/main ===
+ docs/phase2-roadmap.md | 1 +
+ website/faq.html       | 2 ++
+ website/index.html     | 2 ++
+ website/sitemap.xml    | 5 +++++
+ 4 files changed, 10 insertions(+)

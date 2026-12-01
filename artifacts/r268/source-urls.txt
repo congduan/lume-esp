@@ -1,0 +1,47 @@
+SOURCE_URL_COUNT=19
+01 https://docs.micropython.org/en/latest/index.html
+02 https://docs.micropython.org/en/latest/reference/repl.html
+03 https://docs.micropython.org/en/latest/library/index.html
+04 https://docs.micropython.org/en/latest/license.html
+05 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/index.html
+06 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/index.html
+07 https://www.espressif.com/en/products/sdks/esp-idf
+08 https://github.com/espressif/esp-idf/blob/master/LICENSE
+09 https://toit.io/
+10 https://docs.toit.io/getstarted
+11 https://github.com/toitlang/toit/blob/master/LICENSE
+12 https://jerryscript.net/
+13 https://jerryscript.net/getting-started/
+14 https://github.com/jerryscript-project/jerryscript/blob/master/LICENSE
+15 https://github.com/congduan/lume-esp/blob/main/README.md
+16 https://github.com/congduan/lume-esp/blob/main/docs/build.md
+17 https://github.com/congduan/lume-esp/blob/main/docs/reactivity-design.md
+18 https://github.com/congduan/lume-esp/blob/main/LICENSE
+19 https://github.com/congduan/lume-esp/blob/main/docs/board-acceptance.md
+SRC01 HTTP=200 https://docs.micropython.org/en/latest/index.html
+SRC02 HTTP=200 https://docs.micropython.org/en/latest/reference/repl.html
+SRC03 HTTP=200 https://docs.micropython.org/en/latest/library/index.html
+SRC04 HTTP=200 https://docs.micropython.org/en/latest/license.html
+SRC05 HTTP=200 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/index.html
+SRC06 HTTP=200 https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/index.html
+SRC07 HTTP=200 https://www.espressif.com/en/products/sdks/esp-idf
+SRC08 HTTP=200 https://github.com/espressif/esp-idf/blob/master/LICENSE
+SRC09 HTTP=200 https://toit.io/
+SRC10 HTTP=000 https://docs.toit.io/getstarted
+SRC11 HTTP=200 https://github.com/toitlang/toit/blob/master/LICENSE
+SRC12 HTTP=200 https://jerryscript.net/
+SRC13 HTTP=200 https://jerryscript.net/getting-started/
+SRC14 HTTP=200 https://github.com/jerryscript-project/jerryscript/blob/master/LICENSE
+SRC15 HTTP=200 https://github.com/congduan/lume-esp/blob/main/README.md
+SRC16 HTTP=200 https://github.com/congduan/lume-esp/blob/main/docs/build.md
+SRC17 HTTP=200 https://github.com/congduan/lume-esp/blob/main/docs/reactivity-design.md
+SRC18 HTTP=200 https://github.com/congduan/lume-esp/blob/main/LICENSE
+SRC19 HTTP=200 https://github.com/congduan/lume-esp/blob/main/docs/board-acceptance.md
+=== RETRY for SRC10 (first attempt returned HTTP=000, a transient curl failure; not a 4xx/5xx) ===
+curl -sIL -o /dev/null -w 'HTTP=%{http_code} time=%{time_total}s\n' --max-time 60 https://docs.toit.io/getstarted
+HTTP=200 time=0.410987s
+curl -sL -o /dev/null -w 'HTTP=%{http_code} time=%{time_total}s url=%{url_effective}\n' --max-time 60 https://docs.toit.io/getstarted
+HTTP=200 time=1.238836s url=https://docs.toit.io/getstarted/
+curl -sIL -A 'Mozilla/5.0' -o /dev/null -w 'HTTP=%{http_code}\n' --max-time 60 https://docs.toit.io/getstarted
+HTTP=200
+=== SUMMARY: 19/19 source URLs return HTTP 200 (SRC10 after retry); no 4xx/5xx ===

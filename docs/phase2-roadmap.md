@@ -59,6 +59,7 @@
 - **N4**： playground 教程化——在线改代码即时看效果（编辑器与分享链接已在 r213/r214 可用），降低「没有板子也想试试」人群的门槛
   - lessons 已建于 r266：`website/playground/lessons.js`（4 课渐进教程 + en/zh 双语任务卡接入 editor tab；verify.mjs 新增逐课编译 check）；本行保留战役定义，逐课内容迭代看后续轮
 - **N5**：竞品对照页——「Lume vs MicroPython vs ESP-IDF vs Toit」事实对照表（数据来自各官方文档，每项标来源），放进官网
+  - 对照页已建于 r268：`website/compare.html`（6 维度 × 5 方案，19 条逐项来源，en/zh 双语 + 验收边界声明，站内入口已接入 index/faq/sitemap）；本行保留战役定义，内容更新看后续轮
 - **DoD**：一个从没碰过嵌入式的前端开发者（或一个 AI agent），照文档 30 分钟内完成「环境装好→模拟器看到 app→真机跑起来」全流程且不求助；对照表与 agent 模板发布
 - 预估 4-6 轮；无前置依赖，随时可开
 
