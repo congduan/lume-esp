@@ -1,0 +1,12 @@
+lume check examples/counter
+
+[PASS] bundle   2249 bytes (19 ms)
+[SKIP] eval     --visual uses browser simulator
+[SKIP] layout   requires emulator screenshot (--visual)
+[SKIP] perf     profile disabled
+[FAIL] visual
+       error: Playwright unavailable; set PLAYWRIGHT_MODULE to its installed path (Cannot find module 'playwright'
+Require stack:
+- /tmp/lume-r263-wt/tools/lume/check.js)
+
+RESULT: FAIL (5 steps, 1 failed; exit 1)

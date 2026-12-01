@@ -1,0 +1,49 @@
+lume 0.1.0
+Usage:
+  lume create <name>
+  lume dev <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]
+  lume deploy <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]
+  lume deploy <dir> --host <ip> --token <t> [--ota-port <n>] [--id <app-id>] [--source]
+  lume apps list|launch <id>|remove <id>|home [--port <path>]
+  lume fput <local> <sd:/path|fs:/path> [--port <path>]
+  lume fls <sd:/dir|fs:/dir> [--port <path>]
+  lume fdel <sd:/path|fs:/path> [--port <path>]
+  lume repl [--port <path>] [--eval "expr"] [--host <ip> --token <t>]
+  lume screenshot [file.bmp] [--port <path>] | --ota <ip> --token <t>
+  lume screenshot --scan <N> <app-dir> [--json]
+  lume screenshot --scan <N> (--port <path> | --host <ip> --token <t>) [app-dir|spec] [--json]
+  lume check <app-dir> [--json] [--no-emu] [--visual] [--timeout <s>]
+  lume context [--json] [--skip-check] [--strict]
+  lume examples [name] [--json]
+  lume mcp   (MCP stdio server for MCP clients; see docs/r206-report.md)
+  lume token <32hex> [--port <path>]
+  lume --help | --version
+
+Node >=18. dev: p=pause, r=resume, b=back, Ctrl+C=exit.
+  check bundles the app, boots it under the esp32s3 emulator, verifies eval,
+  runs layout assertions (R1-R7) and prints a perf summary in one shot.
+  --json emits machine-readable output; exit 0 = all pass, 1 = any fail.
+  --visual captures browser frames at 1/3/6s and checks pixels/draws; it
+  skips the firmware emulator and needs Playwright.
+  --no-emu skips the emulator (fast bundle-only check); --timeout sets the
+  emulator step limit in seconds (default 120).
+  context prints a machine-readable repo snapshot (version, repo, head,
+  branch, manifest, examples, unregistered, harnesses, api, check, env).
+  --json emits one compact line; --skip-check skips the sentinel check;
+  --strict exits 1 when any snapshot block failed.
+  deploy/dev install the app on the device (LittleFS) and start it; the device
+  keeps exactly one app running. --ephemeral pushes without installing.
+  --host pushes over WiFi TCP (default port 8765); the board
+  must be connected to WiFi and its token is printed in the serial log.
+  --ota is a legacy alias for --host.
+  deploy/dev compile with vendored qjsc by default; the first run builds
+  qjsc locally. --source sends JS for older firmware.
+  screenshot captures the running app's frame over the same channel and
+  writes a 24-bit BMP (default: screenshot.bmp in the current directory).
+  screenshot --scan N boots the app under esp32sim at N successive instants
+  (no board needed) and checks every frame for the expected layer set and
+  out-of-bounds changed pixels; exit 0 = all frames pass, 1 = any fail.
+  repl evaluates one JS expression per line on the device's CURRENT app ctx
+  (so app globals/signals are visible). --eval sends one expression and exits;
+  without it, type expressions interactively (Ctrl+C or "exit" to quit).
+  Output is bounded to 2048 bytes per result; longer replies are truncated.
