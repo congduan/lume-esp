@@ -182,7 +182,8 @@ Next, in the order I would take it:
    (4.2 % of the screen). Measured internal DMA headroom is 21.5 KB largest /
    16.7 KB minimum free, while 48 lines needs 46 KB, so this cannot move until
    internal RAM is freed elsewhere. Full-canvas `render` measures 26 ms average,
-   so it is the next lever once memory allows.
+   so it is the next lever once memory allows. **r271 结论：当前明确不做，量化的重启条件
+   （含逐途径可行/不可行/需实测评估）已登记在 `docs/KNOWN-SIMPLIFICATIONS.md` r271 条。**
 5. **USB CDC reliability under load.** **LANDED in r258** (see `### r258 result`
    below; this entry is kept for the historical rationale). With an app at full
    frame rate, host transfers lose bytes (`frame rejected: bad-crc`, `screenshot

@@ -1,0 +1,66 @@
+===== tests/app_manager.js =====
+PASS app_manager rows mirror lume.apps.entries() with a live count
+PASS app_manager first tap only arms the confirmation, nothing is removed
+PASS app_manager second tap removes, clears the arm and rebuilds the list
+PASS app_manager a failed remove is reported and the row stays
+PASS app_manager HEADER home button and BACK both route to the shell
+ALL APP_MANAGER CASES PASSED (5)
+===== tests/calculator.js =====
+PASS calculator digit entry, leading zero and duplicate decimal point
+PASS calculator all four operations and chained precedence by immediate execution
+PASS calculator divide-by-zero latches Error until a digit clears it
+PASS calculator DEL and AC semantics
+PASS calculator float artifact convergence and 12-digit cap
+PASS calculator real UI tree: 18 pressable keys, one display canvas, bound texts
+ALL CALCULATOR CASES PASSED (6)
+===== tests/clock.js =====
+PASS clock pure dial helpers and zero-padded digital time
+PASS clock one canvas repaints once per tick within the draw budget and has no NaN
+PASS clock all three HTTP time sources parse valid bodies and reject junk
+PASS clock HTTP fallback walks sources, applies success and persists a source tz offset
+PASS clock no IP defers retry; SNTP success skips HTTP entirely
+ALL CLOCK CASES PASSED (5)
+===== tests/image_gallery.js =====
+PASS image_gallery readImageBytes prefers a mounted Sd, falls back to Fs, then null
+PASS image_gallery no Sd mounted clears the card path without throwing
+PASS image_gallery cardInfoText formats MB and reports NO CARD on a negative result
+PASS image_gallery buildTiles keeps the PNG probe and decodes both stored images
+PASS image_gallery a decoder failure falls back to a direct Image tile
+PASS image_gallery two 48px nav buttons wrap the active index in both directions
+ALL IMAGE_GALLERY CASES PASSED (6)
+===== tests/mario.js =====
+PASS mario collision geometry helpers
+PASS mario coin pickup scores once and refreshes the HUD
+PASS mario an upward bump breaks a brick and awards 25
+PASS mario landing on the enemy kills it for 50; side contact damages
+PASS mario invulnerability frames and restart at zero lives
+PASS mario the flag advances the level and restores all pickups
+PASS mario canvas publishes bounded dirty rects instead of whole frames
+ALL MARIO CASES PASSED (7)
+===== tests/mochi.js =====
+PASS mochi blinkAt is a clamped triangular window
+PASS mochi samplePose encodes distinct expressions and natural blinks
+PASS mochi software rasterizer samplers are deterministic and bounded
+PASS mochi state cycling wraps and tick exponentially smooths toward the pose
+PASS mochi draw pipeline emits bounded fillRect/line calls with no NaN
+ALL MOCHI CASES PASSED (5)
+===== tests/sparkline_demo.js =====
+PASS sparkline_demo the real app mounts three distinct sparkline canvases
+PASS sparkline_demo the 300 ms timer keeps a fixed-width window and updates the N label
+PASS sparkline_demo PAUSE stops the stream and the button becomes RESUME
+PASS sparkline_demo the three charts use their declared geometry inside the safe square
+ALL SPARKLINE_DEMO CASES PASSED (4)
+===== tests/speedometer.js =====
+PASS speedometer speed clamp, angle domain and polar mapping
+PASS speedometer needle boxes stay inside the dial and away from the ticks
+PASS speedometer first frame paints the dial; later frames use two bounded rects
+PASS speedometer demo tick smooths speed, accumulates trip and persists every 10 s
+PASS speedometer start/pause/resume own the 20 ms timer and persist the trip
+ALL SPEEDOMETER CASES PASSED (5)
+===== tests/typewriter.js =====
+PASS typewriter segment offsets and render() boundaries
+PASS typewriter the cursor blinks only while typing and disappears when done
+PASS typewriter tick advances a segment and skip jumps to its final character
+PASS typewriter tap-to-skip and tap-to-replay are driven by the card button
+PASS typewriter only integer position signals are written in the tick path
+ALL TYPEWRITER CASES PASSED (5)

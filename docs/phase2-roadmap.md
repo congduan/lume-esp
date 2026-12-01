@@ -100,7 +100,11 @@
 2. **layout_expectations.json 同步 r233/r235 后几何**（layout spec 停留在 c49eb96，10 个注册 app 中 9 个失效）
    - 已收于 r270：10 个注册 app 的 `lume check` layout R1-R7 全 PASS；counter/dashboard `EXIT=0`；CI scan 两条不回归；`check_layout.py` 无 bug 未改。详见 `docs/r270-report.md`。
 3. Rendering backlog 剩余项评估（#4 大 draw buffer 被内存卡着——写「明确不做」结论）
+   - 已收于 r271：正式结论 + 量化重启条件（逐途径可行/不可行/需实测）写入
+     `docs/KNOWN-SIMPLIFICATIONS.md` r271 条，`roadmap.md` #4 加交叉引用；零固件改动。详见 `docs/r271-report.md`。
 4. 84 examples 的 harness 覆盖缺口（r227 后新增 app 的断言补齐检查）
+   - 已收于 r271：28 个无同名 harness 的 example 逐个读源码后分类（A=9 / B=19），
+     新增 9 份真实行为断言 harness + 全量回归 0 FAIL；分类表与原始输出见 `docs/r271-report.md`、`artifacts/r271/`。
 5. KNOWN-SIMPLIFICATIONS 周期性复审（过期登记清理）
 6. website API 文档与 lume.d.ts 同步校验（例行）
 7. playground 新 app 内容补位（复刻生态 P1 未落地项：流体粒子 SPH 正式版、全屏卷轴完整版——需先 spike）

@@ -2958,3 +2958,41 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   （79 apps）全绿、三个站点脚本全绿（API **175** entries，基线实测 174）、新增手工代码行
   非 ASCII 0；原始输出在 `artifacts/r260/`。`git diff origin/main --stat -- firmware/
   runtime/prelude` 为空，未跑 idf.py build/size。
+
+## r271 / Rendering backlog #4「大 draw buffer」——当前明确不做（结论登记）
+
+- **结论**：48 行（每缓冲 46,080 B，双缓冲合计 92,160 B）内部 DMA draw buffer **当前明确不做**，
+  不是「等内存自动宽裕就做」。把 `roadmap.md` Rendering backlog #4 的「next lever once memory
+  allows」正式改写为：**当前明确不做；重启条件见下方量化清单**。本轮零 C 代码改动，未跑
+  `idf.py build/size`；证据全部来自既有 r29/r180 实测日志、当前源码配置与宿主只读核算。
+- **实证基线（勿重新推导）**：20 行 = 2×19,200 B 内部 DMA（38,400 B），占屏 4.2%；48 行 =
+  2×46,080 B 的实测在 esp32sim 反复出现 `lume-ui-bridge: init: ui queue create failed (OOM)`
+  后重启；96 行 = 2×92,160 B 分配失败并自动回退 20 行，日志 `largest-before=131072`
+  （`docs/archive/r180-perf-report.md` 的 Draw buffer 矩阵，`artifacts/r180/` 原始输出）。
+  三档 `idf.py size` 的 DIRAM 静态余量同为 94,237 B——buffer 是运行时从内部 DMA 堆分配，
+  **静态余量不等于连续可分配块**。全屏 `render` 26 ms 的收益真实存在，但换不来一次稳定启动。
+- **量化重启门槛**：启动时须同时满足 ① 单个 `MALLOC_CAP_INTERNAL|MALLOC_CAP_DMA|8BIT`
+  连续块 ≥ 46,080 B（每缓冲）；② 两块 + UI 队列 + 事件队列分配成功后仍有安全余量。
+  当前 Queue A = `UI_QUEUE_LEN 384`（`lume_ui_bridge.c:39`）× `sizeof(lume_ui_msg_t)`：
+  宿主 64 位只读编译实测 **128 B/条**（= 49,152 B 内部堆），头文件注释记「扩展前 96 B」；
+  ESP32 为 32 位指针，按字段布局推算约 **116 B/条**（**未在目标编译器实测**），故 384 条
+  约 44.5–49 KB。按宿主上界算目标预算
+  ≈ 92,160 + 49,152 = **141,312 B**，高于已观测的 131,072 B 最大块。
+  因此「释放 ≥46 KB 连续 DMA-capable」是**每缓冲下限**而非整机下限；以整机口径重启前
+  须先实测启动期 `heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|DMA)` 稳定 ≥ 92,160 B
+  且队列创建不再 OOM。
+- **重启途径清单（逐条标可行/不可行/需实测；均无本轮改动）**：
+
+  | 途径 | 现状与量化 | 评估 |
+  |---|---|---|
+  | Queue A 记录瘦身 / 长度下调（`lume_ui_bridge.c:39,224-235`） | 384 条 × 约 116 B（设备推算；宿主上界 128 B → 49,152 B）是 48 行 OOM 的直接受害者；降到 128 条可释放约 16–32 KB，但需先量 UI 消息峰值水位，否则以丢帧换 buffer | **需实测**（水位未测；且属 C 改动，须单独立项） |
+  | LVGL 对象池缩容 | `lv_conf.h:30-34` 为 `LV_MEM_CUSTOM 1` + malloc/free，**不存在固定 `LV_MEM_SIZE` 池可缩**；`LV_OBJ_STYLE_CACHE 1` 已是既定优化，关掉省多少无数字 | **不可行**（没有可缩的池）；风格缓存收益需实测 |
+  | Canvas 预算挪移 | canvas 像素走 `MALLOC_CAP_SPIRAM`（KNOWN 前述条目），本就不占内部 DMA；挪移无可释放量，且动预算会撞 app 230,400 px 契约 | **不可行**（对内部 RAM 无贡献） |
+  | 任务栈裁剪 | 配置值：LVGL 8,192 B（`lume_board.c:398`）、engine 24,576 B（`lume_engine.c:63`）、USB RX 8,192 B + OTA 8,192 B（`lume_hotreload.c:86,90`），合计约 49 KB 内部；engine 栈还承载 4 KB JPEG work（`lume_image.c:57`）。实际水位从未用 `uxTaskGetStackHighWaterMark` 测 | **需实测**（先测水位再谈裁剪，不能按配置值拍脑袋） |
+  | PSRAM draw buffer 兜底 | r29 已实证：PSRAM 非 DMA-capable，spi_master 每帧分配内部 bounce buffer；整屏 460,800 B 直接 OOM；r180 最终明确「不以 PSRAM buffer 绕过分配失败」 | **不可行**（已否决两次） |
+  | 单缓冲 1×46,080 B | 总量减半，但打破 r48 的双缓冲 frame atomicity 不变量；`lume_display.c` 的双 buffer + 20 行回退是为原子发布设计的 | **需实测**（先解决撕裂语义，再谈内存） |
+  | USB RX 缓冲 4,096 → 1,024 B | r222 为 deploy 吞吐显式加了 3 KiB 启动期内部堆；回退可省 3 KiB，相对 141 KB 目标杯水车薪 | **需实测**（收益过小，不单独重启本项） |
+- **单一路径不够**：即使把可实测项全部按上限兑现（队列 ~16–32 KB + 栈 8 KB + USB 3 KB ≈ 27–43 KB），
+  仍补不上双缓冲 92,160 B 的缺口；必须**多条路径同时兑现并重跑 r180 的 20/48/96 行矩阵**
+  （含 UI 队列不 OOM、app eval、截图布局）才能重启本项。以上全部为静态/宿主证据；
+  真机 heap 水位、连续块、FPS p95、撕裂与功耗仍 deferred to board bring-up。
