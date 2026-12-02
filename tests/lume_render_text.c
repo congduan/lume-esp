@@ -20,10 +20,16 @@ int main(void)
     assert(resolved == &lume_font_14);
     /* Direct source oracle: lv_font_montserrat_14.c U+0041 has these packed
        bytes, adv_w=164, box=12x10, ofs=(-1,0), source gid=34. */
-    const uint8_t a_bytes[] = {0, 0, 12, 241, 0, 0, 0, 0};
+    const uint8_t a_bytes[] = {
+        0, 0, 12, 241, 0, 0, 0, 0, 63, 215, 0, 0,
+        0, 0, 185, 110, 0, 0, 0, 2, 242, 14, 80, 0,
+        0, 9, 160, 7, 208, 0, 0, 31, 48, 0, 244, 0,
+        0, 127, 255, 255, 251, 0, 0, 231, 51, 51, 79, 32,
+        5, 240, 0, 0, 12, 144, 12, 144, 0, 0, 6, 241,
+    };
     assert(a->adv_w == 164 && a->box_w == 12 && a->box_h == 10);
     assert(a->ofs_x == -1 && a->ofs_y == 0 && a->source_gid == 34);
-    assert(memcmp(lume_font_14.bitmap + a->bitmap_index, a_bytes, 8) == 0);
+    assert(memcmp(lume_font_14.bitmap + a->bitmap_index, a_bytes, sizeof a_bytes) == 0);
     assert(lume_glyph_coverage(&lume_font_14, a, 5) == 204);
     assert(lume_glyph_coverage(&lume_font_14, a, 6) == 255);
     const lume_glyph_t *v = lume_font_lookup(&lume_font_14, 'V', 0);
@@ -39,13 +45,21 @@ int main(void)
     const lume_glyph_t *zh = lume_font_lookup(&lume_font_14, 0x4e2d, &resolved);
     assert(resolved == &lume_font_16_cjk && zh->box_w == 14 && zh->box_h == 14);
     assert(zh->adv_w == 256 && zh->source_gid == 41);
-    const uint8_t zh_bytes[] = {0, 13, 0, 0, 0, 208, 0, 21};
-    assert(memcmp(resolved->bitmap + zh->bitmap_index, zh_bytes, 8) == 0);
+    const uint8_t zh_bytes[] = {
+        0, 13, 0, 0, 0, 208, 0, 21, 94, 85, 71, 255,
+        255, 253, 112, 13, 0, 215, 0, 208, 13, 112, 13, 0,
+        215, 0, 208, 13, 127, 255, 255, 215, 0, 208, 13, 16,
+        13, 0, 64, 0, 208, 0, 0, 13, 0, 0, 0, 208,
+        0,
+    };
+    assert(memcmp(resolved->bitmap + zh->bitmap_index, zh_bytes, sizeof zh_bytes) == 0);
     puts("PASS UTF-8 Chinese/fallback and CJK 2bpp bytes match LVGL source");
 
     int32_t w, h;
     lume_render_measure(&lume_font_14, "AV", 0, LUME_TEXT_WRAP, &w, &h);
     assert(w == 20 && h == 16); /* A kerned 10 + V rounded 10 */
+    lume_render_measure(&lume_font_14, "中", 0, LUME_TEXT_WRAP, &w, &h);
+    assert(w == 16 && h == 16); /* LVGL CJK fallback adv=256/16, primary line height */
     lume_render_measure(&lume_font_14, "A\nA", 0, LUME_TEXT_WRAP, &w, &h);
     assert(w == 10 && h == 32);
     lume_render_measure(&lume_font_14, "AAAA", 20, LUME_TEXT_WRAP, &w, &h);
@@ -54,6 +68,8 @@ int main(void)
     assert(w == 20 && h == 16);
     lume_render_measure(&lume_font_14, "AA AA", 22, LUME_TEXT_WRAP, &w, &h);
     assert(w <= 22 && h == 32);
+    lume_render_measure(&lume_font_14, "中中", 8, LUME_TEXT_WRAP, &w, &h);
+    assert(w == 8 && h == 32); /* over-wide glyph clips, then wraps */
     puts("PASS measure, newline, wrap and single-line dots");
 
     uint16_t pixels[64 * 32] = {0};
@@ -90,7 +106,13 @@ int main(void)
     memset(pixels, 0, sizeof pixels);
     lume_render_execute(&list, pixels, 64, 32, 64);
     assert(memcmp(clipped, pixels, sizeof pixels) != 0);
-    puts("PASS draw-list glyph blit, alignment, dots pixels and dirty bounds");
+    puts("PASS draw-list Latin glyph blit, alignment, dots pixels and dirty bounds");
+    storage[0].utf8 = "中"; storage[0].w = 30; storage[0].text_mode = LUME_TEXT_WRAP;
+    memset(pixels, 0, sizeof pixels);
+    lume_render_execute(&list, pixels, 64, 32, 64);
+    assert(pixels[1 * 64 + 8] == 0xffff); /* 2bpp source pixel 6 = coverage 255 */
+    assert(pixels[1 * 64 + 9] > 0 && pixels[1 * 64 + 9] < 0xffff);
+    puts("PASS CJK 2bpp coverage blits to expected RGB565 pixels");
     storage[0].utf8 = "A"; storage[0].w = 30; storage[0].text_mode = LUME_TEXT_WRAP;
 
     clock_t start = clock();
