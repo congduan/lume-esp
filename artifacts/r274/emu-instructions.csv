@@ -1,0 +1,5 @@
+app,core0_insns,core1_insns,total_insns,emulated_seconds,eval_ok,frame_count,insns_per_frame
+counter,157580168,64874960,222455128,8.000,2,NA,NA
+dashboard,216337577,120182296,336519873,8.000,2,NA,NA
+watchface,369870893,120012268,489883161,8.000,2,NA,NA
+launcher_grid,191438987,115028218,306467205,8.000,2,NA,NA

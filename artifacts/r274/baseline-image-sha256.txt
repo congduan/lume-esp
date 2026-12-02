@@ -1,0 +1,3 @@
+efca89f53edef3dc1419b4cb2788f81c8bc2ed85b19ec3c7415a2a39f0112613  firmware/build/bootloader/bootloader.bin
+d7d0b8669babfa4cd290e344722a288c848d4255d665bd6d91ab3a22ed7393ac  firmware/build/partition_table/partition-table.bin
+281f607e54371593dbd529969e7ece1efb787b83032f930d1695157e0f6057c5  firmware/build/lume.bin
