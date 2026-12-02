@@ -1,0 +1,6 @@
+or from the "/tmp/lume-r274-wt/firmware/build" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash "@flash_args"
+│ Flash Code          │      2061624 │          │                │               │
+│ DIRAM               │       237479 │    69.49 │         104281 │        341760 │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+Total image size: 3048395 bytes (.bin may be padded larger)

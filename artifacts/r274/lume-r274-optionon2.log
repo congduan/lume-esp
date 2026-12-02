@@ -1,0 +1,8 @@
+[  1%] Built target __idf_esp_https_ota
+make: *** [Makefile:136: all] Error 2
+make failed with exit code 2, output of the command is in the /tmp/lume-r274-wt/firmware/build/log/idf_py_stderr_output_475408 and /tmp/lume-r274-wt/firmware/build/log/idf_py_stdout_output_475408
+BUILD_EXIT=0
+│ Flash Code          │      2061624 │          │                │               │
+│ DIRAM               │       237479 │    69.49 │         104281 │        341760 │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+Total image size: 3048395 bytes (.bin may be padded larger)
