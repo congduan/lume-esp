@@ -1,6 +1,9 @@
 #include "lume_render.h"
 #include "lume_raster.h"
 
+void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
+                           uint32_t stride, const lume_draw_cmd_t *cmd);
+
 void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity)
 {
     list->items = storage; list->count = 0; list->capacity = capacity;
@@ -58,6 +61,11 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
             int64_t reach = (int64_t)c->w + c->h + 1;
             mark_dirty(&list->dirty, (int64_t)c->x-reach, (int64_t)c->y-reach,
                        (int64_t)c->x+reach+1, (int64_t)c->y+reach+1, width, height);
+        } else if (c->kind == LUME_DRAW_TEXT && c->utf8) {
+            lume_render_draw_text(pixels, width, height, stride, c);
+            if (c->w > 0 && c->h > 0)
+                mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
+                           (int64_t)c->y+c->h, width, height);
         }
     }
 }
