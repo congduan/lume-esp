@@ -113,6 +113,7 @@ const guardOut = execFileSync('git', [
   // r179: WiFi PS/coexist knife -- the only firmware paths this round lands.
   ':!firmware/components/lume-net/lume_net.c',
   ':!firmware/sdkconfig', ':!firmware/sdkconfig.defaults',
+  ':!firmware/sdkconfig.lume-render',
   ':!runtime/', ':!website/', ':!examples/', ':!tools/', ':!tests/', ':!docs',
   // r150: docs-refresh round lands README.md / README.zh-CN.md (43->53 apps,
   // SNTP/TF/SafeArea/esp-emu sections). Root READMEs live outside docs/, so
