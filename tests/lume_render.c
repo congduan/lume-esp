@@ -1,7 +1,8 @@
 /* Host prototype: cc -std=c11 -O2 -Wall -Wextra -Werror
  * -I firmware/components/lume-render/include
  * -I firmware/components/lume-ui-bridge/include
- * tests/lume_render.c firmware/components/lume-render/lume_render.c -o /tmp/lume_render
+ * tests/lume_render.c firmware/components/lume-render/{lume_render,lume_render_text,lume_render_font,lume_render_fonts}.c
+ * -o /tmp/lume_render
  */
 #include "lume_render.h"
 #include "lume_raster.h"
