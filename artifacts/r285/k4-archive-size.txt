@@ -1,0 +1,216 @@
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render.c.obj  :
+section                         size   addr
+.literal.lume_arc_sincos          16      0
+.literal.lume_render_init          0      0
+.literal.lume_render_push          4      0
+.literal.lume_render_execute      32      0
+.text                              0      0
+.data                              0      0
+.bss                               0      0
+.text.lume_arc_sincos            199      0
+.text.lume_render_init            24      0
+.text.lume_render_push            45      0
+.text.lume_render_execute       5799      0
+.rodata.lume_arc_sin_q14         182      0
+.debug_frame                     112      0
+.debug_info                     7487      0
+.debug_abbrev                    989      0
+.debug_loc                     19098      0
+.debug_aranges                    56      0
+.debug_ranges                   1832      0
+.debug_line                    14983      0
+.debug_str                      1780      0
+.comment                          48      0
+.xtensa.info                      56      0
+.xt.lit                           24      0
+.xt.prop                        3384      0
+Total                          56150
+
+
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_font.c.obj  :
+section                       size   addr
+.literal.lume_font_for_size     12      0
+.literal.lume_font_lookup       20      0
+.literal.lume_utf8_next         20      0
+.text                            0      0
+.data                            0      0
+.bss                             0      0
+.text.find$isra$0               62      0
+.text.lume_font_for_size        70      0
+.text.lume_font_lookup          86      0
+.text.lume_font_advance        105      0
+.text.lume_utf8_next           178      0
+.text.lume_glyph_coverage      120      0
+.debug_frame                   160      0
+.debug_info                   1567      0
+.debug_abbrev                  477      0
+.debug_loc                    1733      0
+.debug_aranges                  72      0
+.debug_ranges                   80      0
+.debug_line                   3040      0
+.debug_str                    1021      0
+.comment                        48      0
+.xtensa.info                    56      0
+.xt.lit                         24      0
+.xt.prop                       672      0
+Total                         9623
+
+
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_fonts.c.obj  :
+section                      size   addr
+.text                           0      0
+.data                           0      0
+.bss                            0      0
+.rodata.lume_font_16_cjk       32      0
+.rodata.face3_glyphs         7152      0
+.rodata.face3_bitmap        24361      0
+.rodata.lume_font_32           32      0
+.rodata.face2_kern           2989      0
+.rodata.face2_right           158      0
+.rodata.face2_left            158      0
+.rodata.face2_glyphs         2512      0
+.rodata.face2_bitmap        41096      0
+.rodata.lume_font_20           32      0
+.rodata.face1_kern           2989      0
+.rodata.face1_right           158      0
+.rodata.face1_left            158      0
+.rodata.face1_glyphs         2512      0
+.rodata.face1_bitmap        16986      0
+.rodata.lume_font_14           32      0
+.rodata.face0_kern           2989      0
+.rodata.face0_right           158      0
+.rodata.face0_left            158      0
+.rodata.face0_glyphs         2512      0
+.rodata.face0_bitmap         8832      0
+.debug_info                  1148      0
+.debug_abbrev                 213      0
+.debug_aranges                 24      0
+.debug_line                   564      0
+.debug_str                   1058      0
+.comment                       48      0
+.xtensa.info                   56      0
+.xt.prop                      252      0
+Total                      119369
+
+
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_hit.c.obj  :
+section                           size   addr
+.literal.lume_hit_test               0      0
+.literal.lume_hit_pointer_down       8      0
+.text                                0      0
+.data                                0      0
+.bss                                 0      0
+.text.lume_hit_index_init           15      0
+.text.lume_hit_index_build         325      0
+.text.lume_hit_test                 77      0
+.text.lume_hit_resolve              98      0
+.text.lume_hit_click_target         53      0
+.text.lume_hit_pointer_down        229      0
+.text.lume_hit_pointer_move        138      0
+.text.lume_hit_pointer_up           56      0
+.debug_frame                       208      0
+.debug_info                       4134      0
+.debug_abbrev                      571      0
+.debug_loc                        1858      0
+.debug_aranges                      88      0
+.debug_ranges                      288      0
+.debug_line                       4644      0
+.debug_str                        3295      0
+.comment                            48      0
+.xtensa.info                        56      0
+.xt.lit                              8      0
+.xt.prop                          1020      0
+Total                            17217
+
+
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_layout.c.obj  :
+section                           size   addr
+.literal.measure_self                8      0
+.literal.effective_size_spec         4      0
+.literal.lume_layout_node_init       4      0
+.literal.lume_layout_tree_add        8      0
+.literal.lume_layout_tree_link       4      0
+.literal.lume_render_layout        108      0
+.text                                0      0
+.data                                0      0
+.bss                                 0      0
+.text.measure_self                 166      0
+.text.find_track_end               543      0
+.text.effective_size_spec          180      0
+.text.lume_layout_node_init         66      0
+.text.lume_layout_tree_init         23      0
+.text.lume_layout_tree_add         182      0
+.text.lume_layout_tree_link        172      0
+.text.lume_render_layout          6302      0
+.debug_frame                       208      0
+.debug_info                      14726      0
+.debug_abbrev                     1118      0
+.debug_loc                       21620      0
+.debug_aranges                      88      0
+.debug_ranges                     3784      0
+.debug_line                      27083      0
+.debug_str                        4346      0
+.comment                            48      0
+.xtensa.info                        56      0
+.xt.lit                             48      0
+.xt.prop                          5676      0
+Total                            86571
+
+
+build/esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_text.c.obj  :
+section                           size   addr
+.literal.advance                    12      0
+.literal.word_width                 16      0
+.literal.glyph_blit                 12      0
+.literal.aligned_x                  28      0
+.literal.layout                     76      0
+.literal.lume_render_measure         4      0
+.literal.lume_render_draw_text       4      0
+.text                                0      0
+.data                                0      0
+.bss                                 0      0
+.text.advance                       68      0
+.text.word_width                    82      0
+.text.glyph_blit                   368      0
+.text.aligned_x                    264      0
+.rodata.layout.str1.4                1      0
+.text.layout                       928      0
+.text.lume_render_measure           34      0
+.text.lume_render_draw_text         98      0
+.debug_frame                       184      0
+.debug_info                       5414      0
+.debug_abbrev                      839      0
+.debug_loc                        3853      0
+.debug_aranges                      80      0
+.debug_ranges                      608      0
+.debug_line                       6104      0
+.debug_str                        1628      0
+.comment                            48      0
+.xtensa.info                        56      0
+.xt.lit                             56      0
+.xt.prop                          1500      0
+Total                            22365
+
+
+build/esp-idf/lume-board/CMakeFiles/__idf_lume-board.dir/lume_touch_raw.c.obj  :
+section                              size   addr
+.text                                   0      0
+.data                                   0      0
+.bss                                    0      0
+.text.lume_touch_raw_parse_cst9220    116      0
+.text.lume_touch_raw_clamp             82      0
+.text.lume_touch_raw_read             235      0
+.debug_frame                           88      0
+.debug_info                          1400      0
+.debug_abbrev                         583      0
+.debug_loc                           1295      0
+.debug_aranges                         48      0
+.debug_ranges                         224      0
+.debug_line                          2094      0
+.debug_str                            846      0
+.comment                               48      0
+.xtensa.info                           56      0
+.xt.prop                              384      0
+Total                                7499
+
+

@@ -1,0 +1,26 @@
+K4 firmware size evidence (raw: build-off-k4.txt, build-on-k4.txt,
+k4-archive-size.txt; workspace /tmp/lume-r274-wt/firmware).
+
+Default build (CONFIG_LUME_RENDER_ENGINE unset):
+  Flash Code   2,055,728 B
+  Flash Data     855,204 B
+  DIRAM          247,191 B  (72.33% used, 94,569 free)
+  IRAM            16,384 B  (100% used, 0 free) = 16,384 / 16,384
+  Total image  3,052,187 B
+  Delta vs K3 baseline (r274/r283: Flash Code 2,055,728 / DIRAM 247,191 /
+  IRAM 16,384/16,384): 0 B on every reported line.
+
+Option-on build (sdkconfig.lume-render, CONFIG_LUME_RENDER_ENGINE=y):
+  Flash Code   2,062,028 B
+  Flash Data     855,100 B
+  DIRAM          237,479 B  (69.49% used, 104,281 free)
+  IRAM            16,384 B  (100% used, 0 free) = 16,384 / 16,384
+  Total image  3,048,799 B
+  Delta vs K3 option-on (2,061,624 / 237,479 / 16,384):
+  Flash Code +404 B, DIRAM 0 B, IRAM 0 B.
+
+Why only +404 B: the HAL touch_read op now references lume_touch_raw_point_read,
+so the raw reader links (lume_touch_raw.c unlinked code = 116+82+235 = 433 B,
+plus the small glue). lume_render_hit.c (991 B unlinked code) has no firmware
+caller yet, so --gc-sections drops it; xtensa-esp-elf-nm on build/lume.elf shows
+only lume_touch_raw_point_read and lume_touch_raw_read. K5 wires the consumer.
