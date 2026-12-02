@@ -24,6 +24,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const BASE = '3514c76'; // r177: re-pinned to the board-id feat commit (firmware only)
 const HEAD_BASE = '3514c76'; // r177: re-pinned to the board-id feat commit (firmware only)
 const R173_FIRMWARE = [
+  ...require('./lib/r274_allowed.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
