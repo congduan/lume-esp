@@ -1,0 +1,184 @@
+LVGL surface audit: firmware C/H excluding components/lvgl and build
+Method: comment/string-stripped lv_* call-expression tokens; declarations in project headers may be included.
+TOTAL distinct=165 call_sites=361
+
+[display/flush] distinct=14 call_sites=28 difficulty=high; Lume equivalent=partial: lume_display.c owns esp_lcd QSPI panel, LVGL owns buffer/flush scheduling
+lv_area_get_width x1 firmware/components/lume-board/lume_display.c:140
+lv_display_add_event_cb x4 firmware/components/lume-board/lume_display.c:505, firmware/components/lume-board/lume_display.c:508, firmware/components/lume-board/lume_display.c:510, firmware/components/lume-board/lume_display.c:511
+lv_display_create x1 firmware/components/lume-board/lume_display.c:471
+lv_display_enable_invalidation x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1041, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1053
+lv_display_flush_ready x2 firmware/components/lume-board/lume_display.c:322, firmware/components/lume-board/lume_display.c:385
+lv_display_get_color_format x1 firmware/components/lume-board/lume_display.c:140
+lv_display_get_horizontal_resolution x1 firmware/components/lume-board/lume_display.c:218
+lv_display_get_refr_timer x1 firmware/components/lume-board/lume_board.c:388
+lv_display_get_vertical_resolution x1 firmware/components/lume-board/lume_display.c:220
+lv_display_set_buffers x1 firmware/components/lume-board/lume_display.c:500
+lv_display_set_flush_cb x1 firmware/components/lume-board/lume_display.c:502
+lv_draw_buf_init x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1581
+lv_draw_buf_width_to_stride x4 firmware/components/lume-board/lume_display.c:139, firmware/components/lume-ui-bridge/lume_ui_bridge.c:481, firmware/components/lume-ui-bridge/lume_ui_bridge.c:512, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1573
+lv_screen_active x7 firmware/components/lume-board/lume_board.c:129, firmware/components/lume-board/lume_board.c:152, firmware/components/lume-board/lume_display.c:295, firmware/components/lume-ui-bridge/lume_ui_bridge.c:386, firmware/components/lume-ui-bridge/lume_ui_bridge.c:416, firmware/components/lume-ui-bridge/lume_ui_bridge.c:423, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1459
+
+[timer] distinct=19 call_sites=48 difficulty=medium; Lume equivalent=partial: esp_timer/FreeRTOS exist; LVGL animation scheduler must migrate
+lv_anim_delete x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:339, firmware/components/lume-ui-bridge/lume_ui_bridge.c:857, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1644, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1681
+lv_anim_get_user_data x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:328, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1615
+lv_anim_init x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:364, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1646, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1725
+lv_anim_set_completed_cb x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:370, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1652, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1730
+lv_anim_set_duration x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:368, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1650, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1729
+lv_anim_set_exec_cb x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:366, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1648, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1727
+lv_anim_set_path_cb x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:372, firmware/components/lume-ui-bridge/lume_ui_bridge.c:373, firmware/components/lume-ui-bridge/lume_ui_bridge.c:374, firmware/components/lume-ui-bridge/lume_ui_bridge.c:375
+lv_anim_set_user_data x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:369, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1651
+lv_anim_set_values x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:367, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1649, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1728
+lv_anim_set_var x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:365, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1647, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1726
+lv_anim_start x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:377, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1653, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1731
+lv_tick_get x4 firmware/components/lume-board/lume_touch.c:201, firmware/components/lume-board/lume_touch.c:372, firmware/components/lume-ui-bridge/lume_ui_bridge.c:127, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1368
+lv_tick_set_cb x1 firmware/components/lume-board/lume_board.c:377
+lv_timer_create x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1602, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1992
+lv_timer_delete x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1600, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1635, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1672
+lv_timer_handler x2 firmware/components/lume-board/lume_board.c:209, firmware/components/lume-board/lume_board.c:218
+lv_timer_handler_set_resume_cb x1 firmware/components/lume-board/lume_board.c:197
+lv_timer_set_period x1 firmware/components/lume-board/lume_board.c:388
+lv_timer_set_repeat_count x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1603
+
+[indev touch] distinct=9 call_sites=14 difficulty=high; Lume equivalent=partial: CST9220 driver exists; no raw point-read HAL yet
+lv_indev_active x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1365
+lv_indev_create x2 firmware/components/lume-board/lume_touch.c:235, firmware/components/lume-board/lume_touch.c:403
+lv_indev_get_gesture_dir x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1439
+lv_indev_get_point x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1367
+lv_indev_get_scroll_obj x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1404, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1445
+lv_indev_get_vect x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1419
+lv_indev_set_display x2 firmware/components/lume-board/lume_touch.c:239, firmware/components/lume-board/lume_touch.c:407
+lv_indev_set_read_cb x2 firmware/components/lume-board/lume_touch.c:238, firmware/components/lume-board/lume_touch.c:406
+lv_indev_set_type x2 firmware/components/lume-board/lume_touch.c:237, firmware/components/lume-board/lume_touch.c:405
+
+[obj tree+events] distinct=60 call_sites=131 difficulty=high; Lume equivalent=partial: JS node IDs/op queue and gesture layer exist; hit tree absent
+lv_arc_create x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:519
+lv_arc_set_angles x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:547, firmware/components/lume-ui-bridge/lume_ui_bridge.c:806, firmware/components/lume-ui-bridge/lume_ui_bridge.c:811, firmware/components/lume-ui-bridge/lume_ui_bridge.c:829
+lv_arc_set_bg_angles x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:546, firmware/components/lume-ui-bridge/lume_ui_bridge.c:805, firmware/components/lume-ui-bridge/lume_ui_bridge.c:810
+lv_button_create x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:468
+lv_draw_label x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1050
+lv_draw_label_dsc_init x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1046
+lv_draw_sw_rgb565_swap x1 firmware/components/lume-board/lume_display.c:351
+lv_event_get_code x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:129, firmware/components/lume-ui-bridge/lume_ui_bridge.c:131, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1265, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1369
+lv_event_get_current_target_obj x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1272
+lv_event_get_param x1 firmware/components/lume-board/lume_display.c:304
+lv_event_get_target_obj x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:126, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1272, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1396
+lv_event_get_user_data x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:124, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1275, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1363
+lv_free x2 firmware/components/lume-engine/lume_image.c:64, firmware/components/lume-engine/lume_image.c:67
+lv_init x1 firmware/components/lume-board/lume_board.c:372
+lv_layer_top x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1689, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1693
+lv_log_register_print_cb x1 firmware/components/lume-board/lume_board.c:382
+lv_obj_add_event_cb x10 firmware/components/lume-ui-bridge/lume_ui_bridge.c:609, firmware/components/lume-ui-bridge/lume_ui_bridge.c:611, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1294, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1477, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1478, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1479, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1480, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1709, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1710, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1711
+lv_obj_add_flag x7 firmware/components/lume-ui-bridge/lume_ui_bridge.c:566, firmware/components/lume-ui-bridge/lume_ui_bridge.c:607, firmware/components/lume-ui-bridge/lume_ui_bridge.c:621, firmware/components/lume-ui-bridge/lume_ui_bridge.c:792, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1293, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1464, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1708
+lv_obj_align x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:232, firmware/components/lume-ui-bridge/lume_ui_bridge.c:241
+lv_obj_align_to x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:235, firmware/components/lume-ui-bridge/lume_ui_bridge.c:244
+lv_obj_center x3 firmware/components/lume-board/lume_board.c:135, firmware/components/lume-board/lume_board.c:144, firmware/components/lume-ui-bridge/lume_ui_bridge.c:474
+lv_obj_clean x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:388
+lv_obj_create x3 firmware/components/lume-board/lume_board.c:133, firmware/components/lume-ui-bridge/lume_ui_bridge.c:429, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1693
+lv_obj_delete x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:411, firmware/components/lume-ui-bridge/lume_ui_bridge.c:471, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1251, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1617
+lv_obj_get_child x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:209, firmware/components/lume-ui-bridge/lume_ui_bridge.c:292, firmware/components/lume-ui-bridge/lume_ui_bridge.c:851, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1227
+lv_obj_get_child_count x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:291, firmware/components/lume-ui-bridge/lume_ui_bridge.c:849, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1225
+lv_obj_get_coords x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1205
+lv_obj_get_display x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1039
+lv_obj_get_height x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:355, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1568
+lv_obj_get_parent x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:229, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1344
+lv_obj_get_scroll_bottom x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1348
+lv_obj_get_scroll_dir x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1347, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1352
+lv_obj_get_scroll_left x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1353
+lv_obj_get_scroll_right x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1353
+lv_obj_get_scroll_top x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1348
+lv_obj_get_scroll_y x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:126
+lv_obj_get_user_data x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:274, firmware/components/lume-ui-bridge/lume_ui_bridge.c:853, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1229
+lv_obj_get_width x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:354, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1567
+lv_obj_get_x x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:352
+lv_obj_get_y x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:353
+lv_obj_has_flag x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1346, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1351
+lv_obj_invalidate x2 firmware/components/lume-board/lume_display.c:295, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1184
+lv_obj_invalidate_area x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1212
+lv_obj_remove_event_cb x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1470
+lv_obj_remove_flag x7 firmware/components/lume-ui-bridge/lume_ui_bridge.c:443, firmware/components/lume-ui-bridge/lume_ui_bridge.c:457, firmware/components/lume-ui-bridge/lume_ui_bridge.c:536, firmware/components/lume-ui-bridge/lume_ui_bridge.c:605, firmware/components/lume-ui-bridge/lume_ui_bridge.c:622, firmware/components/lume-ui-bridge/lume_ui_bridge.c:790, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1473
+lv_obj_remove_style x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:521
+lv_obj_scroll_to_y x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:619
+lv_obj_set_height x6 firmware/components/lume-ui-bridge/lume_ui_bridge.c:279, firmware/components/lume-ui-bridge/lume_ui_bridge.c:322, firmware/components/lume-ui-bridge/lume_ui_bridge.c:651, firmware/components/lume-ui-bridge/lume_ui_bridge.c:659, firmware/components/lume-ui-bridge/lume_ui_bridge.c:669, firmware/components/lume-ui-bridge/lume_ui_bridge.c:930
+lv_obj_set_parent x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:798
+lv_obj_set_pos x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1701
+lv_obj_set_scroll_dir x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:608
+lv_obj_set_scrollbar_mode x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:616
+lv_obj_set_size x3 firmware/components/lume-board/lume_board.c:134, firmware/components/lume-ui-bridge/lume_ui_bridge.c:507, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1700
+lv_obj_set_user_data x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:585
+lv_obj_set_width x6 firmware/components/lume-ui-bridge/lume_ui_bridge.c:278, firmware/components/lume-ui-bridge/lume_ui_bridge.c:321, firmware/components/lume-ui-bridge/lume_ui_bridge.c:647, firmware/components/lume-ui-bridge/lume_ui_bridge.c:655, firmware/components/lume-ui-bridge/lume_ui_bridge.c:665, firmware/components/lume-ui-bridge/lume_ui_bridge.c:929
+lv_obj_set_x x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:319, firmware/components/lume-ui-bridge/lume_ui_bridge.c:602
+lv_obj_set_y x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:320, firmware/components/lume-ui-bridge/lume_ui_bridge.c:603
+lv_scr_act x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1553
+lv_snapshot_take_to_draw_buf x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1583
+lv_sysmon_show_performance x1 firmware/components/lume-board/lume_board.c:383
+
+[styles] distinct=47 call_sites=109 difficulty=medium; Lume equivalent=partial: prelude diff and ATTR wire exist; native compositing incomplete
+lv_color_black x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1703
+lv_color_hex x15 firmware/components/lume-board/lume_board.c:130, firmware/components/lume-board/lume_board.c:136, firmware/components/lume-board/lume_board.c:153, firmware/components/lume-ui-bridge/lume_ui_bridge.c:524, firmware/components/lume-ui-bridge/lume_ui_bridge.c:525, firmware/components/lume-ui-bridge/lume_ui_bridge.c:633, firmware/components/lume-ui-bridge/lume_ui_bridge.c:635, firmware/components/lume-ui-bridge/lume_ui_bridge.c:643, firmware/components/lume-ui-bridge/lume_ui_bridge.c:760, firmware/components/lume-ui-bridge/lume_ui_bridge.c:818, firmware/components/lume-ui-bridge/lume_ui_bridge.c:821, firmware/components/lume-ui-bridge/lume_ui_bridge.c:986, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1048, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1107, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1816
+lv_color_to_u16 x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:986, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1107, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1816
+lv_color_to_u32 x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:540
+lv_color_white x3 firmware/components/lume-board/lume_board.c:143, firmware/components/lume-ui-bridge/lume_ui_bridge.c:465, firmware/components/lume-ui-bridge/lume_ui_bridge.c:473
+lv_obj_get_style_bg_color x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:540
+lv_obj_get_style_bg_opa x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:539
+lv_obj_get_style_border_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:542
+lv_obj_get_style_opa x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:356, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1649, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1718
+lv_obj_get_style_outline_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:543
+lv_obj_get_style_pad_top x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:545
+lv_obj_get_style_radius x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:541
+lv_obj_get_style_shadow_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:544
+lv_obj_remove_style_all x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1699
+lv_obj_set_style_arc_color x5 firmware/components/lume-ui-bridge/lume_ui_bridge.c:524, firmware/components/lume-ui-bridge/lume_ui_bridge.c:525, firmware/components/lume-ui-bridge/lume_ui_bridge.c:633, firmware/components/lume-ui-bridge/lume_ui_bridge.c:818, firmware/components/lume-ui-bridge/lume_ui_bridge.c:821
+lv_obj_set_style_arc_rounded x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:526
+lv_obj_set_style_arc_width x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:522, firmware/components/lume-ui-bridge/lume_ui_bridge.c:523, firmware/components/lume-ui-bridge/lume_ui_bridge.c:814, firmware/components/lume-ui-bridge/lume_ui_bridge.c:815
+lv_obj_set_style_bg_color x5 firmware/components/lume-board/lume_board.c:130, firmware/components/lume-board/lume_board.c:136, firmware/components/lume-board/lume_board.c:153, firmware/components/lume-ui-bridge/lume_ui_bridge.c:635, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1703
+lv_obj_set_style_bg_opa x8 firmware/components/lume-board/lume_board.c:131, firmware/components/lume-board/lume_board.c:137, firmware/components/lume-board/lume_board.c:154, firmware/components/lume-ui-bridge/lume_ui_bridge.c:435, firmware/components/lume-ui-bridge/lume_ui_bridge.c:529, firmware/components/lume-ui-bridge/lume_ui_bridge.c:530, firmware/components/lume-ui-bridge/lume_ui_bridge.c:636, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1704
+lv_obj_set_style_border_color x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:760
+lv_obj_set_style_border_width x5 firmware/components/lume-board/lume_board.c:138, firmware/components/lume-ui-bridge/lume_ui_bridge.c:436, firmware/components/lume-ui-bridge/lume_ui_bridge.c:531, firmware/components/lume-ui-bridge/lume_ui_bridge.c:757, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1707
+lv_obj_set_style_margin_bottom x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:736, firmware/components/lume-ui-bridge/lume_ui_bridge.c:741
+lv_obj_set_style_margin_left x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:737, firmware/components/lume-ui-bridge/lume_ui_bridge.c:742
+lv_obj_set_style_margin_right x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:735, firmware/components/lume-ui-bridge/lume_ui_bridge.c:740
+lv_obj_set_style_margin_top x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:734, firmware/components/lume-ui-bridge/lume_ui_bridge.c:739
+lv_obj_set_style_max_height x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:674
+lv_obj_set_style_max_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:672
+lv_obj_set_style_min_height x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:673
+lv_obj_set_style_min_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:671
+lv_obj_set_style_opa x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:323, firmware/components/lume-ui-bridge/lume_ui_bridge.c:763, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1533, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1712
+lv_obj_set_style_outline_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:532
+lv_obj_set_style_pad_all x3 firmware/components/lume-ui-bridge/lume_ui_bridge.c:450, firmware/components/lume-ui-bridge/lume_ui_bridge.c:535, firmware/components/lume-ui-bridge/lume_ui_bridge.c:727
+lv_obj_set_style_pad_bottom x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:731
+lv_obj_set_style_pad_column x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:452, firmware/components/lume-ui-bridge/lume_ui_bridge.c:751
+lv_obj_set_style_pad_left x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:732
+lv_obj_set_style_pad_right x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:730
+lv_obj_set_style_pad_row x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:451, firmware/components/lume-ui-bridge/lume_ui_bridge.c:750
+lv_obj_set_style_pad_top x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:729
+lv_obj_set_style_radius x5 firmware/components/lume-board/lume_board.c:139, firmware/components/lume-ui-bridge/lume_ui_bridge.c:437, firmware/components/lume-ui-bridge/lume_ui_bridge.c:534, firmware/components/lume-ui-bridge/lume_ui_bridge.c:754, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1706
+lv_obj_set_style_shadow_width x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:533
+lv_obj_set_style_text_align x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:680
+lv_obj_set_style_text_color x4 firmware/components/lume-board/lume_board.c:143, firmware/components/lume-ui-bridge/lume_ui_bridge.c:465, firmware/components/lume-ui-bridge/lume_ui_bridge.c:473, firmware/components/lume-ui-bridge/lume_ui_bridge.c:643
+lv_obj_set_style_text_font x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:704
+lv_obj_set_style_text_letter_space x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:708
+lv_obj_set_style_text_line_space x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:711
+lv_obj_set_style_translate_x x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:675, firmware/components/lume-ui-bridge/lume_ui_bridge.c:676
+lv_obj_set_style_translate_y x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:677, firmware/components/lume-ui-bridge/lume_ui_bridge.c:678
+
+[flex layout] distinct=5 call_sites=10 difficulty=very high; Lume equivalent=no: LVGL solves flex, sizing and alignment today
+lv_obj_set_flex_align x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:290
+lv_obj_set_flex_flow x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:715
+lv_obj_set_flex_grow x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:746
+lv_obj_update_layout x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1204
+lv_pct x6 firmware/components/lume-ui-bridge/lume_ui_bridge.c:278, firmware/components/lume-ui-bridge/lume_ui_bridge.c:279, firmware/components/lume-ui-bridge/lume_ui_bridge.c:655, firmware/components/lume-ui-bridge/lume_ui_bridge.c:659, firmware/components/lume-ui-bridge/lume_ui_bridge.c:676, firmware/components/lume-ui-bridge/lume_ui_bridge.c:678
+
+[label/fonts] distinct=3 call_sites=7 difficulty=very high; Lume equivalent=partial: vendored glyph bitmaps exist; no independent shaping/line-break/blitter
+lv_label_create x3 firmware/components/lume-board/lume_board.c:141, firmware/components/lume-ui-bridge/lume_ui_bridge.c:460, firmware/components/lume-ui-bridge/lume_ui_bridge.c:470
+lv_label_set_long_mode x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:688
+lv_label_set_text x3 firmware/components/lume-board/lume_board.c:142, firmware/components/lume-ui-bridge/lume_ui_bridge.c:472, firmware/components/lume-ui-bridge/lume_ui_bridge.c:625
+
+[canvas buffers] distinct=8 call_sites=14 difficulty=medium; Lume equivalent=partial: lume_raster and RGB565 canvas exist; image cache/blit migration remains
+lv_canvas_create x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:504
+lv_canvas_finish_layer x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1051
+lv_canvas_init_layer x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:1044
+lv_canvas_set_buffer x4 firmware/components/lume-ui-bridge/lume_ui_bridge.c:506, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1042, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1052, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1180
+lv_image_cache_drop x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:96, firmware/components/lume-ui-bridge/lume_ui_bridge.c:919
+lv_image_create x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:552, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1689
+lv_image_set_inner_align x1 firmware/components/lume-ui-bridge/lume_ui_bridge.c:554
+lv_image_set_src x2 firmware/components/lume-ui-bridge/lume_ui_bridge.c:928, firmware/components/lume-ui-bridge/lume_ui_bridge.c:1690
