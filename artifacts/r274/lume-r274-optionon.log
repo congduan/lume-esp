@@ -1,0 +1,11 @@
+make[1]: *** [CMakeFiles/Makefile2:3918: esp-idf/esptool_py/CMakeFiles/app_check_size.dir/all] Error 2
+make: *** [Makefile:136: all] Error 2
+[0;33mHINT: The issue is better to resolve by replacing format specifiers to 'PRI'-family macros (include <inttypes.h> header file).[0m
+make failed with exit code 2, output of the command is in the /tmp/lume-r274-wt/firmware/build/log/idf_py_stderr_output_452914 and /tmp/lume-r274-wt/firmware/build/log/idf_py_stdout_output_452914
+===SIZE===
+│ Flash Code          │      2061624 │          │                │               │
+│ DIRAM               │       237479 │    69.49 │         104281 │        341760 │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+Total image size: 3048395 bytes (.bin may be padded larger)
+===option check===
+1
