@@ -1,0 +1,11 @@
+bundle /tmp/lume-r286-wt/examples/watchface: source 13542 bytes; payload 13542 bytes; frame 13554 bytes (source)
+I (1739) lume-engine: engine task up (pinned core 1), PSRAM free=5431788 bytes
+I (1786) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1919) lume-engine: app eval ok; entering event loop
+I (2722) lume-engine: engine recv RELOAD -> recycle runtime
+I (2959) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (3208) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 370165720 + core1 111263707 insns in 12.1s wall = 39.9 Minsn/s; emulated 8.000s (1920000000 cycles); 515060 exceptions, 31131 interrupts
+TFT: /tmp/lume-r286-wt/artifacts/r286/emu-off/watchface/tft.png
+serial: /tmp/lume-r286-wt/artifacts/r286/emu-off/watchface/serial.log
+EMU mode=off app=watchface rc=0

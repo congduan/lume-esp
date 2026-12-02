@@ -3068,3 +3068,55 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   physics, or board acceptance; those remain deferred to K4/K5 and board
   bring-up. `letterSpacing`/`lineHeight` metrics and default widget theme
   chrome require bridge-level alignment in K5.
+
+# r286 K5 first cut — option-on render output (firmware end-to-end; board acceptance pending)
+
+This round wires `CONFIG_LUME_RENDER_ENGINE=y` from the wire queue to the CO5300
+QSPI panel. The default OFF path is unchanged and byte-identical to K4. The
+following are explicit, measured/observed limits of this first cut — not silent
+simplifications. Evidence and raw logs: `docs/r286-report.md`, `artifacts/r286/`.
+
+- **Not all wire ops cross the option-on boundary.** `CREATE`, `SET_ATTR`,
+  `REMOVE`, `RESET`, `SET_PRESS`, `SET_GESTURE`, `CANVAS_DRAW` (CLEAR/RECT/LINE/
+  CIRCLE/ARC/FILL_CIRCLE/FILL_ELLIPSE/ELLIPSE/TEXT), `CANVAS_BATCH` and
+  `CANVAS_INVALIDATE` are consumed. Retained canvas paths/sprites,
+  `IMAGE_SOURCE`, `RAYCAST_RENDER`, `RAYCAST_BARRIER`, animation ops, and the
+  LVGL transition cover/reveal handshake are accepted by the queue but do not
+  affect the option-on frame. Observed consequence: the engine's
+  `transition: cover wait timed out, proceeding` warning on reload is benign.
+  K5 completion requires wiring the remaining ops or an explicit compatibility
+  decision.
+- **Full-frame commit, not dirty-band commit.** The draw list computes a
+  conservative dirty union, but the option-on flush sends the entire 480x480
+  RGB565 surface in 40-line DMA bands every time any wire record sets the dirty
+  flag. The LVGL path's partial-refresh behaviour is not reproduced; no
+  dirty-repaint p50/p95 claim is made. The QSPI init, command encoding, column
+  offset and byte swap are the existing CO5300 path.
+- **One-shot PSRAM pool, no fallback.** A single 594,564 B PSRAM allocation is
+  made at boot for nodes, rects, hit records, a 384-command draw list and the
+  frame buffer. Failure logs an error and leaves the option-on screen at
+  background. The shipped `firmware/sdkconfig.lume-render` snapshot predates
+  PSRAM enablement (`# CONFIG_SPIRAM is not set`), so an option-on image built
+  from it cannot evaluate any app (`RELOAD ERR oom`). The runnable option-on
+  profile is `artifacts/r286/sdkconfig.lume-render-psram` (current default
+  config plus only `CONFIG_LUME_RENDER_ENGINE=y`).
+- **LVGL is retained as a display shell.** With the option on, the LVGL display
+  object is still created for panel IO, capture hooks and the drain timer, but
+  its refresh timer is paused and `flush_cb` returns early so the empty LVGL
+  object tree cannot overwrite lume-render frames. This is a K5 interim state,
+  not K6's LVGL removal.
+- **Layout/paint fidelity is first-cut.** The engine assigns node ids in
+  post-order; the bridge rebuilds the solver tree in preorder so parent
+  backgrounds paint behind children. Remaining A/B gaps (rounded corners,
+  border, opacity, letter/line spacing, exact LVGL text metrics, button/card
+  placement) are visible in `artifacts/r286/pixel-ab.csv` and the amplified
+  diff PNGs; they are not claimed as pixel parity.
+- **Scroll and gesture parity inherited from K4.** `SCROLL_DIR`/`SCROLL_Y` set
+  hit flags but do not translate the draw-list clip; scroll offset, swipe
+  direction/velocity, long-press and double-tap remain unmodelled. The K4 hit
+  pipeline drives press/gesture sinks but not the scroll sink.
+- **Canvas raster is opaque and colour-key based.** Canvas text uses the K2
+  blitter with the default 14 px face; full-canvas `IMAGE` blits use the shared
+  raster colour-key rule (source 0x0000 skipped). Alpha planes and the
+  single-buffer/double-buffer publication timing of the LVGL canvas path are
+  not reproduced.

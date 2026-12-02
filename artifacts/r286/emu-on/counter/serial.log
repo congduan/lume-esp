@@ -1,0 +1,192 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Dec  3 2026 03:21:56
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00640000
+I (8) boot:  3 storage          Unknown data     01 83 00750000 00100000
+I (8) boot: End of partition table
+I (8) esp_image: segment 0: paddr=00010020 vaddr=3c200020 size=dbd14h (900372) map
+I (68) esp_image: segment 1: paddr=000ebd3c vaddr=3fca0d00 size=042dch ( 17116) load
+I (70) esp_image: segment 2: paddr=000f0020 vaddr=42000020 size=1f661ch (2057756) map
+I (208) esp_image: segment 3: paddr=002e6644 vaddr=3fca4fdc size=017f8h (  6136) load
+I (208) esp_image: segment 4: paddr=002e7e44 vaddr=40374000 size=1cc94h (117908) load
+I (219) esp_image: segment 5: paddr=00304ae0 vaddr=50000000 size=00020h (    32) load
+I (219) esp_image: segment 6: paddr=00304b08 vaddr=600fe000 size=00030h (    48) load
+I (224) boot: Loaded app from partition at offset 0x10000
+I (224) boot: Disabling RNG early entropy source...
+I (225) octal_psram: vendor id    : 0x0d (AP)
+I (225) octal_psram: dev id       : 0x01 (generation 2)
+I (225) octal_psram: density      : 0x03 (64 Mbit)
+I (225) octal_psram: good-die     : 0x01 (Pass)
+I (225) octal_psram: Latency      : 0x01 (Fixed)
+I (225) octal_psram: VCC          : 0x00 (1.8V)
+I (225) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (225) octal_psram: BurstType    : 0x00 ( Wrap)
+I (225) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (225) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (225) octal_psram: DriveStrength: 0x00 (1/1)
+I (225) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (226) esp_psram: Found 8MB PSRAM device
+I (226) esp_psram: Speed: 80MHz
+I (233) mmu_psram: Read only data copied and mapped to SPIRAM
+I (250) mmu_psram: Instructions copied and mapped to SPIRAM
+I (250) cpu_start: Multicore app
+I (275) esp_psram: SPI SRAM memory test OK
+I (284) cpu_start: Pro cpu start user code
+I (284) cpu_start: cpu freq: 240000000 Hz
+I (284) app_init: Application information:
+I (284) app_init: Project name:     lume
+I (284) app_init: App version:      v0.5.0-63-gc0d6965-dirty
+I (284) app_init: Compile time:     Dec  3 2026 03:23:33
+I (284) app_init: ELF file SHA256:  6f92ed209...
+I (284) app_init: ESP-IDF:          v5.5.5
+I (284) efuse_init: Min chip rev:     v0.0
+I (284) efuse_init: Max chip rev:     v0.99 
+I (284) efuse_init: Chip rev:         v0.0
+I (284) heap_init: Initializing. RAM available for dynamic allocation:
+I (284) heap_init: At 3FCBBD08 len 0002DA08 (182 KiB): RAM
+I (284) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (284) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (284) esp_psram: Adding pool of 5248K of PSRAM memory to heap allocator
+I (284) esp_psram: Adding pool of 16K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (284) spi_flash: detected chip: generic
+I (284) spi_flash: flash io: qio
+I (284) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (284) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (285) main_task: Started on CPU0
+I (285) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (285) main_task: Calling app_main()
+I (285) lume: Lume runtime booting...
+I (285) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (296) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1656) lume-display: CO5300 QSPI + LVGL display up (480x480 RGB565, 2x19200 B SRAM draw buf)
+I (1730) lume-touch: checkcode ABCD1234
+I (1732) lume-touch: resolution 480 x 480
+I (1734) lume-touch: chip type 0x0000 project id 0x0000
+I (1734) lume-touch: CST9220 -> LVGL indev ready (addr 0x5a, INT=11)
+I (1735) lume-render-out: PSRAM pool=594564 B (heap 5386688 -> 4780476), frame=480x480 RGB565
+I (1735) lume-ui-bridge: init: queue=384 msgs, drain timer=5ms
+I (1735) lume-board: board init done: CO5300 QSPI + CST9220 + LVGL pipeline up
+I (1735) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1735) lume-engine: engine task up (pinned core 1), PSRAM free=4780476 bytes
+I (1735) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1735) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1737) esp_littlefs: mount failed,  (-84). formatting...
+I (1738) lume-fs: LittleFS mounted at /lume_fs
+I (1739) lume-ota: WiFi OTA token: 6396764c4125ac0ae7b2d51b5db6dc10  (use: lume deploy --host <ip> --token 6396764c4125ac0ae7b2d51b5db6dc10)
+I (1741) lume-display: render flush DMA band=40 lines (38400 B internal)
+I (1744) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1750) main_task: Returned from app_main()
+I (1766) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1766) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1767) pp: pp rom version: e7ae62f
+I (1768) net80211: net80211 rom version: e7ae62f
+I (1769) wifi:wifi driver task: 3fcea750, prio:23, stack:6656, core=0
+I (1770) wifi:wifi firmware version: b9f67df
+I (1771) wifi:wifi certification version: v7.0
+I (1771) wifi:config NVS flash: enabled
+I (1771) wifi:config nano formatting: disabled
+I (1772) wifi:Init data frame dynamic rx buffer num: 32
+I (1773) wifi:Init static rx mgmt buffer num: 5
+I (1773) wifi:Init management short buffer num: 32
+I (1774) wifi:Init dynamic tx buffer num: 32
+I (1774) wifi:Init static tx FG buffer num: 2
+I (1774) wifi:Init static rx buffer size: 1600
+W (1775) wifi:malloc buffer fail
+I (1775) wifi:Init static rx buffer num: 6
+I (1776) wifi:Init dynamic rx buffer num: 32
+E (1776) wifi:Expected to init 10 rx buffer, actual is 6
+I (1777) wifi:Deinit lldesc rx mblock:0
+I (1777) wifi:Deinit lldesc rx mblock:0
+I (1778) wifi:Deinit lldesc rx mblock:0
+I (1778) wifi:Deinit lldesc rx mblock:0
+W (1780) wifi_init: Failed to unregister Rx callbacks
+E (1780) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (1781) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (1781) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (1782) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1885) lume-engine: script cache '<lume-prelude>': compiled 118918 bytes total (118902 body), qjs 0.18.0, src hash 0x34f01d3d
+I (1907) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1910) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+W (1910) lume-net: WiFi not initialized (init failed / not called)
+I (1915) lume-engine: app eval ok; entering event loop
+[script] t=2.500s serial-file (2261 bytes)
+I (2692) lume-engine: engine recv RELOAD -> recycle runtime
+W (3043) lume-engine: transition: cover wait timed out, proceeding
+I (3052) pp: pp rom version: e7ae62f
+I (3052) net80211: net80211 rom version: e7ae62f
+I (3054) wifi:wifi driver task: 3fcea740, prio:23, stack:6656, core=0
+I (3055) wifi:wifi firmware version: b9f67df
+I (3055) wifi:wifi certification version: v7.0
+I (3056) wifi:config NVS flash: enabled
+I (3056) wifi:config nano formatting: disabled
+I (3057) wifi:Init data frame dynamic rx buffer num: 32
+I (3057) wifi:Init static rx mgmt buffer num: 5
+I (3058) wifi:Init management short buffer num: 32
+I (3058) wifi:Init dynamic tx buffer num: 32
+I (3059) wifi:Init static tx FG buffer num: 2
+I (3059) wifi:Init static rx buffer size: 1600
+W (3060) wifi:malloc buffer fail
+I (3060) wifi:Init static rx buffer num: 0
+I (3061) wifi:Init dynamic rx buffer num: 32
+E (3061) wifi:Expected to init 10 rx buffer, actual is 0
+I (3062) wifi:Deinit lldesc rx mblock:0
+I (3062) wifi:Deinit lldesc rx mblock:0
+I (3063) wifi:Deinit lldesc rx mblock:0
+I (3063) wifi:Deinit lldesc rx mblock:0
+W (3064) wifi_init: Failed to unregister Rx callbacks
+E (3064) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (3065) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (3065) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (3066) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (3096) lume-engine: app eval ok; entering event loop
+
+[emu] stop: Halted — core0 90887427 + core1 60473562 insns in 4.5s wall = 33.6 Minsn/s; emulated 8.000s (1920000000 cycles); 346815 exceptions, 29730 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int3       6839  sources [79]
+  core0 int5       7887  sources [57]
+  core0 int9       3427  sources [42]
+  core0 int12       118  sources []
+  core0 int13      3151  sources [96]
+  core1 int0        403  sources [80]
+  core1 int1       7905  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 48778 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 15675 built (0 cache flushes) core0, 57693 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /tmp/lume-r286-wt/artifacts/r286/emu-on/counter/tft.png

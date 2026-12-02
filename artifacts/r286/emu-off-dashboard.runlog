@@ -1,0 +1,11 @@
+bundle /tmp/lume-r286-wt/examples/dashboard: source 42604 bytes; payload 42604 bytes; frame 42616 bytes (source)
+I (1739) lume-engine: engine task up (pinned core 1), PSRAM free=5431788 bytes
+I (1786) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1919) lume-engine: app eval ok; entering event loop
+I (2798) lume-engine: engine recv RELOAD -> recycle runtime
+I (3034) lume-engine: runtime up; eval app '<embedded-demo>' (42604 bytes)
+I (3225) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 216731085 + core1 112566191 insns in 8.8s wall = 37.4 Minsn/s; emulated 8.000s (1920000000 cycles); 581640 exceptions, 29791 interrupts
+TFT: /tmp/lume-r286-wt/artifacts/r286/emu-off/dashboard/tft.png
+serial: /tmp/lume-r286-wt/artifacts/r286/emu-off/dashboard/serial.log
+EMU mode=off app=dashboard rc=0

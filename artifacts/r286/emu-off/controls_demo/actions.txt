@@ -1,0 +1,10 @@
+2.500 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-aa
+2.510 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ab
+2.520 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ac
+2.530 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ad
+2.540 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ae
+2.550 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-af
+2.560 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ag
+2.570 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ah
+2.580 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-ai
+2.590 serial-file /tmp/lume-r286-wt/artifacts/r286/emu-off/controls_demo/app.frame.part-aj
