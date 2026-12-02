@@ -1,0 +1,143 @@
+FIXTURE row_start                (iters=2 conv=1):
+  node[0] ours=(0,0,300,100) lvgl=(0,0,300,100) EXACT
+  node[1] ours=(10,8,50,30) lvgl=(10,8,50,30) EXACT
+  node[2] ours=(72,8,70,40) lvgl=(72,8,70,40) EXACT
+  node[3] ours=(154,8,40,20) lvgl=(154,8,40,20) EXACT
+FIXTURE row_center_odd           (iters=2 conv=1):
+  node[0] ours=(0,0,300,101) lvgl=(0,0,300,101) EXACT
+  node[1] ours=(75,35,60,31) lvgl=(75,35,60,31) EXACT
+  node[2] ours=(145,25,80,51) lvgl=(145,25,80,51) EXACT
+FIXTURE row_end_margin           (iters=2 conv=1):
+  node[0] ours=(0,0,300,100) lvgl=(0,0,300,100) EXACT
+  node[1] ours=(186,59,40,30) lvgl=(186,59,40,30) EXACT
+  node[2] ours=(240,41,50,50) lvgl=(240,41,50,50) EXACT
+FIXTURE row_space_between        (iters=2 conv=1):
+  node[0] ours=(0,0,320,80) lvgl=(0,0,320,80) EXACT
+  node[1] ours=(10,30,40,20) lvgl=(10,30,40,20) EXACT
+  node[2] ours=(125,20,60,40) lvgl=(125,20,60,40) EXACT
+  node[3] ours=(260,25,50,30) lvgl=(260,25,50,30) EXACT
+FIXTURE row_space_around         (iters=2 conv=1):
+  node[0] ours=(0,0,300,80) lvgl=(0,0,300,80) EXACT
+  node[1] ours=(30,30,40,20) lvgl=(30,30,40,20) EXACT
+  node[2] ours=(130,30,40,20) lvgl=(130,30,40,20) EXACT
+  node[3] ours=(230,30,40,20) lvgl=(230,30,40,20) EXACT
+FIXTURE row_space_evenly         (iters=2 conv=1):
+  node[0] ours=(0,0,300,80) lvgl=(0,0,300,80) EXACT
+  node[1] ours=(66,30,40,20) lvgl=(66,30,40,20) EXACT
+  node[2] ours=(172,30,60,20) lvgl=(172,30,60,20) EXACT
+FIXTURE column_center_border     (iters=2 conv=1):
+  node[0] ours=(0,0,200,240) lvgl=(0,0,200,240) EXACT
+  node[1] ours=(60,78,80,30) lvgl=(60,78,80,30) EXACT
+  node[2] ours=(40,122,120,40) lvgl=(40,122,120,40) EXACT
+FIXTURE column_stretch           (iters=2 conv=1):
+  node[0] ours=(0,0,240,200) lvgl=(0,0,240,200) EXACT
+  node[1] ours=(10,0,220,40) lvgl=(10,0,220,40) EXACT
+  node[2] ours=(10,48,90,40) lvgl=(10,48,90,40) EXACT
+FIXTURE grow_proportional_rem    (iters=2 conv=1):
+  node[0] ours=(0,0,320,60) lvgl=(0,0,320,60) EXACT
+  node[1] ours=(10,15,50,30) lvgl=(10,15,50,30) EXACT
+  node[2] ours=(70,15,73,30) lvgl=(70,15,73,30) EXACT
+  node[3] ours=(153,15,73,30) lvgl=(153,15,73,30) EXACT
+  node[4] ours=(236,15,74,30) lvgl=(236,15,74,30) EXACT
+FIXTURE grow_min_max_clamp       (iters=2 conv=1):
+  node[0] ours=(0,0,300,60) lvgl=(0,0,300,60) EXACT
+  node[1] ours=(0,0,50,30) lvgl=(0,0,50,30) EXACT
+  node[2] ours=(60,0,50,30) lvgl=(60,0,50,30) EXACT
+  node[3] ours=(120,0,180,30) lvgl=(120,0,180,30) EXACT
+FIXTURE percent_with_margin      (iters=2 conv=1):
+  node[0] ours=(0,0,400,200) lvgl=(0,0,400,200) EXACT
+  node[1] ours=(25,10,170,180) lvgl=(25,10,170,180) EXACT
+  node[2] ours=(200,10,90,90) lvgl=(200,10,90,90) EXACT
+FIXTURE wrap_row_tracks          (iters=2 conv=1):
+  node[0] ours=(0,0,220,200) lvgl=(0,0,220,200) EXACT
+  node[1] ours=(20,45,80,30) lvgl=(20,45,80,30) EXACT
+  node[2] ours=(110,40,90,40) lvgl=(110,40,90,40) EXACT
+  node[3] ours=(25,97,80,25) lvgl=(25,97,80,25) EXACT
+  node[4] ours=(115,92,80,35) lvgl=(115,92,80,35) EXACT
+  node[5] ours=(60,139,100,20) lvgl=(60,139,100,20) EXACT
+FIXTURE wrap_column_tracks       (iters=2 conv=1):
+  node[0] ours=(0,0,240,130) lvgl=(0,0,240,130) EXACT
+  node[1] ours=(10,10,60,50) lvgl=(10,10,60,50) EXACT
+  node[2] ours=(10,68,80,50) lvgl=(10,68,80,50) EXACT
+  node[3] ours=(102,10,50,60) lvgl=(102,10,50,60) EXACT
+  node[4] ours=(102,78,70,40) lvgl=(102,78,70,40) EXACT
+FIXTURE wrap_oversized_item      (iters=2 conv=1):
+  node[0] ours=(0,0,100,160) lvgl=(0,0,100,160) EXACT
+  node[1] ours=(0,0,140,30) lvgl=(0,0,140,30) EXACT
+  node[2] ours=(0,40,50,25) lvgl=(0,40,50,25) EXACT
+FIXTURE absolute_and_anchor      (iters=2 conv=1):
+  node[0] ours=(0,0,300,200) lvgl=(0,0,300,200) EXACT
+  node[1] ours=(110,80,80,40) lvgl=(110,80,80,40) EXACT
+  node[2] ours=(226,164,40,20) lvgl=(226,164,40,20) EXACT
+  node[3] ours=(125,126,50,16) lvgl=(125,126,50,16) EXACT
+FIXTURE text_intrinsic_content   (iters=2 conv=1):
+  node[0] ours=(0,0,480,480) lvgl=(0,0,480,480) EXACT
+  node[1] ours=(20,30,77,60) lvgl=(20,30,77,60) EXACT
+  node[2] ours=(32,38,20,16) lvgl=(32,38,20,16) EXACT
+  node[3] ours=(32,60,53,22) lvgl=(32,60,53,22) EXACT
+FIXTURE percent_content_cycle    (iters=2 conv=1):
+  node[0] ours=(0,0,480,480) lvgl=(0,0,480,480) EXACT
+  node[1] ours=(0,0,28,22) lvgl=(0,0,28,22) EXACT
+  node[2] ours=(10,8,8,6) lvgl=(10,8,8,6) EXACT
+FIXTURE container_overflow_small (iters=2 conv=1):
+  node[0] ours=(0,0,100,60) lvgl=(0,0,100,60) EXACT
+  node[1] ours=(0,0,80,30) lvgl=(0,0,80,30) EXACT
+  node[2] ours=(90,0,70,30) lvgl=(90,0,70,30) EXACT
+  node[3] ours=(170,0,12,30) lvgl=(170,0,12,30) EXACT
+FIXTURE nested_grow_pct_child    (iters=3 conv=1):
+  node[0] ours=(0,0,400,120) lvgl=(0,0,400,120) EXACT
+  node[1] ours=(0,0,100,100) lvgl=(0,0,100,100) EXACT
+  node[2] ours=(120,0,280,100) lvgl=(120,0,280,100) EXACT
+  node[3] ours=(130,0,130,40) lvgl=(130,0,130,40) EXACT
+FIXTURE grow_zero_weight         (iters=2 conv=1):
+  node[0] ours=(0,0,240,60) lvgl=(0,0,240,60) EXACT
+  node[1] ours=(0,0,50,20) lvgl=(0,0,50,20) EXACT
+  node[2] ours=(180,0,60,20) lvgl=(180,0,60,20) EXACT
+FIXTURE row_stretch_vs_auto      (iters=2 conv=1):
+  node[0] ours=(0,0,300,100) lvgl=(0,0,300,100) EXACT
+  node[1] ours=(0,10,60,80) lvgl=(0,10,60,80) EXACT
+  node[2] ours=(70,10,60,10) lvgl=(70,10,60,10) EXACT
+  node[3] ours=(140,10,60,30) lvgl=(140,10,60,30) EXACT
+FIXTURE wrap_with_grow           (iters=2 conv=1):
+  node[0] ours=(0,0,200,160) lvgl=(0,0,200,160) EXACT
+  node[1] ours=(0,0,60,30) lvgl=(0,0,60,30) EXACT
+  node[2] ours=(70,0,130,30) lvgl=(70,0,130,30) EXACT
+  node[3] ours=(0,40,120,30) lvgl=(0,40,120,30) EXACT
+  node[4] ours=(130,40,70,30) lvgl=(130,40,70,30) EXACT
+FIXTURE wrap_auto_suppressed     (iters=2 conv=1):
+  node[0] ours=(0,0,480,480) lvgl=(0,0,480,480) EXACT
+  node[1] ours=(0,0,320,30) lvgl=(0,0,320,30) EXACT
+  node[2] ours=(0,0,100,30) lvgl=(0,0,100,30) EXACT
+  node[3] ours=(110,0,100,30) lvgl=(110,0,100,30) EXACT
+  node[4] ours=(220,0,100,30) lvgl=(220,0,100,30) EXACT
+FIXTURE hidden_child_skipped     (iters=2 conv=1):
+  node[0] ours=(0,0,200,60) lvgl=(0,0,200,60) EXACT
+  node[1] ours=(0,0,40,20) lvgl=(0,0,40,20) EXACT
+  node[2] ours=(0,0,0,0) lvgl=(0,0,50,20) EXACT
+  node[3] ours=(50,0,40,20) lvgl=(50,0,40,20) EXACT
+FIXTURE anchor_outside_sides     (iters=2 conv=1):
+  node[0] ours=(0,0,400,400) lvgl=(0,0,400,400) EXACT
+  node[1] ours=(150,170,100,60) lvgl=(150,170,100,60) EXACT
+  node[2] ours=(150,146,30,20) lvgl=(150,146,30,20) EXACT
+  node[3] ours=(255,190,30,20) lvgl=(255,190,30,20) EXACT
+  node[4] ours=(120,210,30,20) lvgl=(120,210,30,20) EXACT
+  node[5] ours=(185,190,30,20) lvgl=(185,190,30,20) EXACT
+FIXTURE non_flex_aligns          (iters=2 conv=1):
+  node[0] ours=(0,0,300,200) lvgl=(0,0,300,200) EXACT
+  node[1] ours=(130,8,40,20) lvgl=(130,8,40,20) EXACT
+  node[2] ours=(250,8,40,20) lvgl=(250,8,40,20) EXACT
+  node[3] ours=(10,90,40,20) lvgl=(10,90,40,20) EXACT
+  node[4] ours=(10,172,40,20) lvgl=(10,172,40,20) EXACT
+  node[5] ours=(250,172,40,20) lvgl=(250,172,40,20) EXACT
+FIXTURE column_grow_app_shell    (iters=3 conv=1):
+  node[0] ours=(0,0,480,480) lvgl=(0,0,480,480) EXACT
+  node[1] ours=(16,16,448,48) lvgl=(16,16,448,48) EXACT
+  node[2] ours=(16,72,448,328) lvgl=(16,72,448,328) EXACT
+  node[3] ours=(16,72,145,328) lvgl=(16,72,145,328) EXACT
+  node[4] ours=(173,72,290,328) lvgl=(173,72,290,328) EXACT
+  node[5] ours=(16,408,448,56) lvgl=(16,408,448,56) EXACT
+FIXTURE space_around_single      (iters=2 conv=1):
+  node[0] ours=(0,0,200,60) lvgl=(0,0,200,60) EXACT
+  node[1] ours=(80,20,40,20) lvgl=(80,20,40,20) EXACT
+
+TOTAL_DIFFS=0

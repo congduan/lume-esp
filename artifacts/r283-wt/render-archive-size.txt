@@ -1,0 +1,7 @@
+   text	   data	    bss	    dec	    hex	filename
+   6301	      0	      0	   6301	   189d	lume_render.c.obj (ex build/esp-idf/lume-render/liblume-render.a)
+   1995	      0	      0	   1995	    7cb	lume_render_text.c.obj (ex build/esp-idf/lume-render/liblume-render.a)
+    673	      0	      0	    673	    2a1	lume_render_font.c.obj (ex build/esp-idf/lume-render/liblume-render.a)
+ 116006	      0	      0	 116006	  1c526	lume_render_fonts.c.obj (ex build/esp-idf/lume-render/liblume-render.a)
+   7752	      0	      0	   7752	   1e48	lume_render_layout.c.obj (ex build/esp-idf/lume-render/liblume-render.a)
+ 132727	      0	      0	 132727	  20677	(TOTALS)

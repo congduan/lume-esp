@@ -1,0 +1,104 @@
+=== 10-APP REPRESENTATIVE GEOMETRY CHECK (ours vs real LVGL 9.x) ===
+  SPOT10 archive_view     nodes= 18 flex= 5 grow= 1 iters=2 exact= 18/ 18 diffs=0 (text_diff=0) solve=17.56 us
+  SPOT10 ble_uart         nodes= 29 flex= 9 grow= 3 iters=2 exact= 29/ 29 diffs=0 (text_diff=0) solve=47.21 us
+  SPOT10 calculator       nodes= 29 flex= 8 grow=18 iters=2 exact= 29/ 29 diffs=0 (text_diff=0) solve=4.64 us
+  SPOT10 counter          nodes= 16 flex= 6 grow= 0 iters=2 exact= 16/ 16 diffs=0 (text_diff=0) solve=24.74 us
+  SPOT10 device_monitor   nodes= 28 flex= 9 grow= 0 iters=2 exact= 26/ 26 diffs=0 (text_diff=0) solve=62.93 us
+  SPOT10 files            nodes= 26 flex= 3 grow= 4 iters=3 exact= 16/ 16 diffs=0 (text_diff=0) solve=3.09 us
+  SPOT10 gestures         nodes= 23 flex= 8 grow= 6 iters=3 exact= 23/ 23 diffs=0 (text_diff=0) solve=40.89 us
+  SPOT10 launcher_grid    nodes= 51 flex=15 grow= 0 iters=2 exact= 50/ 50 diffs=0 (text_diff=0) solve=6.96 us
+  SPOT10 settings         nodes=115 flex=15 grow=42 iters=2 exact= 23/ 23 diffs=0 (text_diff=0) solve=5.67 us
+  SPOT10 weather          nodes= 48 flex= 8 grow= 0 iters=2 exact= 48/ 48 diffs=0 (text_diff=0) solve=11.77 us
+
+=== ALL 84 APPS SUMMARY ===
+Converged: 84/84 | Visible nodes exact vs LVGL: 1170/1170 (diffs=0)
+Spot-10 exact: 10/10
+
+=== PER-APP LAYOUT SOLVE LATENCY (host CPU, 84 apps, 2000 iters/app) ===
+app,nodes,flex,grow,text,solve_us
+abc123,4,1,0,2,0.397
+adc_meter,19,2,0,9,5.117
+ai_chat,16,8,0,5,55.128
+app_manager,7,1,0,1,5.733
+archive_view,18,5,1,7,17.558
+async_demo,4,1,0,1,3.623
+aurora_clock,9,0,0,4,0.636
+ble_uart,29,9,3,16,47.212
+calculator,29,8,18,1,4.643
+clock,5,1,0,2,5.708
+clock_round,11,1,0,6,3.696
+color_demo,9,0,0,3,0.666
+compass,9,0,0,5,0.696
+control_center,17,5,0,1,1.771
+controls_demo,16,0,0,7,1.167
+counter,16,6,0,6,24.743
+crypto_check,20,5,0,10,44.579
+dashboard,28,4,0,14,32.773
+dashboard_round,3,0,0,0,0.200
+device_monitor,28,9,0,16,62.928
+files,26,3,4,12,3.091
+fishtank,3,0,0,0,0.204
+fitness,7,0,0,0,0.494
+flapdot,7,0,0,4,2.941
+fluid_sph,8,0,0,3,0.572
+frogger,6,0,0,3,16.303
+game_of_life,7,0,0,3,0.480
+games_2048,38,0,0,19,12.181
+games_breakout,42,0,0,3,13.933
+games_snake,6,0,0,3,8.748
+games_tetris,12,0,0,6,15.819
+gestures,23,8,6,10,40.889
+golf,8,0,0,5,1.999
+gravity_ball,3,0,0,0,0.222
+heart_curve,12,4,0,5,23.896
+hr_monitor,22,4,0,12,14.049
+image_gallery,19,6,1,7,25.148
+img_view,11,2,2,3,2.239
+imu_poll,21,9,0,10,31.398
+invaders,6,0,0,3,17.275
+ipod_music,18,0,0,9,1.344
+keyboard_demo,40,5,0,3,4.166
+launcher,43,13,0,11,27.851
+launcher_grid,51,15,0,14,6.959
+lcd_dual,8,0,0,5,40.616
+luna,3,0,0,0,0.195
+mario,7,0,0,1,4.779
+memory,7,0,0,3,14.187
+minesweeper,8,0,0,4,14.453
+minigolf,11,0,0,4,0.788
+mochi,8,0,0,3,0.596
+music_player,27,0,0,4,1.065
+net_check,3,1,0,1,4.255
+nettest_open,3,0,0,1,5.958
+particles,8,0,0,3,0.577
+pet,10,0,0,6,0.724
+piano,35,0,0,9,2.535
+plasma,3,0,0,0,0.194
+power_demo,12,4,0,6,31.256
+raycast,7,0,0,3,0.483
+scroller,10,0,0,3,18.035
+settings,115,15,42,16,5.670
+shell_demo,36,11,0,15,30.616
+simon,7,0,0,4,5.854
+skycombat,3,0,0,0,0.198
+skyfire,5,0,0,2,0.350
+sokoban,10,0,0,4,24.159
+sparkline_demo,13,0,0,7,0.976
+spectrum,7,0,0,4,0.511
+spectrum_music,5,0,0,0,0.335
+speedometer,20,1,0,13,3.801
+storybook,22,0,0,7,0.641
+svg_icon,1,0,0,0,0.053
+timer_kit,24,3,0,2,7.775
+typewriter,6,2,0,3,7.716
+typewriter_min,2,0,0,1,0.321
+vec_demo,10,4,0,3,9.591
+voice_assistant,10,0,0,6,0.727
+watchface,102,0,0,35,0.818
+weather,48,8,0,20,11.770
+web_config,5,1,0,3,14.217
+wordle,40,5,0,2,4.756
+wordring,9,0,0,3,16.679
+ws_echo,6,1,0,3,16.925
+
+SUMMARY_US min=0.053 p50=4.756 p95=40.616 max=62.928 mean=10.671 total=896.331
