@@ -45,6 +45,7 @@ function fRnd(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; ret
 function fState(seed) {
   var s = { seed: (seed >>> 0) || 1, p: new Float32Array(FN * FSTRIDE),
     old: new Float32Array(FN * 2), head: new Int32Array(FGW * FGH),
+    visc: new Float32Array(FN * 2),
     next: new Int32Array(FN), rho: new Float32Array(FN),
     rn: new Float32Array(FN), pr: new Float32Array(FN),
     pn: new Float32Array(FN), tick: 0 };
@@ -64,9 +65,10 @@ function fState(seed) {
  * displacements. Pass 3 applies approaching-pair viscosity impulses. Finally
  * velocity is recovered from the position delta and walls bounce. */
 function fStep(s, gx, gy, dt) {
-  var p = s.p, old = s.old, head = s.head, next = s.next;
+  var p = s.p, old = s.old, visc = s.visc, head = s.head, next = s.next;
   var rho = s.rho, rn = s.rn, pr = s.pr, pn = s.pn;
   var i, o, q, c, cx, cy, j, k, dx, dy, d2, d, r, nx, ny, u, imp;
+  visc.fill(0);
   for (i = 0; i < FN; i++) {
     o = i * FSTRIDE;
     old[i * 2] = p[o]; old[i * 2 + 1] = p[o + 1];
@@ -156,10 +158,10 @@ function fStep(s, gx, gy, dt) {
               d = Math.sqrt(d2); r = 1 - d / FH;
               nx = dx / d; ny = dy / d;
               u = (p[o + 2] - p[q + 2]) * nx + (p[o + 3] - p[q + 3]) * ny;
-              if (u > 0) {
-                imp = dt * r * (FSIGMA * u + FBETA * u * u) * 0.5;
-                p[o + 2] -= imp * nx; p[o + 3] -= imp * ny;
-                p[q + 2] += imp * nx; p[q + 3] += imp * ny;
+              if (u < 0) {
+                imp = dt * r * (-FSIGMA * u + FBETA * u * u) * 0.5;
+                visc[i * 2] += imp * nx; visc[i * 2 + 1] += imp * ny;
+                visc[k * 2] -= imp * nx; visc[k * 2 + 1] -= imp * ny;
               }
             }
           }
@@ -170,7 +172,8 @@ function fStep(s, gx, gy, dt) {
   }
   for (i = 0; i < FN; i++) {
     o = i * FSTRIDE;
-    var vx = (p[o] - old[i * 2]) / dt, vy = (p[o + 1] - old[i * 2 + 1]) / dt;
+    var vx = (p[o] - old[i * 2]) / dt + visc[i * 2];
+    var vy = (p[o + 1] - old[i * 2 + 1]) / dt + visc[i * 2 + 1];
     var sp2 = vx * vx + vy * vy;
     if (sp2 > FMAXV * FMAXV) {
       var f = FMAXV / Math.sqrt(sp2); vx *= f; vy *= f;
