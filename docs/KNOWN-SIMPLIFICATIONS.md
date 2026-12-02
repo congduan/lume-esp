@@ -3028,3 +3028,23 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   （含 UI 队列不 OOM、app eval、截图布局）才能重启本项。以上全部为静态/宿主证据；
   真机 heap 水位、连续块、FPS p95、撕裂与功耗仍 deferred to board bring-up。
   > **r281 复审**：重启条件未触发，维持暂缓；实证：`firmware/sdkconfig:2695` 仍为 `CONFIG_LUME_DRAW_BUF_LINES=20`，`firmware/components/lume-ui-bridge/lume_ui_bridge.c:39` 仍为 `UI_QUEUE_LEN 384`；`firmware/components/lume-perf/lume_perf.c:54` 的 `heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|DMA)` 仅为诊断读数，未见 48 行矩阵重跑或启动期稳定 ≥92,160 B 连续块的实测结论。
+# r282 K2 render text prototype (host verified; K5 acceptance pending)
+
+- The optional `lume-render` text path is not connected to the board or UI
+  bridge. Its glyph table contains all 157 symbols in each Montserrat 14/20/32
+  source and 447 selected symbols from `lume_font_sc_16` (including the ASCII
+  space). A lexical scan of 83 app sources found 458 distinct non-ASCII code
+  points; 12 are absent from the existing LVGL CJK source. One is present in
+  Montserrat, leaving 11 absent from all four sources. Dynamic text or
+  external apps may need more. Full Unicode coverage needs K5 validation.
+- The host text path handles UTF-8, kerning classes, newlines, bounded wrap,
+  clip, single-line dots and left/center/right alignment. LVGL's full Unicode
+  line-break rules, multi-line dots, label scrolling, opacity, the one explicit
+  `letterSpacing: 1` example site, screenshot parity and on-device text feel
+  remain unverified. The K2 Latin/CJK pixelwise LVGL fixtures and same-app
+  dirty-redraw p50/p95 probe remain open. The default LVGL backend remains active.
+- Both firmware configurations build, but the optional component has no
+  bridge caller. Section garbage collection therefore removes its functions
+  and font table from the final image even when its option is on. The component
+  archive, host harness and `build-on` log prove compilation, not runtime use;
+  image cost must be remeasured when K3/K5 connects the alternate backend.
