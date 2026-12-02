@@ -3047,3 +3047,23 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   and font table from the final image even when its option is on. The component
   archive, host harness and `build-on` log prove compilation, not runtime use;
   image cost must be remeasured when K3/K5 connects the alternate backend.
+
+# r283 K3 render layout solver (host verified; K4/K5 acceptance pending)
+
+- `lume_render_layout.c` implements an iterative, zero-malloc, pure-integer
+  (0.01% fixed-point) flex/absolute/anchor layout solver behind
+  `CONFIG_LUME_RENDER_ENGINE`, including explicit `row-wrap` and `column-wrap`.
+  Host verification matches vendored LVGL 9.x geometry on 28/28 fixture suites
+  (`TOTAL_DIFFS=0`) and 1,170/1,170 visible nodes across 84 bundled example
+  apps (`artifacts/r283-wt/`), with freestanding `tests/lume_render_layout.c`
+  passing 33/33 checks.
+- The layout solver is not yet connected to `lume-ui-bridge` (K5) or touch hit
+  testing (K4), so `--gc-sections` drops `lume_render_layout.c.obj` (7,752 B
+  text, 0 B data/bss in `liblume-render.a`) from the option-on firmware image.
+  Default-off build remains byte-identical to K1/K2 baseline (`2,055,728` Flash
+  Code / `247,191` DIRAM / `16,384` IRAM, 0 `lume_render` symbols).
+- Host geometry parity and µs solve benchmarks (`p50=4.76 µs`, `p95=40.62 µs`
+  on host CPU) do not constitute on-device timing, screenshot parity, scroll
+  physics, or board acceptance; those remain deferred to K4/K5 and board
+  bring-up. `letterSpacing`/`lineHeight` metrics and default widget theme
+  chrome require bridge-level alignment in K5.

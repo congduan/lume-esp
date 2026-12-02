@@ -1,0 +1,9 @@
+=== Static invariants on lume_render_layout.{h,c} ===
+firmware/components/lume-render/lume_render_layout.c:296:    /* Step 1: Grow distribution with min/max clamping (zero malloc). */
+firmware/components/lume-render/include/lume_render_layout.h:141:/* Caller-owned per-node working state (zero malloc, zero recursion). */
+PASS zero malloc/calloc/realloc/free and zero float/double
+                 U lume_font_14
+                 U lume_render_measure
+                 U memset
+                 U __stack_chk_fail
+PASS undefined symbols check (no heap/FP runtime calls)
