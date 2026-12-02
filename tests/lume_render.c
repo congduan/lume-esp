@@ -28,6 +28,8 @@ static void direct(lume_draw_cmd_t c)
 
 int main(void)
 {
+    (void)lume_raster_line;
+    (void)lume_raster_blit;
     lume_draw_cmd_t cmds[200];
     lume_draw_list_t list;
     lume_render_init(&list, cmds, 200);

@@ -36,6 +36,9 @@ static void mark_dirty(lume_render_dirty_t *d, int64_t x0, int64_t y0,
 void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
                          int32_t width, int32_t height, uint32_t stride)
 {
+    /* Header-only raster also defines these paths; keep strict host builds clean. */
+    (void)lume_raster_line;
+    (void)lume_raster_blit;
     list->dirty = (lume_render_dirty_t){0};
     if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
     lume_raster_surf_t s = {.px = pixels, .w = width, .h = height, .stride = stride};
