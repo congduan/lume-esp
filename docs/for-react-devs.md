@@ -604,15 +604,20 @@ if (typeof res === 'number') {
 # 1. Install CLI dependencies (once, from repo root)
 npm ci --prefix tools/lume
 
-# 2. Scaffold a new app (generates app.js + tsconfig.json + package.json)
+# 2. Scaffold a new app (generates app.ts + tsconfig.json + package.json)
 node tools/lume/lume.js create my-app
 
 # 3. Fast host-side verification (bundle check, no board needed)
 node tools/lume/lume.js check my-app --no-emu
 
 # 4. Preview in the browser simulator (opens http://localhost:8765)
-node tools/simulator/sim.js examples/counter/app.js
+node tools/simulator/sim.js my-app/app.ts
 ```
+
+打开 `http://localhost:8765`，应看到 `Taps: 0` 和 `Doubled: 0`。
+在线 Playground 的 Editor tab 只接受 JavaScript；若粘贴脚手架的
+`app.ts`，先把 `signal<number>(0)` 改成 `signal(0)`、
+`(): number =>` 改成 `() =>`，再点 Run。CLI 和本地模拟器直接使用 `app.ts`。
 
 接上已烧录 Lume 固件的 ESP32-S3 开发板后，执行 `node tools/lume/lume.js dev my-app` 即可开启保存即推送的热更新循环（快捷键 `p`/`r`/`b` 对应暂停/恢复/返回）。
 

@@ -234,6 +234,11 @@ for the serial port and frame protocol.
 - Let an AI agent write the app: [docs/agent-guide.md](docs/agent-guide.md) and [docs/agent-prompts.md](docs/agent-prompts.md).
 - No board at all? The [static Playground](https://congduan.github.io/lume-esp/playground/) runs 66 bundled screen apps in the browser.
 
+The Playground **Editor** accepts JavaScript. To paste the generated `app.ts`
+there, remove its two TypeScript annotations: change `signal<number>(0)` to
+`signal(0)` and `(): number =>` to `() =>`, then click **Run**. Keep `app.ts`
+unchanged for the CLI and host simulator.
+
 `check --no-emu` and the simulator verify the JS/UI pipeline on the host. They do
 not verify display colors, touch feel or power draw; those stay open until board
 bring-up.
@@ -252,7 +257,7 @@ node tools/lume/lume.js dev my-app
 emulator eval + layout R1–R7 + perf summary, `--json` for machine-readable output, exit
 0/1 for CI and agents); see [one-command verification](docs/build.md#one-command-verification-lume-check).
 
-Edit `my-app/app.js` to see each saved change on screen. Use `--port /dev/ttyACM0` if the
+Edit `my-app/app.ts` to see each saved change on screen. Use `--port /dev/ttyACM0` if the
 USB Serial/JTAG port is not detected automatically. For a one-time push, run
 `node tools/lume/lume.js deploy my-app`. Once the board is on WiFi, the same bundle can be
 pushed over TCP with `node tools/lume/lume.js deploy my-app --ota <ip> --token <t>` (the

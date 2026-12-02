@@ -71,6 +71,10 @@ npm run sim
 Open http://localhost:8765 . Saving \`app.ts\` reloads the page automatically:
 the simulator watches the entry file. Edits in imported modules need a restart.
 
+The online Playground Editor accepts JavaScript. To paste this \`app.ts\` there,
+change \`signal<number>(0)\` to \`signal(0)\` and \`(): number =>\` to \`() =>\`,
+then click Run. Keep \`app.ts\` for the CLI and local simulator.
+
 ## 3. Iterate on a board (requires a board already flashed with Lume firmware)
 
 \`\`\`bash
