@@ -10,11 +10,16 @@
 
 int main(void)
 {
-    for (uint32_t cp = 0x20; cp <= 0x7e; cp++) {
-        const lume_font_t *resolved;
-        assert(lume_font_lookup(&lume_font_14, cp, &resolved)->codepoint == cp);
-        assert(resolved == &lume_font_14);
-    }
+    const lume_font_t *faces[] = {&lume_font_14, &lume_font_20, &lume_font_32};
+    assert(lume_font_for_size(12) == &lume_font_14);
+    assert(lume_font_for_size(18) == &lume_font_20);
+    assert(lume_font_for_size(28) == &lume_font_32);
+    for (size_t face = 0; face < 3; face++)
+        for (uint32_t cp = 0x20; cp <= 0x7e; cp++) {
+            const lume_font_t *resolved;
+            assert(lume_font_lookup(faces[face], cp, &resolved)->codepoint == cp);
+            assert(resolved == faces[face]);
+        }
     const lume_font_t *resolved;
     const lume_glyph_t *a = lume_font_lookup(&lume_font_14, 'A', &resolved);
     assert(resolved == &lume_font_14);
