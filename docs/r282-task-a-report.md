@@ -14,5 +14,9 @@ external acceleration the approaching particle has a lower final speed and
 relative speed converges. This is a local pair assertion, not a claim that
 internal viscosity reduces whole-fluid center-of-mass speed under uniform force.
 
-Full JS sweep raw output: `artifacts/r282/task-a-tests.txt`.
+The first full sweep found the expected checked-in playground source mismatch
+(`tests/playground_manifest.js`). `node tools/playground/build.mjs` refreshed
+the source map, standalone source and bundle; the manifest check then passed.
+The complete rerun raw output is `artifacts/r282/task-a-tests-rerun.txt`;
+the initial diagnostic is retained in `artifacts/r282/task-a-tests.txt`.
 Hardware behavior remains unverified.
