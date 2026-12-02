@@ -1,0 +1,222 @@
+EVIDENCE (a): lume-ui-bridge LVGL output call surface (baseline HEAD c0d6965)
+Source: firmware/components/lume-ui-bridge/lume_ui_bridge.c
+Method: regex over source lines, `lv_*` token followed by `(`; comment/string not stripped (superset).
+
+TOTAL call sites: 315
+DISTINCT lv_* call tokens: 144
+
+--- by token (count : token : first line) ---
+ 12  lv_color_hex                                   first=524
+ 10  lv_obj_add_event_cb                            first=609
+  7  lv_obj_add_flag                                first=566
+  7  lv_obj_delete                                  first=411
+  7  lv_obj_remove_flag                             first=443
+  7  lv_pct                                         first=278
+  6  lv_obj_set_height                              first=279
+  6  lv_obj_set_width                               first=278
+  5  lv_obj_set_style_arc_color                     first=524
+  5  lv_obj_set_style_bg_opa                        first=435
+  4  lv_anim_delete                                 first=339
+  4  lv_anim_set_path_cb                            first=372
+  4  lv_arc_set_angles                              first=547
+  4  lv_canvas_set_buffer                           first=506
+  4  lv_event_get_code                              first=129
+  4  lv_obj_get_child                               first=209
+  4  lv_obj_set_style_arc_width                     first=522
+  4  lv_obj_set_style_border_width                  first=436
+  4  lv_obj_set_style_opa                           first=323
+  4  lv_obj_set_style_radius                        first=437
+  4  lv_screen_active                               first=386
+  3  lv_anim_init                                   first=364
+  3  lv_anim_set_completed_cb                       first=370
+  3  lv_anim_set_duration                           first=368
+  3  lv_anim_set_exec_cb                            first=366
+  3  lv_anim_set_values                             first=367
+  3  lv_anim_set_var                                first=365
+  3  lv_anim_start                                  first=377
+  3  lv_arc_set_bg_angles                           first=546
+  3  lv_color_to_u16                                first=986
+  3  lv_draw_buf_width_to_stride                    first=481
+  3  lv_event_get_target_obj                        first=126
+  3  lv_event_get_user_data                         first=124
+  3  lv_layer_top                                   first=1494
+  3  lv_obj_align                                   first=217
+  3  lv_obj_align_to                                first=217
+  3  lv_obj_get_child_count                         first=291
+  3  lv_obj_get_style_opa                           first=356
+  3  lv_obj_get_user_data                           first=274
+  3  lv_obj_set_style_pad_all                       first=450
+  3  lv_obj_set_style_text_color                    first=465
+  3  lv_timer_create                                first=1602
+  3  lv_timer_delete                                first=1600
+  2  lv_anim_get_user_data                          first=328
+  2  lv_anim_set_user_data                          first=369
+  2  lv_canvas_finish_layer                         first=1035
+  2  lv_color_white                                 first=465
+  2  lv_display_enable_invalidation                 first=1041
+  2  lv_image_cache_drop                            first=96
+  2  lv_image_create                                first=552
+  2  lv_image_set_src                               first=928
+  2  lv_indev_get_gesture_dir                       first=1302
+  2  lv_indev_get_scroll_obj                        first=1404
+  2  lv_label_create                                first=460
+  2  lv_label_set_text                              first=472
+  2  lv_obj_create                                  first=429
+  2  lv_obj_get_height                              first=355
+  2  lv_obj_get_parent                              first=229
+  2  lv_obj_get_scroll_dir                          first=1347
+  2  lv_obj_get_width                               first=354
+  2  lv_obj_has_flag                                first=1346
+  2  lv_obj_set_size                                first=507
+  2  lv_obj_set_style_bg_color                      first=635
+  2  lv_obj_set_style_margin_bottom                 first=736
+  2  lv_obj_set_style_margin_left                   first=737
+  2  lv_obj_set_style_margin_right                  first=735
+  2  lv_obj_set_style_margin_top                    first=734
+  2  lv_obj_set_style_pad_column                    first=452
+  2  lv_obj_set_style_pad_row                       first=451
+  2  lv_obj_set_style_translate_x                   first=675
+  2  lv_obj_set_style_translate_y                   first=677
+  2  lv_obj_set_x                                   first=319
+  2  lv_obj_set_y                                   first=320
+  2  lv_tick_get                                    first=127
+  2  lv_timer_handler                               first=1866
+  1  lv_arc_create                                  first=519
+  1  lv_button_create                               first=468
+  1  lv_canvas_create                               first=504
+  1  lv_canvas_init_layer                           first=1044
+  1  lv_color_black                                 first=1703
+  1  lv_color_to_u32                                first=540
+  1  lv_draw_buf_init                               first=1581
+  1  lv_draw_label                                  first=1050
+  1  lv_draw_label_dsc_init                         first=1046
+  1  lv_event_get_current_target_obj                first=1272
+  1  lv_image_set_inner_align                       first=554
+  1  lv_indev_active                                first=1365
+  1  lv_indev_get_point                             first=1367
+  1  lv_indev_get_vect                              first=1419
+  1  lv_indev_scroll_handler                        first=1410
+  1  lv_label_set_long_mode                         first=688
+  1  lv_obj_center                                  first=474
+  1  lv_obj_clean                                   first=388
+  1  lv_obj_get_coords                              first=1205
+  1  lv_obj_get_display                             first=1039
+  1  lv_obj_get_scroll_bottom                       first=1348
+  1  lv_obj_get_scroll_left                         first=1353
+  1  lv_obj_get_scroll_right                        first=1353
+  1  lv_obj_get_scroll_top                          first=1348
+  1  lv_obj_get_scroll_y                            first=126
+  1  lv_obj_get_style_bg_color                      first=540
+  1  lv_obj_get_style_bg_opa                        first=539
+  1  lv_obj_get_style_border_width                  first=542
+  1  lv_obj_get_style_outline_width                 first=543
+  1  lv_obj_get_style_pad_top                       first=545
+  1  lv_obj_get_style_radius                        first=541
+  1  lv_obj_get_style_shadow_width                  first=544
+  1  lv_obj_get_x                                   first=352
+  1  lv_obj_get_y                                   first=353
+  1  lv_obj_invalidate                              first=1184
+  1  lv_obj_invalidate_area                         first=1212
+  1  lv_obj_remove_event_cb                         first=1470
+  1  lv_obj_remove_style                            first=521
+  1  lv_obj_remove_style_all                        first=1699
+  1  lv_obj_scroll_to_y                             first=619
+  1  lv_obj_set_flex_align                          first=290
+  1  lv_obj_set_flex_flow                           first=715
+  1  lv_obj_set_flex_grow                           first=746
+  1  lv_obj_set_parent                              first=798
+  1  lv_obj_set_pos                                 first=1701
+  1  lv_obj_set_scroll_dir                          first=608
+  1  lv_obj_set_scrollbar_mode                      first=616
+  1  lv_obj_set_style_arc_rounded                   first=526
+  1  lv_obj_set_style_border_color                  first=760
+  1  lv_obj_set_style_max_height                    first=674
+  1  lv_obj_set_style_max_width                     first=672
+  1  lv_obj_set_style_min_height                    first=673
+  1  lv_obj_set_style_min_width                     first=671
+  1  lv_obj_set_style_outline_width                 first=532
+  1  lv_obj_set_style_pad_bottom                    first=731
+  1  lv_obj_set_style_pad_left                      first=732
+  1  lv_obj_set_style_pad_right                     first=730
+  1  lv_obj_set_style_pad_top                       first=729
+  1  lv_obj_set_style_shadow_width                  first=533
+  1  lv_obj_set_style_text_align                    first=680
+  1  lv_obj_set_style_text_font                     first=704
+  1  lv_obj_set_style_text_letter_space             first=708
+  1  lv_obj_set_style_text_line_space               first=711
+  1  lv_obj_set_user_data                           first=585
+  1  lv_obj_t                                       first=840
+  1  lv_obj_update_layout                           first=1204
+  1  lv_scr_act                                     first=1553
+  1  lv_snapshot_take_to_draw_buf                   first=1583
+  1  lv_timer_set_repeat_count                      first=1603
+
+--- by enclosing function (all sites) ---
+[anim_completed] 1 sites
+    lv_anim_get_user_data@328
+[anim_exec] 5 sites
+    lv_obj_set_x@319, lv_obj_set_y@320, lv_obj_set_width@321, lv_obj_set_height@322, lv_obj_set_style_opa@323
+[apply_align] 5 sites
+    lv_obj_get_parent@229, lv_obj_align@232, lv_obj_align_to@235, lv_obj_align@241, lv_obj_align_to@244
+[apply_animate] 17 sites
+    lv_obj_get_x@352, lv_obj_get_y@353, lv_obj_get_width@354, lv_obj_get_height@355, lv_obj_get_style_opa@356, lv_anim_init@364, lv_anim_set_var@365, lv_anim_set_exec_cb@366, lv_anim_set_values@367, lv_anim_set_duration@368, lv_anim_set_user_data@369, lv_anim_set_completed_cb@370, lv_anim_set_path_cb@372, lv_anim_set_path_cb@373, lv_anim_set_path_cb@374, lv_anim_set_path_cb@375, lv_anim_start@377
+[apply_canvas_draw] 13 sites
+    lv_color_to_u16@986, lv_color_hex@986, lv_canvas_finish_layer@1035, lv_obj_get_display@1039, lv_display_enable_invalidation@1041, lv_canvas_set_buffer@1042, lv_canvas_init_layer@1044, lv_draw_label_dsc_init@1046, lv_color_hex@1048, lv_draw_label@1050, lv_canvas_finish_layer@1051, lv_canvas_set_buffer@1052, lv_display_enable_invalidation@1053
+[apply_canvas_path_draw] 2 sites
+    lv_color_to_u16@1107, lv_color_hex@1107
+[apply_create] 58 sites
+    lv_obj_delete@411, lv_screen_active@416, lv_screen_active@423, lv_obj_create@429, lv_obj_set_style_bg_opa@435, lv_obj_set_style_border_width@436, lv_obj_set_style_radius@437, lv_obj_remove_flag@443, lv_obj_set_style_pad_all@450, lv_obj_set_style_pad_row@451, lv_obj_set_style_pad_column@452, lv_obj_remove_flag@457, lv_label_create@460, lv_obj_set_style_text_color@465, lv_color_white@465, lv_button_create@468, lv_label_create@470, lv_obj_delete@471, lv_label_set_text@472, lv_obj_set_style_text_color@473, lv_color_white@473, lv_obj_center@474, lv_draw_buf_width_to_stride@481, lv_canvas_create@504, lv_canvas_set_buffer@506, lv_obj_set_size@507, lv_draw_buf_width_to_stride@512, lv_arc_create@519, lv_obj_remove_style@521, lv_obj_set_style_arc_width@522, lv_obj_set_style_arc_width@523, lv_obj_set_style_arc_color@524, lv_color_hex@524, lv_obj_set_style_arc_color@525, lv_color_hex@525, lv_obj_set_style_arc_rounded@526, lv_obj_set_style_bg_opa@529, lv_obj_set_style_bg_opa@530, lv_obj_set_style_border_width@531, lv_obj_set_style_outline_width@532, lv_obj_set_style_shadow_width@533, lv_obj_set_style_radius@534, lv_obj_set_style_pad_all@535, lv_obj_remove_flag@536, lv_obj_get_style_bg_opa@539, lv_color_to_u32@540, lv_obj_get_style_bg_color@540, lv_obj_get_style_radius@541, lv_obj_get_style_border_width@542, lv_obj_get_style_outline_width@543, lv_obj_get_style_shadow_width@544, lv_obj_get_style_pad_top@545, lv_arc_set_bg_angles@546, lv_arc_set_angles@547, lv_image_create@552, lv_image_set_inner_align@554, lv_obj_add_flag@566, lv_obj_set_user_data@585
+[apply_flex_align] 3 sites
+    lv_obj_set_flex_align@290, lv_obj_get_child_count@291, lv_obj_get_child@292
+[apply_image_source] 4 sites
+    lv_image_cache_drop@919, lv_image_set_src@928, lv_obj_set_width@929, lv_obj_set_height@930
+[apply_remove] 2 sites
+    lv_obj_delete@1242, lv_obj_delete@1251
+[apply_reset] 2 sites
+    lv_screen_active@386, lv_obj_clean@388
+[apply_set_attr] 81 sites
+    lv_obj_set_x@602, lv_obj_set_y@603, lv_obj_remove_flag@605, lv_obj_add_flag@607, lv_obj_set_scroll_dir@608, lv_obj_add_event_cb@609, lv_obj_add_event_cb@611, lv_obj_set_scrollbar_mode@616, lv_obj_scroll_to_y@619, lv_obj_add_flag@621, lv_obj_remove_flag@622, lv_label_set_text@625, lv_obj_set_style_arc_color@633, lv_color_hex@633, lv_obj_set_style_bg_color@635, lv_color_hex@635, lv_obj_set_style_bg_opa@636, lv_obj_set_style_text_color@643, lv_color_hex@643, lv_obj_set_width@647, lv_obj_set_height@651, lv_obj_set_width@655, lv_pct@655, lv_obj_set_height@659, lv_pct@659, lv_pct@662, lv_obj_set_width@665, lv_obj_set_height@669, lv_obj_set_style_min_width@671, lv_obj_set_style_max_width@672, lv_obj_set_style_min_height@673, lv_obj_set_style_max_height@674, lv_obj_set_style_translate_x@675, lv_obj_set_style_translate_x@676, lv_pct@676, lv_obj_set_style_translate_y@677, lv_obj_set_style_translate_y@678, lv_pct@678, lv_obj_set_style_text_align@680, lv_label_set_long_mode@688, lv_obj_set_style_text_font@704, lv_obj_set_style_text_letter_space@708, lv_obj_set_style_text_line_space@711, lv_obj_set_flex_flow@715, lv_obj_set_style_pad_all@727, lv_obj_set_style_pad_top@729, lv_obj_set_style_pad_right@730, lv_obj_set_style_pad_bottom@731, lv_obj_set_style_pad_left@732, lv_obj_set_style_margin_top@734, lv_obj_set_style_margin_right@735, lv_obj_set_style_margin_bottom@736, lv_obj_set_style_margin_left@737, lv_obj_set_style_margin_top@739, lv_obj_set_style_margin_right@740, lv_obj_set_style_margin_bottom@741, lv_obj_set_style_margin_left@742, lv_obj_set_flex_grow@746, lv_obj_set_style_pad_row@750, lv_obj_set_style_pad_column@751, lv_obj_set_style_radius@754, lv_obj_set_style_border_width@757, lv_obj_set_style_border_color@760, lv_color_hex@760, lv_obj_set_style_opa@763, lv_obj_remove_flag@790, lv_obj_add_flag@792, lv_obj_set_parent@798, lv_arc_set_bg_angles@805, lv_arc_set_angles@806, lv_arc_set_bg_angles@810, lv_arc_set_angles@811, lv_obj_set_style_arc_width@814, lv_obj_set_style_arc_width@815, lv_obj_set_style_arc_color@818, lv_color_hex@818, lv_obj_set_style_arc_color@821, lv_color_hex@821, lv_arc_set_angles@829, lv_obj_delete@838, lv_obj_t@840
+[apply_set_gesture] 9 sites
+    lv_screen_active@1459, lv_obj_add_flag@1464, lv_obj_remove_event_cb@1470, lv_obj_remove_flag@1473, lv_obj_add_event_cb@1477, lv_obj_add_event_cb@1478, lv_obj_add_event_cb@1479, lv_obj_add_event_cb@1480, lv_layer_top@1494
+[apply_set_press] 3 sites
+    lv_obj_add_flag@1293, lv_obj_add_event_cb@1294, lv_indev_get_gesture_dir@1302
+[apply_stretch_child] 5 sites
+    lv_obj_get_user_data@274, lv_obj_set_width@278, lv_pct@278, lv_obj_set_height@279, lv_pct@279
+[cancel_anim] 1 sites
+    lv_anim_delete@339
+[canvas_publish] 6 sites
+    lv_canvas_set_buffer@1180, lv_obj_invalidate@1184, lv_obj_update_layout@1204, lv_obj_get_coords@1205, lv_obj_invalidate_area@1212, lv_obj_delete@1216
+[clear_subtree] 4 sites
+    lv_obj_get_child_count@849, lv_obj_get_child@851, lv_obj_get_user_data@853, lv_anim_delete@857
+[collect_subtree_ids] 3 sites
+    lv_obj_get_child_count@1225, lv_obj_get_child@1227, lv_obj_get_user_data@1229
+[drain_timer_cb] 1 sites
+    lv_timer_handler@1866
+[gesture_obj_cb] 11 sites
+    lv_event_get_user_data@1363, lv_indev_active@1365, lv_indev_get_point@1367, lv_tick_get@1368, lv_event_get_code@1369, lv_event_get_target_obj@1396, lv_indev_get_scroll_obj@1404, lv_indev_scroll_handler@1410, lv_indev_get_vect@1419, lv_indev_get_gesture_dir@1439, lv_indev_get_scroll_obj@1445
+[gesture_scan_scroll_chain] 9 sites
+    lv_obj_get_parent@1344, lv_obj_has_flag@1346, lv_obj_get_scroll_dir@1347, lv_obj_get_scroll_top@1348, lv_obj_get_scroll_bottom@1348, lv_obj_has_flag@1351, lv_obj_get_scroll_dir@1352, lv_obj_get_scroll_left@1353, lv_obj_get_scroll_right@1353
+[lume_ui_bridge_drain] 2 sites
+    lv_color_to_u16@1816, lv_color_hex@1816
+[lume_ui_bridge_init] 3 sites
+    lv_timer_create@1990, lv_timer_handler@1990, lv_timer_create@1992
+[press_cb] 4 sites
+    lv_event_get_code@1265, lv_event_get_target_obj@1272, lv_event_get_current_target_obj@1272, lv_event_get_user_data@1275
+[release_dead_images] 1 sites
+    lv_image_cache_drop@96
+[scroll_cb] 6 sites
+    lv_event_get_user_data@124, lv_obj_get_scroll_y@126, lv_event_get_target_obj@126, lv_tick_get@127, lv_event_get_code@129, lv_event_get_code@131
+[text_target] 3 sites
+    lv_obj_get_child@209, lv_obj_align@217, lv_obj_align_to@217
+[trans_opa_exec] 1 sites
+    lv_obj_set_style_opa@1533
+[trans_reveal_completed] 2 sites
+    lv_anim_get_user_data@1615, lv_obj_delete@1617
+[transition_on_covered] 3 sites
+    lv_timer_delete@1600, lv_timer_create@1602, lv_timer_set_repeat_count@1603
+[transition_reveal] 11 sites
+    lv_timer_delete@1635, lv_anim_delete@1644, lv_anim_init@1646, lv_anim_set_var@1647, lv_anim_set_exec_cb@1648, lv_anim_set_values@1649, lv_obj_get_style_opa@1649, lv_anim_set_duration@1650, lv_anim_set_user_data@1651, lv_anim_set_completed_cb@1652, lv_anim_start@1653
+[transition_start_cover] 28 sites
+    lv_timer_delete@1672, lv_anim_delete@1681, lv_image_create@1689, lv_layer_top@1689, lv_image_set_src@1690, lv_obj_create@1693, lv_layer_top@1693, lv_obj_remove_style_all@1699, lv_obj_set_size@1700, lv_obj_set_pos@1701, lv_obj_set_style_bg_color@1703, lv_color_black@1703, lv_obj_set_style_bg_opa@1704, lv_obj_set_style_radius@1706, lv_obj_set_style_border_width@1707, lv_obj_add_flag@1708, lv_obj_add_event_cb@1709, lv_obj_add_event_cb@1710, lv_obj_add_event_cb@1711, lv_obj_set_style_opa@1712, lv_obj_get_style_opa@1718, lv_anim_init@1725, lv_anim_set_var@1726, lv_anim_set_exec_cb@1727, lv_anim_set_values@1728, lv_anim_set_duration@1729, lv_anim_set_completed_cb@1730, lv_anim_start@1731
+[transition_take_snapshot] 6 sites
+    lv_scr_act@1553, lv_obj_get_width@1567, lv_obj_get_height@1568, lv_draw_buf_width_to_stride@1573, lv_draw_buf_init@1581, lv_snapshot_take_to_draw_buf@1583

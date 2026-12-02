@@ -1,0 +1,72 @@
+EVIDENCE (c): r285 option-on build - linked vs gc-sections-discarded lume-render symbols
+ELF: /tmp/lume-r274-wt/firmware/build/lume.elf (baseline commit c0d6965, CONFIG_LUME_RENDER_ENGINE=y)
+Tool: xtensa-esp-elf-nm --defined-only; compare object-file defined symbols against the linked ELF.
+A symbol absent from the ELF was discarded by --gc-sections (no firmware caller references it).
+
+--- lume_render.c.obj: defined=5 linked=2 discarded=3 ---
+  LINKED   [r] lume_arc_sin_q14
+  LINKED   [t] lume_arc_sincos
+  GC-DROP  [T] lume_render_execute
+  GC-DROP  [T] lume_render_init
+  GC-DROP  [T] lume_render_push
+--- lume_render_font.c.obj: defined=6 linked=0 discarded=6 ---
+  GC-DROP  [t] find
+  GC-DROP  [T] lume_font_advance
+  GC-DROP  [T] lume_font_for_size
+  GC-DROP  [T] lume_font_lookup
+  GC-DROP  [T] lume_glyph_coverage
+  GC-DROP  [T] lume_utf8_next
+--- lume_render_fonts.c.obj: defined=21 linked=0 discarded=21 ---
+  GC-DROP  [r] face0_bitmap
+  GC-DROP  [r] face0_glyphs
+  GC-DROP  [r] face0_kern
+  GC-DROP  [r] face0_left
+  GC-DROP  [r] face0_right
+  GC-DROP  [r] face1_bitmap
+  GC-DROP  [r] face1_glyphs
+  GC-DROP  [r] face1_kern
+  GC-DROP  [r] face1_left
+  GC-DROP  [r] face1_right
+  GC-DROP  [r] face2_bitmap
+  GC-DROP  [r] face2_glyphs
+  GC-DROP  [r] face2_kern
+  GC-DROP  [r] face2_left
+  GC-DROP  [r] face2_right
+  GC-DROP  [r] face3_bitmap
+  GC-DROP  [r] face3_glyphs
+  GC-DROP  [R] lume_font_14
+  GC-DROP  [R] lume_font_16_cjk
+  GC-DROP  [R] lume_font_20
+  GC-DROP  [R] lume_font_32
+--- lume_render_hit.c.obj: defined=8 linked=0 discarded=8 ---
+  GC-DROP  [T] lume_hit_click_target
+  GC-DROP  [T] lume_hit_index_build
+  GC-DROP  [T] lume_hit_index_init
+  GC-DROP  [T] lume_hit_pointer_down
+  GC-DROP  [T] lume_hit_pointer_move
+  GC-DROP  [T] lume_hit_pointer_up
+  GC-DROP  [T] lume_hit_resolve
+  GC-DROP  [T] lume_hit_test
+--- lume_render_layout.c.obj: defined=8 linked=1 discarded=7 ---
+  LINKED   [t] find_track_end
+  GC-DROP  [t] effective_size_spec
+  GC-DROP  [T] lume_layout_node_init
+  GC-DROP  [T] lume_layout_tree_add
+  GC-DROP  [T] lume_layout_tree_init
+  GC-DROP  [T] lume_layout_tree_link
+  GC-DROP  [T] lume_render_layout
+  GC-DROP  [t] measure_self
+--- lume_render_text.c.obj: defined=7 linked=0 discarded=7 ---
+  GC-DROP  [t] advance
+  GC-DROP  [t] aligned_x
+  GC-DROP  [t] glyph_blit
+  GC-DROP  [t] layout
+  GC-DROP  [T] lume_render_draw_text
+  GC-DROP  [T] lume_render_measure
+  GC-DROP  [t] word_width
+--- lume_touch_raw.c.obj: defined=3 linked=1 discarded=2 ---
+  LINKED   [T] lume_touch_raw_read
+  GC-DROP  [T] lume_touch_raw_clamp
+  GC-DROP  [T] lume_touch_raw_parse_cst9220
+
+TOTAL defined across lume-render + lume_touch_raw objects: 58; linked into ELF: 4; discarded: 54

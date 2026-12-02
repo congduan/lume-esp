@@ -1,0 +1,22 @@
+EVIDENCE (b): CONFIG_LUME_RENDER_ENGINE effective scope at baseline c0d6965
+Method: source-level scan of firmware/ (excluding generated build/), C/H/CMake/Kconfig/sdkconfig.
+
+--- all gate sites ---
+firmware/components/lume-board/CMakeLists.txt:7: if(CONFIG_LUME_RENDER_ENGINE)
+firmware/components/lume-board/include/lume_board.h:12: #if CONFIG_LUME_RENDER_ENGINE
+firmware/components/lume-board/lume_board.c:58: #if CONFIG_LUME_RENDER_ENGINE
+firmware/components/lume-board/lume_touch.c:96: #if CONFIG_LUME_RENDER_ENGINE
+firmware/components/lume-board/lume_touch.c:122: #endif /* CONFIG_LUME_RENDER_ENGINE */
+firmware/components/lume-render/CMakeLists.txt:1: if(CONFIG_LUME_RENDER_ENGINE)
+firmware/components/lume-render/Kconfig:1: config LUME_RENDER_ENGINE
+firmware/sdkconfig.lume-render:2669: CONFIG_LUME_RENDER_ENGINE=y
+
+--- display / flush chain gate check ---
+lume_display.c: CONFIG_LUME_RENDER_ENGINE occurrences = 0
+lume_display.c functions: capture_copy_area, capture_refr_event_cb, flush_cb, flush_ready_cb, panel_init, panel_io_init, qspi_cmd, render_ready_cb, render_start_cb, rounder_event_cb
+esp_lcd_panel_io_tx_color call sites: [371]
+esp_lcd_new_panel_io_spi call sites: [25, 421, 423]
+lv_display_set_flush_cb call sites: [502]
+lume_ui_bridge.c: CONFIG_LUME_RENDER_ENGINE occurrences = 0
+lume_ui_bridge/CMakeLists.txt: CONFIG_LUME_RENDER_ENGINE occurrences = 0
+main/CMakeLists.txt: CONFIG_LUME_RENDER_ENGINE occurrences = 0
