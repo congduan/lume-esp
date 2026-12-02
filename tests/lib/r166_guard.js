@@ -107,6 +107,26 @@ const ALLOWED = [
   'website/playground/sources/ws_echo.js',
   'docs/r243-report.md',
   'artifacts/r243/',
+
+  // r274 K1/K2/K3: optional LVGL-free draw-list renderer prototype
+  // (compile-gated, CONFIG_LUME_RENDER_ENGINE default off). Merged from the
+  // branch-only tests/lib/r274_allowed.js so the converged harnesses keep
+  // recognizing these intentional historical-baseline additions.
+  // Attribution: commit 300e989 (K1 core), ac6987a (K2 font/text),
+  // ae56837 (K3 layout).
+  'firmware/components/lume-render/CMakeLists.txt',
+  'firmware/components/lume-render/Kconfig',
+  'firmware/components/lume-render/include/lume_render.h',
+  'firmware/components/lume-render/include/lume_render_font.h',
+  'firmware/components/lume-render/include/lume_render_layout.h',
+  'firmware/components/lume-render/lume_render.c',
+  'firmware/components/lume-render/lume_render_font.c',
+  'firmware/components/lume-render/lume_render_fonts.c',
+  'firmware/components/lume-render/lume_render_layout.c',
+  'firmware/components/lume-render/lume_render_text.c',
+  'firmware/components/lume-render/gen_fonts.py',
+  'firmware/components/lume-ui-bridge/include/lume_raster.h',
+  'firmware/sdkconfig.lume-render',
 ];
 
 function gitChanged(base, paths) {
