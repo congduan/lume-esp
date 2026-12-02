@@ -1,43 +1,4 @@
-const R166_ALLOWED = [
-// r254: MP3 APIC cover parsing + binding.
-  'firmware/components/mp3_decoder/id3v2.c',
-  'firmware/components/mp3_decoder/include/id3v2.h',
-  'firmware/components/mp3_decoder/include/mp3_decoder.h',
-  'firmware/components/mp3_decoder/mp3_decoder.c',
-
-  // r251: LV_USE_SNAPSHOT config gate + VENDOR registration (no JS API change).
-  'firmware/components/lvgl/lv_conf.h', 'firmware/components/lvgl/VENDOR.md','firmware/components/lume-engine/lume_dsp.c','firmware/components/lume-engine/lume_scripts.c', 'firmware/components/lume-engine/gen_lume_scripts.py', 'firmware/components/lume-engine/prelude/demo.js', 'firmware/components/lume-engine/prelude/home.js', 'firmware/components/lume-engine/prelude/prelude.js', 'runtime/shell.js', 'runtime/types/lume.d.ts', 'tools/lume/check.js', 'tools/lume/lume.js', 'tools/lume/lume.test.js', // r166 ColorPicker and r171 check --visual
-  // r183: SVG raster-result cache (engine component only).
-  'firmware/components/lume-engine/CMakeLists.txt',
-  'firmware/components/lume-engine/lume_engine.c',
-  'firmware/components/lume-engine/lume_svg_cache.c',
-  'firmware/components/lume-engine/include/lume_svg_cache.h',
-  // r181: emu frame-injection pacing + UI-queue backpressure (named objects only).
-  'tools/lume/scan.js', 'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
-  // r257: Text foreground-colour ATTR in the bridge header.
-  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
-  // r173 companion P1: LUMC file commands FPUT/FLS/FGET/FDEL + CLI fput/fls/fdel.
-  'firmware/components/lume-hotreload/CMakeLists.txt',
-  'firmware/components/lume-hotreload/include/lume_cmd.h',
-  'firmware/components/lume-hotreload/lume_cmd.c',
-  'firmware/components/lume-hotreload/lume_hotreload.c',
-  // r258: USB CDC resync accounting (no wire-format change).
-  'firmware/components/lume-hotreload/include/lume_frame.h',
-  'firmware/components/lume-hotreload/lume_frame.c',
-  'tools/lume/ota.js', 'tools/lume/protocol.js', 'tools/lume/shot.js', 'tools/lume/transport.js',
-  // r75 raster and refresh changes already present on origin/main.
-  'firmware/components/lume-svg/lume_svg.c',
-  'firmware/components/lvgl/lv_conf.h',
-  // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
-  'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
-  'firmware/sdkconfig.defaults',
-  // r259: PAUS render window (lume-board state machine + capture pending).
-  'firmware/components/lume-board/include/lume_board.h',
-  'firmware/components/lume-board/lume_board.c',
-  'firmware/components/lume-board/lume_board_internal.h',
-  'firmware/components/lume-board/lume_display.c',
-  'firmware/components/lume-board/lume_render_pause.h',
-];
+const { ALLOWED: R166_ALLOWED, gitChanged } = require('./lib/r166_guard');
 /* r133 host harness for examples/adc_meter (pure app + host stub layer).
  * Standalone CommonJS:  node tests/adc_meter.js
  *
@@ -76,15 +37,6 @@ const numericNegBranch = s => /r < 0 \? errText\(r\)/.test(s) &&
 const normalRawRender = texts => texts.includes('2048') &&
   !texts.some(t => /OOR|err /.test(t));
 
-function gitChanged(paths) {
-  const head = execFileSync('git',
-    ['diff', '--name-only', BASE, 'HEAD', '--', ...paths],
-    { cwd: root, encoding: 'utf8' }).trim();
-  const work = execFileSync('git',
-    ['diff', '--name-only', BASE, '--', ...paths],
-    { cwd: root, encoding: 'utf8' }).trim();
-  return [...new Set((head + '\n' + work).split('\n').filter(Boolean))];
-}
 const textsOf = ui => ui.messages
   .filter(m => m[0] === 'attr' && m[2] === 0).map(m => String(m[3]));
 
@@ -191,7 +143,7 @@ check('playground manifest includes adc_meter', () => {
 check('generated playground source is byte-identical to the example', () =>
   assert.equal(read('website/playground/sources/adc_meter.js'), source));
 check('firmware/ and runtime/ byte-identical to baseline 3514c76', () =>
-  assert.deepEqual(gitChanged(['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []));
+  assert.deepEqual(gitChanged(BASE, ['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []));
 
 // ---- mutation proof: every key predicate must fail on a bad input --------
 check('MUTATION delete numeric error branch -> predicate FAILS', () => {
@@ -206,12 +158,12 @@ check('MUTATION touch a tracked firmware file -> diff predicate FAILS', () => {
   const original = fs.readFileSync(target);
   try {
     fs.writeFileSync(target, original + '\n/* r133 mutation proof */\n');
-    assert.ok(gitChanged(['firmware/', 'runtime/']).length > 0,
+    assert.ok(gitChanged(BASE, ['firmware/', 'runtime/']).length > 0,
       'firmware modification must be visible to the diff check');
   } finally {
     fs.writeFileSync(target, original);
   }
-  assert.deepEqual(gitChanged(['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []);
+  assert.deepEqual(gitChanged(BASE, ['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []);
 });
 check('MUTATION raw=4096 -> normal render predicate FAILS (already shown live)', () => {
   assert.equal(normalRawRender(probe({ readRaw: () => 4096 }).texts), false);

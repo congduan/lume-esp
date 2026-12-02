@@ -1,56 +1,4 @@
-const R166_ALLOWED = [
-  // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
-  'tools/lume/create.js',
-  // r269: dashboard scan ROI recalibration (pure CLI tooling spec).
-  'tools/lume/scan_specs.json',
-  // r270: layout expectations synced to r233/r235 app geometry (pure tooling spec).
-  'tools/emu/layout_expectations.json',
-
-// r254: MP3 APIC cover parsing + binding.
-  'firmware/components/mp3_decoder/id3v2.c',
-  'firmware/components/mp3_decoder/include/id3v2.h',
-  'firmware/components/mp3_decoder/include/mp3_decoder.h',
-  'firmware/components/mp3_decoder/mp3_decoder.c',
-
-  // r251: LV_USE_SNAPSHOT config gate + VENDOR registration (no JS API change).
-  'firmware/components/lvgl/lv_conf.h', 'firmware/components/lvgl/VENDOR.md','firmware/components/lume-engine/lume_dsp.c','firmware/components/lume-engine/lume_scripts.c', 'firmware/components/lume-engine/gen_lume_scripts.py', 'firmware/components/lume-engine/prelude/demo.js', 'firmware/components/lume-engine/prelude/home.js', 'firmware/components/lume-engine/prelude/prelude.js', 'runtime/shell.js', 'runtime/types/lume.d.ts', 'tools/lume/check.js', 'tools/lume/lume.js', 'tools/lume/lume.test.js', // r166 ColorPicker and r171 check --visual
-  // r183: SVG raster-result cache (engine component only).
-  'firmware/components/lume-engine/CMakeLists.txt',
-  'firmware/components/lume-engine/lume_engine.c',
-  'firmware/components/lume-engine/lume_svg_cache.c',
-  'firmware/components/lume-engine/include/lume_svg_cache.h',
-  // r181: emu frame-injection pacing + UI-queue backpressure (named objects only).
-  'tools/lume/scan.js', 'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
-  // r257: Text foreground-colour ATTR in the bridge header.
-  'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
-  // r173 companion P1: LUMC file commands FPUT/FLS/FGET/FDEL + CLI fput/fls/fdel.
-  'firmware/components/lume-hotreload/CMakeLists.txt',
-  'firmware/components/lume-hotreload/include/lume_cmd.h',
-  'firmware/components/lume-hotreload/lume_cmd.c',
-  'firmware/components/lume-hotreload/lume_hotreload.c',
-  // r258: USB CDC resync accounting (no wire-format change).
-  'firmware/components/lume-hotreload/include/lume_frame.h',
-  'firmware/components/lume-hotreload/lume_frame.c',
-  'tools/lume/ota.js', 'tools/lume/protocol.js', 'tools/lume/shot.js', 'tools/lume/transport.js',
-  // r75 raster and refresh changes already present on origin/main.
-  'firmware/components/lume-svg/lume_svg.c',
-  'firmware/components/lvgl/lv_conf.h',
-  // r179: WiFi PS/coexist knife -- lume-net PS call + sdkconfig (incl. generated).
-  'firmware/components/lume-net/lume_net.c', 'firmware/sdkconfig',
-  'firmware/sdkconfig.defaults',
-  // r199: lume context is pure CLI tooling; no firmware/runtime change.
-  'tools/lume/context.js', 'tools/lume/context.test.js',
-  // r206: lume mcp MCP server is pure tools/lume; no firmware/runtime change.
-  'tools/lume/mcp.js', 'tools/lume/mcp.test.js',
-   // r207: lume examples metadata catalog CLI is pure tools/lume; no firmware/runtime change.
-   'tools/lume/examples.js', 'tools/lume/examples.test.js',
-  // r259: PAUS render window (lume-board state machine + capture pending).
-  'firmware/components/lume-board/include/lume_board.h',
-  'firmware/components/lume-board/lume_board.c',
-  'firmware/components/lume-board/lume_board_internal.h',
-  'firmware/components/lume-board/lume_display.c',
-  'firmware/components/lume-board/lume_render_pause.h',
-];
+const { ALLOWED: R166_ALLOWED, gitChanged } = require('./lib/r166_guard');
 /* r134 host harness for examples/crypto_check (pure app + injected crypto).
  * Standalone CommonJS:  node tests/crypto_check.js
  *
@@ -151,15 +99,6 @@ const digestTrunc = s => (s.match(/hexOf\(out, 16\) \+ '\.\.\.'/g) || []).length
 const crcUnsigned = s => s.includes('String(c2 >>> 0)') && s.includes('if (c1 < 0)');
 const budgetDecl = s => /LUME_MAX_NODES = 128/.test(s) && /NODE BUDGET/.test(s);
 const plainGlobal = s => !/\bimport\b|\bexport\b/.test(s);
-function gitChanged(paths) {
-  const head = execFileSync('git',
-    ['diff', '--name-only', BASE, 'HEAD', '--', ...paths],
-    { cwd: root, encoding: 'utf8' }).trim();
-  const work = execFileSync('git',
-    ['diff', '--name-only', BASE, '--', ...paths],
-    { cwd: root, encoding: 'utf8' }).trim();
-  return [...new Set((head + '\n' + work).split('\n').filter(Boolean))];
-}
 function manifestApps(m) {
   const block = (m.match(/const apps = \[([\s\S]*?)\];/) || [])[1];
   assert.ok(block, 'playground app list not found');
@@ -297,7 +236,7 @@ check('playground manifest includes crypto_check', () => {
 check('generated playground source is byte-identical to the example', () =>
   assert.equal(read('website/playground/sources/crypto_check.js'), source));
 check('firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76', () =>
-  assert.deepEqual(gitChanged(['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));
+  assert.deepEqual(gitChanged(BASE, ['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));
 
 // ---- mutation proof: key predicates MUST fail on a bad input --------------
 check('MUTATION delete -3/UNSUPPORTED branch -> error predicate FAILS', () => {
@@ -325,11 +264,11 @@ function mutationFirmwareDiff(paths, rel) {
   const original = fs.readFileSync(target);
   try {
     fs.writeFileSync(target, original + '\n/* r134 mutation proof */\n');
-    assert.ok(gitChanged(paths).length > 0, rel + ' modification must be visible to the diff check');
+    assert.ok(gitChanged(BASE, paths).length > 0, rel + ' modification must be visible to the diff check');
   } finally {
     fs.writeFileSync(target, original);
   }
-  assert.deepEqual(gitChanged(paths).filter(f => !R166_ALLOWED.includes(f)), []);
+  assert.deepEqual(gitChanged(BASE, paths).filter(f => !R166_ALLOWED.includes(f)), []);
 }
 check('MUTATION touch firmware/ -> diff predicate FAILS (then restored)', () =>
   mutationFirmwareDiff(['firmware/', 'runtime/', 'tools/lume/'],
