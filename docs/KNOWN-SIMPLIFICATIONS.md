@@ -1,5 +1,22 @@
 # Known Simplifications / Deferred Acceptance (M1)
 
+## r281 周期复审摘要（过期登记清理）
+
+复审范围：全文 164 个 `##` 条目；基线 `origin/main 455cb5b`（docs(r272)），开工前 `git fetch origin` 无新远端提交。判定只采信实证：后续 `docs/r*-report.md` 的结论行、当前代码文件+行号、宿主/模拟输出；拿不准归 A。本轮零代码改动。
+
+| 分类 | 条数 | 含义 |
+|---|---|---|
+| A | 149 | 结论仍成立 / 历史快照口径明确，不动 |
+| B | 11 | 已被后续轮解决或实证推翻，原条目末尾追加复审注记 |
+| C | 3 | 带重启/触发条件：1 条已触发并立项，2 条未触发维持暂缓 |
+| D | 1 | 登记描述与后续实证矛盾，条目内修正并注明证据 |
+
+- **B（11）**：r46（C2 快照 crossfade 被 r251/r252 解决）、r84（gallery 缩略消费方被 r85 解决）、r126（image_gallery 入 playground 被 r127 解决）、r139（OOM denials=0 被 r140 收口）、r146（Board HAL Part B 被 r147 解决）、r148（完整 Wordle 解锁被 r149 解决）、r149（键帽染色缺口被 r153 解决）、r193（Sparkline 存量替换被 r194 完成、r198 收口）、r244（IIR 未实现被 r245/r247/r249 解决）、r247（级联/iirReset 未做被 r249 结账）、r251（快照 crossfade follow-up 被 r252 完成）。
+- **C（3）**：r144（emu-net 复验条件未触发，维持暂缓）、r206（镜像 allowlist 收敛评估条件已触发 → 散点池新条目，只立项不实施）、r271（大 draw buffer 重启条件未触发，维持暂缓）。
+- **D（1）**：r123（minigolf「HIT 按钮为规避全局 swipe-up 抢 UP 事件」的理由被 r124 实证推翻，已修正登记）。
+
+逐条证据、分类全表与原始输出见 `docs/r281-report.md` 与 `artifacts/r281/`。
+
 ## r125 — TF 卡（microSD）SPI 模式 `lume.storage.Sd`（固件刀；无真机/无插卡）
 
 - **纯模拟侧验收**：证据 = `idf.py build` 绿 + size 达标（Flash Code 2,037,888，较 r124
@@ -1083,6 +1100,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - prelude 字节码缓存：`lume_prelude_js` / `lume_home_js` / `lume_demo_js` 首次用 `JS_Eval` COMPILE_ONLY + `JS_WriteObject` 编译为 PSRAM 常驻字节码，后续切换 `JS_ReadObject` + `JS_EvalFunction` 直载跳过解析。缓存带 magic + 打包 QJS 版本 + 源码 FNV-1a hash，校验不符或加载异常即丢弃并回退源码 eval，杜绝跨版本错读。sim 口径下 prelude eval 74245 → 12079 µs（~6×），单次切换 87536 → 25392 µs（−71%）、prelude 指令 18.9 M → 3.4 M（−82%）；常驻缓存实测 prelude 98395 B + home 8416 B = 106811 B。`lume_demo_js` 是单次启动兜底，缓存无实测收益，机制同构保留。**这些加速数字是 esp32sim 指令计数 / 模拟微秒，不是真机墙钟**；真机解析 / 反序列化耗时与 GC 时序待接板量。启动一次性编译开销摊到后续每次切换。
 - 屏幕过渡只实现 C1 crossfade-through-black：LVGL task 在 `lv_layer_top()` 建全屏黑色可点击覆盖层，淡入（默认 200 ms）盖住旧屏后引擎才 RESET/teardown，新 app 首帧 `FIRSTFRAME` 消息到达（或 500 ms 兜底）后淡出。**过渡消除了裸空白期，但真机流畅度、动画掉帧、覆盖层触摸吞掉与 AMOLED 实际观感未验**；触摸吞掉仅由可点击顶层覆盖层的 LVGL 命中保证，真机命中待验收。覆盖层是一个 LVGL rect，不是旧屏快照，故无 ~450 KB 帧缓冲临时分配；PSRAM 红线未被触及。时长 `CONFIG_LUME_APP_TRANSITION_MS`（默认 200），`CONFIG_LUME_APP_TRANSITION_DISABLE=y` 关闭后行为与 r46 之前一致（回归验证：0 条过渡日志、立即重建、app eval OK、截图完整）。
 - C2 真快照 crossfade **放弃**：vendored lvgl 的 `LV_USE_SNAPSHOT` 编译为 0（`src/others/snapshot/lv_snapshot.c` 体内被 `#if` 裁空），开启需改 vendored 配置 / 代码；且 480×480×2 ≈ 450 KB 的一次性快照缓冲在 canvas 双缓冲已占两个 framebuffer 的紧张 PSRAM 预算下难保证。本轮硬约束禁止改 vendored，故只交付 C1，未做旧屏真快照 crossfade。
+  > **r281 复审**：C2 已被 r251/r252 解决，证据：r251 用 PSRAM 峰值台账（`artifacts/r251/psram-peak-ledger.md`，最坏组合剩余 22.74% ≥ 20%）推翻「预算难保证」并落地 `lv_conf.h:14` 的 `LV_USE_SNAPSHOT 1`（vendored 源码零改）；r252 完成接线（`firmware/components/lume-ui-bridge/lume_ui_bridge.c:1541-1590`、`firmware/components/lume-engine/lume_engine.c:4786-4840`，commit `cca8185`/`b94d5f9`）。原「vendored 禁改 + PSRAM 不足」两项前提均已不成立。
 - Task D（teardown 分块）**未实施**：Task A 数据显示 `JS_FreeRuntime` 占切换总耗时 3507 / 87536 = 4.0%（字节码缓存后 3479 / 25392 = 13.7%），均 < 30% 门槛，「数据不支持，不做」。
 - 桥 ABI 仅在枚举表尾追加 `LUME_OP_FIRSTFRAME`(14) / `LUME_OP_TRANSITION_COVER`(15) 并补 `_Static_assert`，既有 ID 不变；app 层 `lume.d.ts` 无新增；`lume_scripts.c` 的 prelude C 字符串形态原样保留（prelude_runner 与全部 host harness 全绿）。
 
@@ -1299,10 +1317,10 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
   一律 -2；不尝试 memmove 式重排，避免正向/反向写顺序耦合。
 - **未加消费方 demo（可选项）**：`examples/image_gallery` 缩略路径未改动，留
   待下轮接入；本轮只交付原语与 host/playground 桩。
-- **待真机验收**：缩放耗时、缩略图视觉质量、与 retainImage 串联的实际吞吐、
-  大图 PSRAM 余量与 bundle 推送均 pending board。host 单样本性能对照
+- **待真机验收**：缩放耗时、缩略图视觉质量、与 retainImage 串联的实际吞吐、大图 PSRAM 余量与 bundle 推送均 pending board。host 单样本性能对照
   （JS 17.8550 ms vs native 0.4000 ms，64x64->128x128，200 次均值）及
   固件 `idf.py size` 绿 ≠ 硬件验收。
+  > **r281 复审**：已被 r85 解决，证据：`examples/image_gallery/app.js:101-102,169-185` 已用 `lume.image.decode(bytes, 96, 76)` → `Canvas.retainImage/drawImage` 走缩略路径；r85 节与 `artifacts/r85/` 记录该消费方落地。
 
 ## r85 / lume.image.decode 像素出口 + gallery 缩略（host + 固件构建证据，无真机验收）
 
@@ -1839,6 +1857,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
   这是为规避 prelude 挂在节点 0 的全局 swipe-up 回家手势与向上拖拽释放抢同一 UP 事件
   （`lume_scripts.c:1365-1372`）；代价是 demo 击球多一次按键。compass 双模式自动降级
   先例保留：无 IMU 样本时 `MODE -> IMU` 回落 demo 并记日志。
+  - **r281 复审修正**：上句「为规避全局 swipe-up 抢同一 UP 事件」的理由已被 r124 实证推翻，不是冲突规避的必需手段。证据：`firmware/components/lume-engine/prelude/prelude.js:1295` 的 `panend` 在 `:1310` 的 `swipe` **之前**入队；app 的 pan 处理器挂 vaRoot/自身节点、与节点 0 的全局手势状态互相独立（r124 节读码与 host 双重实证「向上 60 px 快拖 → panstart,pan,pan,panend,swipe:up，panend 仍在 swipe 之前」），r124 据此明确「否决按钮兜底」。`HIT` 两步交互仍在 `examples/minigolf/app.js:464`，应登记为保留的 demo 手感选择而非冲突 workaround。
 - **渲染取舍**：单个 480×480 canvas = 230,400 px 恰满预算，球道/障碍/洞/沙坑边框为静态层，
   每关一条 `retainSegments`（6 条 ≤ 8 上限，最坏 78 段 ≤ 240），每帧 `drawPath` 从 C 回放；
   球/瞄准线/洞心走 `snapBox(union(old,new))` 脏区重画，首次整块画布。障碍取 outline-only
@@ -1917,6 +1936,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
   0 FAIL；`npm test --prefix tools/lume` 50/0 不回归；`check_website.py` missing/invented/
   duplicates 均 none；两个 `--no-emu` 哨兵 PASS；playground 43 bundles PASS；
   `git diff 5be09c3 -- firmware/ runtime/` 为空故未跑 `idf.py build`。固件 / runtime 源码零改动。
+  > **r281 复审**：已被 r127 解决，证据：r127 节记录把 `image_gallery` 加入 `tools/playground/build.mjs` 清单并重建为 45 bundles/sources，当前 `tools/playground/build.mjs:14` 仍含 `'image_gallery'`；本条「须另刀把 id 加入清单并重建」已兑现。
 
 ## r127 — examples/files 的 Sd 浏览（app + 工具清单；零固件 / 零 runtime，无真机插卡）
 
@@ -2306,6 +2326,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **注入窗口参数口径**：任务书表述「从 t+ms 起持续 ~1s」按 drill 实证实现为：`OOM <ms>` 的 `<ms>` 是**从 arm 时刻到窗口开启的延迟**，不是窗口长度；窗口长度固定 `LUME_OOM_WINDOW_US = 1000000`（1 s）。drill 在 t=2.5 arm `2500` → 5.0–6.0 s 失败窗口；实跑日志 `armed 2500 ms` @2688、`ACTIVE` @5207、`window closed` @6208（窗口实际 5207–6208 ms，含 sim 调度偏差）。任务书写的日志名 `oom-inject ACTIVE` 与 drill 正则不一致——drill 实际要求 `oom-inject: ACTIVE`（含冒号）与 `oom-inject: window closed after \d+ denials`，按 drill 正则实现，非按任务书文字。
 - **跨 task 标志口径**：LUMC verb 在 USB/TCP RX task 解析（`handle_cmd` ← `on_frame_event` ← `usb_rx_task` / TCP RX），QuickJS 分配钩子与窗口状态机在 engine task（`lume-js`，pinned core 1）。RX 侧**单写** `volatile uint32_t s_oom_gen / s_oom_open_us / s_oom_end_us`，`gen` 最后发布；engine task 独占 `s_oom_active / s_oom_done / s_oom_logged_active / s_oom_denials`，热路径无锁；时间戳用 u32 微秒 + 有符号差比较，规避 ~71 min u32 wrap（窗口仅 ~3.5 s）。USB/TCP 并发 arm 用 `s_pending_mutex` 串行化，维持单写者。快照非强一致（两字段间理论上可 interleaving），profile drill 用途足够；若将来诊断任务跨任务读，需另加原子/锁口径，沿用 r138「cross-task read」原则。
 - **denials=0 的诚实边界**：本轮 drill 输出 `oom-inject: window closed after 0 denials`。原因是 `examples/clock` 帧在 t=9.0 才 stage，**窗口 5.0–6.0 s 内没有 QuickJS 分配落入**（开机内置 home 不按 1 s 节拍分配），与 drill docstring 假设不符。drill 正则 `\d+` 接受 0 且总退出 0，主验收达标；但「窗口内确实发生 N>0 次分配拒绝」未被本 app 时序覆盖，登记为未证实的边界。钩子有效性由三路证据支撑：profile-only 代码路径、host 语法门（default 47 / profile 51 checks）、ELF 字符串对拍（default 0 条 `oom-inject`，profile 3 条）。真机/后续 drill 需补 denial-positive 场景，本轮不声称已验证。
+  > **r281 复审**：该边界已被 r140 收口，证据：`tools/emu/check_oom_inject.py:129-131` 的 denial-positive case 断言 `window closed after [1-9]\d* denials`（0 拒绝 FAIL），r140 节记实跑 `after 6 denials`；counter case 保留 `\d+` 作为基线负对照。
 - **基线潜在缺陷（profile-only 修复）**：drill 还暴露 `RELOAD OK` 缺失——`lume_engine.c` 在 DATA 帧路径设 `cand_want_reply = false`（blame `9421903`，基线原样），成功 reload 不触发结果回调，hotreload pushed FIFO sink 永不弹出，故无 `RELOAD OK`。这与 OOM verb 无关，是 r138 之前的存量缺陷；本轮在 `CONFIG_LUME_PERF_PROFILE` 门控下改为 `true`，default 构建保留原路径，size 不受影响。任务书未预告此项，属实证纠偏。
 - **profile 门控与 default 零增量**：`LUME_CMD_OOM` 枚举、`lume_cmd_t.oom_ms`、parser 分支、dispatch case、engine 状态/函数全部包在 `#if CONFIG_LUME_PERF_PROFILE` 内。可移植头 `lume_cmd.h` 通过 `__has_include("sdkconfig.h")` 取 firmware 门控宏（host 无该头，宏由 `-D` 或缺省决定）。default 固件三次 `idf.py build && size` 均 2041168 / 853084 / 247491 (Remain 94269) / 16384 (Remain 0) / Total 3036023，与 r138 基线**逐字节一致**；`strings build/lume.elf | grep -c oom-inject` = 0。
 - **host harness 覆盖与取舍**：`tests/apps_protocol.c` 编两遍（默认 47 checks、profile 51 checks，均 0 failure），覆盖 verb 接受/拒绝与参数校验。**跨 task 分配失败窗口无法在 host 覆盖**（`lume_engine.c` 依赖 ESP-IDF/FreeRTOS），该层由 esp32sim drill 覆盖；如实登记，不伪造 host 断言。
@@ -2353,6 +2374,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **根因定性（实证收敛，非猜测）**：同一 esp-emu v1.2.0 / IDF v5.5.5 / `--wifi-auth wpa2-psk` 下 stock station 例程 `got ip:192.168.4.2`（exit 0），Lume 固件 `init PASS` / `connect PASS` 后 `assoc -> init (0x400)`。`RUST_LOG=debug` 显示 Lume 打印 `wifi:m f assoc req l=221` 却无 `WiFi TX triggered`，AP 无 `assoc request received`；stock 同窗口 `subtype=11 auth → subtype=0 assoc → 4-way handshake` 完整。**关联请求帧已构造但未进入 esp-emu 的 WiFi TX 通路**，不是模拟器 AP 限制、不是密码/认证/扫描/省电/配置值问题。`0x400` = ASSOC_EXPIRE（关联响应超时）。
 - **穷举排除的候选（全部有原始串口证据）**：config-after-start 顺序、raw `esp_netif_new`+attach 路径、WiFi IRAM opt、SoftAP support、全套 SPIRAM（OCT/80M/FETCH_INSTRUCTIONS/RODATA/USE_MALLOC）、240 MHz CPU、`esp_wifi_set_ps(WIFI_PS_NONE)`、显式 `lume.net.scan()`、延迟 6 s connect、`--wifi-auth wpa2-wpa3`、显式 `--psram-size 8M`、console 模式。6 个 stock 差量变体全 PASS，6 个 Lume 变体全 FAIL。
 - **不硬造修复的取舍**：不放宽 runner 的 `--exit-on`/超时换绿灯，不改固件伪造「ALL PASS」。`WIFI_PS_NONE` 固件实验（E10）两段构建完成但无改善，已 `git checkout --` 回退，**不构成固件 diff，故 11 个 app-only 守卫 BASE 不重钉、无需 `idf.py size`**。M4 WiFi OTA 行保持不勾；复验条件（上游 >1.2.0、定位具体子系统、真机接板）逐条写在 r144 报告。
+  > **r281 复审**：重启条件未触发，维持暂缓；实证：`~/.local/bin/esp-emu --version` = `esp-emu 1.2.0`（未 >1.2.0），`tools/emu-net/README.md:34` 仍记 1.2.0 的零代码超时行为，无定位到具体子系统的新证据，亦无接板数据。
 - **runner 失败诊断（infra，零固件改动）**：`tools/emu-net/run.sh` 在 `result != 0` 时写 `failure-diag.txt`：esp-emu 版本、非敏感参数摘要（ssid / auth / net / timeout / exit-on）、**密码仅记长度不记值**（沿用 `prepare.py` credential policy）、固件镜像 sha256、串口 WiFi/NETCHECK 关键行。成功路径行为不变。
 - **验证环境事实**：worktree 缺 gitignore 的 `tools/lume/bin/qjsc`、`tools/lume/node_modules`、`littlefs` Python 包（用 `/tmp/lume-r142-py` 的 3.12 扩展，系统 3.11 不兼容），分别软链/设 `PYTHONPATH` 主仓只读物后对齐基线；源码零改动。主仓 `firmware/build/lume.bin` mtime `2026-11-21 09:21:41`，其后 27 提交 lume-net/sdkconfig 零改，可作基线复现。
 - **真机与收尾**：所有板级项（WiFi 关联、HTTP、TF、显示、触摸、sleep current、radio）仍 deferred，**不声称真机验证**。stock build/merge_bin、临时 flash.bin、失败实验日志全在 `/tmp`，不进仓；artifacts 仅留最终诊断。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；commits 拆 infra / docs，未推送；未跑 codex review（主控轮负责）。
@@ -2366,6 +2388,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **无真机 BLE 验收**：宿主 harness 只证明「两段门 + 守卫 + typeof 判别 + 节流 + 截断」的源码契约；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout；playground 是浏览器 stub。**三者都不触发真实 NimBLE 广播/GATT 发现/notify**。广播可见性、连接稳定、notify 吞吐、WiFi+BLE 共存、睡眠电流、与 nRF Connect/Web BLE 的互通全部 deferred 到接板轮，**不声称真机验证**，统一为「模拟器/宿主证据，非真机」。r25 已有的板级待验收项继续有效。
 - **51→52 清单口径同步（不改生产行为）**：`tools/playground/build.mjs` 清单从 51 加到 52（hr_monitor 第 52 个）。同步 10 个 harness 的计数断言、`sd_files.js` 清单变异串、`ota_consumers.js` ALLOWED 预加 4 个新文件（commit 前 untracked 不可见，先加防提交后转红）。`tools/playground/` 不在 `tools/lume/` CLI 工具面，故 `firmware/ runtime/ tools/lume/` 零 diff 守卫仍成立；`npm test` 50/0/0、`check_website.py` 三项 none 未回归。
 - **Part B（M5 Board abstraction 首刀）deferred，本轮未做**：任务书把 Part B 列为可选且「Part A 完成后才做」。Part A 的核心不变量是固件/runtime 零 diff（本刀 harness 显式断言 `gitChanged(['firmware/','runtime/','tools/lume/']).length === 0`）；为 Part B 新增 `firmware/components/lume-board/{include/lume_board.h,lume_board.c}` + CMake 注册会让该守卫及多个存量 app-only 守卫转红，触发多 harness 基线重钉级联，且必须跑全量 `idf.py build`/`size`（IRAM 16384 硬线 + 磁盘紧张）。两者属互斥验证路径（任务书验证项 7 vs 8）。按「都允许只完成部分」口径，Part B 留独立固件刀；本轮 firmware/ runtime/ 零改动，未跑 `idf.py build`。
+  > **r281 复审**：Part B 已被 r147 解决，证据：`firmware/components/lume-board-hal/` 已存在（`CMakeLists.txt`、`include/lume_board_hal.h`、`lume_board_hal.c`，四 op 返回 -1 的单例桩），`idf.py size` 增量 0 B；r147 节与 commit `6176790` 记录实施。
 - **验证与收尾口径**：`tests/hr_monitor.js` 12 断言 + 12 mutation 全绿（守卫/门/typeof/节流/截断/字节一致/零 diff 都附反例转红实证）；全量 83 个宿主 harness 0 FAIL；`npm test` 50/0/0（从主仓拷贝 gitignore 的 `bin/qjsc` 只读构建物对齐基线，源码零改动）；`check_website.py` 三项 none；`lume check` hr_monitor + counter `--no-emu` 均 PASS；playground `PASS bundle hr_monitor 3397 bytes` + 52 sources/apps。commits 拆 feat / test / docs，未推送；实验产物仅留 `/tmp`，仓库只进源码 + docs。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）、未改 `.d.ts`；未跑 codex review（主控轮负责）。
 
 ## r147 / M5 Board abstraction 首刀：`lume-board-hal` 运行时单例桩
@@ -2383,6 +2406,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **无真机触控手感验收**：宿主 harness 只证明键位节点、`Button` press → `onPress` 回调路由、40 px 几何下限与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不做 eval/layout/perf。真实触摸命中率、误触、连打、长按、AMOLED 圆屏边角遮挡、戴手套/湿手手感全部未实测；键尺寸 40–128 px / gap 0–32 px 是源码契约而非调参结果。板级验收 deferred，**不声称真机验证**。
 - **键位布局取舍**：采用 QWERTY 三排 10 / 9 / 7 + `SPACE` / `BKSP` / `ENTER`（ASCII 键名，r64），纯 `Button` + `View` 原语、不进 prelude、不动原生 ATTR ID。`theme.spacing` 作为键间距默认值，但在 480 px 屏的十列布局上夹到 `maxGap = floor((width - 10*40)/9) = 8`，否则 10 × 40 px 触控下限会溢出；显式 `gap` / `keySize` / `style` 可覆盖，越界即报错（`keySize` 必须 40..128、整数）。`SPACE` 宽 4 键 + 3 间距，其尺寸随 `keySize`/`gap` 推导；更宽屏或异形屏的排布没有做自适应调参，只保证宽度参数可显式传入。没有中文/符号/数字页、候选词、Shift/大小写切换——只覆盖 Wordle 类 ASCII 字母 + 空格输入的最小面。
 - **Wordle 完整解锁仍缺什么**：本刀只把「无键盘组件」这一缺口部分解锁（P2 表 Wordle 行仍 🔴、不勾）；完整消费仍需：真实 Wordle app（字典、6×5 网格、颜色反馈、每日一题状态）、对 ASCII 字母以外的输入语义（大小写、标点、复制粘贴/IME）的取舍、真机输入手感与圆屏安全区验收，以及 M5 Component library 整体的接板验收。`examples/keyboard_demo` 只是最小单行输入示例，不是词游。
+  > **r281 复审**：「完整消费仍需真实 Wordle app」已由 r149 解决（r165 又补每日一题），证据：`examples/wordle/app.js` 已落地 5×6 网格 / 300 词 / 绿黄灰反馈 / 键盘直输 / KV 连胜；`docs/roadmap.md:976` P2 行已更新为「键盘直输完整版已落地（r149），原 🔴 blocked 缺口已解除」。本条保留为历史快照：仍 deferred 的只剩真机输入手感、圆屏安全区与更大字典，不再是「无 app」。
 - **runtime/ diff 与 BASE 重钉（断言不放宽）**：本轮是 M5 shell 组件刀，`runtime/shell.js` / `runtime/types/lume.d.ts` / `website/api.html` 合法变更（shell.js 由 CLI 打包，prelude 未动）；13 个 app-only harness 的 `firmware/ runtime/` 零 diff / allowlist 守卫因此转红，test commit 把 BASE 从 r147 的 `6176790` 重钉到本轮 feat `bbd8627` 并刷新注释，零 diff 断言语义完全保留（未改成自比较、未删守卫）。重钉前全量实证 FAIL 清单 14 项，重钉后 0 FAIL。
 - **`board_abi.js` 存量守卫修复**：该 harness 的零 diff 守卫仍钉在 r146 merge `4155d15`，r147 重钉 13 个 app-only harness 后已在基线 `dafa1ed` 转红；且 diff 体积超过 Node 默认 `maxBuffer` 直接 `ENOBUFS`。本轮把它改以 `dafa1ed` 为参照、显式排除本轮合法落地面（runtime/、website/、examples/、tools/、tests/、docs/）并提高 maxBuffer；两板组件之外的任何 firmware 变化仍会转红，不是把守卫改成自比较。属存量债务清理，不改变生产固件。
 - **清单/ALLOWED 口径（不改生产行为）**：`tools/playground/build.mjs` 清单 52→53（`keyboard_demo` 第 53 个），同步 10 个 harness 计数断言、`sd_files.js` 清单变异串、`ota_consumers.js` ALLOWED 预加新文件（commit 前 untracked 对 `git diff` 不可见，先加防提交后转红）。`website/playground/apps/files.js` 因内嵌 shell.js 随组件变更重生成，属预期；`examples/files` 源文件未动。
@@ -2392,6 +2416,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 
 - **无真机输入手感验收**：宿主 harness 只证明 QWERTY 键节点、真实 `Button` press → `onKey` / `onBackspace` / `onSubmit` 路由、键尺寸下限与 dispose 链；`lume check --no-emu` 只做 esbuild bundle，不跑 eval/layout/perf；playground 是浏览器 stub。真实触摸命中率、连打误触、长按、AMOLED 圆屏边角与安全区遮挡、戴手套/湿手手感**全部未实测**；`keySize:40 / gap:0 / y:300` 是为了让十列在 480 px 内落下的布局取值，不是手感调参结果。板级验收 deferred，**不声称真机验证**。
 - **键级染色缺口与替代呈现（如实登记）**：`runtime/shell.js` 的字母键背景固定 `color('surface', '#132435')`，`Keyboard` 没有 per-key background / 状态注入口；本轮坚持**纯 app 层、不改 runtime**。已用字母的最高反馈态改由键盘上方自绘 26 字母状态条呈现（G > Y > X 优先，颜色与格子反馈一致；未用字母用灰色）。代价：字母态没有直接染在物理按键帽上，视觉上与键盘分离；若后续要真键帽染色，需另起 runtime/ 刀扩 `Keyboard` API 并回归 r148 harness（本轮未做）。
+  > **r281 复审**：键级染色缺口已由 r153 解决，证据：`runtime/shell.js:290-304,362-373` 的 `keyStates` / `KEY_STATE_TINTS` 注入路径（每字母键绑定 ATTR_BG_COLOR getter，不重建节点），`examples/wordle/app.js:262-268,373` 消费；旧自绘 26 字母状态条（`BAR_Y` / `paintBar`）已删除。r153 节与 `artifacts/r153/` 有 mutation 实证。
 - **字典规模与猜测表取舍**：内嵌 300 个常见 5 字母 ASCII 词（200–400 建议区间内，均匀覆盖 A–Z），答案表与**可接受猜测表合并**——非表内 5 字母串提交返回 `invalid` 且不扣次数。没有单独的更大 allowed-guess 表（真实 Wordle 允许更多合法猜测词）、没有每日一题/固定种子（随机取词，无 RTC 依赖）、没有多语言与键盘 IME/粘贴。好处是 bundle 仅 22,571 B（远低于 256 KiB 热更新硬上限）、判定与 harness 可穷举；代价是偶尔会遇到「是合法英文词但不在 300 表内」而被拒的输入，属已知取舍而非 bug。
 - **胜负结算与 KV 口径**：结算用原生 `Text` HUD 行（`WIN IN n - TAP NEW` / `LOST - WORD - TAP NEW`）+ 常驻 `NEW` 按钮，**不是模态 Dialog**（无遮罩/无焦点管理），避免引入额外节点与 dispose 复杂度。`hisc.wordle` 记**最长**连胜、`wordle.cur` 记当前连胜（均 ≤15 字符，NVS 上限实证于 `lume.d.ts:631-674`）；读值只接受非负 number，所有读写包 `try/catch`，NVS 不可用时退化为易失记录。真机断电持久性 deferred。
 - **canvas 预算独立口径**：单画布 `480x228=109,440 px`，≤ 全帧缓冲 `480x480=230,400 px`；上方 HUD 为原生 `Text`、下方键盘为 shell 节点，均不占画布预算。watchface 五面 228,544 px 是**另一个 app** 的预算口径，不与本 app 混算。harness 断言画布面积、网格与字母条边界、以及每帧脏矩形都在画布内。5x7 字形预计算为 run-length spans（26 个，eval 时一次解码，`spanBuilds` 稳定不变），绘制走硬边整数 `fillRect`（无 AA）。
@@ -2533,6 +2558,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **计数实证纠偏**：简报称「69 → 70」，实证 `manifestApps()` 与 `page.js` 元数据均为 70，故本轮为 **70 → 71**。当前 harness 数值断言已动态化，只同步两处文案注释（gallery 头注释 / 生成器 docstring），未改断言语义；`tests/sd_files.js` 的 needle 不涉及新增 app，无需追加。`tests/ota_consumers.js` ALLOWED 预加 4 个新路径 + `artifacts/r193/` 前缀，未重钉 BASE、未放宽零 diff 守卫（未自比较、未删守卫）。
 - **build.mjs 陈旧读取的处理**：基线 `lume_scripts.c` 自 `920ee22` 起是 `#include "lume_scripts.inc"` 占位，而 build.mjs 仍直接读它，裸跑报 `missing lume_prelude_js`。本轮用 `gen_lume_scripts.py` 临时物化 C 数组完成重建后原样还原；`git diff origin/main -- firmware/` 为空，生成的 `prelude.js` 与基线逐字节一致，未跑 `idf.py build`，IRAM 16384 硬线未触碰。未改 build.mjs 读取逻辑（超本轮授权面），留给主控后续收口。
 - **验证与收尾**：全量 `tests/*.js` 0 FAIL；`tests/shell_sparkline.js` 14 组静态 + mutation + live 全绿；`lume check sparkline_demo --no-emu` PASS（28971 B）；playground 重建 71 apps，`check_website.py` 71 cards + API 162 entries 全 none；playwright 全 PASS（`sparkline_demo: 12 nodes`）；`npm test` 52/0/0；`gen_api_docs.py --check` 162 entries fresh。ASCII 纪律全满足（demo 非 ASCII 字节 0，中文只在 cn 元数据）。未改 vendored（QuickJS/LVGL）、`.github/`、`tools/lume/`、`tests/board_abi.js` 排除；既有 dashboard / hr_monitor / heart_curve 的 app.js 未动，存量替换留后续刀。commits 拆 feat / test / docs，未推送；未跑 codex review（主控轮负责）。
+  > **r281 复审**：「存量替换留后续刀」已由 r194 完成、r198 文档收口，证据：`examples/dashboard/app.js:406-413`、`examples/hr_monitor/app.js:191-194`、`examples/heart_curve/app.js:7-11` 均已调用 `shell.Sparkline`；commit `776dd62` / `e1e0b27` / `c97d028`，r198 节逐 app 判定。本条保留为历史快照。
 
 ## r195 / voice_assistant WS 升级握手鉴权（纯 app 层）
 
@@ -2585,6 +2611,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **deploy 无板语义**：无 `port` 且无 `host+token` 时立即回 `isError` + 指引文本，绝不挂起等待串口超时；「真机推包验收」本身仍是 deferred，不声称验证。
 - **14 份 R166 镜像守卫预加**（r199 同款超出简报列举面的机械同步）：`ota_consumers` / `wordle` / `control_center` / `archive_view` / `crypto_check` / `img_view` / `vec_demo` / `hr_monitor` / `keyboard_states` / `launcher_grid` / `reboot_consumers` / `timer_kit` / `sntp_consumers2` / `weather_sntp` 各自复制的 `R166_ALLOWED` 机械追加 `tools/lume/mcp.js` + `mcp.test.js` 两路径，不重钉 BASE、不改谓词。新文件 untracked 时 `git diff` 不可见、提交即转红，必须预加——这是仓库惯例的第二次实战复用，若再现第三次应评估把 14 份镜像收敛成共享模块（会改动 14 份 harness 结构，超出本轮授权面）。
 - **验证口径**：`npm test --prefix tools/lume` 71 pass / 0 fail（57→71，+14 条 spawn 真进程协议测试）；14 份围栏 harness 逐一单跑 OK；全量 `tests/*.js` 0 FAIL；`lume check examples/counter --no-emu` PASS；ASCII 0 命中；`git diff c74fc80 -- firmware/ runtime/ examples/ website/` 0 字节，未跑 `idf.py build`。MCP tools/list 六工具 schema、握手、错误码、生存性均为宿主进程级证据，**未接真实 MCP client（Claude Desktop 等）人工联调**——协议实现按规范保守实现，若有 client 端兼容性问题属后续修复面。
+  > **r281 复审**：重启条件已触发——本条「若再现第三次应评估把 14 份镜像收敛成共享模块」在 r207/r245/r251/r252/r254/r257/r259/r264 反复机械追加 allowlist 后再现（`grep -rl R166_ALLOWED tests/*.js` 现为 20 份）；已升级说明并立项到 `docs/phase2-roadmap.md` 散点池新条目，**本轮只立项不实施**。证据：`git log --oneline --all --grep=allowlist` 的后续同步提交（如 `77cbe06`/`d8642ab`/`7a64fb6`/`4471ce6`/`852132b`/`f699fdc`/`ebd0a4e`/`c781429`/`41d8f13`）；r251 节记「23 份冻结白名单补入两个固件路径」。
 
 ## r212 / 渲染性能审计与 Canvas 热点 app 层优化（纯 app 层）
 
@@ -2737,6 +2764,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **真机全部 deferred**：DSP 的 16 kHz 音频路径、spectrum 512 点帧时、音频听感、
   touch、sleep current、radio 等未验证；host QuickJS 对拍与 host ms 数不是
   硬件验收。详见 `docs/r244-report.md` 与 `artifacts/r244/`。
+  > **r281 复审**：「IIR 未实现」已由 r245（stateless biquad）/ r247（stateful + peakingEQ）/ r249（级联 + iirReset）解决，证据：`firmware/components/lume-engine/lume_dsp.c:502-504` 注册 `iirCoef` / `iirFilter` / `iirState`，`:134-411` 含级联与 `iirReset`；`runtime/types/lume.d.ts:1509-1519` 已声明。本条保留为 r244 当时的历史快照。
 
 ## r245 — `lume.dsp.iir` biquad 的未做项与待验收（firmware build + host，无真机验收）
 
@@ -2778,6 +2806,7 @@ r245 登记的两项 follow-up 在本轮一次性收口，详见 `docs/r247-repo
   块序列对拍 r245 gold 收敛到 0；VU 仍取原始 PCM rms，voice_assistant 未动。
 - **仍未做（非本轮范围）**：高阶/级联 biquad、独立 `iirReset` API；真机 16 kHz
   音频路径、帧时、touch、sleep current、radio 全部 deferred to board bring-up。
+  > **r281 复审**：两项「仍未做」已由 r249 结账，证据：`firmware/components/lume-engine/lume_dsp.c:134-135,339-371` 的 `iirState(sections)` 产出 `Float64Array(8*N)` 级联状态、`:371-411` 的 `iirInit`/`iirReset` 共用实现；r249 节记 `tests/dsp.js` 22 PASS + 2 PERF。真机项仍 deferred。
 
 ## r248 — rendering backlog #6 收口（host 计数 + firmware build，无真机验收）
 
@@ -2880,6 +2909,7 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
 - **仍未验收**：所有数字为 esp32sim 模拟口径与 host 编译口径；真机 PSRAM 峰值、
   快照渲染观感、app 切换丝滑度、touch / radio / sleep current 全部 deferred to
   board bring-up。22.74% 余量偏薄，新增常驻 PSRAM 消费者必须重算台账；未 push。
+  > **r281 复审**：「明确未做 / follow-up（r252）」已由 r252 完成，证据：`firmware/components/lume-ui-bridge/lume_ui_bridge.c:1541-1590` 的 `transition_take_snapshot()` + `lv_snapshot_take_to_draw_buf()`、`firmware/components/lume-engine/lume_engine.c:4786-4840` 的切换顺序，commit `cca8185`/`b94d5f9`；`docs/r252-report.md` 记 sim 链 159 拍摄 → 211 释放、0 FAIL / 1712 PASS、IRAM 16384 Remain 0。真机项仍 deferred。
 
 ## r253 / direct 三服务直连上游（真实服务商线协议为适配性假设；host 假端点证据）
 
@@ -2996,3 +3026,4 @@ r247 段登记的两项「仍未做」本轮收口，详见 `docs/roadmap.md` r2
   仍补不上双缓冲 92,160 B 的缺口；必须**多条路径同时兑现并重跑 r180 的 20/48/96 行矩阵**
   （含 UI 队列不 OOM、app eval、截图布局）才能重启本项。以上全部为静态/宿主证据；
   真机 heap 水位、连续块、FPS p95、撕裂与功耗仍 deferred to board bring-up。
+  > **r281 复审**：重启条件未触发，维持暂缓；实证：`firmware/sdkconfig:2695` 仍为 `CONFIG_LUME_DRAW_BUF_LINES=20`，`firmware/components/lume-ui-bridge/lume_ui_bridge.c:39` 仍为 `UI_QUEUE_LEN 384`；`firmware/components/lume-perf/lume_perf.c:54` 的 `heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|DMA)` 仅为诊断读数，未见 48 行矩阵重跑或启动期稳定 ≥92,160 B 连续块的实测结论。

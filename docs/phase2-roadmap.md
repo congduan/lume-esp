@@ -107,8 +107,12 @@
    - 已收于 r271：28 个无同名 harness 的 example 逐个读源码后分类（A=9 / B=19），
      新增 9 份真实行为断言 harness + 全量回归 0 FAIL；分类表与原始输出见 `docs/r271-report.md`、`artifacts/r271/`。
 5. KNOWN-SIMPLIFICATIONS 周期性复审（过期登记清理）
+   - 已收于 r281：全文 164 个 `##` 条目逐条实证分类（A=149 / B=11 / C=3 / D=1），B/C/D 逐条追加证据注记或修正、文件头加「r281 周期复审摘要」；C 类 1 条已触发并立项为下方散点池第 8 项（只立项不实施）。零代码改动。详见 `docs/r281-report.md`、`artifacts/r281/`。
 6. website API 文档与 lume.d.ts 同步校验（例行）
 7. playground 新 app 内容补位（复刻生态 P1 未落地项：流体粒子 SPH 正式版、全屏卷轴完整版——需先 spike）
+8. 镜像零 diff 守卫 allowlist 收敛评估（r206 重启条件已触发，只立项不实施）
+   - 来源：`docs/KNOWN-SIMPLIFICATIONS.md` r206 条「若再现第三次应评估把 14 份镜像收敛成共享模块（会改动 14 份 harness 结构，超出本轮授权面）」。r281 复审确认触发：r207/r245/r251/r252/r254/r257/r259/r264 已反复机械追加路径，当前 `grep -rl R166_ALLOWED tests/*.js` 为 20 份。
+   - 待做（另起专刀）：评估把这 20 份 harness 复制的 `R166_ALLOWED` 收敛为共享模块；须改 harness 结构、跑全量回归并保持「零 diff / allowlist 语义不放宽」。本轮不动任何 harness。
 
 ## 节奏建议
 
