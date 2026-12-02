@@ -1,0 +1,5 @@
+lv_font_montserrat_14: 157 glyphs, 8832 packed bytes
+lv_font_montserrat_20: 157 glyphs, 16986 packed bytes
+lv_font_montserrat_32: 157 glyphs, 41096 packed bytes
+lume_font_sc_16: 447 glyphs, 24361 packed bytes
+PASS generated font table matches LVGL source

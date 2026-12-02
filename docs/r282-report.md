@@ -83,7 +83,7 @@ ABI static assertions with `-fsyntax-only`; it ended in `C sweep 0 FAIL`.
 | Host benchmark | Result | Meaning |
 |---|---:|---|
 | K1 rect/arc draw ops | 261.7 ops/ms | Archived K1 run, `artifacts/r274/lume-render-host.log` |
-| K2 text glyph blit | 1,262.9 glyphs/ms | This host run, `artifacts/r282-wt/c-sweep.txt`; different work unit, not an equal-work speedup |
+| K2 text glyph blit | 1,206.0 glyphs/ms | This host run, `artifacts/r282-wt/c-sweep.txt`; different work unit, not an equal-work speedup |
 
 The option-on build used `firmware/sdkconfig.lume-render`, byte-identical to
 the archived `artifacts/r274/sdkconfig.lume-render.txt` with board partition
@@ -91,7 +91,7 @@ table and 16 MB flash pinned. It compiled all four render objects. Flash Code is
 **237,479 B**, IRAM **16,384/16,384 B**. The default-off build completed with
 Flash Code **2,055,728 B**, DIRAM **247,191 B**, IRAM **16,384/16,384 B**;
 these exactly match the K1 off/on baselines. Option-on versus off is +5,896 B
-Flash Code, the same K1 configuration overhead. The 8,442 B code and 116,189 B
+Flash Code, the same K1 configuration overhead. The 8,530 B code and 116,189 B
 read-only data sections in
 `liblume-render.a` are absent from the final image because no firmware caller
 references the experimental component, and section GC drops them. A trial
@@ -101,11 +101,25 @@ Raw builds are `artifacts/r282-wt/build-on-k2-final.txt` and `build-off.txt`; th
 archive section inventory is `render-archive-size.txt`.
 
 The full sweep of 138 JS harnesses ended in **0 FAIL**
-(`artifacts/r282-wt/js-final.txt`). Its
+(`artifacts/r282-wt/js-final-state.txt`). Its
 earlier diagnostic runs exposed three historical firmware-guard lists that
 omitted K1/K2 paths and a `clock.js` timing assertion that passed on standalone
 rerun after the concurrent build load stopped. Those guard lists now include
 only the closed `tests/lib/r274_allowed.js` file set.
+
+Selected raw output (complete logs are in `artifacts/r282-wt/`):
+
+```text
+PASS ASCII and A packed pixels/metrics/kerning match LVGL source
+PASS UTF-8 Chinese/fallback and CJK 2bpp bytes match LVGL source
+PASS CJK 2bpp coverage blits to expected RGB565 pixels
+BENCH text: 10000 glyphs / 8.292 ms = 1206.0 glyphs/ms (host CPU)
+C sweep 0 FAIL
+│ Flash Code        │      2055728 │
+│ Flash Code        │      2061624 │
+│ IRAM              │        16384 │    100.0 │              0 │         16384 │
+0 FAIL
+```
 
 Before K5, check all Unicode glyphs and external app strings, full LVGL line
 breaking and multi-line dots, scroll modes, one explicit `letterSpacing: 1`
