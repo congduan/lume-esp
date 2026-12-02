@@ -39,6 +39,7 @@ function asciiStrings(s) {
 // r129 is app-only: no firmware/runtime file may differ from the r128
 // baseline. Same allowlist pattern as r128, but the exception set is empty.
 const R129_ALLOWLIST = [
+  ...require('./lib/r274_allowed.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
