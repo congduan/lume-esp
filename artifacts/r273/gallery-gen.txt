@@ -1,0 +1,3 @@
+wrote website/examples.html: 80 cards from build.mjs + page.js
+esp32sim thumbnails (39): counter, clock, games_snake, games_2048, games_breakout, games_tetris, mario, game_of_life, pet, calculator ...
+hardware-annotated cards (13): compass, golf, particles, voice_assistant, spectrum_music, plasma, skycombat, image_gallery, adc_meter, settings, minigolf, storybook, device_monitor

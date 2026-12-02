@@ -1,0 +1,10 @@
+lume check examples/fluid_sph
+
+[PASS] bundle   9154 bytes (102 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[SKIP] layout   no layout expectations for fluid_sph
+[SKIP] perf     profile disabled
+
+screenshot: artifacts/check/fluid_sph/tft.png
+RESULT: PASS (4 steps, 0 failed; exit 0)
+EXIT=0
