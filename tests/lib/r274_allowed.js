@@ -14,4 +14,11 @@ module.exports = [
   'firmware/components/lume-render/gen_fonts.py',
   'firmware/components/lume-ui-bridge/include/lume_raster.h',
   'firmware/sdkconfig.lume-render',
+  // r285 K4: raw point read + retained hit pipeline (compile-gated default off).
+  'firmware/components/lume-board/CMakeLists.txt',
+  'firmware/components/lume-board/lume_touch.c',
+  'firmware/components/lume-board/lume_touch_raw.c',
+  'firmware/components/lume-board/include/lume_touch_raw.h',
+  'firmware/components/lume-render/lume_render_hit.c',
+  'firmware/components/lume-render/include/lume_render_hit.h',
 ];
