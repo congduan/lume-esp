@@ -72,7 +72,14 @@
 
 ## 拆分 commits
 
-（见 `artifacts/r281/03-commits.txt` 原始输出；本轮 docs-only，commit 按「复审登记 / 报告与证据」拆分。）
+`git log --oneline origin/main..HEAD` 原始输出见 `artifacts/r281/03-commits.txt`：
+
+```
+af574bc docs(r281): report and verification evidence for the backlog review
+b1a4e57 docs(r281): periodic KNOWN-SIMPLIFICATIONS review annotations
+```
+
+清单在最后的证据索引提交之前抓取，故不含该索引提交本身；两条均为 docs-only，未夹带工作树中并行进行的 r273 流体粒子改动。
 
 ## 完成口径
 

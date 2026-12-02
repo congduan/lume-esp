@@ -1,0 +1,7 @@
+=== git log --oneline origin/main..HEAD (captured before final evidence-index commit) ===
+af574bc docs(r281): report and verification evidence for the backlog review
+b1a4e57 docs(r281): periodic KNOWN-SIMPLIFICATIONS review annotations
+=== origin/main now ===
+455cb5bd4a9b70e5d4f6f7669786da0a23c2bd2a
+=== HEAD now ===
+af574bc103b567abf3868a885f51cd4bf63a8448
