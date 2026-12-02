@@ -6,6 +6,7 @@ No font conversion utility or external font file is required.
 """
 from pathlib import Path
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[1] / "lvgl/src/font"
 OUT = Path(__file__).with_name("lume_render_fonts.c")
@@ -93,7 +94,13 @@ def main():
         out.append(f"    {tag+'_kern' if kern else '0'}, {count}, {scale}")
         out.append("};")
         print(f"{name}: {len(glyphs)} glyphs, {len(packed)} packed bytes")
-    OUT.write_text("\n".join(out) + "\n")
+    generated = "\n".join(out) + "\n"
+    if "--check" in sys.argv:
+        if OUT.read_text() != generated:
+            raise SystemExit("stale lume_render_fonts.c: rerun gen_fonts.py")
+        print("PASS generated font table matches LVGL source")
+    else:
+        OUT.write_text(generated)
 
 
 if __name__ == "__main__":

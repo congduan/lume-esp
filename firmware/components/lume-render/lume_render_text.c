@@ -126,7 +126,14 @@ static void layout(const lume_font_t *font, const char *utf8,
                 pen = 0; line++;
                 if (max_height > 0 && (line + 1) * font->line_height > max_height) break;
                 xoff = aligned_x(font, cp_start, max_width, mode, align);
-            } else if (mode == LUME_TEXT_DOTS) {
+            }
+            if (mode == LUME_TEXT_WRAP && adv > max_width) {
+                if (surf) glyph_blit(surf, font, cp, x + xoff, y + line * font->line_height,
+                                     x, y, clip_x1, clip_y1);
+                pen = max_width;
+                continue;
+            }
+            if (mode == LUME_TEXT_DOTS) {
                 if (max_width > 0) {
                     /* Draw the ellipsis inside the same bounded line. */
                     int32_t dot_x = pen;
