@@ -1,0 +1,5 @@
+config LUME_RENDER_ENGINE
+    bool "Build experimental Lume draw-list renderer"
+    default n
+    help
+        Compile the isolated renderer prototype. The LVGL backend remains active.
