@@ -1,0 +1,131 @@
+=== r281 B/C/D 证据原始输出 ===
+--- B1 r46 C2 -> r251/r252 ---
+14:#define LV_USE_SNAPSHOT 1
+1522:static void transition_take_snapshot(void);
+1541:static void transition_take_snapshot(void)
+1583:        lv_snapshot_take_to_draw_buf(scr, LV_COLOR_FORMAT_RGB565,
+1677:    transition_take_snapshot();
+93:  = 名义 8 MiB (8,388,608 B) 的 **22.74%**；相对 emu 启动可用量 5,431,476 B 为 35.1%。
+102:- NO-GO (a) 余量 < 20%？→ **否**（22.74% ≥ 20%）。最大块 < 460,800 B 且无错峰证据？→ **否**。
+110:登记前提：本结论是 **esp32sim 模拟口径**，不构成真机 PSRAM/画面验收；22.74% 的余量偏薄，
+--- B2 r84 -> r85 ---
+101: *  when mounted, falling back per-image to LittleFS (Fs). Uses lume.image.decode
+151:        ctx.retainImage(1, thumb.width, thumb.height, thumb.pixels);
+169:  var canDecode = typeof lume.image.decode === 'function';
+177:      var thumb = canDecode ? lume.image.decode(bytes, 96, 76) : -2;
+--- B3 r126 -> r127 ---
+14:  'image_gallery', 'files', 'adc_meter', 'crypto_check', 'archive_view', 'img_view', 'vec_demo', 'settings', 'hr_monitor', 'keyboard_demo', 'wordle', 'controls_demo', 'timer_kit', 'control_center', 'launcher_grid', 'minigolf', 'ipod_music', 'color_demo', 'ble_uart', 'spectrum', 'svg_icon', 'gestures',
+--- B4 r139 -> r140 ---
+11:           keeps allocating, so denials land as JS exceptions
+14:    Asserts window closed with >=0 denials (honest r139 boundary).
+19:    allocate QuickJS cells, so the window must close with N>=1 denials.
+20:    Asserts "window closed after [1-9]\\d* denials"; zero denials is a FAIL.
+129:        # r140: the whole point of this case -- N>=1 real allocation denials.
+130:        need(r'oom-inject: window closed after [1-9]\d* denials',
+131:             'window-closed log line with N>=1 denials (denial-positive)')
+133:        need(r'oom-inject: window closed after \d+ denials',
+--- B5 r146 -> r147 ---
+CMakeLists.txt
+include
+lume_board_hal.c
+--- B6 r148 -> r149 ---
+976:| **猜词游戏（Wordle 类）** | 热度高、每日一题适合「每天看一眼圆屏」粘性叙事 | 🟡 r149：键盘直输完整版已落地（`examples/wordle`，5×6 网格 / 绿黄灰反馈 / 屏上键盘 + 字母态条 / KV 连胜），原 🔴 blocked「无键盘组件」缺口已解除（r148 `shell.Keyboard` + r149 消费）。r165：原「无 RTC → 无墙钟」blocker 已由 r128 `lume.system.time()` 解除，**app 层每日一题机制已落地**（日序号确定性选词 / 同日同词跨日换词 / `DAY #N` / `wr.day` 跨日连胜规则）。本行仍不标完成：真机输入手感、圆屏安全区、每日一题真机验收（冷启动未 SNTP 的 dayIndex=0 与校时跳词边界、跨日 KV 持久化）与 HTML 完整词表 deferred（详见 r149 / r165 result 与 KNOWN-SIMPLIFICATIONS r149 / r165）。变体 `examples/wordring` 保留 |
+3138:**里程碑口径**：P2 表「猜词游戏（Wordle 类）」行**不勾**，仅更新缺口措辞指向 r149——键盘直输完整版已落地，原 🔴 blocked 缺口已解除；剩余 deferred：真机输入手感/误触/圆屏安全区、每日一题与更大字典/_allowed guess_ 表。真机显示/触摸/sleep current/radio 全部 deferred，**不声称真机验证**。ASCII 纪律全满足；未改 vendored（QuickJS/LVGL）；未跑 codex review（主控轮负责）。
+--- B7 r149 -> r153 ---
+290:  /* r153: per-key state tint. keyStates maps a LOWERCASE letter to one of the
+295:  var KEY_STATE_TINTS = { hit: '#166B3E', present: '#8A6A12', miss: '#30343E' };
+301:    var keyStates = p.keyStates;
+302:    if (keyStates !== undefined && typeof keyStates !== 'function' &&
+303:        (typeof keyStates !== 'object' || keyStates === null || Array.isArray(keyStates)))
+304:      throw new TypeError('lume: Keyboard keyStates must be an object or a signal function');
+--- B8 r193 -> r194/r198 ---
+examples/dashboard/app.js:3: * signal-backed shell.Sparkline for the 3-axis strip. Three buttons and a
+examples/dashboard/app.js:63:  /* r214/r216: the grid backs the shell.Sparkline overlay; keep it aligned and
+examples/dashboard/app.js:225:   * live polylines moved to a shell.Sparkline overlay whose series getters
+examples/dashboard/app.js:406:/* r194: the TRACE strip is now a shell.Sparkline overlay. The signal stays
+examples/dashboard/app.js:413:var traceSpark = lume.ui.shell.Sparkline({ x: 84, y: 100, width: 312, height: 180,
+examples/hr_monitor/app.js:19: *  hero BPM readout, shell.Sparkline (explicitly positioned, no overlap), and
+--- B9 r244 -> r245/r247/r249 ---
+290: * object and the next iirState() starts from zero. Float64 keeps z1/z2 in
+339:/* iirState(sections?): one section by default. A cascade state is a single
+502:    JS_SetPropertyStr(ctx, dsp, "iirCoef", JS_NewCFunction(ctx, dsp_iir_coef, "iirCoef", 5));
+503:    JS_SetPropertyStr(ctx, dsp, "iirFilter", JS_NewCFunction(ctx, dsp_iir_filter, "iirFilter", 2));
+504:    JS_SetPropertyStr(ctx, dsp, "iirState", JS_NewCFunction(ctx, dsp_iir_state, "iirState", 0));
+--- B10 r247 -> r249 ---
+371:/* Shared body of iirInit (coef mandatory) and iirReset (coef optional).
+428:/* iirReset(state[, coef]): the no-coef form is the genuine addition -- it
+506:    JS_SetPropertyStr(ctx, dsp, "iirReset", JS_NewCFunction(ctx, dsp_iir_reset, "iirReset", 2));
+--- B11 r251 -> r252 ---
+1590:    ESP_LOGI(TAG, "transition: snapshot taken %ux%u (%u bytes)",
+1628:        ESP_LOGI(TAG, "transition: snapshot buffer released");
+- `tests/lv_snapshot.c` host harness 7 关 ALL PASS / `snapshot buffer = 480x480x2 =
+  460800 bytes`（`lv_snapshot-run.log`）。本机 gcc 把 `LV_LOG_LEVEL` 重定义告警升级为
+  error，编译命令加 `-Wno-error` 仅降级告警，与 r251 原始 log 同为 warning 口径。
+- 全量回归 `for t in tests/*.js; do node "$t" || echo "FAIL $t"; done`：**0 FAIL**
+  / 1712 PASS 行（`js-regression.log`）。`npm test --prefix tools/lume`：87 tests /
+  86 pass / 0 fail / 1 skipped（`npm-test.log`）。
+- `CONFIG_LUME_APP_TRANSITION_DISABLE=y` 构建 exit 0（`idf-build-no-trans.log`），
+--- C1 r144 emu version ---
+    ╹ ╹ ╹ ╹     https://github.com/espressif/esp-emulator
+esp-emu 1.2.0
+34:absent, including esp-emu 1.2.0's zero-code timeout behavior.
+--- C2 r206 allowlist recurrence ---
+20
+41d8f13 test(r264): update create scaffold test anchor and allow create.js in R166 guard allowlist
+c781429 test(r259): host state-machine harness and allowlist updates
+ebd0a4e test(r257): lock ATTR 58 ABI and cover Text colour repaint
+f699fdc test(board): allowlist r254 mp3_decoder in zero-diff guard
+852132b test(mp3): APIC C harness, generated media and guard allowlists
+4471ce6 test(r252): allow r251 VENDOR.md registration in board_abi zero-diff guard
+94b6310 test(snapshot): freestanding 480x480 RGB565 round-trip gate (r251)
+7a64fb6 test(dsp): gold-vector IIR harness and allowlist r244 lume_dsp.c
+77cbe06 test(lume): add r207 examples CLI files to R166_ALLOWED in 12 consumer harnesses
+7c1c025 test: retire frozen r132-r136 allChanged snapshot guard
+7423dee test(r202): sync harness layout cascade and ota_consumers allowlist
+87d4a38 test(r201): sync harness layout cascade and ota_consumers allowlist
+--- C3 r271 draw buffer ---
+2695:CONFIG_LUME_DRAW_BUF_LINES=20
+39:#define UI_QUEUE_LEN 384
+1980:    s_ui_queue = xQueueCreate(UI_QUEUE_LEN, sizeof(lume_ui_msg_t));
+1998:             UI_QUEUE_LEN, DRAIN_PERIOD_MS);
+51:             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
+54:             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA),
+--- D1 r123 -> r124 ---
+    dt = inp.t - s.st;
+    /* Close a started pan stream even when a scroll stole the press. */
+    if (s.panning) out.push({type: 'panend', x: inp.x, y: inp.y, dx: dx, dy: dy});
+    if (!inp.cancelled) {
+      /* longpress-on-release only for a genuinely STATIONARY hold: a drag past
+       * panMinPx stays swipe-eligible (r21 review fix). */
+      if (!s.consumed && !dragged && dt >= GESTURE.longpressMs) {
+        s.consumed = true;
+        out.push({type: 'longpress', x: inp.x, y: inp.y});
+      }
+      if (!s.consumed) {
+        dist = Math.sqrt(dx * dx + dy * dy);
+        vel = dt > 0 ? dist / dt : 0;
+        if (dt < GESTURE.tapMaxMs && dist < GESTURE.tapMovePx) {
+          out.push({type: 'tap', x: inp.x, y: inp.y});
+        } else if (dist >= GESTURE.swipeMinPx && vel >= GESTURE.swipeMinVel) {
+          dir = s.dir || __gestureAxisDir(dx, dy);
+          out.push({type: 'swipe', x: inp.x, y: inp.y, dx: dx, dy: dy, dir: dir});
+        }
+      }
+464:button('HIT', 164, 72, fireDemo);
+--- baseline ---
+455cb5bd4a9b70e5d4f6f7669786da0a23c2bd2a
+ M docs/KNOWN-SIMPLIFICATIONS.md
+ M docs/phase2-roadmap.md
+ M tests/design_token_audit.js
+ M tests/ws_echo.js
+ M tools/playground/build.mjs
+ M tools/playground/verify.mjs
+ M website/examples.html
+ M website/playground/index.html
+ M website/playground/page.js
+ M website/playground/sources.js
+?? artifacts/r273/
+?? artifacts/r281/
+?? examples/fluid_sph/
+?? website/playground/apps/fluid_sph.js
+?? website/playground/sources/fluid_sph.js

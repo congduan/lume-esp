@@ -1,0 +1,12 @@
+=== gen_api_docs.py --check ===
+api.html is up to date with lume.d.ts (176 entries)
+GEN_EXIT=0
+=== check_website.py ===
+examples.html gallery up to date (80 cards)
+HTML pages: 8; internal href/src and anchors checked
+API: 176 catalog entries, 176 type declarations, 35 function namespaces
+API missing: none
+API invented: none
+API duplicates: none
+API signatures not found in lume.d.ts: none
+WEB_EXIT=0
