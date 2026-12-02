@@ -77,6 +77,7 @@ function gitChanged(paths, base) {
   return [...new Set((head + '\n' + work).split('\n').filter(Boolean))];
 }
 const R166_ALLOWED = [
+  ...require('./lib/r274_allowed.js'),
   // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
   'tools/lume/create.js',
   // r269: dashboard scan ROI recalibration (pure CLI tooling spec).

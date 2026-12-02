@@ -71,6 +71,7 @@ function gitChanged(paths) {
  * 46th app; r134 adds crypto_check as the 47th; r135 adds archive_view as the
  * 48th. Keep the firmware/runtime/CLI surface pinned to the baseline. */
 const R166_ALLOWED = [
+  ...require('./lib/r274_allowed.js'),
   // r264: create scaffold upgrade (pure CLI tooling, no firmware/runtime change).
   'tools/lume/create.js',
   // r269: dashboard scan ROI recalibration (pure CLI tooling spec).
