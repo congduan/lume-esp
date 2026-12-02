@@ -1,0 +1,219 @@
+### ota_protocol
+tests/ota_protocol.c:28:10: fatal error: mbedtls/md.h: No such file or directory
+   28 | #include "mbedtls/md.h"
+      |          ^~~~~~~~~~~~~~
+compilation terminated.
+FAIL ota_protocol
+### shot_tx
+[tx-retry]
+  ok  : immediate write succeeds
+  ok  : fast path performs 0 drains and 0 backoff delays
+  ok  : transient TX ring stall recovers within retry budget
+  ok  : drain=true skips backoff delay; drain=false triggers backoff delay
+  ok  : recovered bytes match input verbatim
+  ok  : persistent stall fails after bounded retries
+  ok  : write attempts strictly bounded to 1 + LUME_TX_USB_MAX_RETRIES
+  ok  : each retry checks drain and backs off when still full
+  ok  : partial TCP writes advance to full message
+  ok  : reassembled partial TCP bytes match verbatim
+  ok  : fatal write error (<0) fails immediately
+  ok  : fatal error performs 0 retries
+  ok  : 325-byte shot line survives 1-byte-at-a-time TX under load
+  ok  : all short writes reassembled verbatim (no spurious shot-tx)
+[shot-stream]
+  ok  : happy path returns LUME_SHOT_OK
+  ok  : happy path emits 3 S64 lines, 1 SHOT OK, 0 CMD ERR
+  ok  : SHOT, S64 and SHOT OK lines use leading newline boundary
+  ok  : mid-stream TX failure returns LUME_SHOT_ERR_TX
+  ok  : failed_offset points at failed chunk (240)
+  ok  : streaming stops immediately after failed chunk (no chunk 3)
+  ok  : TX failure emits CMD ERR shot-tx
+  ok  : TX failure NEVER emits false SHOT OK
+  ok  : header TX failure returns LUME_SHOT_ERR_TX
+  ok  : header TX failure emits CMD ERR shot-tx with 0 S64 and no SHOT OK
+  ok  : transient TX stall recovers via bounded retry and emits SHOT OK
+  ok  : exhausted TX retry aborts with CMD ERR shot-tx and no SHOT OK
+  ok  : encode failure aborts with CMD ERR shot-encode and no SHOT OK
+
+SUMMARY: 27 checks, 0 failures
+### svg_cache_test
+PASS: cold entry is a miss
+PASS: put A 320x320 ok
+PASS: one entry after put
+PASS: byte budget tracks RGB565A8 raster
+PASS: hit returns the exact raster bytes
+PASS: hit returns correct dimensions/alpha
+PASS: hit returns the exact raster bytes
+PASS: second hit after freeing first copy (copy-on-hit, no shared buffer)
+PASS: put A 64x64
+PASS: different source bytes = miss
+PASS: put B 64x64
+PASS: hit returns the exact raster bytes
+PASS: B hits after put
+PASS: hit returns the exact raster bytes
+PASS: A still hits (distinct key)
+PASS: put A at 320x320
+PASS: same source, different tw/th = miss
+PASS: put A at 160x160
+PASS: two size variants coexist
+PASS: put small A
+PASS: put small B
+PASS: put small C
+PASS: put small D
+PASS: hit returns the exact raster bytes
+PASS: touch A (now most recent)
+PASS: put small E
+PASS: entry cap holds at 4
+PASS: LRU (B) evicted
+PASS: hit returns the exact raster bytes
+PASS: touched A survives
+PASS: hit returns the exact raster bytes
+PASS: newest E present
+PASS: full A
+PASS: full B
+PASS: full C
+PASS: full D triggers eviction
+PASS: byte budget caps at 3 full-size rasters
+PASS: resident bytes <= 1 MiB
+PASS: oldest full raster evicted
+PASS: hit returns the exact raster bytes
+PASS: newest full raster present
+PASS: reset empties the cache
+PASS: post-reset lookup is a miss
+PASS: no SPIRAM bytes leaked after reset (allocs=36 frees=36)
+PASS: zero-length source is a miss
+PASS: zero-size raster is rejected
+svg_cache_test: ALL CHECKS PASSED (allocs=36 frees=36 live=0)
+### r259_paus_window
+PASS power-up default state: unpaused, panel awake, no redraw
+PASS PAUS parks only the frame pump; RESM unparks it
+PASS idempotent PAUS (3x) and redundant RESM (2x)
+PASS rx-timeout / reconnect fallback releases a stranded window
+PASS panel sleep/wake interaction: no panel DCS from window API
+PASS SHOT inside PAUS window completes without deadlock (4 polls vs 500-poll timeout)
+PASS r259 render-pause state machine: 47 checks
+### usb_reliability
+[1] happy path: no bytes are ever reported as dropped
+PASS valid frame: 1 DATA, 0 ERR, 0 dropped bytes
+[2] garbage between frames: bad-magic + sliding-window resync
+PASS garbage: bad-magic emitted, both valid frames still delivered
+PASS garbage: 15 discarded bytes reported to the firmware log
+[3] one byte dropped in payload: bad-CRC then next frame recovers
+PASS byte drop: bad-crc on frame A, frame B parsed intact
+PASS byte drop: 11 discarded bytes reported
+[4] torn frame followed by a NEW frame (no device timeout)
+PASS torn frame: body swallows the next magic, resync recovers the one after
+PASS torn frame: 28 discarded bytes reported
+[5] timeout abort preserves the rolling magic window
+PASS abort setup: parser stranded in ST_BODY with 5/9 bytes
+PASS abort: staged PSRAM released, state returns to RESYNC
+PASS abort: 5 stranded bytes counted as dropped
+PASS abort: new frame whose magic straddled the timeout is parsed
+[6] abort from ST_HDR counts header fragments only
+PASS abort setup: parser stranded in ST_HDR with 2/8 bytes
+PASS abort: 2 stranded header bytes counted
+[7] control frames keep working with the new accounting
+PASS PAUS/RESM/BACK emit control events with zero dropped bytes
+usb_reliability: 14 checks, 0 failures
+### mp3_apic
+PASS v2.3 fixture jpeg (rc=1)
+PASS v2.3 fixture jpeg bytes: mime=image/jpeg len=857 byte-identical
+PASS v2.4 fixture png (rc=1)
+PASS v2.4 fixture png bytes: mime=image/png len=122 byte-identical
+PASS no APIC (rc=0)
+PASS no APIC: outputs cleared
+PASS unsupported MIME (rc=-2)
+PASS picture over 256 KiB (rc=-3)
+PASS v2.3 compressed APIC skipped (rc=1)
+PASS v2.3 compressed APIC skipped bytes: mime=image/png len=122 byte-identical
+PASS v2.4 compressed APIC skipped (rc=0)
+PASS v2.4 compressed APIC skipped: outputs cleared
+PASS v2.4 encrypted APIC skipped (rc=0)
+PASS v2.4 encrypted APIC skipped: outputs cleared
+PASS v2.3 unsync + UTF-16LE description (rc=1)
+PASS v2.3 unsync + UTF-16LE description bytes: mime=image/jpeg len=857 byte-identical
+PASS v2.4 frame unsync + UTF-16BE empty desc (rc=1)
+PASS v2.4 frame unsync + UTF-16BE empty desc bytes: mime=image/png len=122 byte-identical
+PASS MIME alias JPG (rc=1)
+PASS MIME alias JPG bytes: mime=image/jpeg len=857 byte-identical
+PASS no ID3 tag (rc=0)
+PASS no ID3 tag: outputs cleared
+PASS ID3v2.2 not supported (rc=-1)
+PASS empty picture data (rc=-1)
+ALL MP3 APIC CASES PASS
+### mp3_decoder
+MP3 decoder: frames=11 sampleRate=44100 channels=2 samples=12672 PASS
+### mp3_seek
+In file included from tests/mp3_seek.c:14:
+tests/../firmware/components/mp3_decoder/mp3_decoder.c: In function ‘card_path’:
+tests/../firmware/components/mp3_decoder/mp3_decoder.c:61:53: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+   61 |     if (snprintf(out, cap, "%s%s", CARD_ROOT, path) >= cap) return -1;
+      |                                                     ^~
+PASS fresh open decodes frame i
+PASS file_bytes reports whole file
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS fresh open decodes frame i
+PASS seek(0) (rc=0)
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek(0) stream byte-identical
+PASS seek known frame boundary (rc=0)
+PASS frame at boundary is byte-identical
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=15846 target=16000 diff=154 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=28773 target=28800 diff=27 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=11894 target=12000 diff=106 tol=626
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=17313 target=17500 diff=187 tol=834
+PASS seek_ms landing within 2-frame bound
+PASS probe mean bitrate (rc=0)
+PASS seek_ms no-hint (rc=0)
+PASS first frame after seek_ms is valid
+  land=34417 target=35000 diff=583 tol=1252
+PASS seek_ms landing within 2-frame bound
+PASS seek_ms byte hint (rc=0)
+PASS byte hint lands exactly
+PASS seek NULL handle (rc=-1)
+PASS seek_ms NULL handle (rc=-1)
+PASS seek past EOF clamps (rc=0)
+PASS clamped EOF decodes no frame
+PASS byte hint past EOF clamps (rc=0)
+PASS clamped hint decodes no frame
+PASS negative ms clamps to zero (rc=0)
+PASS negative ms starts at first frame
+PASS seek A (rc=0)
+PASS seek B (rc=0)
+PASS seek A again (rc=0)
+PASS repeated seek returns identical frame
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+PASS byte_offset monotonic after seek
+ALL MP3 SEEK CASES PASS
+### id3v2
+firmware/components/mp3_decoder/id3v2.c:1:10: fatal error: id3v2.h: No such file or directory
+    1 | #include "id3v2.h"
+      |          ^~~~~~~~~
+compilation terminated.
+FAIL id3v2
+C_MORE_DONE count=9 fails=2

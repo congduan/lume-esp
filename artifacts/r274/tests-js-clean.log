@@ -1,0 +1,684 @@
+PASS 62 SVG outlines and 26 Aa pairs have valid structure
+PASS 36-card deck, words and digit dot counts
+PASS static black root and single Image glyph node
+PASS page advance, Z-to-0 transition and Image bounce
+PASS four-mode cycle, random bag and vertical Aa source
+PASS static background across all cards and modes
+ALL ABC123 HARNESS CASES PASSED
+PASS default stub renders raw=2048, mv=1650, CFG OK and draws the bar
+PASS pin/atten buttons reconfigure and wrap 1..10 / 0..3
+PASS no free() call: no app close hook, slot state is engine-persistent
+PASS negative readMv/readRaw/config render as err <code> numerically
+PASS 0 sample is NOT treated as an error (numeric, not truthy, branch)
+PASS out-of-range raw 4096 is rejected, so the normal-render proof FAILS
+  adc_meter max draw calls/refresh=9 (budget <=240)
+PASS r206 frame draw-call budget: full 16-sample sparkline refresh <= 240 draw calls
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 error discrimination present, no truthy if(r)/if(m)
+PASS config/readRaw/readMv calls bound to pin, no token-class strings
+PASS header declares the LUME_MAX_NODES budget
+PASS playground manifest includes adc_meter
+PASS generated playground source is byte-identical to the example
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'firmware/components/lume-render/CMakeLists.txt',
++   'firmware/components/lume-render/Kconfig',
++   'firmware/components/lume-render/include/lume_render.h',
++   'firmware/components/lume-render/lume_render.c',
++   'firmware/components/lume-ui-bridge/include/lume_raster.h'
++ ]
+- []
+
+    at /tmp/lume-r274-wt/tests/adc_meter.js:194:10
+    at check (/tmp/lume-r274-wt/tests/adc_meter.js:105:28)
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/adc_meter.js:193:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'firmware/components/lume-render/CMakeLists.txt',
+    'firmware/components/lume-render/Kconfig',
+    'firmware/components/lume-render/include/lume_render.h',
+    'firmware/components/lume-render/lume_render.c',
+    'firmware/components/lume-ui-bridge/include/lume_raster.h'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.1
+FAIL tests/adc_meter.js
+request construction + key storage: PASS
+HTTP error + timeout + bad JSON + truncation: PASS
+Node local POST round trip: PASS
+PASS stub API existence (8/8 lume.* paths + GOT_IP)
+PASS no-key -1 / setKey stores ai_api_key / invalid key -1
+PASS success parse + request construction (model/stream/max_tokens/temperature)
+PASS -3 / -5 passthrough / -4 bad JSON / -4 truncated / -4 empty choices
+PASS app demo reply (labelled "demo answer" + echoed prompt, Done state)
+PASS honest global defaults (no seeded key / no fake IP)
+PASS ASCII-only UI literals
+setup: calls=69 net=167632 live=54
+inject: armed-at=83 window=1
+engine: exception=InternalError: out of memory
+inject: denied=1 calls=83
+resume: malloc-after-window ok net=167720 live=55
+teardown: net=0 live=0
+RESULT: PASS
+PASS alloc_inject: countdown OOM -> deterministic failure, counter consistent, no crash
+PASS initial transition value uses SET_ATTR
+PASS transition signal.set emits ANIMATE with omitted from and ease-out
+PASS ANIMATE_CANCEL path
+PASS onComplete registered and dispatched through reverse event hook
+PASS same-property replacement discards old completion
+PASS color animation rejected
+PASS app_manager rows mirror lume.apps.entries() with a live count
+PASS app_manager first tap only arms the confirmation, nothing is removed
+PASS app_manager second tap removes, clears the arm and rebuilds the list
+PASS app_manager a failed remove is reported and the row stays
+PASS app_manager HEADER home button and BACK both route to the shell
+ALL APP_MANAGER CASES PASSED (5)
+PASS apps entries merges meta.json and falls back per field
+PASS apps entries tolerates a store without native metadata
+PASS apps entries ignores malformed meta instead of throwing
+PASS apps current() reports the running app id
+PASS apps launch/home/remove return the native status codes
+PASS apps setBoot pins independently of launch and home, then clears
+PASS apps setBoot reports invalid ids and storage errors
+PASS apps launcher pins itself and its edit exit clears the pin before home
+PASS apps Launcher defaults to the installed app set
+PASS apps Launcher tap launches the app by default (no host callback)
+PASS apps explicit apps + onLaunch still override the store
+PASS apps Launcher rejects a non-array app list
+PASS apps embedded home renders a clock and one tile per installed app
+PASS apps embedded home launches a tile and keeps BACK at the root
+PASS apps embedded home shows an empty state with no apps
+PASS 15 multi-app cases
+PASS payload 1 zlib: real inflate text, byte counts, ratio and ZLIB label
+PASS payload 2 raw: real inflate text, byte counts, ratio and RAW label
+PASS payload 3 truncated zlib is a REAL -2 (not -1), rendered as ERR -2
+PASS injected -1 / -2 / -3 render numerically; 0 is OK, never ERR 0
+PASS NEXT cycles three payloads and wraps; format labels follow the cycle
+PASS default host stub (no options.compress) renders ERR -3, no fake success
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / no truthy branch; real inflate call present
+PASS text truncation to 120 chars + "..." is declared and implemented
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes archive_view
+PASS generated playground source is byte-identical to the example
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'firmware/components/lume-render/CMakeLists.txt',
++   'firmware/components/lume-render/Kconfig',
++   'firmware/components/lume-render/include/lume_render.h',
++   'firmware/components/lume-render/lume_render.c',
++   'firmware/components/lume-ui-bridge/include/lume_raster.h'
++ ]
+- []
+
+    at /tmp/lume-r274-wt/tests/archive_view.js:265:10
+    at check (/tmp/lume-r274-wt/tests/archive_view.js:125:28)
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/archive_view.js:264:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'firmware/components/lume-render/CMakeLists.txt',
+    'firmware/components/lume-render/Kconfig',
+    'firmware/components/lume-render/include/lume_render.h',
+    'firmware/components/lume-render/lume_render.c',
+    'firmware/components/lume-ui-bridge/include/lume_raster.h'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.1
+FAIL tests/archive_view.js
+async jobs host prelude: PASS
+PASS centers, 20 Hz speed cap, 60 s idle drift x0.3 and wake
+PASS palette lookup interpolates only precomputed colors
+PASS clock text changes on minute boundary only
+PASS prelude/no IMU, per-frame draw calls max=11, ripple <=35 (budget <=240)
+ALL AURORA CLOCK CASES PASSED
+PASS lume.ble wiring (header, CMake, sdkconfig, natives, types, docs)
+PASS onStart advertises; first poll of a live link sends HELLO
+PASS poll drains one RX packet, verifies the link and acks it
+PASS Ping Button press sends a ping
+PASS Ping counter Text reflects the press
+PASS negative read() status is handled by the app
+PASS onPause / shutdown stops advertising
+PASS failed start() is surfaced without starting the poll timer
+PASS header defines four op typedefs
+PASS struct has four ops then board_id
+PASS header declares lume_board_get singleton
+PASS header states profile-is-source-of-truth division of labour
+PASS impl defines a single not_supported stub
+PASS impl default singleton uses generic board id
+PASS impl points all four ops at not_supported faces
+PASS header declares registration API and invalid-arg code
+PASS impl copies the board and keeps a stable current pointer
+PASS lume-board registers real drivers with the profile board name
+PASS touch_read drift documented: no standalone driver point-read API
+PASS dependency points lume-board -> lume-board-hal, never the reverse
+FAIL zero-diff guard: no changes outside board components and r148 surfaces
+diff --git a/firmware/components/lume-render/CMakeLists.txt b/firmware/components/lume-render/CMakeLists.txt
+new file mode 100644
+index 0000000..97bf9cf
+--- /dev/null
++++ b/firmware/components/lume-render/CMakeLists.txt
+@@ -0,0 +1,6 @@
++if(CONFIG_LUME_RENDER_ENGINE)
++    idf_component_register(SRCS "lume_render.c" INCLUDE_DIRS "include"
++        PRIV_INCLUDE_DIRS "../lume-ui-bridge/include")
++else()
++    idf_component_register()
++endif()
+diff --git a/firmware/components/lume-render/Kconfig b/firmware/components/lume-render/Kconfig
+new file mode 100644
+index 0000000..5bb5684
+--- /dev/null
++++ b/firmware/components/lume-render/Kconfig
+@@ -0,0 +1,5 @@
++config LUME_RENDER_ENGINE
++    bool "Build experimental Lume draw-list renderer"
++    default n
++    help
++        Compile the isolated renderer prototype. The LVGL backend remains active.
+diff --git a/firmware/components/lume-render/include/lume_render.h b/firmware/components/lume-render/include/lume_render.h
+new file mode 100644
+index 0000000..6c484ff
+--- /dev/null
++++ b/firmware/components/lume-render/include/lume_render.h
+@@ -0,0 +1,24 @@
++#ifndef LUME_RENDER_H
++#define LUME_RENDER_H
++#include <stdint.h>
++#include <stddef.h>
++
++typedef enum { LUME_DRAW_RECT, LUME_DRAW_ROUNDED_RECT, LUME_DRAW_ARC } lume_draw_kind_t;
++typedef struct {
++    lume_draw_kind_t kind;
++    int32_t x, y, w, h; /* rect bounds; arc: x/y=center, w=radius, h=stroke width */
++    int32_t radius, from_deg, to_deg;
++    uint16_t color;
++} lume_draw_cmd_t;
++typedef struct { int32_t x0, y0, x1, y1; int valid; } lume_render_dirty_t;
++typedef struct {
++    lume_draw_cmd_t *items;
++    size_t count, capacity;
++    lume_render_dirty_t dirty;
++} lume_draw_list_t;
++
++void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity);
++int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd);
++void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
++                         int32_t width, int32_t height, uint32_t stride);
++#endif
+diff --git a/firmware/components/lume-render/lume_render.c b/firmware/components/lume-render/lume_render.c
+new file mode 100644
+index 0000000..8c2638a
+--- /dev/null
++++ b/firmware/components/lume-render/lume_render.c
+@@ -0,0 +1,60 @@
++#include "lume_render.h"
++#include "lume_raster.h"
++
++void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity)
++{
++    list->items = storage; list->count = 0; list->capacity = capacity;
++    list->dirty = (lume_render_dirty_t){0};
++}
++
++int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd)
++{
++    if (list->count == list->capacity) return -1;
++    list->items[list->count++] = cmd;
++    return 0;
++}
++
++static void mark_dirty(lume_render_dirty_t *d, int64_t x0, int64_t y0,
++                       int64_t x1, int64_t y1, int32_t w, int32_t h)
++{
++    if (x0 < 0) x0 = 0;
++    if (y0 < 0) y0 = 0;
++    if (x1 > w) x1 = w;
++    if (y1 > h) y1 = h;
++    if (x0 >= x1 || y0 >= y1) return;
++    if (!d->valid) {
++        *d = (lume_render_dirty_t){(int32_t)x0, (int32_t)y0,
++                                    (int32_t)x1, (int32_t)y1, 1};
++    } else {
++        if (x0 < d->x0) d->x0 = (int32_t)x0;
++        if (y0 < d->y0) d->y0 = (int32_t)y0;
++        if (x1 > d->x1) d->x1 = (int32_t)x1;
++        if (y1 > d->y1) d->y1 = (int32_t)y1;
++    }
++}
++
++void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
++                         int32_t width, int32_t height, uint32_t stride)
++{
++    list->dirty = (lume_render_dirty_t){0};
++    if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
++    lume_raster_surf_t s = {.px = pixels, .w = width, .h = height, .stride = stride};
++    for (size_t i = 0; i < list->count; i++) {
++        const lume_draw_cmd_t *c = &list->items[i];
++        lume_raster_set_color(&s, c->color);
++        if (c->kind == LUME_DRAW_RECT && c->w > 0 && c->h > 0) {
++            lume_raster_fill_rect(&s, c->x, c->y, c->w, c->h);
++            mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
++                       (int64_t)c->y+c->h, width, height);
++        } else if (c->kind == LUME_DRAW_ROUNDED_RECT && c->w > 0 && c->h > 0) {
++            lume_raster_fill_rounded_rect(&s, c->x, c->y, c->w, c->h, c->radius);
++            mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
++                       (int64_t)c->y+c->h, width, height);
++        } else if (c->kind == LUME_DRAW_ARC && c->w > 0 && c->h > 0) {
++            lume_raster_arc(&s, c->x, c->y, c->w, c->from_deg, c->to_deg, c->h);
++            int64_t reach = (int64_t)c->w + c->h + 1;
++            mark_dirty(&list->dirty, (int64_t)c->x-reach, (int64_t)c->y-reach,
++                       (int64_t)c->x+reach+1, (int64_t)c->y+reach+1, width, height);
++        }
++    }
++}
+diff --git a/scripts/r274_lvgl_audit.py b/scripts/r274_lvgl_audit.py
+new file mode 100644
+index 0000000..8f2ddcb
+--- /dev/null
++++ b/scripts/r274_lvgl_audit.py
+@@ -0,0 +1,65 @@
++#!/usr/bin/env python3
++"""Inventory LVGL call expressions outside the vendored LVGL tree."""
++from collections import defaultdict
++from pathlib import Path
++import re
++
++ROOT = Path(__file__).resolve().parents[1]
++GROUPS = (
++    "display/flush", "timer", "indev touch", "obj tree+events",
++    "styles", "flex layout", "label/fonts", "canvas buffers",
++)
++ASSESS = {
++    "display/flush": ("high", "partial: lume_display.c owns esp_lcd QSPI panel, LVGL owns buffer/flush scheduling"),
++    "timer": ("medium", "partial: esp_timer/FreeRTOS exist; LVGL animation scheduler must migrate"),
++    "indev touch": ("high", "partial: CST9220 driver exists; no raw point-read HAL yet"),
++    "obj tree+events": ("high", "partial: JS node IDs/op queue and gesture layer exist; hit tree absent"),
++    "styles": ("medium", "partial: prelude diff and ATTR wire exist; native compositing incomplete"),
++    "flex layout": ("very high", "no: LVGL solves flex, sizing and alignment today"),
++    "label/fonts": ("very high", "partial: vendored glyph bitmaps exist; no independent shaping/line-break/blitter"),
++    "canvas buffers": ("medium", "partial: lume_raster and RGB565 canvas exist; image cache/blit migration remains"),
++}
++
++
++def group(name):
++    if name.startswith(("lv_display_", "lv_draw_buf_", "lv_area_", "lv_screen_")):
++        return "display/flush"
++    if name.startswith(("lv_timer_", "lv_tick_", "lv_anim_")):
++        return "timer"
++    if name.startswith(("lv_indev_", "lv_point_")):
++        return "indev touch"
++    if "flex" in name or name in ("lv_pct", "lv_obj_update_layout"):
++        return "flex layout"
++    if name.startswith(("lv_label_", "lv_font_", "lv_text_")):
++        return "label/fonts"
++    if name.startswith(("lv_canvas_", "lv_image_", "lv_draw_image_")):
++        return "canvas buffers"
++    if name.startswith(("lv_color_", "lv_palette_", "lv_style_")) or "_style_" in name:
++        return "styles"
++    return "obj tree+events"
++
++
++def strip_comments_strings(s):
++    pat = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
++    return pat.sub(lambda m: ''.join('\n' if c == '\n' else ' ' for c in m.group()), s)
++
++
++calls = defaultdict(list)
++for path in sorted((ROOT / "firmware").rglob("*")):
++    if path.suffix not in (".c", ".h") or "lvgl" in path.parts or "build" in path.parts:
++        continue
++    src = strip_comments_strings(path.read_text(errors="replace"))
++    for m in re.finditer(r"\b(lv_[A-Za-z0-9_]+)\s*\(", src):
++        calls[m.group(1)].append(f"{path.relative_to(ROOT)}:{src.count(chr(10), 0, m.start()) + 1}")
++
++out = ["LVGL surface audit: firmware C/H excluding components/lvgl and build", "Method: comment/string-stripped lv_* call-expression tokens; declarations in project headers may be included.", f"TOTAL distinct={len(calls)} call_sites={sum(map(len, calls.values()))}"]
++for g in GROUPS:
++    names = sorted(n for n in calls if group(n) == g)
++    difficulty, equivalent = ASSESS[g]
++    out += ["", f"[{g}] distinct={len(names)} call_sites={sum(len(calls[n]) for n in names)} difficulty={difficulty}; Lume equivalent={equivalent}"]
++    for n in names:
++        out.append(f"{n} x{len(calls[n])} " + ", ".join(calls[n]))
++dest = ROOT / "artifacts/r274/lvgl_surface.txt"
++dest.parent.mkdir(parents=True, exist_ok=True)
++dest.write_text("\n".join(out) + "\n")
++print(out[2]); print(dest)
+PASS lume_board_get returns a non-NULL singleton
+PASS lume_board_get is a stable process-wide singleton
+PASS board_id == "generic"
+PASS all four op pointers are populated
+PASS all four ops return -1 (not supported) before registration
+PASS invalid registrations rejected; generic stub still current
+PASS registered board queryable: four non-NULL ops + board_id
+PASS registry copies the struct and stays stable
+PASS registered ops dispatch to the host fake with correct args
+PASS board_abi: 4-op layout + stub + registration/query semantics
+PASS board_abi.c compiled and ran with exit 0
+board_abi: FAIL
+FAIL tests/board_abi.js
+PASS board_id: d.ts declares readonly board: string in lume.system
+PASS board_id: d.ts documents compile-time macro value domain and HAL source
+PASS board_id: d.ts documents no setter and both stub return values honestly
+PASS board_id: engine includes the board HAL header
+PASS board_id: C native reads board_id from lume_board_get and copies into JS
+PASS board_id: C registers _systemBoard as a zero-arg native
+PASS board_id: board native stays in flash (no IRAM attribute)
+PASS board_id: engine REQUIRES lume-board-hal (consumer -> registry, no reverse edge)
+PASS board_id: prelude exposes a getter (not a function) that calls the native
+PASS board_id: host runner stubs _systemBoard with an injectable string default
+PASS board_id: playground runtime stubs _systemBoard with an honest browser string
+PASS board_id: generated playground prelude carries the getter
+PASS board_id mutation: drop the .d.ts board declaration -> FAIL as expected
+PASS board_id mutation: change the .d.ts board type to number -> FAIL as expected
+PASS board_id mutation: drop the prelude board getter -> FAIL as expected
+PASS board_id mutation: drop the C _systemBoard registration -> FAIL as expected
+PASS board_id mutation: change the C native to a non-string return -> FAIL as expected
+PASS board_id mutation: change the host stub default to a number -> FAIL as expected
+PASS board_id mutation: change the browser stub to a number -> FAIL as expected
+PASS board_id live: getter exists, typeof string, value == injected stub
+PASS board_id live: default host-stub value is a string
+PASS board_id live: app assignment cannot mutate the board getter
+PASS board_id live mutation: number stub -> type check FAIL as expected
+PASS board_id live mutation: native deleted -> getter FAIL as expected
+ALL BOARD_ID HARNESS CASES PASSED
+PASS calculator digit entry, leading zero and duplicate decimal point
+PASS calculator all four operations and chained precedence by immediate execution
+PASS calculator divide-by-zero latches Error until a digit clears it
+PASS calculator DEL and AC semantics
+PASS calculator float artifact convergence and 12-digit cap
+PASS calculator real UI tree: 18 pressable keys, one display canvas, bound texts
+ALL CALCULATOR CASES PASSED (6)
+PASS canvas create dimensions and fixed wire kind
+PASS drawing command order and final invalidate
+PASS r48 native arc emits one LUME_DRAW_ARC (opcode 5) with normalised args
+PASS r48 native arc rounds fractional degrees and rejects bad angles
+PASS optional dirty rectangles preserve local coordinates
+PASS signal change redraws once; equal value stays idle
+PASS canvas is adopted into flex layout flow at fixed size
+PASS dimensions/coordinates/color/text/point bounds reject
+PASS injected 390x390 screen governs canvas size, budget and draw bounds
+PASS counter example retains count and theme behavior
+SAMPLE messages (first 12): [["create",1,0],["attr",1,0,"taps: 0"],["create",0,0],["attr",2,1,2377581],["attr",2,16,100],["attr",2,3,120],["attr",2,7,1],["attr",2,8,2],["attr",2,9,2],["attr",2,11,6],["attr",2,12,12],["attr",2,15,255]]
+SAMPLE totals: {"create":7,"attr":41,"press":3}
+PASS 33 contiguous lines split at 32
+CANVAS 240 points: old=239 messages / 27724 queue bytes; new=8 messages / 928 queue bytes + 3824 payload bytes
+PASS 240-point polyline uses eight batches
+CANVAS retained path: 2 segments uploaded once, 2 draws / 1 upload
+PASS retained path uploads geometry once and replays from C
+PASS retainSegments uploads independent segments
+PASS retained sprite uploads pixels once and replays from C
+PASS sprite argument validation matches the native contract
+PASS sprite slot redefinition re-uploads (animation frame swap)
+PASS r221 singleBuffer: false/omitted preserves exact 4-arg create and 2x budget
+PASS r221 singleBuffer: true emits create flag 1 and halves PSRAM pool cost (1x)
+PASS r221 singleBuffer: runApp stream, injected screen, validation and dispose refund
+PASS r221 singleBuffer: mixed-pool refund is exact and repeat removal is a no-op
+PASS r221 singleBuffer: removing the 1x member of a mixed pool frees exactly 1x
+PASS r221 singleBuffer: C engine and bridge wire work==front and 1x budget
+PASS prelude emits fillCircle/fillEllipse/ellipse draw records
+PASS Playground prelude snapshot matches firmware source
+PASS clickwheel angle, taps, sparse trajectory, independent mounts and dispose
+PASS clock pure dial helpers and zero-padded digital time
+PASS clock one canvas repaints once per tick within the draw budget and has no NaN
+PASS clock all three HTTP time sources parse valid bodies and reject junk
+PASS clock HTTP fallback walks sources, applies success and persists a source tz offset
+PASS clock no IP defers retry; SNTP success skips HTTP entirely
+ALL CLOCK CASES PASSED (5)
+PASS clock_round pure angles, prelude, 17 calls/frame, 60-second tick smoke
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '../tools/lume/node_modules/esbuild'
+Require stack:
+- /tmp/lume-r274-wt/tests/color_demo.js
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    at Function._load (node:internal/modules/cjs/loader:1216:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/color_demo.js:4:21)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ '/tmp/lume-r274-wt/tests/color_demo.js' ]
+}
+
+Node.js v22.23.1
+FAIL tests/color_demo.js
+PASS colorpicker 12 RGB round trips; mutation FAIL as expected
+PASS colorpicker ring angles and strips; mutation FAIL as expected
+PASS colorpicker outside areas ignored; mutation FAIL as expected
+PASS colorpicker pan throttle and final flush; mutation FAIL as expected
+PASS colorpicker invalid initialHex warns and defaults; mutation FAIL as expected
+PASS colorpicker one canvas, 24 arc segments, dispose; mutation FAIL as expected
+PASS colorpicker confirm, dismiss, and pause cleanup; mutation FAIL as expected
+PASS colorpicker callbacks validated before mounting; mutation FAIL as expected
+ALL COLORPICKER CASES PASSED
+PASS compass heading wraps 0-360
+PASS compass demo mode angular speed (18 deg/s)
+PASS compass gyro-Z integration wraps and scales by dt
+PASS compass retained ring: 36 segments + 2 paths uploaded once
+PASS compass DRIFT badge condition (IMU mode, |spin|>30deg)
+PASS compass no-IMU fallback to demo (honest, no crash)
+PASS compass serial smoke: COMPASS HDG <deg> mode=<demo|imu>
+PASS compass IMU mode integrates gz and shows DRIFT badge
+PASS compass mode toggle returns to demo, badge clears
+PASS compass honest wording: inertial/relative only, no north promise in UI
+PASS compass host harness: 10/10 assertions
+PASS correctness: empty / repetitive text / RLE / random stored / >64KiB dynamic (raw+zlib, byte-exact)
+PASS default format (omitted/null) is raw
+PASS damaged streams rejected (truncated / bad header / reserved BTYPE / Adler mismatch)
+PASS out-too-small -> -3 with no out-of-bounds write
+PASS subarray/byteOffset views on src and out with guards intact
+PASS error contract: -1 type / -2 data / -3 length, no exceptions
+PERF native inflate 200x 111530B: 23ms (sink=22306000, NOT ESP32-S3)
+ALL OK
+PERF Node zlib.inflateSync baseline 200x 111530B: 207ms (sink=22306000, native C, host only)
+FIXTURES raw/zlib sizes: text=69/75B random=70025B big=5391B big-zlib=5397B
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '../tools/lume/node_modules/esbuild'
+Require stack:
+- /tmp/lume-r274-wt/tests/confirm_sweep.js
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    at Function._load (node:internal/modules/cjs/loader:1216:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/confirm_sweep.js:28:23)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ '/tmp/lume-r274-wt/tests/confirm_sweep.js' ]
+}
+
+Node.js v22.23.1
+FAIL tests/confirm_sweep.js
+PASS control_center static: shell.js imported by the documented relative path
+PASS control_center static: SafeArea consumed as the round-screen safe container
+PASS control_center static: Card consumed by four setting cards
+PASS control_center static: capsule switches, knob shadow approximation, group labels and Reset All pill
+PASS control_center static: all four values live in signals
+PASS control_center static: KV key block uses the four documented <=15-char keys
+PASS control_center static: flag KV get wrapped in try/catch, accepts only 0 or 1
+PASS control_center static: step KV get wrapped in try/catch, accepts only legal integer steps
+PASS control_center static: KV set wrapped in try/catch (NVS failure is volatile)
+PASS control_center static: startup reads every key back into its signal
+PASS control_center static: volume wraps 10 -> 0 and brightness wraps 5 -> 1
+PASS control_center static: RESET restores all four defaults through kvSave
+PASS control_center static: entire app file is ASCII-only (r64)
+PASS control_center static: UI string literals ASCII-only (r64)
+PASS control_center static: Text fontSize limited to bundled 14/20/32 faces
+PASS control_center static: static tree within the node budget
+PASS control_center static: playground sources/control_center.js byte-identical to the example
+PASS control_center static: control_center is in the 79-app playground manifest
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: FAIL control_center static: firmware/ runtime/ tools/lume/ identical to 3514c76
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/control_center.js:194:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.1
+FAIL tests/control_center.js
+PASS controls_demo: all three components registered on lume.ui.shell
+PASS controls_demo: controlled mode: value read at event time, onChange is the only output
+PASS controls_demo: 40 px touch floor enforced on Switch and Slider heights
+PASS controls_demo: every node registered for cleanup, dispose idempotent
+PASS controls_demo: gesture unsubscribers run on Slider dispose
+PASS controls_demo: Progress updates only fill width ATTR_WIDTH via a bound numeric style
+PASS controls_demo: app wires all three values through signals (controlled consumers)
+PASS controls_demo: all UI string literals ASCII-only (r64)
+PASS controls_demo: playground sources/controls_demo.js byte-identical to example
+PASS controls_demo: controls_demo is in the playground manifest
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: FAIL controls_demo: firmware/ and runtime/ identical to the r176 feat commit
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/controls_demo.js:206:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.1
+FAIL tests/controls_demo.js
+PASS: create-failed notice disposes signal effects and warns once
+PASS: Canvas failure latches dead id and native attrs become no-op
+PASS SHA-256 NIST vectors: empty / abc / 56-byte two-block
+PASS HMAC-SHA256 RFC 4231 cases 1/2/3
+PASS CRC-32 0xCBF43926 + JS reference cross-check (seed/no-seed)
+PASS AES-128/256-CTR SP 800-38A F.5 vectors + CTR symmetry + in-place
+PASS subarray/byteOffset views for all four primitives
+PASS error contract: -1 type / -2 length, no exceptions
+PERF host single sample (20000x 60B): native=18ms js=1011ms ratio=56.2x (sink=1966913649, NOT ESP32-S3)
+ALL OK
+PASS CRC-32 table cross-checks against zlib.crc32 (independent reference)
+PASS default payload Lume: SHA/HMAC hex matches node:crypto, AES loopback OK
+PASS rendered text stream carries the computed digest, not just ctx state
+PASS NEXT button cycles 3 payloads and wraps; empty payload does not crash
+PASS negative codes render numerically: ERR -2 / ERR -1, never ERR 0
+PASS -3 from any primitive renders UNSUPPORTED (host/playground stub reality)
+PASS default no-crypto host stub shows UNSUPPORTED for all four rows
+PASS CRC-32 u32: 4294967295 is VALID, not ERR -1; seed chaining used once
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / !== 0 error discrimination, no truthy branch
+PASS digest truncation to 16 bytes + "..." in both SHA and HMAC rows
+PASS CRC unsigned String(c2 >>> 0) with negative-only guard
+PASS header declares LUME_MAX_NODES budget and app is plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes crypto_check
+PASS generated playground source is byte-identical to the example
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'firmware/components/lume-render/CMakeLists.txt',
++   'firmware/components/lume-render/Kconfig',
++   'firmware/components/lume-render/include/lume_render.h',
++   'firmware/components/lume-render/lume_render.c',
++   'firmware/components/lume-ui-bridge/include/lume_raster.h'
++ ]
+- []
+
+    at /tmp/lume-r274-wt/tests/crypto_check.js:300:10
+    at check (/tmp/lume-r274-wt/tests/crypto_check.js:137:28)
+    at Object.<anonymous> (/tmp/lume-r274-wt/tests/crypto_check.js:299:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'firmware/components/lume-render/CMakeLists.txt',
+    'firmware/components/lume-render/Kconfig',
+    'firmware/components/lume-render/include/lume_render.h',
+    'firmware/components/lume-render/lume_render.c',
+    'firmware/components/lume-ui-bridge/include/lume_raster.h'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.1
+FAIL tests/crypto_check.js
+PASS dashboard_round SIM prelude, 81 calls/frame (<=240)
+PASS dashboard_round IMU prelude, 88 calls/frame (<=240)
+PASS dashboard_round relative heading, 360-deg cardinals, and linear level mapping
