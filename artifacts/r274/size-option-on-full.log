@@ -1,0 +1,45 @@
+[ 98%] Built target __idf_mp3_decoder
+[ 98%] Built target __idf_lume-audio
+[100%] Built target __idf_lume-storage
+[100%] Built target __idf_lume-imu
+[100%] Built target __idf_lume-pmic
+[100%] Built target __idf_lume-board
+[100%] Built target __idf_lume-ui-bridge
+[100%] Built target __idf_lume-hotreload
+[100%] Built target __idf_main
+[100%] Built target __ldgen_output_sections.ld
+[100%] Built target lume.elf
+[100%] Built target gen_project_binary
+Error: app partition is too small for binary lume.bin size 0x2e8440:
+  - Part 'factory' 0/0 @ 0x10000 size 0x100000 (overflow 0x1e8440)
+make[2]: *** [esp-idf/esptool_py/CMakeFiles/app_check_size.dir/build.make:70: esp-idf/esptool_py/CMakeFiles/app_check_size] Error 1
+make[1]: *** [CMakeFiles/Makefile2:3918: esp-idf/esptool_py/CMakeFiles/app_check_size.dir/all] Error 2
+make: *** [Makefile:136: all] Error 2
+Running make in directory /tmp/lume-r274-wt/firmware/build
+Executing "make -j 4 size"...
+                            Memory Type Usage Summary                             
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code          │      2061624 │          │                │               │
+│    .text            │      2061624 │          │                │               │
+│ Flash Data          │       855100 │          │                │               │
+│    .rodata          │       854844 │          │                │               │
+│    .appdesc         │          256 │          │                │               │
+│ DIRAM               │       237479 │    69.49 │         104281 │        341760 │
+│    .bss             │       122272 │    35.78 │                │               │
+│    .text            │        93223 │    27.28 │                │               │
+│    .data            │        21984 │     6.43 │                │               │
+│ IRAM                │        16384 │    100.0 │              0 │         16384 │
+│    .text            │        15356 │    93.73 │                │               │
+│    .vectors         │         1028 │     6.27 │                │               │
+│ RTC FAST            │           72 │     0.88 │           8120 │          8192 │
+│    .text            │           44 │     0.54 │                │               │
+│    .rtc_reserved    │           24 │     0.29 │                │               │
+│    .force_fast      │            4 │     0.05 │                │               │
+│ RTC SLOW            │           32 │     0.39 │           8160 │          8192 │
+│    .force_slow      │           32 │     0.39 │                │               │
+└─────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 3048395 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
+Built target size

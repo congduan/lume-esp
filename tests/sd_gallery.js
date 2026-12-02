@@ -116,6 +116,12 @@ const R128_FIRMWARE_FILES = [
   'firmware/components/lume-hotreload/lume_frame.c',
   // r181 UI-queue backpressure.
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  // r274 K1: optional draw-list renderer prototype (compile-gated, default off).
+  'firmware/components/lume-render/CMakeLists.txt',
+  'firmware/components/lume-render/Kconfig',
+  'firmware/components/lume-render/include/lume_render.h',
+  'firmware/components/lume-render/lume_render.c',
+  'firmware/components/lume-ui-bridge/include/lume_raster.h',
   // r257: Text foreground-colour ATTR in the bridge header.
   'firmware/components/lume-ui-bridge/include/lume_ui_bridge.h',
   'firmware/components/lume-svg/lume_svg.c',

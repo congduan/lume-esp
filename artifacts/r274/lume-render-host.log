@@ -1,0 +1,3 @@
+PASS rect/rounded/arc pixel-identical to direct raster, stride intact, dirty union clipped
+BENCH 100 rect + 100 arc x100: 76.417 ms, 261.7 ops/ms (host CPU)
+PASS fixed-capacity overflow rejected

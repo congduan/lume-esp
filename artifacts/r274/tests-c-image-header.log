@@ -1,0 +1,7 @@
+PASS PNG IHDR 1x1
+PASS JPEG SOF 3x2
+PASS oversize rejected before decode
+PASS bad bytes rejected
+PASS SVG intrinsic over 480 accepted
+PASS invalid argument error code
+PASS 1x1 opaque red RGBA to exact RGB565A8 bytes

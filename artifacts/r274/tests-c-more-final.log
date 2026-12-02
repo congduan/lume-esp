@@ -1,0 +1,4 @@
+C_MORE_FINAL count=9 fails=0
+Initial 7 passed; ota_protocol and id3v2 passed on corrected host dependencies/include path.
+63 checks, 0 failures -> PASS
+ID3v2.3 unsync: title=Fÿx artist=Béat album=Album PASS
