@@ -84,6 +84,7 @@ for (const s of stringLits) {
 // instead of being deleted. Anything else under firmware/ or runtime/
 // changing vs the r127 baseline still fails this harness.
 const R128_FIRMWARE_FILES = [
+  ...require('./lib/r274_allowed.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
