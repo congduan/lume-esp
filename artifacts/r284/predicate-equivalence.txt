@@ -1,0 +1,21 @@
+EQUIV adc_meter.js
+EQUIV archive_view.js
+EQUIV confirm_sweep.js
+EQUIV control_center.js
+EQUIV controls_demo.js
+EQUIV crypto_check.js
+EQUIV fitness.js
+EQUIV hr_monitor.js
+EQUIV img_view.js
+EQUIV keyboard_demo.js
+EQUIV keyboard_states.js
+EQUIV launcher_grid.js
+EQUIV ota_consumers.js
+EQUIV reboot_consumers.js
+EQUIV settings_dialog.js
+EQUIV sntp_consumers2.js
+EQUIV timer_kit.js
+EQUIV vec_demo.js
+EQUIV weather_sntp.js
+EQUIV wordle.js
+NON_EQUIV=0

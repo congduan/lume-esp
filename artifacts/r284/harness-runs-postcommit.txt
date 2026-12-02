@@ -1,0 +1,674 @@
+PASS default stub renders raw=2048, mv=1650, CFG OK and draws the bar
+PASS pin/atten buttons reconfigure and wrap 1..10 / 0..3
+PASS no free() call: no app close hook, slot state is engine-persistent
+PASS negative readMv/readRaw/config render as err <code> numerically
+PASS 0 sample is NOT treated as an error (numeric, not truthy, branch)
+PASS out-of-range raw 4096 is rejected, so the normal-render proof FAILS
+  adc_meter max draw calls/refresh=9 (budget <=240)
+PASS r206 frame draw-call budget: full 16-sample sparkline refresh <= 240 draw calls
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 error discrimination present, no truthy if(r)/if(m)
+PASS config/readRaw/readMv calls bound to pin, no token-class strings
+PASS header declares the LUME_MAX_NODES budget
+PASS playground manifest includes adc_meter
+PASS generated playground source is byte-identical to the example
+PASS firmware/ and runtime/ byte-identical to baseline 3514c76
+PASS MUTATION delete numeric error branch -> predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION touch a tracked firmware file -> diff predicate FAILS
+PASS MUTATION raw=4096 -> normal render predicate FAILS (already shown live)
+PASS adc_meter harness: all live, static and mutation checks green
+PASS payload 1 zlib: real inflate text, byte counts, ratio and ZLIB label
+PASS payload 2 raw: real inflate text, byte counts, ratio and RAW label
+PASS payload 3 truncated zlib is a REAL -2 (not -1), rendered as ERR -2
+PASS injected -1 / -2 / -3 render numerically; 0 is OK, never ERR 0
+PASS NEXT cycles three payloads and wraps; format labels follow the cycle
+PASS default host stub (no options.compress) renders ERR -3, no fake success
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / no truthy branch; real inflate call present
+PASS text truncation to 120 chars + "..." is declared and implemented
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes archive_view
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete <0 error branch -> error predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake inflate result -> real-inflate predicate and live FAIL
+PASS MUTATION drop text truncation -> truncation predicate FAILS
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS archive_view harness: all live, static and mutation checks green
+PASS confirm_sweep: power off opens a Dialog with title, message, plain Cancel and danger button
+PASS confirm_sweep: powerOff binding guard sits inside the danger onPress
+PASS confirm_sweep: power off Dialog guard degrades to an ASCII note
+PASS confirm_sweep: BLE gate opens a Dialog with a plain Cancel and danger start/stop button
+PASS confirm_sweep: BLE binding guard sits inside the danger onPress
+PASS confirm_sweep: BLE Dialog guard degrades to an ASCII note
+PASS confirm_sweep: no two-stage confirm signal survives in any example app
+PASS confirm_sweep: both buttons are free of the confirm flip; BLE title is a static-anchorable expression
+PASS confirm_sweep: all UI string literals ASCII-only in both apps and this harness
+PASS confirm_sweep: firmware/ runtime/ identical to the r164 feat commit
+PASS confirm_sweep mutation: delete the power off Dialog call -> FAIL as expected
+PASS confirm_sweep mutation: give power Cancel an onPress -> FAIL as expected
+PASS confirm_sweep mutation: move powerOff() before the binding guard -> FAIL as expected
+PASS confirm_sweep mutation: delete the BLE Dialog call -> FAIL as expected
+PASS confirm_sweep mutation: give BLE Cancel an onPress -> FAIL as expected
+PASS confirm_sweep mutation: drop the BLE binding guard -> FAIL as expected
+PASS confirm_sweep mutation: resurrect the powerConfirm signal -> FAIL as expected
+PASS confirm_sweep mutation: resurrect the toggleArm signal -> FAIL as expected
+PASS confirm_sweep mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS confirm_sweep mutation: a firmware file changes vs the feat commit -> FAIL as expected
+PASS confirm_sweep live: power Cancel -> 0 powerOff
+PASS confirm_sweep live: power mask -> 0 powerOff
+PASS confirm_sweep live: power danger -> 1 powerOff
+PASS confirm_sweep live: power binding stub -> power off n/a, 0 actions
+PASS confirm_sweep live: power Dialog stub -> ASCII note, 0 actions
+PASS confirm_sweep live: BLE Cancel -> 0 start/stop
+PASS confirm_sweep live: BLE danger idle -> 1 startAdv
+PASS confirm_sweep live: BLE danger advertising -> 1 stopAdv
+PASS confirm_sweep live: BLE binding stub -> BLE n/a, 0 actions
+PASS confirm_sweep live: BLE Dialog stub -> ASCII note, 0 actions
+PASS confirm_sweep live mutation: power Cancel with onPress -> FAIL as expected
+PASS confirm_sweep live mutation: BLE Cancel with onPress -> FAIL as expected
+ALL CONFIRM SWEEP HARNESS CASES PASSED
+PASS control_center static: shell.js imported by the documented relative path
+PASS control_center static: SafeArea consumed as the round-screen safe container
+PASS control_center static: Card consumed by four setting cards
+PASS control_center static: capsule switches, knob shadow approximation, group labels and Reset All pill
+PASS control_center static: all four values live in signals
+PASS control_center static: KV key block uses the four documented <=15-char keys
+PASS control_center static: flag KV get wrapped in try/catch, accepts only 0 or 1
+PASS control_center static: step KV get wrapped in try/catch, accepts only legal integer steps
+PASS control_center static: KV set wrapped in try/catch (NVS failure is volatile)
+PASS control_center static: startup reads every key back into its signal
+PASS control_center static: volume wraps 10 -> 0 and brightness wraps 5 -> 1
+PASS control_center static: RESET restores all four defaults through kvSave
+PASS control_center static: entire app file is ASCII-only (r64)
+PASS control_center static: UI string literals ASCII-only (r64)
+PASS control_center static: Text fontSize limited to bundled 14/20/32 faces
+PASS control_center static: static tree within the node budget
+PASS control_center static: playground sources/control_center.js byte-identical to the example
+PASS control_center static: control_center is in the 80-app playground manifest
+PASS control_center static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS control_center mutation: drop the shell import -> FAIL as expected
+PASS control_center mutation: app stops consuming SafeArea -> FAIL as expected
+PASS control_center mutation: app stops consuming Card -> FAIL as expected
+PASS control_center mutation: group labels dropped -> FAIL as expected
+PASS control_center mutation: a value escapes the signal graph -> FAIL as expected
+PASS control_center mutation: KV key exceeds the NVS cap -> FAIL as expected
+PASS control_center mutation: flag KV get loses try/catch -> FAIL as expected
+PASS control_center mutation: step KV get loses try/catch -> FAIL as expected
+PASS control_center mutation: KV set loses try/catch -> FAIL as expected
+PASS control_center mutation: startup forgets to read a key back -> FAIL as expected
+PASS control_center mutation: volume stops wrapping at 10 -> FAIL as expected
+PASS control_center mutation: RESET forgets brightness -> FAIL as expected
+PASS control_center mutation: a non-ASCII byte slips into file -> FAIL as expected
+PASS control_center mutation: a CJK UI literal slips in -> FAIL as expected
+PASS control_center mutation: font size escapes bundled faces -> FAIL as expected
+PASS control_center mutation: playground generated source drifts -> FAIL as expected
+PASS control_center mutation: playground manifest drops control_center -> FAIL as expected
+PASS control_center mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS control_center live: handles, safe square, node budget and canvas budget
+PASS control_center live: Wi-Fi card tap toggles WiFi and writes KV
+PASS control_center live: Bluetooth card tap toggles Bluetooth and writes KV
+PASS control_center live: volume card cycles 0..10 and persists
+PASS control_center live: brightness card cycles 1..5 and persists
+PASS control_center live: Reset All restores every default and rewrites all four keys
+PASS control_center live: KV load rejects illegal values and a throwing NVS degrades
+PASS control_center live: shutdown clears effects and timers
+PASS control_center live mutation: live: WiFi card stops toggling -> FAIL as expected
+PASS control_center live mutation: live: volume stops wrapping at 10 -> FAIL as expected
+PASS control_center live mutation: live: RESET forgets brightness -> FAIL as expected
+ALL CONTROL CENTER HARNESS CASES PASSED
+PASS controls_demo: all three components registered on lume.ui.shell
+PASS controls_demo: controlled mode: value read at event time, onChange is the only output
+PASS controls_demo: 40 px touch floor enforced on Switch and Slider heights
+PASS controls_demo: every node registered for cleanup, dispose idempotent
+PASS controls_demo: gesture unsubscribers run on Slider dispose
+PASS controls_demo: Progress updates only fill width ATTR_WIDTH via a bound numeric style
+PASS controls_demo: app wires all three values through signals (controlled consumers)
+PASS controls_demo: all UI string literals ASCII-only (r64)
+PASS controls_demo: playground sources/controls_demo.js byte-identical to example
+PASS controls_demo: controls_demo is in the playground manifest
+PASS controls_demo: firmware/ and runtime/ identical to the r176 feat commit
+PASS controls_demo: firmware/ identical to the r176 feat commit except r173 companion P1
+PASS controls_demo: prelude lume_scripts.c unchanged since 3514c76
+PASS controls_demo live: three components return nodes and are callable from the app
+PASS controls_demo live: Switch press routes onChange(!value) through the signal
+PASS controls_demo live: Slider pan maps dx back into range and quantises to step
+PASS controls_demo live: Slider clamps to [min,max] on an over-range drag
+PASS controls_demo live: Slider onChange fires once per changed step, not per pan frame
+PASS controls_demo live: Progress clamps value and updates fill ATTR_WIDTH only
+PASS controls_demo live: signals drive native re-render (Switch bg attr, Slider canvas draw)
+PASS controls_demo live: dispose removes every node once; second call is a no-op
+PASS controls_demo live: dispose unsubscribes gestures: no onChange after teardown
+PASS controls_demo live: uncontrolled use proves the component holds no state
+PASS controls_demo mutation: drop the Progress registration -> FAIL as expected
+PASS controls_demo mutation: drop the Switch onChange dispatch -> FAIL as expected
+PASS controls_demo mutation: lower the touch floor on one component -> FAIL as expected
+PASS controls_demo mutation: drop the Canvas cleanup registration -> FAIL as expected
+PASS controls_demo mutation: drop the gesture unsubscriber call -> FAIL as expected
+PASS controls_demo mutation: make Progress re-create its fill on every value change -> FAIL as expected
+PASS controls_demo mutation: app stops forwarding slider changes -> FAIL as expected
+PASS controls_demo mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS controls_demo mutation: playground generated source drifts from the example -> FAIL as expected
+PASS controls_demo mutation: playground manifest drops controls_demo -> FAIL as expected
+PASS controls_demo mutation: a runtime file changes after the feat commit -> FAIL as expected
+PASS controls_demo mutation: a firmware file changes vs the r176 feat commit -> FAIL as expected
+PASS controls_demo mutation: the prelude changes vs 3514c76 -> FAIL as expected
+ALL CONTROLS DEMO HARNESS CASES PASSED
+PASS CRC-32 table cross-checks against zlib.crc32 (independent reference)
+PASS default payload Lume: SHA/HMAC hex matches node:crypto, AES loopback OK
+PASS rendered text stream carries the computed digest, not just ctx state
+PASS NEXT button cycles 3 payloads and wraps; empty payload does not crash
+PASS negative codes render numerically: ERR -2 / ERR -1, never ERR 0
+PASS -3 from any primitive renders UNSUPPORTED (host/playground stub reality)
+PASS default no-crypto host stub shows UNSUPPORTED for all four rows
+PASS CRC-32 u32: 4294967295 is VALID, not ERR -1; seed chaining used once
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / !== 0 error discrimination, no truthy branch
+PASS digest truncation to 16 bytes + "..." in both SHA and HMAC rows
+PASS CRC unsigned String(c2 >>> 0) with negative-only guard
+PASS header declares LUME_MAX_NODES budget and app is plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes crypto_check
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete -3/UNSUPPORTED branch -> error predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake/full digest (drop truncation) -> predicate FAILS
+PASS MUTATION signed CRC render -> unsigned predicate FAILS
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS crypto_check harness: all live, static and mutation checks green
+PASS fitness static: shell.js imported by documented relative path
+PASS fitness static: triple concentric rings drawn at r=207/187/167 with fine 12-o-clock tick lines
+PASS fitness static: companion cards display target/context values (ZONE2 avg and 410/500 kcal)
+PASS fitness static: honest SIM battery fallback (85% SIM when lume.system.battery absent)
+PASS fitness static: thousands formatter and IMU step threshold algorithm present
+PASS fitness static: entire app file is ASCII-only (r64)
+PASS fitness static: UI string literals ASCII-only (r64)
+PASS fitness static: playground sources/fitness.js byte-identical to example
+PASS fitness static: fitness is in the 80-app playground manifest
+PASS fitness static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS fitness mutation: drop shell import -> FAIL as expected
+PASS fitness mutation: inner ring dropped -> FAIL as expected
+PASS fitness mutation: ZONE2 avg target removed -> FAIL as expected
+PASS fitness mutation: SIM label removed from battery readout -> FAIL as expected
+PASS fitness mutation: thousands formatter dropped -> FAIL as expected
+PASS fitness mutation: playground source drifts -> FAIL as expected
+PASS fitness mutation: manifest drops fitness -> FAIL as expected
+PASS fitness live: ring fractions, thousands formatting, SIM battery and <= 240 frame draws
+PASS fitness live: companion cards toggle hero focus between STEPS / HEART / BURN
+PASS fitness live: IMU peak-threshold step counter increments steps with debounce
+PASS fitness live: shutdown clears all effects and timers
+PASS fitness live mutation: live: fmtThousands drops comma -> FAIL as expected
+PASS fitness live mutation: live: IMU debounce removed -> FAIL as expected
+ALL FITNESS HARNESS CASES PASSED
+PASS hr_monitor: defensive guard typeof lume.ble !== undefined degrades to ASCII note
+PASS hr_monitor: status() negative-number error discriminated via typeof === object
+PASS hr_monitor: shell.Dialog gate: Cancel is plain, danger calls startAdv/stopAdv
+PASS hr_monitor: both lume.ble.start and lume.ble.stop are wired through the gate
+PASS hr_monitor: HR telemetry throttled by a >=1 s setInterval
+PASS hr_monitor: HR writes only while CONNECTED and subscribed, ASCII fixed width
+PASS hr_monitor: inbound command truncated to <=20 B ASCII
+PASS hr_monitor: status HUD renders state / subscribed / pending / mtu
+PASS hr_monitor: all UI string literals ASCII-only (r64)
+PASS hr_monitor: playground sources/hr_monitor.js byte-identical to example
+PASS hr_monitor: hr_monitor is in the playground manifest
+PASS hr_monitor: firmware/ runtime/ CLI tooling identical to 3514c76
+PASS hr_monitor mutation: drop the typeof lume.ble guard -> FAIL as expected
+PASS hr_monitor mutation: truthy test replaces typeof === object discrimination -> FAIL as expected
+PASS hr_monitor mutation: drop the BLE Dialog gate -> FAIL as expected
+PASS hr_monitor mutation: stop() no longer wired through the gate -> FAIL as expected
+PASS hr_monitor mutation: throttle drops from 1000 ms to 100 ms -> FAIL as expected
+PASS hr_monitor mutation: HR write loses its CONNECTED+subscribed precondition -> FAIL as expected
+PASS hr_monitor mutation: inbound command loses its 20-byte truncation -> FAIL as expected
+PASS hr_monitor mutation: HUD drops the mtu row -> FAIL as expected
+PASS hr_monitor mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS hr_monitor mutation: playground generated source drifts from the example -> FAIL as expected
+PASS hr_monitor mutation: playground manifest drops hr_monitor -> FAIL as expected
+PASS hr_monitor mutation: a firmware file changes vs 27541bb -> FAIL as expected
+ALL HR MONITOR HARNESS CASES PASSED
+PASS default: 2x nearest, HUD/dims/OK, sprite pixels = independent nearest
+PASS NEXT cycles 2x -> 4x -> 8x -> 2x; every grid matches independent nearest
+PASS MODE toggles nearest <-> bilinear at every zoom; bilinear differs from nearest
+PASS both Buttons are wired: press NEXT changes zoom, press MODE flips sampling
+PASS injected -1 / -2 / -3 render numerically; 0 is OK, never ERR 0
+PASS scale() spy: app passes SRC, correct dims and the exact mode string
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / no truthy branch; real scale() call present
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 12 nodes
+PASS playground manifest includes img_view
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete <0 error branch -> error predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake scale result -> real-scale predicate and pixel compare FAIL
+PASS MUTATION fake reference -> pixel comparison FAILS (comparator load-bearing)
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS img_view harness: all live, static and mutation checks green
+PASS keyboard_demo: Keyboard registered on lume.ui.shell via the existing attach point
+PASS keyboard_demo: all three callbacks validated through the shell callback() helper
+PASS keyboard_demo: three QWERTY rows plus SPACE / BKSP / ENTER, all ASCII
+PASS keyboard_demo: 40 px touch floor and theme.spacing-derived key sizing
+PASS keyboard_demo: onKey / onBackspace / onSubmit dispatch into the app callbacks
+PASS keyboard_demo: cleanup registered on the root through the existing dispose chain
+PASS keyboard_demo: app wires onKey / onBackspace / onSubmit to its signals
+PASS keyboard_demo: native nodes carry the 26 letters + SPACE + BKSP + ENTER labels
+PASS keyboard_demo: all UI string literals ASCII-only (r64)
+PASS keyboard_demo: playground sources/keyboard_demo.js byte-identical to example
+PASS keyboard_demo: keyboard_demo is in the playground manifest
+PASS keyboard_demo: firmware/ and runtime/ identical to 3514c76
+PASS keyboard_demo: prelude lume_scripts.c unchanged since 3514c76
+PASS keyboard_demo live: Keyboard returns a root node and is callable from the app
+PASS keyboard_demo live: mounts exactly 4 row Views and 29 Buttons under the keyboard root
+PASS keyboard_demo live: every key keeps a >=40 px touch target; SPACE is wider
+PASS keyboard_demo live: onKey routes letter and SPACE presses through the signal
+PASS keyboard_demo live: onBackspace removes exactly one character
+PASS keyboard_demo live: onSubmit freezes the line and resets the input
+PASS keyboard_demo live: non-function callbacks are rejected before any node is built
+PASS keyboard_demo live: dispose removes all 33 keyboard nodes once, second call is a no-op
+PASS keyboard_demo mutation: drop the shell.Keyboard registration -> FAIL as expected
+PASS keyboard_demo mutation: drop onSubmit validation -> FAIL as expected
+PASS keyboard_demo mutation: shrink QWERTY to two rows -> FAIL as expected
+PASS keyboard_demo mutation: drop the ENTER control key -> FAIL as expected
+PASS keyboard_demo mutation: lower the touch target floor below 40 px -> FAIL as expected
+PASS keyboard_demo mutation: drop theme.spacing derivation -> FAIL as expected
+PASS keyboard_demo mutation: drop onBackspace dispatch -> FAIL as expected
+PASS keyboard_demo mutation: drop SPACE dispatch -> FAIL as expected
+PASS keyboard_demo mutation: drop the cleanup registration -> FAIL as expected
+PASS keyboard_demo mutation: app stops forwarding onKey -> FAIL as expected
+PASS keyboard_demo mutation: a key label drifts from QWERTY -> FAIL as expected
+PASS keyboard_demo mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS keyboard_demo mutation: playground generated source drifts from the example -> FAIL as expected
+PASS keyboard_demo mutation: playground manifest drops keyboard_demo -> FAIL as expected
+PASS keyboard_demo mutation: a firmware/runtime file changes after the feat commit -> FAIL as expected
+PASS keyboard_demo mutation: the prelude changes vs 3514c76 -> FAIL as expected
+ALL KEYBOARD DEMO HARNESS CASES PASSED
+PASS keyboard_states static: three-state tint table maps Wordle verdicts to green/yellow/grey
+PASS keyboard_states static: keyStates validated as object or signal function before any node
+PASS keyboard_states static: each letter key binds its own per-key background getter
+PASS keyboard_states static: absent keyStates returns the exact r148 colour helper
+PASS keyboard_states static: SPACE / BKSP / ENTER keep their fixed control backgrounds
+PASS keyboard_states static: cleanup chain still removes every keyboard node idempotently
+PASS keyboard_states static: lume.d.ts declares the three states and the keyStates prop
+PASS keyboard_states static: firmware/ runtime/ tools/lume/ identical to the feat commit
+PASS keyboard_states static: prelude lume_scripts.c unchanged since 3514c76
+PASS keyboard_states mutation: recolour the present verdict -> FAIL as expected
+PASS keyboard_states mutation: drop keyStates type validation -> FAIL as expected
+PASS keyboard_states mutation: query the wrong (uppercase) key name -> FAIL as expected
+PASS keyboard_states mutation: drop the absent-prop r148 fallback -> FAIL as expected
+PASS keyboard_states mutation: tint the ENTER control key -> FAIL as expected
+PASS keyboard_states mutation: drop keyStates from the type contract -> FAIL as expected
+PASS keyboard_states mutation: a firmware/runtime/CLI file changes after the feat commit -> FAIL as expected
+PASS keyboard_states mutation: the prelude changes vs 3514c76 -> FAIL as expected
+PASS keyboard_states live: hit / present / miss tint the matching key caps only
+PASS keyboard_states live: unknown map keys and uppercase keys are ignored
+PASS keyboard_states live: absent keyStates keeps every r148 letter colour and control key
+PASS keyboard_states live: a plain getter (non-signal) also supplies the tint
+PASS keyboard_states live: publishing a new state map rewrites only key backgrounds, no nodes
+PASS keyboard_states live: dispose then re-mount applies fresh state; dispose stays idempotent
+PASS keyboard_states live: non-object / non-function keyStates is rejected before nodes are built
+PASS keyboard_states live mutation: wrong key name loses every cap tint -> FAIL as expected
+PASS keyboard_states live mutation: dropping the verdict mapping paints no cap -> FAIL as expected
+ALL KEYBOARD STATES HARNESS CASES PASSED
+PASS launcher_grid static: shell.js imported by the documented relative path
+PASS launcher_grid static: round SafeArea and vector Canvas icons (no single-letter c.text glyphs)
+PASS launcher_grid static: explicit 12-app literal list rendered in 3x4 grid, all real examples
+PASS launcher_grid static: 12 distinct vector icons with staggered greens and unified tonal rings
+PASS launcher_grid static: SNTP wall clock falls back honestly to --:-- when unsynced
+PASS launcher_grid static: EdgeNavigation indicator disabled (canvas lock)
+PASS launcher_grid static: canvas budget constants are explicit and correct (12 x 48x48 = 27648 <= 230400)
+PASS launcher_grid static: onLaunch host callback records id and updates status
+PASS launcher_grid static: onBack host handler returns true (editing-state fallback)
+PASS launcher_grid static: status header shows EDIT when editing and clock otherwise
+PASS launcher_grid static: shell.Launcher setEditing notifies onEditingChange at both change points
+PASS launcher_grid static: LauncherProps declares the onEditingChange callback
+PASS launcher_grid static: app wires edit toggle, tile swap, and back-out into editing signal
+PASS launcher_grid static: custom theme sets primary / surface / accent / text
+PASS launcher_grid static: entire app file is ASCII-only (r64)
+PASS launcher_grid static: entire harness file is ASCII-only (r64)
+PASS launcher_grid static: UI string literals ASCII-only (r64)
+PASS launcher_grid static: Text fontSize limited to bundled 14/20/32 faces
+PASS launcher_grid static: playground sources/launcher_grid.js byte-identical to the example
+PASS launcher_grid static: launcher_grid is in the 80-app playground manifest
+PASS launcher_grid static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS launcher_grid mutation: drop the shell import -> FAIL as expected
+PASS launcher_grid mutation: letter placeholder returns -> FAIL as expected
+PASS launcher_grid mutation: nonexistent fake app slips into list -> FAIL as expected
+PASS launcher_grid mutation: three greens collapse to one shade -> FAIL as expected
+PASS launcher_grid mutation: unsynced wall clock fallback removed -> FAIL as expected
+PASS launcher_grid mutation: indicator re-enabled (two extra edge canvases) -> FAIL as expected
+PASS launcher_grid mutation: icon size drifts off 48 -> FAIL as expected
+PASS launcher_grid mutation: drop onLaunch host callback -> FAIL as expected
+PASS launcher_grid mutation: drop onBack host handler -> FAIL as expected
+PASS launcher_grid mutation: status stops following EDIT/clock -> FAIL as expected
+PASS launcher_grid mutation: shell drops onEditingChange notification -> FAIL as expected
+PASS launcher_grid mutation: LauncherProps drops onEditingChange declaration -> FAIL as expected
+PASS launcher_grid mutation: app drops back-out edit reset -> FAIL as expected
+PASS launcher_grid mutation: custom theme is dropped -> FAIL as expected
+PASS launcher_grid mutation: a non-ASCII byte slips into file -> FAIL as expected
+PASS launcher_grid mutation: a non-ASCII byte slips into harness -> FAIL as expected
+PASS launcher_grid mutation: a CJK UI literal slips in -> FAIL as expected
+PASS launcher_grid mutation: font size escapes bundled faces -> FAIL as expected
+PASS launcher_grid mutation: playground generated source drifts -> FAIL as expected
+PASS launcher_grid mutation: playground manifest drops launcher_grid -> FAIL as expected
+PASS launcher_grid mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS launcher_grid live: root node exists with an exact 12-icon canvas budget (27648 px <= 230400 px)
+PASS launcher_grid live: SNTP wall clock displays HH:MM when synced and --:-- when unsynced
+PASS launcher_grid live: tile onPress drives onLaunch host callback for all 12 real apps
+PASS launcher_grid live: edit mode swaps two tiles and EdgeNavigation back exits edit mode
+PASS launcher_grid live: shutdown clears all effects and timers
+PASS launcher_grid live mutation: live: indicator re-enabled -> two extra canvases -> FAIL as expected
+PASS launcher_grid live mutation: live: onLaunch host callback dropped -> status stays READY -> FAIL as expected
+PASS launcher_grid live mutation: live: tile swap disabled in edit mode -> FAIL as expected
+ALL LAUNCHER GRID HARNESS CASES PASSED
+PASS ota_consumers: OTA helper reads lume.ota.status() locally
+PASS ota_consumers: number return discriminated via typeof === object, ASCII err code
+PASS ota_consumers: four flags + port rendered; .token / [token] never read in either app
+PASS ota_consumers: OTA row is exactly View + Text + Button (3 nodes)
+PASS ota_consumers: row Text shows only status; New-token opens a Dialog
+PASS ota_consumers: setToken sits in the danger Rotate onPress of a Dialog
+PASS ota_consumers: Dialog guard degrades to an ASCII note; no 3 s arm timer remains
+PASS ota_consumers: replacement token is 32 lowercase hex chars from Math.random
+PASS ota_consumers: setToken failure renders ASCII code; success refreshes status
+PASS ota_consumers: 600 ms poll refreshes OTA status
+PASS ota_consumers: header registers Math.random as NOT cryptographically secure
+PASS ota_consumers: dashboard SYSTEM reads status() with typeof === object discrimination
+PASS ota_consumers: dashboard publishes OTA row with 9 separators inside safe area
+PASS ota_consumers: dashboard OTA line never reads token
+PASS ota_consumers: playground sources/dashboard.js byte-identical to example
+PASS ota_consumers: dashboard is in the playground manifest
+PASS ota_consumers: all UI string literals ASCII-only (r64)
+PASS ota_consumers: firmware/ runtime/ CLI tooling identical to 674684a
+PASS ota_consumers mutation: drop the lume.ota.status() read -> FAIL as expected
+PASS ota_consumers mutation: truthy test replaces typeof === object discrimination -> FAIL as expected
+PASS ota_consumers mutation: render the full token straight into the status text -> FAIL as expected
+PASS ota_consumers mutation: drop the OTA row Text -> FAIL as expected
+PASS ota_consumers mutation: New-token button no longer opens a Dialog -> FAIL as expected
+PASS ota_consumers mutation: danger Rotate button downgraded -> FAIL as expected
+PASS ota_consumers mutation: Dialog guard hardened (no ASCII fallback) -> FAIL as expected
+PASS ota_consumers mutation: token length shrinks from 32 to 16 hex chars -> FAIL as expected
+PASS ota_consumers mutation: setToken failure loses its ASCII return code -> FAIL as expected
+PASS ota_consumers mutation: poll no longer refreshes OTA status -> FAIL as expected
+PASS ota_consumers mutation: header drops the non-CSPRNG registration -> FAIL as expected
+PASS ota_consumers mutation: dashboard truthy test replaces typeof === object -> FAIL as expected
+PASS ota_consumers mutation: dashboard separators revert to 8 -> FAIL as expected
+PASS ota_consumers mutation: dashboard renders the full token on canvas -> FAIL as expected
+PASS ota_consumers mutation: playground generated source drifts from the example -> FAIL as expected
+PASS ota_consumers mutation: playground manifest drops dashboard -> FAIL as expected
+PASS ota_consumers mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS ota_consumers mutation: a firmware file changes vs d85e69a -> FAIL as expected
+ALL OTA CONSUMERS HARNESS CASES PASSED
+PASS r166_guard: union has 58 entries and no duplicates
+PASS r166_guard: BASE is not exported (stays per-harness)
+PASS r166_guard: gitChanged(baseA, firmware+runtime) returns the real 34-file diff
+PASS r166_guard: gitChanged(baseB, 3 paths) returns the real 45-file diff
+PASS r166_guard: path filters stay scoped
+PASS r166_guard: ota -M diff is byte-identical to the shared helper
+PASS r166_guard: non-allowlisted real change is caught (red stays red)
+ALL R166 GUARD SELF-TEST CASES PASSED
+PASS reboot_consumers: Dialog confirmation replaces the 3 s arm gate
+PASS reboot_consumers: no two-stage confirm signal or arm timer remains
+PASS reboot_consumers: typeof guard precedes reboot; stub without binding degrades to ASCII note
+PASS reboot_consumers: row is exactly View + Text + Button; Reboot opens a Dialog
+PASS reboot_consumers: row status is the guarded ASCII default or the note
+PASS reboot_consumers: all UI string literals ASCII-only (r64)
+PASS reboot_consumers: playground sources/settings.js byte-identical to example
+PASS reboot_consumers: settings is in the playground manifest
+PASS reboot_consumers: firmware/ runtime/ CLI tooling untouched vs 3514c76 (shell.js/types only)
+PASS reboot_consumers mutation: drop the reboot Dialog -> FAIL as expected
+PASS reboot_consumers mutation: downgrade the Reboot button to plain -> FAIL as expected
+PASS reboot_consumers mutation: resurrect the two-stage reboot signal -> FAIL as expected
+PASS reboot_consumers mutation: drop the typeof guard -> FAIL as expected
+PASS reboot_consumers mutation: Reboot button no longer opens a Dialog -> FAIL as expected
+PASS reboot_consumers mutation: row status drops its guarded ASCII default -> FAIL as expected
+PASS reboot_consumers mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS reboot_consumers mutation: playground generated source drifts from the example -> FAIL as expected
+PASS reboot_consumers mutation: playground manifest drops settings -> FAIL as expected
+PASS reboot_consumers mutation: a firmware file changes vs 92b6f29 -> FAIL as expected
+ALL REBOOT CONSUMERS HARNESS CASES PASSED
+PASS settings_dialog: shell.js imported once by the documented relative path
+PASS settings_dialog: rotate opens shell.Dialog with title + message
+PASS settings_dialog: Rotate is a danger button; setToken lives in its onPress only
+PASS settings_dialog: Cancel is plain with no onPress, ordered before the danger button
+PASS settings_dialog: reboot opens a Dialog with a danger Reboot button
+PASS settings_dialog: reboot() sits inside the danger onPress, after the typeof guard
+PASS settings_dialog: all three Dialog guards degrade to ASCII notes (no silent dangerous fallback)
+PASS settings_dialog: no two-stage confirm signals or arm timers survive
+PASS settings_dialog: OTA row stays View+Text+Button with a static New token title
+PASS settings_dialog: reboot row stays View+Text+Button with a static Reboot title
+PASS settings_dialog: playground sources/settings.js byte-identical to example
+PASS settings_dialog: settings is in the 80-app playground manifest
+PASS settings_dialog: all UI string literals ASCII-only (r64)
+PASS settings_dialog: firmware/ runtime/ identical to 3514c76 (pure app layer)
+PASS settings_dialog mutation: delete the rotate Dialog call -> FAIL as expected
+PASS settings_dialog mutation: downgrade Rotate from danger to plain -> FAIL as expected
+PASS settings_dialog mutation: give Cancel an onPress (Cancel would execute) -> FAIL as expected
+PASS settings_dialog mutation: delete the reboot Dialog danger Reboot button -> FAIL as expected
+PASS settings_dialog mutation: move reboot() before the typeof guard -> FAIL as expected
+PASS settings_dialog mutation: harden the Dialog guard (drop all three fallbacks) -> FAIL as expected
+PASS settings_dialog mutation: resurrect the two-stage confirm signal -> FAIL as expected
+PASS settings_dialog mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS settings_dialog mutation: a firmware file changes vs 3514c76 -> FAIL as expected
+PASS settings_dialog live: rotate Cancel -> no setToken
+PASS settings_dialog live: rotate Rotate -> setToken(32hex)
+PASS settings_dialog live: setToken failure -> ASCII err note
+PASS settings_dialog live: reboot Cancel -> no reboot
+PASS settings_dialog live: reboot Reboot -> one reboot
+PASS settings_dialog live: reboot binding stub -> reboot n/a
+PASS settings_dialog live: Dialog stub -> ASCII notes, no auto action
+PASS settings_dialog live mutation: Cancel with onPress -> FAIL as expected
+PASS settings_dialog r206: 5-page navigation + static nodes=114 (<=128)
+ALL SETTINGS DIALOG HARNESS CASES PASSED
+PASS sntp_consumers2: clock_round: GOT_IP-gated setTimeNtp call in sync block
+PASS sntp_consumers2: clock_round: only setTimeNtp()===0 sets clockWallValid=true (enables wall rendering)
+PASS sntp_consumers2: clock_round: status Text gated by clockWallValid and bound to clockSyncStatus()
+PASS sntp_consumers2: clock_round: failure copy ASCII (SYNCING/NO WIFI/NO SYNC)
+PASS sntp_consumers2: clock_round: sync cadence-gated in tick via clockNextSyncMs
+PASS sntp_consumers2: aurora_clock: GOT_IP-gated setTimeNtp call in sync block
+PASS sntp_consumers2: aurora_clock: only setTimeNtp()===0 sets acWallValid=true (enables wall rendering)
+PASS sntp_consumers2: aurora_clock: status Text gated by acWallValid and bound to acSyncStatus()
+PASS sntp_consumers2: aurora_clock: failure copy ASCII (SYNCING/NO WIFI/NO SYNC)
+PASS sntp_consumers2: aurora_clock: sync cadence-gated in tick via acNextSyncMs
+PASS sntp_consumers2: watchface: GOT_IP-gated setTimeNtp call in sync block
+PASS sntp_consumers2: watchface: only setTimeNtp()===0 sets faceWallValid=true (enables wall rendering)
+PASS sntp_consumers2: watchface: status Text gated by faceWallValid and bound to faceSyncStatus()
+PASS sntp_consumers2: watchface: failure copy ASCII (SYNCING/NO WIFI/NO SYNC)
+PASS sntp_consumers2: watchface: sync cadence-gated in tick via faceNextSyncMs
+PASS sntp_consumers2: all three migrated apps are in the playground manifest
+PASS sntp_consumers2: worldclock absent (no example dir, not in manifest)
+PASS sntp_consumers2: firmware/ runtime/ CLI tooling identical to 3514c76 (manifest excluded)
+PASS sntp_consumers2 mutation: clock_round: drop the GOT_IP gate -> FAIL as expected
+PASS sntp_consumers2 mutation: clock_round: success branch no longer requires r===0 -> FAIL as expected
+PASS sntp_consumers2 mutation: clock_round: unbind status Text from the wallValid flag -> FAIL as expected
+PASS sntp_consumers2 mutation: clock_round: inject non-ASCII failure copy -> FAIL as expected
+PASS sntp_consumers2 mutation: clock_round: call setTimeNtp on every tick -> FAIL as expected
+PASS sntp_consumers2 mutation: aurora_clock: drop the GOT_IP gate -> FAIL as expected
+PASS sntp_consumers2 mutation: aurora_clock: success branch no longer requires r===0 -> FAIL as expected
+PASS sntp_consumers2 mutation: aurora_clock: unbind status Text from the wallValid flag -> FAIL as expected
+PASS sntp_consumers2 mutation: aurora_clock: inject non-ASCII failure copy -> FAIL as expected
+PASS sntp_consumers2 mutation: aurora_clock: call setTimeNtp on every tick -> FAIL as expected
+PASS sntp_consumers2 mutation: watchface: drop the GOT_IP gate -> FAIL as expected
+PASS sntp_consumers2 mutation: watchface: success branch no longer requires r===0 -> FAIL as expected
+PASS sntp_consumers2 mutation: watchface: unbind status Text from the wallValid flag -> FAIL as expected
+PASS sntp_consumers2 mutation: watchface: inject non-ASCII failure copy -> FAIL as expected
+PASS sntp_consumers2 mutation: watchface: call setTimeNtp on every tick -> FAIL as expected
+PASS sntp_consumers2 mutation: playground manifest drops clock_round -> FAIL as expected
+PASS sntp_consumers2 mutation: playground manifest gains worldclock -> FAIL as expected
+PASS sntp_consumers2 mutation: a firmware file changes vs ffdd757 -> FAIL as expected
+ALL SNTP CONSUMERS2 HARNESS CASES PASSED
+PASS timer_kit static: shell.js imported by the documented relative path
+PASS timer_kit static: r256 mode uses the controlled shared SegmentedControl
+PASS timer_kit static: radial Canvas dial with retained 60 ticks and round SafeArea
+PASS timer_kit static: monospace vector 48px digit renderer prevents horizontal jitter
+PASS timer_kit static: four countdown states with state-machine button visibility
+PASS timer_kit static: running +/- edit lock defaults locked and requires explicit toggle
+PASS timer_kit static: clock is lume.system.time() (no nonexistent system.now)
+PASS timer_kit static: countdown advances from an absolute-time difference
+PASS timer_kit static: pause snapshots remaining then re-anchors on resume
+PASS timer_kit static: stopwatch pause accumulates absolute delta then re-anchors
+PASS timer_kit static: KV get wrapped in try/catch, accepts only non-negative finite number
+PASS timer_kit static: KV set wrapped in try/catch (failure silent)
+PASS timer_kit static: bell synthesised PCM under try/catch, 40 ms budget
+PASS timer_kit static: KV keys within the 15-char NVS cap
+PASS timer_kit static: LAP_LIMIT is three and laps keep only the last three
+PASS timer_kit static: all source literals ASCII-only (r64)
+PASS timer_kit static: Text fontSize limited to bundled 14/20/32 faces
+PASS timer_kit static: canvas budget locked: single 480x480 radial dial <= 230400 px and <= 240 draws
+PASS timer_kit static: playground sources/timer_kit.js byte-identical to the example
+PASS timer_kit static: timer_kit is in the playground manifest
+PASS timer_kit static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS timer_kit mutation: drop the shell import -> FAIL as expected
+PASS timer_kit mutation: segmented mode control reverts to a hand-written toggle -> FAIL as expected
+PASS timer_kit mutation: segmented value stops following the mode signal -> FAIL as expected
+PASS timer_kit mutation: radial ticks dropped -> FAIL as expected
+PASS timer_kit mutation: monospace digit renderer removed -> FAIL as expected
+PASS timer_kit mutation: state-machine button visibility breaks -> FAIL as expected
+PASS timer_kit mutation: running edit lock starts unlocked -> FAIL as expected
+PASS timer_kit mutation: clock drifts back to nonexistent system.now -> FAIL as expected
+PASS timer_kit mutation: countdown becomes decrementing counter -> FAIL as expected
+PASS timer_kit mutation: pause forgets the snapshot -> FAIL as expected
+PASS timer_kit mutation: stopwatch pause discards accumulated time -> FAIL as expected
+PASS timer_kit mutation: KV get loses try/catch -> FAIL as expected
+PASS timer_kit mutation: KV set loses try/catch -> FAIL as expected
+PASS timer_kit mutation: bell loses guarded PCM path -> FAIL as expected
+PASS timer_kit mutation: KV key exceeds NVS cap -> FAIL as expected
+PASS timer_kit mutation: lap rows grow without bound -> FAIL as expected
+PASS timer_kit mutation: a CJK UI literal slips in -> FAIL as expected
+PASS timer_kit mutation: font size escapes bundled faces -> FAIL as expected
+PASS timer_kit mutation: canvas budget rises past 230400 px -> FAIL as expected
+PASS timer_kit mutation: playground generated source drifts -> FAIL as expected
+PASS timer_kit mutation: playground manifest drops timer_kit -> FAIL as expected
+PASS timer_kit mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS timer_kit live: controls exposed, single 480x480 canvas, draw calls <= 240
+PASS timer_kit live: READY +/- steppers adjust minutes; RUNNING locks +/- until unlocked
+PASS timer_kit live: header press toggles COUNTDOWN / STOPWATCH mode
+PASS timer_kit live: r256 segmented mode follows the signal without rebuilding nodes
+PASS timer_kit live: countdown advances by absolute now difference
+PASS timer_kit live: pause freezes wall time and resume excludes it
+PASS timer_kit live: zero transitions to FINISHED, rings, persists best, and supports RESTART/RESET
+PASS timer_kit live: stopwatch reports centiseconds and appends only three laps
+PASS timer_kit live: stopwatch pause excludes wall time
+PASS timer_kit live: KV load rejects negative codes / wrong types; save survives throws
+PASS timer_kit live: dispose and shutdown clear gestures, timers and effects
+PASS timer_kit live mutation: live: segmented value stops following the mode signal -> FAIL as expected
+PASS timer_kit live mutation: live: countdown reverts to a counter -> FAIL as expected
+PASS timer_kit live mutation: live: pause loses its snapshot -> FAIL as expected
+PASS timer_kit live mutation: live: lap rows stop evicting the oldest -> FAIL as expected
+ALL TIMER KIT HARNESS CASES PASSED
+PASS default: N24/G40, HUD+OK, 9 nodes, no math error at boot
+PASS all four math APIs are actually called per step (spy forwards to real stub)
+PASS 30 steps match the independent reference integrator strictly (vx/vy/px/py/energy)
+PASS bounce constraint: 200 hard steps keep every particle inside the canvas
+PASS NEXT cycles gravity levels 0->1->2->0 and publishes the HUD
+PASS injected throwing vecAdd presents MATH ERR and freezes physics (defensive branch)
+PASS NEXT still switches level while frozen (button remains wired)
+PASS stub semantics: vecAdd returns a, mutates in place, honours byteOffset
+PASS stub semantics: vecScale returns a and mutates with double->f32 rounding
+PASS stub semantics: dot is a double accumulation equal to an independent sum
+PASS stub semantics: integrate uses interleaved acc and returns undefined
+PASS stub contract: non-Float32Array -> TypeError, length mismatch -> RangeError
+PASS all UI string literals ASCII-only (r64)
+PASS try/catch error branch and four real math calls present
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 12 nodes
+PASS playground manifest includes vec_demo
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete try/catch error branch -> predicate and live MATH ERR FAIL
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake app physics -> independent reference comparison FAILS
+PASS MUTATION fake reference -> comparison FAILS (comparator load-bearing)
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS vec_demo harness: all live, known-answer, static and mutation checks green
+PASS weather_sntp: SNTP call sits in the refresh path before the HTTPS request
+PASS weather_sntp: wall-clock-unset gate compares time() against the clock threshold
+PASS weather_sntp: clock threshold is 2026-01-01T00:00:00Z (1767225600000 ms)
+PASS weather_sntp: only r===0 continues; failure aborts with DEMO data (no HTTPS burned)
+PASS weather_sntp: skipTls bypass kept: insecure users never enter the sync gate
+PASS weather_sntp: fetchForecast still offers the insecure httpsInsecure escape hatch
+PASS weather_sntp: failed sync is throttled 60 s via _nowMs-domain lastSyncFailMs
+PASS weather_sntp: throttle window constant is 60000 ms
+PASS weather_sntp: failure copy is a Chinese short text carrying the ASCII return code
+PASS weather_sntp: old "TLS 需校时" -2 copy removed, transport reading installed
+PASS weather_sntp: header no longer claims there is no SNTP / set-time API
+PASS weather_sntp: SNTP and https share ONE setTimeout callback
+PASS weather_sntp: playground sources/weather.js byte-identical to examples/weather/app.js
+PASS weather_sntp: weather is in the playground manifest
+PASS weather_sntp: firmware/ runtime/ CLI tooling untouched vs 3514c76 (shell.js/types only) (manifest excluded)
+PASS weather_sntp mutation: drop the setTimeNtp call from the refresh path -> FAIL as expected
+PASS weather_sntp mutation: wall clock is never checked before the sync call -> FAIL as expected
+PASS weather_sntp mutation: clock threshold is moved off 2026-01-01 -> FAIL as expected
+PASS weather_sntp mutation: success branch no longer requires r===0 -> FAIL as expected
+PASS weather_sntp mutation: insecure users are forced through the sync gate -> FAIL as expected
+PASS weather_sntp mutation: insecure httpsInsecure escape hatch removed -> FAIL as expected
+PASS weather_sntp mutation: drop the lastSyncFailMs throttle read -> FAIL as expected
+PASS weather_sntp mutation: throttle window changed away from 60 s -> FAIL as expected
+PASS weather_sntp mutation: failure copy loses its ASCII return code -> FAIL as expected
+PASS weather_sntp mutation: restore the old "TLS 需校时" -2 copy -> FAIL as expected
+PASS weather_sntp mutation: restore the old "no SNTP API" header claim -> FAIL as expected
+PASS weather_sntp mutation: split SNTP and https into two setTimeout callbacks -> FAIL as expected
+PASS weather_sntp mutation: playground generated source drifts from the example -> FAIL as expected
+PASS weather_sntp mutation: playground manifest drops weather -> FAIL as expected
+PASS weather_sntp mutation: a firmware file changes vs 1dc7c76 -> FAIL as expected
+ALL WEATHER SNTP HARNESS CASES PASSED
+PASS wordle UI strings ASCII-only (r64)
+PASS wordle dictionary 300 unique five-letter ASCII words, all self-green
+PASS wordle 26 five-by-seven glyphs decoded to valid spans
+PASS wordle verdict green/yellow/grey, inputs immutable
+PASS wordle repeated letters: two-pass count, no over-awarding
+PASS wordle new game defaults + KV load + event
+PASS wordle letter input: lowercase, full/space/ignore guards, backspace
+PASS wordle submit guards: short / non-dictionary / duplicate
+PASS wordle win: verdict all green, streak + best persisted
+PASS wordle loss: 6 tries, streak reset, board fully locked
+PASS wordle streak transitions: best is the longest run
+PASS wordle letter marks: highest feedback priority G > Y > X
+PASS wordle KV keys <= 15 chars, storage failures non-fatal
+PASS wordle canvas budget 58016/230400 px, grid in bounds
+PASS wordle r165 wdDayIndex + deterministic daily pick (no random path)
+PASS wordle r165 streak gap: 2+ days since last win breaks the run
+EVIDENCE wordle idle 0 paints/tick; first paint 302 calls on 392x148 canvas
+PASS wordle prelude boot: paint + HUD + 4 keyboard rows / 29 keys
+PASS wordle keyboard injection: onKey -> state, BKSP, SPACE ignored, ENTER submit
+PASS wordle feedback colors reach draw stream after a submitted guess
+PASS wordle NEW button resets board after win
+PASS wordle shell.dispose removes 33 nodes once
+PASS wordle ~60 s smoke (keys=120, submits=39, restarts=14, draws=24374, paints=134)
+PASS wordle ~60 s smoke: bounded state, draws and invalidates in canvas
+PASS wordle r165 live: same clock same word, +1 day new word, DAY #N in HUD
+PASS wordle static: Keyboard registered on lume.ui.shell
+PASS wordle static: app wires onKey/onBackspace/onSubmit into game logic
+PASS wordle static: Keyboard geometry: 44 px key, gap 0, x 16, y 240
+PASS wordle static: keyStates consume wdLetterMarks (r153 tint replaces the letter bar)
+PASS wordle static: native nodes carry QWERTY + SPACE/BKSP/ENTER
+PASS wordle static: all UI string literals ASCII-only (r64)
+PASS wordle static: playground sources/wordle.js byte-identical to example
+PASS wordle static: wordle is in the playground manifest
+PASS wordle static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS wordle static: prelude lume_scripts.c unchanged since 3514c76
+PASS wordle static: r165 wdDayIndex derives the ordinal from lume.system.time()
+PASS wordle static: r165 wdPick is deterministic day % WORDS.length, no random path
+PASS wordle static: r165 KV_DAY key fits the 15-char NVS cap
+PASS wordle static: r165 HUD renders DAY #N
+PASS wordle mutation: drop shell.Keyboard registration -> FAIL as expected
+PASS wordle mutation: app stops forwarding onKey -> FAIL as expected
+PASS wordle mutation: shrink the keyboard touch target -> FAIL as expected
+PASS wordle mutation: keyStates drop feedback marks -> FAIL as expected
+PASS wordle mutation: a key label drifts from QWERTY -> FAIL as expected
+PASS wordle mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS wordle mutation: playground generated source drifts from the example -> FAIL as expected
+PASS wordle mutation: playground manifest drops wordle -> FAIL as expected
+PASS wordle mutation: a firmware/runtime/CLI file changes after the feat commit -> FAIL as expected
+PASS wordle mutation: the prelude changes vs 3514c76 -> FAIL as expected
+PASS wordle mutation: wdPick falls back to random pick -> FAIL as expected
+PASS wordle mutation: wdDayIndex ignores the wall clock -> FAIL as expected
+PASS wordle mutation: KV_DAY grows past the NVS cap -> FAIL as expected
+PASS wordle mutation: HUD drops the DAY #N label -> FAIL as expected
+ALL WORDLE HARNESS CASES PASSED

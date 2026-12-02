@@ -113,6 +113,7 @@
 8. 镜像零 diff 守卫 allowlist 收敛评估（r206 重启条件已触发，只立项不实施）
    - 来源：`docs/KNOWN-SIMPLIFICATIONS.md` r206 条「若再现第三次应评估把 14 份镜像收敛成共享模块（会改动 14 份 harness 结构，超出本轮授权面）」。r281 复审确认触发：r207/r245/r251/r252/r254/r257/r259/r264 已反复机械追加路径，当前 `grep -rl R166_ALLOWED tests/*.js` 为 20 份。
    - 待做（另起专刀）：评估把这 20 份 harness 复制的 `R166_ALLOWED` 收敛为共享模块；须改 harness 结构、跑全量回归并保持「零 diff / allowlist 语义不放宽」。本轮不动任何 harness。
+   - 已收于 r284：20 份镜像收敛为 `tests/lib/r166_guard.js`（并集 58 条去重、逐条保留注释归属；BASE 逐文件保留不重钉）；实测 0 文件判定域被放宽、谓词逐字节等价，5 份漂移文件自动补齐且判定结果不变；全量 `tests/*.js` 0 FAIL / 1858 PASS（基线 1851 + 新自测 7），`npm test --prefix tools/lume` 90 pass，两例 `lume check --no-emu` 双 PASS，固件/工具/示例/网站零 diff。摸底表、取舍与原始输出见 `docs/r284-report.md`、`artifacts/r284/`。
 
 ## 节奏建议
 

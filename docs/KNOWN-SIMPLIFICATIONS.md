@@ -2612,6 +2612,7 @@ Ten example apps have 480×480 simulator screenshots and four have before/after 
 - **14 份 R166 镜像守卫预加**（r199 同款超出简报列举面的机械同步）：`ota_consumers` / `wordle` / `control_center` / `archive_view` / `crypto_check` / `img_view` / `vec_demo` / `hr_monitor` / `keyboard_states` / `launcher_grid` / `reboot_consumers` / `timer_kit` / `sntp_consumers2` / `weather_sntp` 各自复制的 `R166_ALLOWED` 机械追加 `tools/lume/mcp.js` + `mcp.test.js` 两路径，不重钉 BASE、不改谓词。新文件 untracked 时 `git diff` 不可见、提交即转红，必须预加——这是仓库惯例的第二次实战复用，若再现第三次应评估把 14 份镜像收敛成共享模块（会改动 14 份 harness 结构，超出本轮授权面）。
 - **验证口径**：`npm test --prefix tools/lume` 71 pass / 0 fail（57→71，+14 条 spawn 真进程协议测试）；14 份围栏 harness 逐一单跑 OK；全量 `tests/*.js` 0 FAIL；`lume check examples/counter --no-emu` PASS；ASCII 0 命中；`git diff c74fc80 -- firmware/ runtime/ examples/ website/` 0 字节，未跑 `idf.py build`。MCP tools/list 六工具 schema、握手、错误码、生存性均为宿主进程级证据，**未接真实 MCP client（Claude Desktop 等）人工联调**——协议实现按规范保守实现，若有 client 端兼容性问题属后续修复面。
   > **r281 复审**：重启条件已触发——本条「若再现第三次应评估把 14 份镜像收敛成共享模块」在 r207/r245/r251/r252/r254/r257/r259/r264 反复机械追加 allowlist 后再现（`grep -rl R166_ALLOWED tests/*.js` 现为 20 份）；已升级说明并立项到 `docs/phase2-roadmap.md` 散点池新条目，**本轮只立项不实施**。证据：`git log --oneline --all --grep=allowlist` 的后续同步提交（如 `77cbe06`/`d8642ab`/`7a64fb6`/`4471ce6`/`852132b`/`f699fdc`/`ebd0a4e`/`c781429`/`41d8f13`）；r251 节记「23 份冻结白名单补入两个固件路径」。
+  > **r284 收口**：镜像已收敛为 tests/lib/r166_guard.js，N=20 → 1 份共享模块
 
 ## r212 / 渲染性能审计与 Canvas 热点 app 层优化（纯 app 层）
 

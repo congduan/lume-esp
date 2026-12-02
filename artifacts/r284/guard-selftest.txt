@@ -1,0 +1,8 @@
+PASS r166_guard: union has 58 entries and no duplicates
+PASS r166_guard: BASE is not exported (stays per-harness)
+PASS r166_guard: gitChanged(baseA, firmware+runtime) returns the real 34-file diff
+PASS r166_guard: gitChanged(baseB, 3 paths) returns the real 45-file diff
+PASS r166_guard: path filters stay scoped
+PASS r166_guard: ota -M diff is byte-identical to the shared helper
+PASS r166_guard: non-allowlisted real change is caught (red stays red)
+ALL R166 GUARD SELF-TEST CASES PASSED

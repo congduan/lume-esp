@@ -1,0 +1,102 @@
+UNION_SIZE=58
+=== ROWS ===
+{"file":"adc_meter.js","base":"3514c76","count":44,"unique":43,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\"]","[\"firmware/\",\"runtime/\"]","[\"firmware/\",\"runtime/\"]"],"preds":["194:assert.deepEqual(gitChanged(['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []));","214:assert.deepEqual(gitChanged(['firmware/', 'runtime/']).filter(f => !R166_ALLOWED.includes(f)), []);"],"runRc":0,"passCount":19,"lastOut":"PASS adc_meter harness: all live, static and mutation checks green","stderr":""}
+{"file":"archive_view.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["265:assert.deepEqual(gitChanged(['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));","299:assert.deepEqual(gitChanged(paths).filter(f => !R166_ALLOWED.includes(f)), []);"],"runRc":0,"passCount":21,"lastOut":"PASS archive_view harness: all live, static and mutation checks green","stderr":""}
+{"file":"confirm_sweep.js","base":"3514c76","count":44,"unique":43,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\"]"],"preds":["174:['firmware/ runtime/ identical to the r164 feat commit', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":32,"lastOut":"ALL CONFIRM SWEEP HARNESS CASES PASSED","stderr":""}
+{"file":"control_center.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["190:['firmware/ runtime/ tools/lume/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":48,"lastOut":"ALL CONTROL CENTER HARNESS CASES PASSED","stderr":""}
+{"file":"controls_demo.js","base":"3514c76","count":44,"unique":43,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\"]","[\"<parse-error>\"]"],"preds":["198:['firmware/ and runtime/ identical to the r176 feat commit', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":36,"lastOut":"ALL CONTROLS DEMO HARNESS CASES PASSED","stderr":""}
+{"file":"crypto_check.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["300:assert.deepEqual(gitChanged(['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));","332:assert.deepEqual(gitChanged(paths).filter(f => !R166_ALLOWED.includes(f)), []);"],"runRc":0,"passCount":24,"lastOut":"PASS crypto_check harness: all live, static and mutation checks green","stderr":""}
+{"file":"fitness.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["122:['firmware/ runtime/ tools/lume/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":23,"lastOut":"ALL FITNESS HARNESS CASES PASSED","stderr":""}
+{"file":"hr_monitor.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["177:['firmware/ runtime/ CLI tooling identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":24,"lastOut":"ALL HR MONITOR HARNESS CASES PASSED","stderr":""}
+{"file":"img_view.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["279:assert.deepEqual(gitChanged(['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));","318:assert.deepEqual(gitChanged(paths).filter(f => !R166_ALLOWED.includes(f)), []);"],"runRc":0,"passCount":20,"lastOut":"PASS img_view harness: all live, static and mutation checks green","stderr":""}
+{"file":"keyboard_demo.js","base":"3514c76","count":44,"unique":43,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\"]"],"preds":["175:['firmware/ and runtime/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":37,"lastOut":"ALL KEYBOARD DEMO HARNESS CASES PASSED","stderr":""}
+{"file":"keyboard_states.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["164:['firmware/ runtime/ tools/lume/ identical to the feat commit', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":26,"lastOut":"ALL KEYBOARD STATES HARNESS CASES PASSED","stderr":""}
+{"file":"launcher_grid.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["202:['firmware/ runtime/ tools/lume/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":50,"lastOut":"ALL LAUNCHER GRID HARNESS CASES PASSED","stderr":""}
+{"file":"ota_consumers.js","base":"94f5d4e","count":62,"unique":58,"hasM":true,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["19://   - the firmware/runtime/CLI-tooling surface is pinned to BASE (R166_ALLOWED).","223:['firmware/ runtime/ CLI tooling identical to 674684a', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":36,"lastOut":"ALL OTA CONSUMERS HARNESS CASES PASSED","stderr":""}
+{"file":"reboot_consumers.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["165:['firmware/ runtime/ CLI tooling untouched vs 3514c76 (shell.js/types only)', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":19,"lastOut":"ALL REBOOT CONSUMERS HARNESS CASES PASSED","stderr":""}
+{"file":"settings_dialog.js","base":"3514c76","count":44,"unique":43,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\"]"],"preds":["174:['firmware/ runtime/ identical to 3514c76 (pure app layer)', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":32,"lastOut":"ALL SETTINGS DIALOG HARNESS CASES PASSED","stderr":""}
+{"file":"sntp_consumers2.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["154:[changed, c => c.every(f => R166_ALLOWED.includes(f))]]);"],"runRc":0,"passCount":36,"lastOut":"ALL SNTP CONSUMERS2 HARNESS CASES PASSED","stderr":""}
+{"file":"timer_kit.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["202:['firmware/ runtime/ tools/lume/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":58,"lastOut":"ALL TIMER KIT HARNESS CASES PASSED","stderr":""}
+{"file":"vec_demo.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["323:assert.deepEqual(gitChanged(['firmware/', 'runtime/', 'tools/lume/']).filter(f => !R166_ALLOWED.includes(f)), []));","374:assert.deepEqual(gitChanged(paths).filter(f => !R166_ALLOWED.includes(f)), []);"],"runRc":0,"passCount":26,"lastOut":"PASS vec_demo harness: all live, known-answer, static and mutation checks green","stderr":""}
+{"file":"weather_sntp.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["177:[changed, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":30,"lastOut":"ALL WEATHER SNTP HARNESS CASES PASSED","stderr":""}
+{"file":"wordle.js","base":"3514c76","count":53,"unique":52,"hasM":false,"gitParam":"paths, base","calls":["[\"firmware/\",\"runtime/\",\"tools/lume/\"]"],"preds":["652:['firmware/ runtime/ tools/lume/ identical to 3514c76', [fwChanged, c => c.every(f => R166_ALLOWED.includes(f))]],"],"runRc":0,"passCount":52,"lastOut":"ALL WORDLE HARNESS CASES PASSED","stderr":""}
+=== ENTRIES MISSING PER FILE (vs union) ===
+adc_meter.js missing=15 :: ["tools/lume/create.js","tools/lume/scan_specs.json","tools/emu/layout_expectations.json","tools/lume/context.js","tools/lume/context.test.js","tools/lume/mcp.js","tools/lume/mcp.test.js","tools/lume/examples.js","tools/lume/examples.test.js","examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+archive_view.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+confirm_sweep.js missing=15 :: ["tools/lume/create.js","tools/lume/scan_specs.json","tools/emu/layout_expectations.json","tools/lume/context.js","tools/lume/context.test.js","tools/lume/mcp.js","tools/lume/mcp.test.js","tools/lume/examples.js","tools/lume/examples.test.js","examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+control_center.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+controls_demo.js missing=15 :: ["tools/lume/create.js","tools/lume/scan_specs.json","tools/emu/layout_expectations.json","tools/lume/context.js","tools/lume/context.test.js","tools/lume/mcp.js","tools/lume/mcp.test.js","tools/lume/examples.js","tools/lume/examples.test.js","examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+crypto_check.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+fitness.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+hr_monitor.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+img_view.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+keyboard_demo.js missing=15 :: ["tools/lume/create.js","tools/lume/scan_specs.json","tools/emu/layout_expectations.json","tools/lume/context.js","tools/lume/context.test.js","tools/lume/mcp.js","tools/lume/mcp.test.js","tools/lume/examples.js","tools/lume/examples.test.js","examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+keyboard_states.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+launcher_grid.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+ota_consumers.js missing=0
+reboot_consumers.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+settings_dialog.js missing=15 :: ["tools/lume/create.js","tools/lume/scan_specs.json","tools/emu/layout_expectations.json","tools/lume/context.js","tools/lume/context.test.js","tools/lume/mcp.js","tools/lume/mcp.test.js","tools/lume/examples.js","tools/lume/examples.test.js","examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+sntp_consumers2.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+timer_kit.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+vec_demo.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+weather_sntp.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+wordle.js missing=6 :: ["examples/ws_echo/app.js","tests/ws_echo.js","website/playground/apps/ws_echo.js","website/playground/sources/ws_echo.js","docs/r243-report.md","artifacts/r243/"]
+=== UNION LIST ===
+firmware/components/mp3_decoder/id3v2.c
+firmware/components/mp3_decoder/include/id3v2.h
+firmware/components/mp3_decoder/include/mp3_decoder.h
+firmware/components/mp3_decoder/mp3_decoder.c
+firmware/components/lvgl/lv_conf.h
+firmware/components/lvgl/VENDOR.md
+firmware/components/lume-engine/lume_dsp.c
+firmware/components/lume-engine/lume_scripts.c
+firmware/components/lume-engine/gen_lume_scripts.py
+firmware/components/lume-engine/prelude/demo.js
+firmware/components/lume-engine/prelude/home.js
+firmware/components/lume-engine/prelude/prelude.js
+runtime/shell.js
+runtime/types/lume.d.ts
+tools/lume/check.js
+tools/lume/lume.js
+tools/lume/lume.test.js
+firmware/components/lume-engine/CMakeLists.txt
+firmware/components/lume-engine/lume_engine.c
+firmware/components/lume-engine/lume_svg_cache.c
+firmware/components/lume-engine/include/lume_svg_cache.h
+tools/lume/scan.js
+firmware/components/lume-ui-bridge/lume_ui_bridge.c
+firmware/components/lume-ui-bridge/include/lume_ui_bridge.h
+firmware/components/lume-hotreload/CMakeLists.txt
+firmware/components/lume-hotreload/include/lume_cmd.h
+firmware/components/lume-hotreload/lume_cmd.c
+firmware/components/lume-hotreload/lume_hotreload.c
+firmware/components/lume-hotreload/include/lume_frame.h
+firmware/components/lume-hotreload/lume_frame.c
+tools/lume/ota.js
+tools/lume/protocol.js
+tools/lume/shot.js
+tools/lume/transport.js
+firmware/components/lume-svg/lume_svg.c
+firmware/components/lume-net/lume_net.c
+firmware/sdkconfig
+firmware/sdkconfig.defaults
+firmware/components/lume-board/include/lume_board.h
+firmware/components/lume-board/lume_board.c
+firmware/components/lume-board/lume_board_internal.h
+firmware/components/lume-board/lume_display.c
+firmware/components/lume-board/lume_render_pause.h
+tools/lume/create.js
+tools/lume/scan_specs.json
+tools/emu/layout_expectations.json
+tools/lume/context.js
+tools/lume/context.test.js
+tools/lume/mcp.js
+tools/lume/mcp.test.js
+tools/lume/examples.js
+tools/lume/examples.test.js
+examples/ws_echo/app.js
+tests/ws_echo.js
+website/playground/apps/ws_echo.js
+website/playground/sources/ws_echo.js
+docs/r243-report.md
+artifacts/r243/
