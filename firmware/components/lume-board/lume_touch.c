@@ -93,6 +93,34 @@ static esp_err_t tp_read_reg(uint16_t reg, uint8_t *data, size_t len)
     return i2c_master_receive(s_tp, data, len, TP_I2C_TIMEOUT_MS);
 }
 
+#if CONFIG_LUME_RENDER_ENGINE
+/* K4: caller-driven raw point read, separate from the LVGL indev callback.
+ * Compiled only for the optional render engine so the default LVGL build is
+ * byte-identical to its pre-K4 baseline. The frame source and the board
+ * orientation callback are injected into the freestanding helper; both mirror
+ * the indev path's exact register frame and LUME_TOUCH_MAP_X/Y formula. */
+#include "lume_touch_raw.h"
+
+static int raw_frame_read(void *ctx, uint8_t *buf, size_t len)
+{
+    (void)ctx;
+    return tp_read_reg(TP_DATA_REG, buf, len) == ESP_OK ? 0 : -1;
+}
+
+static void raw_map_profile(uint16_t tx, uint16_t ty,
+                            int32_t *out_x, int32_t *out_y)
+{
+    *out_x = LUME_TOUCH_MAP_X(tx, ty);
+    *out_y = LUME_TOUCH_MAP_Y(tx, ty);
+}
+
+int lume_touch_raw_point_read(lume_touch_raw_point_t *out)
+{
+    return lume_touch_raw_read(raw_frame_read, NULL, raw_map_profile,
+                               LUME_LCD_H_RES, LUME_LCD_V_RES, out);
+}
+#endif /* CONFIG_LUME_RENDER_ENGINE */
+
 /* cst9217.c:278-301 — same address phase, then the payload. */
 static esp_err_t tp_write_reg(uint16_t reg, const uint8_t *data, size_t len)
 {

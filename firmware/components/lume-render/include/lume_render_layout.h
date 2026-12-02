@@ -96,10 +96,25 @@ typedef enum {
 #define LUME_LAYOUT_F_TR_Y_PCT      (1u << 5)
 #define LUME_LAYOUT_F_HAS_ALIGN     (1u << 6)
 
+/* Solved absolute rectangle per node, directly usable by lume_draw_cmd_t. */
+typedef struct {
+    int32_t x, y, w, h;
+} lume_layout_rect_t;
+
 typedef struct {
     int32_t parent;
     int32_t first_child;
     int32_t next_sibling;
+
+    /* K4: retained hit/event state, aligned with the bridge wire ids. */
+    int32_t node_id;              /* wire id (0 = screen); -1 = unset */
+    uint32_t hit_flags;           /* LUME_HIT_F_* from lume_render_hit.h */
+    int32_t paint_order;          /* depth-first sequence; higher = on top */
+    lume_layout_rect_t scroll_clip; /* nearest ancestor scroll clip (abs) */
+    lume_layout_rect_t hit_bounds;  /* solved rect clipped by ancestors */
+    uint8_t scroll_dir;             /* K4: 1 = vertical, 2 = horizontal */
+    int32_t scroll_range_v;         /* K4: content beyond an edge */
+    int32_t scroll_range_h;
 
     lume_layout_kind_t kind;
     uint32_t flags;
@@ -132,11 +147,6 @@ typedef struct {
     int32_t align_target;
     int32_t align_ofs_x, align_ofs_y;
 } lume_layout_node_t;
-
-/* Solved absolute rectangle per node, directly usable by lume_draw_cmd_t. */
-typedef struct {
-    int32_t x, y, w, h;
-} lume_layout_rect_t;
 
 /* Caller-owned per-node working state (zero malloc, zero recursion). */
 typedef struct {

@@ -849,6 +849,22 @@ void lume_layout_node_init(lume_layout_node_t *node)
     node->parent = LUME_LAYOUT_NONE;
     node->first_child = LUME_LAYOUT_NONE;
     node->next_sibling = LUME_LAYOUT_NONE;
+    /* K4 retained hit state: no wire id / no eligibility until the bridge
+     * wiring or the hit-index builder fills these in. */
+    node->node_id = LUME_LAYOUT_NONE;
+    node->hit_flags = 0;
+    node->paint_order = -1;
+    node->scroll_clip.x = 0;
+    node->scroll_clip.y = 0;
+    node->scroll_clip.w = 0;
+    node->scroll_clip.h = 0;
+    node->hit_bounds.x = 0;
+    node->hit_bounds.y = 0;
+    node->hit_bounds.w = 0;
+    node->hit_bounds.h = 0;
+    node->scroll_dir = 0;
+    node->scroll_range_v = 0;
+    node->scroll_range_h = 0;
     node->align = LUME_ANCHOR_NONE;
     node->align_target = LUME_LAYOUT_NONE;
 }

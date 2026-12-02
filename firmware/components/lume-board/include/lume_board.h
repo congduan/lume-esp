@@ -7,6 +7,14 @@
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "lume_touch_raw.h"
+
+#if CONFIG_LUME_RENDER_ENGINE
+/* K4: caller-driven raw point read, independent of the LVGL indev callback.
+ * Returns 0 on success (point filled), negative on I2C/argument error. Board
+ * orientation uses the same profile transform as the indev path. */
+int lume_touch_raw_point_read(lume_touch_raw_point_t *out);
+#endif
 
 /* Board bring-up entry point (called once from app_main). */
 esp_err_t lume_board_init(void);

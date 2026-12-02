@@ -55,15 +55,27 @@ static int hal_touch_init(void *bus, void *panel)
 
 static int hal_touch_read(int *out_x, int *out_y, int *out_pressed)
 {
+#if CONFIG_LUME_RENDER_ENGINE
+    /* K4: the optional render engine gets a caller-driven raw point read.
+     * The LVGL indev path is untouched, so the default LVGL build keeps this
+     * op unsupported and stays byte-identical to its pre-K4 baseline. */
+    lume_touch_raw_point_t point = {0};
+    int rc = lume_touch_raw_point_read(&point);
+    if (rc != 0) {
+        return rc;
+    }
+    *out_x = point.x;
+    *out_y = point.y;
+    *out_pressed = point.pressed;
+    return 0;
+#else
     (void)out_x;
     (void)out_y;
     (void)out_pressed;
-    /* lume_touch.c has no standalone point-read API: the real read happens
-     * inside its static LVGL indev callback. Exposing a raw read would mean
-     * refactoring the driver, which is out of scope for this zero-behaviour-
-     * change slice. Advertise this op as unsupported (non-NULL, returns -1)
-     * until such an API exists; all three init ops above are real. */
+    /* lume_touch.c has no standalone point-read API in the default build:
+     * the real read happens inside its static LVGL indev callback. */
     return LUME_BOARD_ERR_NOT_SUPPORTED;
+#endif
 }
 
 static int hal_power_init(void *bus)
