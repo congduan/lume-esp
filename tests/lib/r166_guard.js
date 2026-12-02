@@ -141,6 +141,7 @@ const ALLOWED = [
   'firmware/components/lume-ui-bridge/CMakeLists.txt',
   'firmware/components/lume-ui-bridge/lume_render_output.c',
   'firmware/components/lume-ui-bridge/include/lume_render_output.h',
+  'firmware/components/lume-ui-bridge/include/lume_render_compat.h',
 ];
 
 function gitChanged(base, paths) {

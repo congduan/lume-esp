@@ -26,6 +26,7 @@ module.exports = [
   'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
   'firmware/components/lume-ui-bridge/lume_render_output.c',
   'firmware/components/lume-ui-bridge/include/lume_render_output.h',
+  'firmware/components/lume-ui-bridge/include/lume_render_compat.h',
   'firmware/components/lume-board/lume_board.c',
   'firmware/components/lume-board/lume_display.c',
 ];
