@@ -1,0 +1,75 @@
+/* r284: self-test for the shared R166 guard module (tests/lib/r166_guard.js).
+ * Standalone CommonJS:  node tests/r166_guard.js
+ * Verifies the union is complete and deduplicated, gitChanged reproduces the
+ * real BASE->HEAD/worktree diff for both pinned bases, path filters stay
+ * scoped, and a real non-allowlisted change is still caught (guard stays red).
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const guard = require('./lib/r166_guard');
+const { ALLOWED, gitChanged } = guard;
+
+const root = path.resolve(__dirname, '..');
+const baseA = '3514c76'; // majority pin
+const baseB = '94f5d4e'; // ota_consumers pin
+
+function check(name, fn) { fn(); console.log('PASS ' + name); }
+
+check('r166_guard: union has 58 entries and no duplicates', () => {
+  assert.equal(ALLOWED.length, 58);
+  assert.equal(new Set(ALLOWED).size, ALLOWED.length);
+});
+
+check('r166_guard: BASE is not exported (stays per-harness)', () => {
+  assert.equal(guard.BASE, undefined);
+});
+
+const aChanged = gitChanged(baseA, ['firmware/', 'runtime/']);
+check('r166_guard: gitChanged(baseA, firmware+runtime) returns the real 34-file diff', () => {
+  assert.equal(aChanged.length, 34);
+  assert.ok(aChanged.includes('firmware/components/lume-board/lume_board.c'));
+  assert.deepEqual(aChanged.filter(f => !ALLOWED.includes(f)), []);
+});
+
+const bChanged = gitChanged(baseB, ['firmware/', 'runtime/', 'tools/lume/']);
+check('r166_guard: gitChanged(baseB, 3 paths) returns the real 45-file diff', () => {
+  assert.equal(bChanged.length, 45);
+  assert.ok(bChanged.includes('tools/lume/create.js'));
+  assert.ok(bChanged.includes('tools/lume/mcp.js'));
+  assert.deepEqual(bChanged.filter(f => !ALLOWED.includes(f)), []);
+});
+
+check('r166_guard: path filters stay scoped', () => {
+  assert.equal(aChanged.filter(f => f.startsWith('tools/')).length, 0);
+  const fwOnly = gitChanged(baseA, ['firmware/']);
+  assert.equal(fwOnly.filter(f => f.startsWith('runtime/')).length, 0);
+});
+
+check('r166_guard: ota -M diff is byte-identical to the shared helper', () => {
+  const withM = execFileSync('git',
+    ['diff', '--name-only', '-M', baseB, 'HEAD', '--', 'firmware/', 'runtime/', 'tools/lume/'],
+    { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean).sort();
+  assert.deepEqual([...bChanged].sort(), withM);
+});
+
+// Negative proof: a genuinely changed path that is NOT allowlisted must survive
+// the filter predicate. Mutate a tracked firmware source exactly like the
+// existing harness mutation proofs do, then restore it in a finally block.
+const target = 'firmware/components/lume-adc/lume_adc.c';
+check('r166_guard: non-allowlisted real change is caught (red stays red)', () => {
+  assert.equal(ALLOWED.includes(target), false);
+  const abs = path.join(root, target);
+  const original = fs.readFileSync(abs);
+  try {
+    fs.writeFileSync(abs, original + '\n/* r166_guard negative proof */\n');
+    const red = gitChanged(baseA, ['firmware/', 'runtime/']).filter(f => !ALLOWED.includes(f));
+    assert.deepEqual(red, [target]);
+  } finally {
+    fs.writeFileSync(abs, original);
+  }
+  assert.deepEqual(gitChanged(baseA, ['firmware/', 'runtime/']).filter(f => !ALLOWED.includes(f)), []);
+});
+
+console.log('ALL R166 GUARD SELF-TEST CASES PASSED');
