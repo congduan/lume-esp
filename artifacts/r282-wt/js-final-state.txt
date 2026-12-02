@@ -1,0 +1,392 @@
+PASS 62 SVG outlines and 26 Aa pairs have valid structure
+PASS 36-card deck, words and digit dot counts
+PASS static black root and single Image glyph node
+PASS page advance, Z-to-0 transition and Image bounce
+PASS four-mode cycle, random bag and vertical Aa source
+PASS static background across all cards and modes
+ALL ABC123 HARNESS CASES PASSED
+PASS default stub renders raw=2048, mv=1650, CFG OK and draws the bar
+PASS pin/atten buttons reconfigure and wrap 1..10 / 0..3
+PASS no free() call: no app close hook, slot state is engine-persistent
+PASS negative readMv/readRaw/config render as err <code> numerically
+PASS 0 sample is NOT treated as an error (numeric, not truthy, branch)
+PASS out-of-range raw 4096 is rejected, so the normal-render proof FAILS
+  adc_meter max draw calls/refresh=9 (budget <=240)
+PASS r206 frame draw-call budget: full 16-sample sparkline refresh <= 240 draw calls
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 error discrimination present, no truthy if(r)/if(m)
+PASS config/readRaw/readMv calls bound to pin, no token-class strings
+PASS header declares the LUME_MAX_NODES budget
+PASS playground manifest includes adc_meter
+PASS generated playground source is byte-identical to the example
+PASS firmware/ and runtime/ byte-identical to baseline 3514c76
+PASS MUTATION delete numeric error branch -> predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION touch a tracked firmware file -> diff predicate FAILS
+PASS MUTATION raw=4096 -> normal render predicate FAILS (already shown live)
+PASS adc_meter harness: all live, static and mutation checks green
+request construction + key storage: PASS
+HTTP error + timeout + bad JSON + truncation: PASS
+Node local POST round trip: PASS
+PASS stub API existence (8/8 lume.* paths + GOT_IP)
+PASS no-key -1 / setKey stores ai_api_key / invalid key -1
+PASS success parse + request construction (model/stream/max_tokens/temperature)
+PASS -3 / -5 passthrough / -4 bad JSON / -4 truncated / -4 empty choices
+PASS app demo reply (labelled "demo answer" + echoed prompt, Done state)
+PASS honest global defaults (no seeded key / no fake IP)
+PASS ASCII-only UI literals
+setup: calls=69 net=167632 live=54
+inject: armed-at=83 window=1
+engine: exception=InternalError: out of memory
+inject: denied=1 calls=83
+resume: malloc-after-window ok net=167720 live=55
+teardown: net=0 live=0
+RESULT: PASS
+PASS alloc_inject: countdown OOM -> deterministic failure, counter consistent, no crash
+PASS initial transition value uses SET_ATTR
+PASS transition signal.set emits ANIMATE with omitted from and ease-out
+PASS ANIMATE_CANCEL path
+PASS onComplete registered and dispatched through reverse event hook
+PASS same-property replacement discards old completion
+PASS color animation rejected
+PASS app_manager rows mirror lume.apps.entries() with a live count
+PASS app_manager first tap only arms the confirmation, nothing is removed
+PASS app_manager second tap removes, clears the arm and rebuilds the list
+PASS app_manager a failed remove is reported and the row stays
+PASS app_manager HEADER home button and BACK both route to the shell
+ALL APP_MANAGER CASES PASSED (5)
+PASS apps entries merges meta.json and falls back per field
+PASS apps entries tolerates a store without native metadata
+PASS apps entries ignores malformed meta instead of throwing
+PASS apps current() reports the running app id
+PASS apps launch/home/remove return the native status codes
+PASS apps setBoot pins independently of launch and home, then clears
+PASS apps setBoot reports invalid ids and storage errors
+PASS apps launcher pins itself and its edit exit clears the pin before home
+PASS apps Launcher defaults to the installed app set
+PASS apps Launcher tap launches the app by default (no host callback)
+PASS apps explicit apps + onLaunch still override the store
+PASS apps Launcher rejects a non-array app list
+PASS apps embedded home renders a clock and one tile per installed app
+PASS apps embedded home launches a tile and keeps BACK at the root
+PASS apps embedded home shows an empty state with no apps
+PASS 15 multi-app cases
+PASS payload 1 zlib: real inflate text, byte counts, ratio and ZLIB label
+PASS payload 2 raw: real inflate text, byte counts, ratio and RAW label
+PASS payload 3 truncated zlib is a REAL -2 (not -1), rendered as ERR -2
+PASS injected -1 / -2 / -3 render numerically; 0 is OK, never ERR 0
+PASS NEXT cycles three payloads and wraps; format labels follow the cycle
+PASS default host stub (no options.compress) renders ERR -3, no fake success
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / no truthy branch; real inflate call present
+PASS text truncation to 120 chars + "..." is declared and implemented
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes archive_view
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete <0 error branch -> error predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake inflate result -> real-inflate predicate and live FAIL
+PASS MUTATION drop text truncation -> truncation predicate FAILS
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS archive_view harness: all live, static and mutation checks green
+async jobs host prelude: PASS
+PASS centers, 20 Hz speed cap, 60 s idle drift x0.3 and wake
+PASS palette lookup interpolates only precomputed colors
+PASS clock text changes on minute boundary only
+PASS prelude/no IMU, per-frame draw calls max=11, ripple <=35 (budget <=240)
+ALL AURORA CLOCK CASES PASSED
+PASS lume.ble wiring (header, CMake, sdkconfig, natives, types, docs)
+PASS onStart advertises; first poll of a live link sends HELLO
+PASS poll drains one RX packet, verifies the link and acks it
+PASS Ping Button press sends a ping
+PASS Ping counter Text reflects the press
+PASS negative read() status is handled by the app
+PASS onPause / shutdown stops advertising
+PASS failed start() is surfaced without starting the poll timer
+PASS header defines four op typedefs
+PASS struct has four ops then board_id
+PASS header declares lume_board_get singleton
+PASS header states profile-is-source-of-truth division of labour
+PASS impl defines a single not_supported stub
+PASS impl default singleton uses generic board id
+PASS impl points all four ops at not_supported faces
+PASS header declares registration API and invalid-arg code
+PASS impl copies the board and keeps a stable current pointer
+PASS lume-board registers real drivers with the profile board name
+PASS touch_read drift documented: no standalone driver point-read API
+PASS dependency points lume-board -> lume-board-hal, never the reverse
+PASS zero-diff guard: no changes outside board components and r148 surfaces
+PASS lume_board_get returns a non-NULL singleton
+PASS lume_board_get is a stable process-wide singleton
+PASS board_id == "generic"
+PASS all four op pointers are populated
+PASS all four ops return -1 (not supported) before registration
+PASS invalid registrations rejected; generic stub still current
+PASS registered board queryable: four non-NULL ops + board_id
+PASS registry copies the struct and stays stable
+PASS registered ops dispatch to the host fake with correct args
+PASS board_abi: 4-op layout + stub + registration/query semantics
+PASS board_abi.c compiled and ran with exit 0
+board_abi: ALL CHECKS PASSED
+PASS board_id: d.ts declares readonly board: string in lume.system
+PASS board_id: d.ts documents compile-time macro value domain and HAL source
+PASS board_id: d.ts documents no setter and both stub return values honestly
+PASS board_id: engine includes the board HAL header
+PASS board_id: C native reads board_id from lume_board_get and copies into JS
+PASS board_id: C registers _systemBoard as a zero-arg native
+PASS board_id: board native stays in flash (no IRAM attribute)
+PASS board_id: engine REQUIRES lume-board-hal (consumer -> registry, no reverse edge)
+PASS board_id: prelude exposes a getter (not a function) that calls the native
+PASS board_id: host runner stubs _systemBoard with an injectable string default
+PASS board_id: playground runtime stubs _systemBoard with an honest browser string
+PASS board_id: generated playground prelude carries the getter
+PASS board_id mutation: drop the .d.ts board declaration -> FAIL as expected
+PASS board_id mutation: change the .d.ts board type to number -> FAIL as expected
+PASS board_id mutation: drop the prelude board getter -> FAIL as expected
+PASS board_id mutation: drop the C _systemBoard registration -> FAIL as expected
+PASS board_id mutation: change the C native to a non-string return -> FAIL as expected
+PASS board_id mutation: change the host stub default to a number -> FAIL as expected
+PASS board_id mutation: change the browser stub to a number -> FAIL as expected
+PASS board_id live: getter exists, typeof string, value == injected stub
+PASS board_id live: default host-stub value is a string
+PASS board_id live: app assignment cannot mutate the board getter
+PASS board_id live mutation: number stub -> type check FAIL as expected
+PASS board_id live mutation: native deleted -> getter FAIL as expected
+ALL BOARD_ID HARNESS CASES PASSED
+PASS calculator digit entry, leading zero and duplicate decimal point
+PASS calculator all four operations and chained precedence by immediate execution
+PASS calculator divide-by-zero latches Error until a digit clears it
+PASS calculator DEL and AC semantics
+PASS calculator float artifact convergence and 12-digit cap
+PASS calculator real UI tree: 18 pressable keys, one display canvas, bound texts
+ALL CALCULATOR CASES PASSED (6)
+PASS canvas create dimensions and fixed wire kind
+PASS drawing command order and final invalidate
+PASS r48 native arc emits one LUME_DRAW_ARC (opcode 5) with normalised args
+PASS r48 native arc rounds fractional degrees and rejects bad angles
+PASS optional dirty rectangles preserve local coordinates
+PASS signal change redraws once; equal value stays idle
+PASS canvas is adopted into flex layout flow at fixed size
+PASS dimensions/coordinates/color/text/point bounds reject
+PASS injected 390x390 screen governs canvas size, budget and draw bounds
+PASS counter example retains count and theme behavior
+SAMPLE messages (first 12): [["create",1,0],["attr",1,0,"taps: 0"],["create",0,0],["attr",2,1,2377581],["attr",2,16,100],["attr",2,3,120],["attr",2,7,1],["attr",2,8,2],["attr",2,9,2],["attr",2,11,6],["attr",2,12,12],["attr",2,15,255]]
+SAMPLE totals: {"create":7,"attr":41,"press":3}
+PASS 33 contiguous lines split at 32
+CANVAS 240 points: old=239 messages / 27724 queue bytes; new=8 messages / 928 queue bytes + 3824 payload bytes
+PASS 240-point polyline uses eight batches
+CANVAS retained path: 2 segments uploaded once, 2 draws / 1 upload
+PASS retained path uploads geometry once and replays from C
+PASS retainSegments uploads independent segments
+PASS retained sprite uploads pixels once and replays from C
+PASS sprite argument validation matches the native contract
+PASS sprite slot redefinition re-uploads (animation frame swap)
+PASS r221 singleBuffer: false/omitted preserves exact 4-arg create and 2x budget
+PASS r221 singleBuffer: true emits create flag 1 and halves PSRAM pool cost (1x)
+PASS r221 singleBuffer: runApp stream, injected screen, validation and dispose refund
+PASS r221 singleBuffer: mixed-pool refund is exact and repeat removal is a no-op
+PASS r221 singleBuffer: removing the 1x member of a mixed pool frees exactly 1x
+PASS r221 singleBuffer: C engine and bridge wire work==front and 1x budget
+PASS prelude emits fillCircle/fillEllipse/ellipse draw records
+PASS Playground prelude snapshot matches firmware source
+PASS clickwheel angle, taps, sparse trajectory, independent mounts and dispose
+PASS clock pure dial helpers and zero-padded digital time
+PASS clock one canvas repaints once per tick within the draw budget and has no NaN
+PASS clock all three HTTP time sources parse valid bodies and reject junk
+PASS clock HTTP fallback walks sources, applies success and persists a source tz offset
+PASS clock no IP defers retry; SNTP success skips HTTP entirely
+ALL CLOCK CASES PASSED (5)
+PASS clock_round pure angles, prelude, 17 calls/frame, 60-second tick smoke
+PASS color_demo compact picker canvas 210x252
+PASS color_demo live selection tints circle rectangle and text and HEX; mutation FAIL as expected
+PASS color_demo SAVE writes KV; next launch restores selection; mutation FAIL as expected
+ALL COLOR_DEMO CASES PASSED
+PASS colorpicker 12 RGB round trips; mutation FAIL as expected
+PASS colorpicker ring angles and strips; mutation FAIL as expected
+PASS colorpicker outside areas ignored; mutation FAIL as expected
+PASS colorpicker pan throttle and final flush; mutation FAIL as expected
+PASS colorpicker invalid initialHex warns and defaults; mutation FAIL as expected
+PASS colorpicker one canvas, 24 arc segments, dispose; mutation FAIL as expected
+PASS colorpicker confirm, dismiss, and pause cleanup; mutation FAIL as expected
+PASS colorpicker callbacks validated before mounting; mutation FAIL as expected
+ALL COLORPICKER CASES PASSED
+PASS compass heading wraps 0-360
+PASS compass demo mode angular speed (18 deg/s)
+PASS compass gyro-Z integration wraps and scales by dt
+PASS compass retained ring: 36 segments + 2 paths uploaded once
+PASS compass DRIFT badge condition (IMU mode, |spin|>30deg)
+PASS compass no-IMU fallback to demo (honest, no crash)
+PASS compass serial smoke: COMPASS HDG <deg> mode=<demo|imu>
+PASS compass IMU mode integrates gz and shows DRIFT badge
+PASS compass mode toggle returns to demo, badge clears
+PASS compass honest wording: inertial/relative only, no north promise in UI
+PASS compass host harness: 10/10 assertions
+PASS correctness: empty / repetitive text / RLE / random stored / >64KiB dynamic (raw+zlib, byte-exact)
+PASS default format (omitted/null) is raw
+PASS damaged streams rejected (truncated / bad header / reserved BTYPE / Adler mismatch)
+PASS out-too-small -> -3 with no out-of-bounds write
+PASS subarray/byteOffset views on src and out with guards intact
+PASS error contract: -1 type / -2 data / -3 length, no exceptions
+PERF native inflate 200x 111530B: 23ms (sink=22306000, NOT ESP32-S3)
+ALL OK
+PERF Node zlib.inflateSync baseline 200x 111530B: 40ms (sink=22306000, native C, host only)
+FIXTURES raw/zlib sizes: text=69/75B random=70025B big=5391B big-zlib=5397B
+PASS confirm_sweep: power off opens a Dialog with title, message, plain Cancel and danger button
+PASS confirm_sweep: powerOff binding guard sits inside the danger onPress
+PASS confirm_sweep: power off Dialog guard degrades to an ASCII note
+PASS confirm_sweep: BLE gate opens a Dialog with a plain Cancel and danger start/stop button
+PASS confirm_sweep: BLE binding guard sits inside the danger onPress
+PASS confirm_sweep: BLE Dialog guard degrades to an ASCII note
+PASS confirm_sweep: no two-stage confirm signal survives in any example app
+PASS confirm_sweep: both buttons are free of the confirm flip; BLE title is a static-anchorable expression
+PASS confirm_sweep: all UI string literals ASCII-only in both apps and this harness
+PASS confirm_sweep: firmware/ runtime/ identical to the r164 feat commit
+PASS confirm_sweep mutation: delete the power off Dialog call -> FAIL as expected
+PASS confirm_sweep mutation: give power Cancel an onPress -> FAIL as expected
+PASS confirm_sweep mutation: move powerOff() before the binding guard -> FAIL as expected
+PASS confirm_sweep mutation: delete the BLE Dialog call -> FAIL as expected
+PASS confirm_sweep mutation: give BLE Cancel an onPress -> FAIL as expected
+PASS confirm_sweep mutation: drop the BLE binding guard -> FAIL as expected
+PASS confirm_sweep mutation: resurrect the powerConfirm signal -> FAIL as expected
+PASS confirm_sweep mutation: resurrect the toggleArm signal -> FAIL as expected
+PASS confirm_sweep mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS confirm_sweep mutation: a firmware file changes vs the feat commit -> FAIL as expected
+PASS confirm_sweep live: power Cancel -> 0 powerOff
+PASS confirm_sweep live: power mask -> 0 powerOff
+PASS confirm_sweep live: power danger -> 1 powerOff
+PASS confirm_sweep live: power binding stub -> power off n/a, 0 actions
+PASS confirm_sweep live: power Dialog stub -> ASCII note, 0 actions
+PASS confirm_sweep live: BLE Cancel -> 0 start/stop
+PASS confirm_sweep live: BLE danger idle -> 1 startAdv
+PASS confirm_sweep live: BLE danger advertising -> 1 stopAdv
+PASS confirm_sweep live: BLE binding stub -> BLE n/a, 0 actions
+PASS confirm_sweep live: BLE Dialog stub -> ASCII note, 0 actions
+PASS confirm_sweep live mutation: power Cancel with onPress -> FAIL as expected
+PASS confirm_sweep live mutation: BLE Cancel with onPress -> FAIL as expected
+ALL CONFIRM SWEEP HARNESS CASES PASSED
+PASS control_center static: shell.js imported by the documented relative path
+PASS control_center static: SafeArea consumed as the round-screen safe container
+PASS control_center static: Card consumed by four setting cards
+PASS control_center static: capsule switches, knob shadow approximation, group labels and Reset All pill
+PASS control_center static: all four values live in signals
+PASS control_center static: KV key block uses the four documented <=15-char keys
+PASS control_center static: flag KV get wrapped in try/catch, accepts only 0 or 1
+PASS control_center static: step KV get wrapped in try/catch, accepts only legal integer steps
+PASS control_center static: KV set wrapped in try/catch (NVS failure is volatile)
+PASS control_center static: startup reads every key back into its signal
+PASS control_center static: volume wraps 10 -> 0 and brightness wraps 5 -> 1
+PASS control_center static: RESET restores all four defaults through kvSave
+PASS control_center static: entire app file is ASCII-only (r64)
+PASS control_center static: UI string literals ASCII-only (r64)
+PASS control_center static: Text fontSize limited to bundled 14/20/32 faces
+PASS control_center static: static tree within the node budget
+PASS control_center static: playground sources/control_center.js byte-identical to the example
+PASS control_center static: control_center is in the 80-app playground manifest
+PASS control_center static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS control_center mutation: drop the shell import -> FAIL as expected
+PASS control_center mutation: app stops consuming SafeArea -> FAIL as expected
+PASS control_center mutation: app stops consuming Card -> FAIL as expected
+PASS control_center mutation: group labels dropped -> FAIL as expected
+PASS control_center mutation: a value escapes the signal graph -> FAIL as expected
+PASS control_center mutation: KV key exceeds the NVS cap -> FAIL as expected
+PASS control_center mutation: flag KV get loses try/catch -> FAIL as expected
+PASS control_center mutation: step KV get loses try/catch -> FAIL as expected
+PASS control_center mutation: KV set loses try/catch -> FAIL as expected
+PASS control_center mutation: startup forgets to read a key back -> FAIL as expected
+PASS control_center mutation: volume stops wrapping at 10 -> FAIL as expected
+PASS control_center mutation: RESET forgets brightness -> FAIL as expected
+PASS control_center mutation: a non-ASCII byte slips into file -> FAIL as expected
+PASS control_center mutation: a CJK UI literal slips in -> FAIL as expected
+PASS control_center mutation: font size escapes bundled faces -> FAIL as expected
+PASS control_center mutation: playground generated source drifts -> FAIL as expected
+PASS control_center mutation: playground manifest drops control_center -> FAIL as expected
+PASS control_center mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS control_center live: handles, safe square, node budget and canvas budget
+PASS control_center live: Wi-Fi card tap toggles WiFi and writes KV
+PASS control_center live: Bluetooth card tap toggles Bluetooth and writes KV
+PASS control_center live: volume card cycles 0..10 and persists
+PASS control_center live: brightness card cycles 1..5 and persists
+PASS control_center live: Reset All restores every default and rewrites all four keys
+PASS control_center live: KV load rejects illegal values and a throwing NVS degrades
+PASS control_center live: shutdown clears effects and timers
+PASS control_center live mutation: live: WiFi card stops toggling -> FAIL as expected
+PASS control_center live mutation: live: volume stops wrapping at 10 -> FAIL as expected
+PASS control_center live mutation: live: RESET forgets brightness -> FAIL as expected
+ALL CONTROL CENTER HARNESS CASES PASSED
+PASS controls_demo: all three components registered on lume.ui.shell
+PASS controls_demo: controlled mode: value read at event time, onChange is the only output
+PASS controls_demo: 40 px touch floor enforced on Switch and Slider heights
+PASS controls_demo: every node registered for cleanup, dispose idempotent
+PASS controls_demo: gesture unsubscribers run on Slider dispose
+PASS controls_demo: Progress updates only fill width ATTR_WIDTH via a bound numeric style
+PASS controls_demo: app wires all three values through signals (controlled consumers)
+PASS controls_demo: all UI string literals ASCII-only (r64)
+PASS controls_demo: playground sources/controls_demo.js byte-identical to example
+PASS controls_demo: controls_demo is in the playground manifest
+PASS controls_demo: firmware/ and runtime/ identical to the r176 feat commit
+PASS controls_demo: firmware/ identical to the r176 feat commit except r173 companion P1
+PASS controls_demo: prelude lume_scripts.c unchanged since 3514c76
+PASS controls_demo live: three components return nodes and are callable from the app
+PASS controls_demo live: Switch press routes onChange(!value) through the signal
+PASS controls_demo live: Slider pan maps dx back into range and quantises to step
+PASS controls_demo live: Slider clamps to [min,max] on an over-range drag
+PASS controls_demo live: Slider onChange fires once per changed step, not per pan frame
+PASS controls_demo live: Progress clamps value and updates fill ATTR_WIDTH only
+PASS controls_demo live: signals drive native re-render (Switch bg attr, Slider canvas draw)
+PASS controls_demo live: dispose removes every node once; second call is a no-op
+PASS controls_demo live: dispose unsubscribes gestures: no onChange after teardown
+PASS controls_demo live: uncontrolled use proves the component holds no state
+PASS controls_demo mutation: drop the Progress registration -> FAIL as expected
+PASS controls_demo mutation: drop the Switch onChange dispatch -> FAIL as expected
+PASS controls_demo mutation: lower the touch floor on one component -> FAIL as expected
+PASS controls_demo mutation: drop the Canvas cleanup registration -> FAIL as expected
+PASS controls_demo mutation: drop the gesture unsubscriber call -> FAIL as expected
+PASS controls_demo mutation: make Progress re-create its fill on every value change -> FAIL as expected
+PASS controls_demo mutation: app stops forwarding slider changes -> FAIL as expected
+PASS controls_demo mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS controls_demo mutation: playground generated source drifts from the example -> FAIL as expected
+PASS controls_demo mutation: playground manifest drops controls_demo -> FAIL as expected
+PASS controls_demo mutation: a runtime file changes after the feat commit -> FAIL as expected
+PASS controls_demo mutation: a firmware file changes vs the r176 feat commit -> FAIL as expected
+PASS controls_demo mutation: the prelude changes vs 3514c76 -> FAIL as expected
+ALL CONTROLS DEMO HARNESS CASES PASSED
+PASS: create-failed notice disposes signal effects and warns once
+PASS: Canvas failure latches dead id and native attrs become no-op
+PASS SHA-256 NIST vectors: empty / abc / 56-byte two-block
+PASS HMAC-SHA256 RFC 4231 cases 1/2/3
+PASS CRC-32 0xCBF43926 + JS reference cross-check (seed/no-seed)
+PASS AES-128/256-CTR SP 800-38A F.5 vectors + CTR symmetry + in-place
+PASS subarray/byteOffset views for all four primitives
+PASS error contract: -1 type / -2 length, no exceptions
+PERF host single sample (20000x 60B): native=14ms js=822ms ratio=58.7x (sink=1966913649, NOT ESP32-S3)
+ALL OK
+PASS CRC-32 table cross-checks against zlib.crc32 (independent reference)
+PASS default payload Lume: SHA/HMAC hex matches node:crypto, AES loopback OK
+PASS rendered text stream carries the computed digest, not just ctx state
+PASS NEXT button cycles 3 payloads and wraps; empty payload does not crash
+PASS negative codes render numerically: ERR -2 / ERR -1, never ERR 0
+PASS -3 from any primitive renders UNSUPPORTED (host/playground stub reality)
+PASS default no-crypto host stub shows UNSUPPORTED for all four rows
+PASS CRC-32 u32: 4294967295 is VALID, not ERR -1; seed chaining used once
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / !== 0 error discrimination, no truthy branch
+PASS digest truncation to 16 bytes + "..." in both SHA and HMAC rows
+PASS CRC unsigned String(c2 >>> 0) with negative-only guard
+PASS header declares LUME_MAX_NODES budget and app is plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes crypto_check
+PASS generated playground source is byte-identical to the example
+PASS firmware/ runtime/ tools/lume/ byte-identical to baseline 3514c76
+PASS MUTATION delete -3/UNSUPPORTED branch -> error predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION fake/full digest (drop truncation) -> predicate FAILS
+PASS MUTATION signed CRC render -> unsigned predicate FAILS
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS crypto_check harness: all live, static and mutation checks green
+PASS dashboard_round SIM prelude, 81 calls/frame (<=240)
+PASS dashboard_round IMU prelude, 88 calls/frame (<=240)
+PASS dashboard_round relative heading, 360-deg cardinals, and linear level mapping
