@@ -1,0 +1,15 @@
+Method: lexical property references in 83 examples/*/app.js; may include comments/non-style text.
+display: 35/83 apps: abc123, adc_meter, ai_chat, app_manager, archive_view, async_demo, ble_uart, calculator, clock, clock_round, color_demo, control_center, counter, crypto_check, dashboard, device_monitor, files, gestures, heart_curve, hr_monitor, image_gallery, img_view, imu_poll, launcher_grid, net_check, power_demo, settings, shell_demo, speedometer, svg_icon, typewriter, vec_demo, weather, web_config, ws_echo
+  literal values: flex(34)
+flexDirection: 29/83 apps: abc123, ai_chat, app_manager, archive_view, async_demo, ble_uart, calculator, clock, counter, crypto_check, dashboard, device_monitor, files, gestures, heart_curve, hr_monitor, image_gallery, img_view, imu_poll, launcher_grid, power_demo, settings, shell_demo, speedometer, typewriter, vec_demo, weather, web_config, ws_echo
+  literal values: column(24), row(19)
+flexWrap: 0/83 apps: 
+justifyContent: 33/83 apps: adc_meter, ai_chat, app_manager, archive_view, async_demo, ble_uart, calculator, clock, clock_round, control_center, counter, crypto_check, dashboard, device_monitor, files, gestures, heart_curve, hr_monitor, image_gallery, img_view, imu_poll, launcher_grid, net_check, power_demo, settings, shell_demo, speedometer, svg_icon, typewriter, vec_demo, weather, web_config, ws_echo
+  literal values: center(24), space-between(15), start(1)
+alignItems: 27/83 apps: abc123, adc_meter, ai_chat, app_manager, archive_view, ble_uart, calculator, clock, clock_round, control_center, counter, crypto_check, device_monitor, files, gestures, heart_curve, hr_monitor, image_gallery, img_view, launcher_grid, net_check, power_demo, settings, shell_demo, svg_icon, vec_demo, weather
+  literal values: center(26), end(1), start(1)
+gap: 36/83 apps: ai_chat, app_manager, archive_view, async_demo, ble_uart, calculator, clock, control_center, controls_demo, counter, crypto_check, dashboard, device_monitor, files, fitness, flapdot, gestures, heart_curve, hr_monitor, img_view, imu_poll, ipod_music, keyboard_demo, launcher_grid, music_player, power_demo, settings, shell_demo, storybook, timer_kit, typewriter, vec_demo, weather, web_config, wordle, ws_echo
+rowGap: 0/83 apps: 
+columnGap: 0/83 apps: 
+flexGrow: 8/83 apps: archive_view, ble_uart, calculator, files, gestures, image_gallery, img_view, settings
+alignSelf: 0/83 apps: 
