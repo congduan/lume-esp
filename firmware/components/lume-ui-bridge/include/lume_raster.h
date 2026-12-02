@@ -84,6 +84,44 @@ static inline void lume_raster_set_color(lume_raster_surf_t *s, uint16_t c)
     s->sb5 = (uint16_t)(c & 31u);
 }
 
+/* Opaque clipped primitives shared by the optional draw-list renderer. */
+static inline void lume_raster_fill_rect(const lume_raster_surf_t *s,
+                                         int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    if (w <= 0 || h <= 0) return;
+    int64_t right = (int64_t)x + w, bottom = (int64_t)y + h;
+    int32_t x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+    int32_t x1 = right > s->w ? s->w : (int32_t)right;
+    int32_t y1 = bottom > s->h ? s->h : (int32_t)bottom;
+    for (int32_t yy = y0; yy < y1; yy++)
+        for (int32_t xx = x0; xx < x1; xx++) s->px[(size_t)yy * s->stride + xx] = s->color;
+}
+
+static inline void lume_raster_fill_rounded_rect(const lume_raster_surf_t *s,
+                                                 int32_t x, int32_t y, int32_t w,
+                                                 int32_t h, int32_t radius)
+{
+    if (w <= 0 || h <= 0) return;
+    if (radius < 0) radius = 0;
+    if (radius > w / 2) radius = w / 2;
+    if (radius > h / 2) radius = h / 2;
+    if (!radius) { lume_raster_fill_rect(s, x, y, w, h); return; }
+    int64_t right = (int64_t)x + w, bottom = (int64_t)y + h;
+    int32_t x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+    int32_t x1 = right > s->w ? s->w : (int32_t)right;
+    int32_t y1 = bottom > s->h ? s->h : (int32_t)bottom;
+    for (int32_t yy = y0; yy < y1; yy++) {
+        for (int32_t xx = x0; xx < x1; xx++) {
+            int32_t dx = xx - x < radius ? radius - (xx - x) :
+                         (right - 1 - xx < radius ? radius - (int32_t)(right - 1 - xx) : 0);
+            int32_t dy = yy - y < radius ? radius - (yy - y) :
+                         (bottom - 1 - yy < radius ? radius - (int32_t)(bottom - 1 - yy) : 0);
+            if (!dx || !dy || (int64_t)dx * dx + (int64_t)dy * dy <= (int64_t)radius * radius)
+                s->px[(size_t)yy * s->stride + xx] = s->color;
+        }
+    }
+}
+
 /* dst over-blended with the stroke colour at alpha a (0..256). Channels are
  * raw 5/6/5 values: (src*a + dst*(256-a)) >> 8, with a rounding half. */
 static inline uint16_t lume_raster_blend(const lume_raster_surf_t *s,
