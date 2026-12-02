@@ -21,4 +21,11 @@ module.exports = [
   'firmware/components/lume-board/include/lume_touch_raw.h',
   'firmware/components/lume-render/lume_render_hit.c',
   'firmware/components/lume-render/include/lume_render_hit.h',
+  // r286 K5: option-on bridge output layer (compile-gated behind the same switch).
+  'firmware/components/lume-ui-bridge/CMakeLists.txt',
+  'firmware/components/lume-ui-bridge/lume_ui_bridge.c',
+  'firmware/components/lume-ui-bridge/lume_render_output.c',
+  'firmware/components/lume-ui-bridge/include/lume_render_output.h',
+  'firmware/components/lume-board/lume_board.c',
+  'firmware/components/lume-board/lume_display.c',
 ];

@@ -136,6 +136,11 @@ const ALLOWED = [
   'firmware/components/lume-board/include/lume_touch_raw.h',
   'firmware/components/lume-render/lume_render_hit.c',
   'firmware/components/lume-render/include/lume_render_hit.h',
+
+  // r286 K5 first cut: option-on bridge output layer (compile-gated).
+  'firmware/components/lume-ui-bridge/CMakeLists.txt',
+  'firmware/components/lume-ui-bridge/lume_render_output.c',
+  'firmware/components/lume-ui-bridge/include/lume_render_output.h',
 ];
 
 function gitChanged(base, paths) {
