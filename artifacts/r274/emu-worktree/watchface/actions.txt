@@ -1,0 +1,4 @@
+2.500 serial-file /tmp/lume-r274-wt/artifacts/r274/emu-worktree/watchface/app.frame.part-aa
+2.510 serial-file /tmp/lume-r274-wt/artifacts/r274/emu-worktree/watchface/app.frame.part-ab
+2.520 serial-file /tmp/lume-r274-wt/artifacts/r274/emu-worktree/watchface/app.frame.part-ac
+2.530 serial-file /tmp/lume-r274-wt/artifacts/r274/emu-worktree/watchface/app.frame.part-ad

@@ -1,0 +1,14 @@
+CURRENT   project file: "/tmp/lume-r274-wt/firmware/build/lume.map"
+REFERENCE project file: "/home/ubuntu/lume/firmware/build/lume.map"
+Difference is counted as CURRENT - REFERENCE, i.e. a positive number means that CURRENT is larger.
+                             Memory Type Usage Summary                              
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section ┃   Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code          │ 2055728 +97708 │          │                │               │
+│    .text            │ 2055728 +97708 │          │                │               │
+│ Flash Data          │  855204   -176 │          │                │               │
+│    .rodata          │  854948   -176 │          │                │               │
+└─────────────────────┴────────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 3052187 +97532 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
