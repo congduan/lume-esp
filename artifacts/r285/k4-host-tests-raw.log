@@ -1,0 +1,53 @@
+=== tests/lume_touch_raw.c ===
+PASS parse CST9220 nibble-packed x/y matches indev formula
+PASS no-press status yields no hit (matches frame[0]&0x0F gate)
+PASS bad ACK yields no hit (matches frame[6] gate)
+PASS malformed frame arguments rejected
+PASS 2.16 orientation: x = V_RES - ty, y = tx
+PASS 2.16 upper-edge clamp x=479 (off-by-one preserved)
+PASS 2.16 negative-side clamp to 0
+PASS 1.75c orientation: mirror_x/mirror_y
+PASS 1.8 orientation: identity
+PASS release clears pressed, retains last point
+PASS I2C error is negative and does not fabricate a point
+PASS NULL I/O / map callbacks rejected
+lume_touch_raw: 12 checks PASS
+=== tests/lume_render_hit.c ===
+PASS gesture thresholds match prelude GESTURE constants
+PASS reverse paint order picks deepest child over screen/list
+PASS exact node with press handler is the click target
+PASS DOWN targets cell A and latches scrollable list ancestor
+PASS MOVE under scroll limit reaches the latched node
+PASS UP releases to the latched node without cancel
+PASS top button wins over screen by reverse paint order
+PASS second cell wins at its own bounds
+PASS DOWN on cell B latches vertical scroll candidate
+PASS drag past 10px latch captured by scroll: MOVE suppressed
+PASS later MOVE stays suppressed while scrolled
+PASS UP still releases to latched node with cancelled flag
+PASS DOWN on top button latches it
+PASS MOVE outside target stays with latched button
+PASS UP outside target still releases to latched button
+PASS clipped-out cell cannot be hit; falls through to screen
+PASS resolve stops at deepest gesture owner
+PASS transition overlay is the topmost hit target
+PASS overlay with no handler consumes touch without posting events
+lume_render_hit: 19 checks PASS
+=== tests/lume_k4_touch.js ===
+PASS prelude GESTURE thresholds stay at LVGL-derived values
+PASS render hit header mirrors the same thresholds
+PASS bridge wire IDs unchanged: anchor/align-target reuse, no new attrs/ops
+PASS no K4 hit code included by the bridge (K5 owns output wiring)
+PASS CONFIG_LUME_RENDER_ENGINE still defaults off
+PASS new K4 sources are freestanding (no LVGL / ESP-IDF includes)
+PASS lume_k4_touch harness: all source invariants green
+=== tests/r166_guard.js ===
+PASS r166_guard: union has 77 entries and no duplicates
+PASS r166_guard: BASE is not exported (stays per-harness)
+PASS r166_guard: gitChanged(baseA, firmware+runtime) returns the real 53-file diff
+PASS r166_guard: gitChanged(baseB, 3 paths) returns the real 64-file diff
+PASS r166_guard: path filters stay scoped
+PASS r166_guard: ota -M diff is byte-identical to the shared helper
+PASS r166_guard: non-allowlisted real change is caught (red stays red)
+ALL R166 GUARD SELF-TEST CASES PASSED
+=== NEW K4 HOST TESTS COMPLETE ===

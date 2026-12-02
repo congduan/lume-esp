@@ -127,6 +127,15 @@ const ALLOWED = [
   'firmware/components/lume-render/gen_fonts.py',
   'firmware/components/lume-ui-bridge/include/lume_raster.h',
   'firmware/sdkconfig.lume-render',
+
+  // r285 K4: raw point read and retained hit pipeline (compile-gated behind
+  // CONFIG_LUME_RENDER_ENGINE; the default LVGL build stays byte-identical).
+  'firmware/components/lume-board/CMakeLists.txt',
+  'firmware/components/lume-board/lume_touch.c',
+  'firmware/components/lume-board/lume_touch_raw.c',
+  'firmware/components/lume-board/include/lume_touch_raw.h',
+  'firmware/components/lume-render/lume_render_hit.c',
+  'firmware/components/lume-render/include/lume_render_hit.h',
 ];
 
 function gitChanged(base, paths) {
