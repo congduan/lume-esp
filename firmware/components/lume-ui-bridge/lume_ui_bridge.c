@@ -26,6 +26,9 @@
 #include "lume_raster.h"     /* r47: anti-aliased canvas stroke rasteriser  */
 #include "lume_raycast.h"
 #include "esp_timer.h"
+#if CONFIG_LUME_RENDER_ENGINE
+#include "lume_render_output.h"  /* K5: option-on alternate output layer */
+#endif
 
 _Static_assert(sizeof(lume_ui_msg_t) <= 128, "UI queue record size budget");
 
@@ -1762,6 +1765,15 @@ void lume_ui_bridge_drain(void)
         }
         if (m.text_heap) m.text_heap[m.text_len] = '\0';
         else m.text[m.text_len] = '\0';
+#if CONFIG_LUME_RENDER_ENGINE
+        /* K5: the same wire record feeds the option-on output layer. All
+         * lv_* apply functions below are intentionally not called in this
+         * configuration; the LVGL backend exists only in the default build. */
+        lume_render_output_apply(&m);
+        heap_caps_free(m.text_heap);
+        if (m.op == LUME_OP_CANVAS_BATCH) heap_caps_free(m.image_pixels);
+        continue;
+#endif
         switch (m.op) {
             case LUME_OP_RESET:     apply_reset();       break;
             case LUME_OP_CREATE:    apply_create(&m);    break;
@@ -1855,6 +1867,9 @@ void lume_ui_bridge_drain(void)
         heap_caps_free(m.text_heap);
         if (m.op == LUME_OP_CANVAS_BATCH) heap_caps_free(m.image_pixels);
     }
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_commit();
+#endif
 #if CONFIG_LUME_PERF_PROFILE
     lume_perf_add(LUME_PERF_DRAIN, lume_perf_now() - drain_start);
 #endif
@@ -1865,6 +1880,9 @@ static void drain_timer_cb(lv_timer_t *timer)
     (void)timer;
     /* Runs from lv_timer_handler() on the LVGL task. */
     lume_ui_bridge_drain();
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_tick();
+#endif
 }
 
 /* ------------------------------------------------------------------ */
@@ -1879,16 +1897,25 @@ void lume_ui_bridge_set_anim_sink(lume_anim_sink_fn fn)
 void lume_ui_bridge_set_press_sink(lume_press_sink_fn fn)
 {
     s_press_sink = fn;
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_set_sinks(s_press_sink, s_gesture_sink, s_scroll_sink);
+#endif
 }
 
 void lume_ui_bridge_set_scroll_sink(lume_scroll_sink_fn fn)
 {
     s_scroll_sink = fn;
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_set_sinks(s_press_sink, s_gesture_sink, s_scroll_sink);
+#endif
 }
 
 void lume_ui_bridge_set_gesture_sink(lume_gesture_sink_fn fn)
 {
     s_gesture_sink = fn;
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_set_sinks(s_press_sink, s_gesture_sink, s_scroll_sink);
+#endif
 }
 
 int lume_ui_bridge_post(const lume_ui_msg_t *msg)
@@ -1985,6 +2012,9 @@ void lume_ui_bridge_init(void)
     s_queue_high_water_logged = false;   /* r181: one warning per bridge init */
     memset(s_nodes, 0, sizeof(s_nodes));
     memset(s_kinds, 0, sizeof(s_kinds));
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_init();
+#endif
 
     /* Called from board init (main task) before the LVGL task is created:
      * lv_timer_create() has no concurrent lv_timer_handler() to race with.

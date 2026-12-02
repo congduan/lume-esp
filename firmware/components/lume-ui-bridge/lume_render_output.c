@@ -1,0 +1,603 @@
+/* K5 first cut: option-on output layer for lume-render.
+ *
+ * The LVGL task drains the very same wire records (lume_ui_msg_t) into this
+ * module instead of applying them to lv_obj trees. It retains a compact node
+ * model keyed by the app's node id, solves it with the K3 integer layout
+ * solver, expands visible nodes into the K1 draw list, rasterises one full
+ * RGB565 frame (K1 rect/arc, K2 text blitter, K1 image blit), and hands the
+ * frame to the board's existing CO5300 QSPI flush path. Touch is driven from
+ * the same drain tick through the K4 reverse-paint-order hit pipeline.
+ *
+ * All large buffers live in one PSRAM allocation. The default OFF build does
+ * not compile this file at all. Simplifications are listed in
+ * docs/KNOWN-SIMPLIFICATIONS.md (r286).
+ */
+#include "lume_render_output.h"  /* includes lume_ui_bridge.h first */
+#include "lume_render_compat.h"  /* renamed render-side enum shim */
+#include "lume_render_layout.h"
+#include "lume_render_hit.h"
+#include "lume_raster.h"
+#include "lume_pins.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include <string.h>
+
+#define OUT_CMDS        384
+#define OUT_FRAME_W     LUME_LCD_H_RES
+#define OUT_FRAME_H     LUME_LCD_V_RES
+#define OUT_FRAME_PX    (OUT_FRAME_W * OUT_FRAME_H)
+#define OUT_BG_COLOR    0x0B1E3Fu   /* same screen background as the LVGL path */
+#define OUT_WHITE       0xFFFFu
+#define OUT_CANVAS_CAP  ((size_t)OUT_FRAME_W * OUT_FRAME_H * 2u)
+
+typedef struct {
+    lume_layout_node_t node;
+    uint16_t bg, fg, radius;
+    uint8_t has_bg, present, parent;
+    uint8_t arc_value, arc_start, arc_end, arc_width;
+    uint16_t arc_track, arc_color;
+    int32_t align_target_wire; /* wire id until the solver tree is rebuilt */
+    int32_t text_font_px;
+    uint8_t text_mode, text_align;
+    char text[LUME_TEXT_LIMIT + 1];
+    uint16_t *canvas;
+    int32_t canvas_w, canvas_h;
+} out_node_t;
+
+typedef struct {
+    out_node_t nodes[LUME_MAX_NODES];
+    lume_layout_rect_t rects[LUME_MAX_NODES];
+    lume_layout_work_t work[LUME_MAX_NODES];
+    lume_hit_node_t hits[LUME_MAX_NODES];
+    lume_draw_cmd_t cmds[OUT_CMDS];
+    lume_layout_node_t tree_nodes[LUME_MAX_NODES]; /* solver-owned contiguous copy */
+    uint16_t frame[OUT_FRAME_PX];
+    uint8_t order[LUME_MAX_NODES];
+    int32_t index[LUME_MAX_NODES];
+    uint8_t order_count;
+} out_pool_t;
+
+static const char *TAG = "lume-render-out";
+static out_pool_t *s_pool;
+static lume_layout_tree_t s_tree;
+static lume_layout_stats_t s_stats;
+static lume_hit_index_t s_hit;
+static lume_draw_list_t s_list;
+static lume_hit_pointer_t s_ptr;
+static lume_press_sink_fn s_press;
+static lume_gesture_sink_fn s_gesture;
+static lume_scroll_sink_fn s_scroll;
+static int (*s_read_point)(lume_render_point_t *);
+static void (*s_flush)(const uint16_t *, int32_t, int32_t);
+static bool s_dirty, s_hit_dirty;
+static size_t s_canvas_bytes, s_heap_before, s_heap_after;
+
+static uint16_t rgb565(uint32_t rgb)
+{
+    return (uint16_t)((((rgb >> 16) & 0xFFu) >> 3) << 11 |
+                      (((rgb >> 8) & 0xFFu) >> 2) << 5 |
+                      ((rgb & 0xFFu) >> 3));
+}
+
+static void canvas_release(uint16_t id)
+{
+    if (id == 0 || id >= LUME_MAX_NODES) return;
+    if (s_pool->nodes[id].canvas) {
+        heap_caps_free(s_pool->nodes[id].canvas);
+        s_pool->nodes[id].canvas = NULL;
+        s_canvas_bytes = 0; /* recomputed below from live canvases */
+        for (int i = 1; i < LUME_MAX_NODES; i++)
+            if (s_pool->nodes[i].canvas)
+                s_canvas_bytes += (size_t)s_pool->nodes[i].canvas_w *
+                                  s_pool->nodes[i].canvas_h * 2u;
+    }
+}
+
+void lume_render_output_init(void)
+{
+    if (s_pool != NULL) return;
+    (void)lume_raster_blit;  /* header-only helper used by lume_render.c */
+    s_heap_before = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    s_pool = (out_pool_t *)heap_caps_malloc(sizeof(*s_pool), MALLOC_CAP_SPIRAM);
+    if (s_pool == NULL) {
+        ESP_LOGE(TAG, "PSRAM pool alloc failed (%u bytes)", (unsigned)sizeof(*s_pool));
+        return;
+    }
+    memset(s_pool, 0, sizeof(*s_pool));
+    /* The solver owns its own node array; nodes[].node is the retained model. */
+    lume_layout_tree_init(&s_tree, s_pool->tree_nodes,
+                          s_pool->rects, s_pool->work, LUME_MAX_NODES);
+    lume_hit_index_init(&s_hit, s_pool->hits, LUME_MAX_NODES);
+    lume_render_init(&s_list, s_pool->cmds, OUT_CMDS);
+    memset(&s_ptr, 0, sizeof(s_ptr));
+    s_heap_after = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    ESP_LOGI(TAG, "PSRAM pool=%u B (heap %u -> %u), frame=%ux%u RGB565",
+             (unsigned)sizeof(*s_pool), (unsigned)s_heap_before,
+             (unsigned)s_heap_after, OUT_FRAME_W, OUT_FRAME_H);
+    s_dirty = true;
+}
+
+/* ---------------- wire record -> retained node model ---------------- */
+
+static void set_text(uint16_t id, const char *src, uint16_t len)
+{
+    char *dst = s_pool->nodes[id].text;
+    uint16_t n = len < LUME_TEXT_LIMIT ? len : LUME_TEXT_LIMIT;
+    if (src) memcpy(dst, src, n);
+    dst[n] = '\0';
+    s_pool->nodes[id].node.utf8 = dst;
+    s_dirty = true;
+}
+
+static void apply_attr(const lume_ui_msg_t *m)
+{
+    uint16_t id = m->node_id;
+    if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present) return;
+    out_node_t *o = &s_pool->nodes[id];
+    lume_layout_node_t *n = &o->node;
+    int32_t v = m->value;
+    switch (m->attr) {
+        case LUME_ATTR_TEXT:
+            set_text(id, m->text_heap ? m->text_heap : m->text, m->text_len);
+            break;
+        case LUME_ATTR_TEXT_COLOR: o->fg = rgb565((uint32_t)v); s_dirty = true; break;
+        case LUME_ATTR_TEXT_FONT:
+            o->text_font_px = v;
+            n->font = lume_font_for_size(v);
+            n->intrinsic_w = n->intrinsic_h = 0;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_TEXT_ALIGN:
+            o->text_align = (uint8_t)v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_TEXT_LONG_MODE:
+            o->text_mode = (uint8_t)(v == LUME_TEXT_LONG_DOTS ? LUME_TEXT_DOTS :
+                                     v == LUME_TEXT_LONG_CLIP ? LUME_TEXT_CLIP :
+                                     LUME_TEXT_WRAP);
+            n->text_mode = (lume_text_mode_t)o->text_mode;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_BG_COLOR: o->bg = rgb565((uint32_t)v); o->has_bg = 1; s_dirty = true; break;
+        case LUME_ATTR_ARC_COLOR: o->arc_color = rgb565((uint32_t)v); s_dirty = true; break;
+        case LUME_ATTR_ARC_TRACK: o->arc_track = rgb565((uint32_t)v); s_dirty = true; break;
+        case LUME_ATTR_ARC_VALUE: o->arc_value = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v); s_dirty = true; break;
+        case LUME_ATTR_ARC_START: o->arc_start = (int16_t)v; s_dirty = true; break;
+        case LUME_ATTR_ARC_END: o->arc_end = (int16_t)v; s_dirty = true; break;
+        case LUME_ATTR_ARC_THICKNESS: o->arc_width = (uint8_t)(v > 0 && v < 256 ? v : 8); s_dirty = true; break;
+        case LUME_ATTR_WIDTH: n->w_mode = LUME_SIZE_PX; n->w_val = v; s_dirty = true; break;
+        case LUME_ATTR_HEIGHT: n->h_mode = LUME_SIZE_PX; n->h_val = v; s_dirty = true; break;
+        case LUME_ATTR_WIDTH_PCT: n->w_mode = LUME_SIZE_PCT; n->w_val = LUME_LAYOUT_PCT(v); s_dirty = true; break;
+        case LUME_ATTR_HEIGHT_PCT: n->h_mode = LUME_SIZE_PCT; n->h_val = LUME_LAYOUT_PCT(v); s_dirty = true; break;
+        case LUME_ATTR_WIDTH_AUTO: n->w_mode = LUME_SIZE_CONTENT; s_dirty = true; break;
+        case LUME_ATTR_HEIGHT_AUTO: n->h_mode = LUME_SIZE_CONTENT; s_dirty = true; break;
+        case LUME_ATTR_MIN_WIDTH: n->min_w = v; s_dirty = true; break;
+        case LUME_ATTR_MAX_WIDTH: n->max_w = v; n->flags |= LUME_LAYOUT_F_HAS_MAX_W; s_dirty = true; break;
+        case LUME_ATTR_MIN_HEIGHT: n->min_h = v; s_dirty = true; break;
+        case LUME_ATTR_MAX_HEIGHT: n->max_h = v; n->flags |= LUME_LAYOUT_F_HAS_MAX_H; s_dirty = true; break;
+        case LUME_ATTR_X: n->x = v; s_dirty = true; break;
+        case LUME_ATTR_Y: n->y = v; s_dirty = true; break;
+        case LUME_ATTR_TRANSLATE_X: n->translate_x = v; s_dirty = true; break;
+        case LUME_ATTR_TRANSLATE_Y: n->translate_y = v; s_dirty = true; break;
+        case LUME_ATTR_TRANSLATE_X_PCT: n->translate_x = v; n->flags |= LUME_LAYOUT_F_TR_X_PCT; s_dirty = true; break;
+        case LUME_ATTR_TRANSLATE_Y_PCT: n->translate_y = v; n->flags |= LUME_LAYOUT_F_TR_Y_PCT; s_dirty = true; break;
+        case LUME_ATTR_VISIBLE:
+            if (v) n->flags &= ~LUME_LAYOUT_F_HIDDEN;
+            else n->flags |= LUME_LAYOUT_F_HIDDEN;
+            if (v) n->hit_flags |= LUME_HIT_F_VISIBLE;
+            else n->hit_flags &= ~LUME_HIT_F_VISIBLE;
+            s_dirty = s_hit_dirty = true;
+            break;
+        case LUME_ATTR_IGNORE_LAYOUT:
+            if (v) n->flags |= LUME_LAYOUT_F_IGNORE_LAYOUT;
+            else n->flags &= ~LUME_LAYOUT_F_IGNORE_LAYOUT;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_PARENT: o->parent = (uint8_t)v; s_dirty = true; break;
+        case LUME_ATTR_FLEX_FLOW:
+            n->display = LUME_DISPLAY_FLEX;
+            n->flex_flow = (lume_layout_flow_t)v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_FLEX_MAIN_ALIGN:
+            n->justify_content = (lume_layout_main_align_t)v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_FLEX_CROSS_ALIGN:
+            n->align_items = v == LUME_FLEX_CROSS_STRETCH ? LUME_LAYOUT_CROSS_STRETCH :
+                             (lume_layout_cross_align_t)v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_FLEX_GROW: n->flex_grow = (uint8_t)(v > 0 ? v : 0); s_dirty = true; break;
+        case LUME_ATTR_GAP: n->row_gap = n->col_gap = v; s_dirty = true; break;
+        case LUME_ATTR_PADDING:
+            n->pad_top = n->pad_right = n->pad_bottom = n->pad_left = v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_PAD_TOP: n->pad_top = v; s_dirty = true; break;
+        case LUME_ATTR_PAD_RIGHT: n->pad_right = v; s_dirty = true; break;
+        case LUME_ATTR_PAD_BOTTOM: n->pad_bottom = v; s_dirty = true; break;
+        case LUME_ATTR_PAD_LEFT: n->pad_left = v; s_dirty = true; break;
+        case LUME_ATTR_MARGIN:
+            n->margin_top = n->margin_right = n->margin_bottom = n->margin_left = v;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_MARGIN_TOP: n->margin_top = v; s_dirty = true; break;
+        case LUME_ATTR_MARGIN_RIGHT: n->margin_right = v; s_dirty = true; break;
+        case LUME_ATTR_MARGIN_BOTTOM: n->margin_bottom = v; s_dirty = true; break;
+        case LUME_ATTR_MARGIN_LEFT: n->margin_left = v; s_dirty = true; break;
+        case LUME_ATTR_BORDER_WIDTH: n->border_width = v; s_dirty = true; break;
+        case LUME_ATTR_ALIGN:
+            if (v >= 0 && v <= LUME_ALIGN_OUT_RIGHT_BOTTOM) {
+                n->align = (lume_layout_anchor_t)v;
+                n->flags |= LUME_LAYOUT_F_HAS_ALIGN;
+                s_dirty = true;
+            }
+            break;
+        case LUME_ATTR_ALIGN_TARGET:
+            o->align_target_wire = v > 0 && v < LUME_MAX_NODES ? v : 0;
+            n->align_target = LUME_LAYOUT_NONE;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_ALIGN_OFS_X: n->align_ofs_x = v; s_dirty = true; break;
+        case LUME_ATTR_ALIGN_OFS_Y: n->align_ofs_y = v; s_dirty = true; break;
+        case LUME_ATTR_SCROLL_DIR:
+            n->scroll_dir = (uint8_t)(v == 1 ? LUME_HIT_DIR_VERT :
+                                      v == 2 ? LUME_HIT_DIR_HOR : 0);
+            if (v) n->hit_flags |= LUME_HIT_F_SCROLLABLE;
+            else n->hit_flags &= ~LUME_HIT_F_SCROLLABLE;
+            s_hit_dirty = true;
+            break;
+        case LUME_ATTR_SCROLL_Y: n->scroll_y = v; s_dirty = s_hit_dirty = true; break;
+        default:
+            /* Radius, border colour, opacity and animation-related attrs are
+             * accepted but do not affect the first-cut raster; see r286
+             * simplifications. */
+            break;
+    }
+}
+
+static void apply_create(const lume_ui_msg_t *m)
+{
+    uint16_t id = m->node_id;
+    if (id == 0 || id >= LUME_MAX_NODES) return;
+    out_node_t *o = &s_pool->nodes[id];
+    if (o->canvas) canvas_release(id);
+    memset(o, 0, sizeof(*o));
+    lume_layout_node_init(&o->node);
+    o->present = 1;
+    o->parent = (uint8_t)m->parent_id;
+    o->fg = OUT_WHITE;
+    o->arc_start = 135;
+    o->arc_end = 45;
+    o->arc_width = 8;
+    o->arc_track = rgb565(0x1B3145u);
+    o->arc_color = rgb565(0x34D399u);
+    o->text_font_px = 14;
+    o->node.node_id = id;
+    o->node.kind = (lume_layout_kind_t)m->kind;
+    o->node.font = lume_font_for_size(14);
+    o->node.text_mode = LUME_TEXT_WRAP;
+    o->node.hit_flags = LUME_HIT_F_VISIBLE | LUME_HIT_F_BUBBLE;
+    bool found = false;
+    for (int i = 0; i < s_pool->order_count; i++)
+        if (s_pool->order[i] == id) found = true;
+    if (!found) s_pool->order[s_pool->order_count++] = (uint8_t)id;
+    if (m->kind == LUME_NODE_CANVAS) {
+        int32_t w = m->from, h = m->to;
+        if (w > 0 && h > 0 && w <= OUT_FRAME_W && h <= OUT_FRAME_H &&
+            s_canvas_bytes + (size_t)w * h * 2u <= OUT_CANVAS_CAP) {
+            o->canvas = (uint16_t *)heap_caps_malloc((size_t)w * h * 2u, MALLOC_CAP_SPIRAM);
+            if (o->canvas) {
+                memset(o->canvas, 0, (size_t)w * h * 2u);
+                o->canvas_w = w; o->canvas_h = h;
+                s_canvas_bytes += (size_t)w * h * 2u;
+                o->node.w_mode = LUME_SIZE_PX; o->node.w_val = w;
+                o->node.h_mode = LUME_SIZE_PX; o->node.h_val = h;
+            }
+        }
+        if (!o->canvas) ESP_LOGW(TAG, "canvas id=%u alloc failed/deferred", (unsigned)id);
+    }
+    s_dirty = s_hit_dirty = true;
+}
+
+static void apply_remove(uint16_t id)
+{
+    if (id == 0 || id >= LUME_MAX_NODES) return;
+    canvas_release(id);
+    memset(&s_pool->nodes[id], 0, sizeof(s_pool->nodes[id]));
+    for (int i = 0; i < s_pool->order_count; i++) {
+        if (s_pool->order[i] == id) {
+            memmove(&s_pool->order[i], &s_pool->order[i + 1],
+                    (size_t)(s_pool->order_count - i - 1));
+            s_pool->order_count--;
+            break;
+        }
+    }
+    s_dirty = s_hit_dirty = true;
+}
+
+void lume_render_output_apply(const lume_ui_msg_t *m)
+{
+    if (s_pool == NULL || m == NULL) return;
+    switch (m->op) {
+        case LUME_OP_RESET:
+            for (int i = 1; i < LUME_MAX_NODES; i++) canvas_release((uint16_t)i);
+            memset(&s_pool->nodes[1], 0, sizeof(out_node_t) * (LUME_MAX_NODES - 1));
+            s_pool->order_count = 0;
+            memset(&s_ptr, 0, sizeof(s_ptr));
+            s_dirty = s_hit_dirty = true;
+            break;
+        case LUME_OP_CREATE: apply_create(m); break;
+        case LUME_OP_SET_ATTR: apply_attr(m); break;
+        case LUME_OP_REMOVE: apply_remove(m->node_id); break;
+        case LUME_OP_SET_PRESS:
+            if (m->node_id > 0 && m->node_id < LUME_MAX_NODES) {
+                s_pool->nodes[m->node_id].node.hit_flags |= LUME_HIT_F_CLICKABLE | LUME_HIT_F_PRESS;
+                s_hit_dirty = true;
+            }
+            break;
+        case LUME_OP_SET_GESTURE:
+            if (m->node_id < LUME_MAX_NODES) {
+                s_pool->nodes[m->node_id].node.hit_flags |= LUME_HIT_F_CLICKABLE | LUME_HIT_F_GESTURE;
+                s_hit_dirty = true;
+            }
+            break;
+        case LUME_OP_CANVAS_DRAW: {
+            uint16_t id = m->node_id;
+            out_node_t *o = id < LUME_MAX_NODES ? &s_pool->nodes[id] : NULL;
+            if (!o || !o->canvas) break;
+            uint16_t c = rgb565((uint32_t)m->value);
+            int32_t x = m->from, y = m->to, a = (int32_t)m->duration_ms, b = (int32_t)m->token;
+            lume_raster_surf_t surf = {.px = o->canvas, .w = o->canvas_w,
+                                       .h = o->canvas_h, .stride = (uint32_t)o->canvas_w};
+            lume_raster_set_color(&surf, c);
+            switch (m->attr) {
+                case LUME_DRAW_CLEAR:
+                    lume_raster_fill_rect(&surf, 0, 0, o->canvas_w, o->canvas_h);
+                    break;
+                case LUME_DRAW_RECT:
+                    lume_raster_fill_rect(&surf, x, y, a, b);
+                    break;
+                case LUME_DRAW_LINE:
+                    lume_raster_line(&surf, x, y, a, b, m->draw_width);
+                    break;
+                case LUME_DRAW_CIRCLE:
+                    lume_raster_ring(&surf, x, y, a, m->draw_width);
+                    break;
+                case LUME_DRAW_ARC:
+                    lume_raster_arc(&surf, x, y, (int32_t)m->image_w, a, b, m->draw_width);
+                    break;
+                case LUME_DRAW_FILL_CIRCLE:
+                    lume_raster_fill_circle(&surf, x, y, a);
+                    break;
+                case LUME_DRAW_FILL_ELLIPSE:
+                    lume_raster_fill_ellipse(&surf, x, y, a, b);
+                    break;
+                case LUME_DRAW_ELLIPSE:
+                    lume_raster_ellipse_ring(&surf, x, y, a, b, m->draw_width);
+                    break;
+                case LUME_DRAW_TEXT: {
+                    lume_draw_cmd_t cmd = {0};
+                    cmd.kind = LUME_RKIND_TEXT;
+                    cmd.x = x; cmd.y = y; cmd.w = o->canvas_w; cmd.h = o->canvas_h;
+                    cmd.font = lume_font_for_size((int)o->text_font_px);
+                    cmd.utf8 = m->text_heap ? m->text_heap : m->text;
+                    cmd.color = c;
+                    lume_render_draw_text(o->canvas, o->canvas_w, o->canvas_h,
+                                          (uint32_t)o->canvas_w, &cmd);
+                    break;
+                }
+                default: break;
+            }
+            break;
+        }
+        case LUME_OP_CANVAS_BATCH: {
+            uint16_t id = m->node_id;
+            out_node_t *o = id < LUME_MAX_NODES ? &s_pool->nodes[id] : NULL;
+            if (!o || !o->canvas || !m->image_pixels || m->image_w > LUME_CANVAS_BATCH_MAX) break;
+            lume_raster_surf_t surf = {.px = o->canvas, .w = o->canvas_w,
+                                       .h = o->canvas_h, .stride = (uint32_t)o->canvas_w};
+            const lume_canvas_line_t *line = (const lume_canvas_line_t *)m->image_pixels;
+            for (uint16_t i = 0; i < m->image_w; i++, line++) {
+                lume_raster_set_color(&surf, rgb565(line->color));
+                lume_raster_line(&surf, line->x1, line->y1, line->x2, line->y2, line->width);
+            }
+            break;
+        }
+        case LUME_OP_CANVAS_INVALIDATE: s_dirty = true; break;
+        default: break;
+    }
+}
+
+/* ---------------- draw-list expansion ---------------- */
+
+static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radius)
+{
+    lume_draw_cmd_t c = {0};
+    c.kind = radius > 0 ? LUME_DRAW_ROUNDED_RECT : LUME_RKIND_RECT;
+    c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+    c.radius = radius; c.color = color;
+    if (lume_render_push(&s_list, c) != 0)
+        ESP_LOGW(TAG, "draw list full (%u cmds)", OUT_CMDS);
+}
+
+static void expand(void)
+{
+    const lume_layout_rect_t *rects = s_pool->rects;
+    for (size_t i = 0; i < s_tree.count; i++) {
+        const lume_layout_node_t *n = &s_tree.nodes[i];
+        const lume_layout_rect_t *r = &rects[i];
+        if (n->flags & LUME_LAYOUT_F_HIDDEN) continue;
+        if (r->w <= 0 || r->h <= 0) continue;
+        uint16_t id = (uint16_t)(n->node_id > 0 ? n->node_id : 0);
+        if (id == 0) continue; /* synthetic root: frame was cleared already */
+        out_node_t *o = &s_pool->nodes[id];
+        if (!o->present) continue;
+        switch (n->kind) {
+            case LUME_LAYOUT_NODE_VIEW:
+                if (o->has_bg) push_rect(r, o->bg, o->radius);
+                break;
+            case LUME_LAYOUT_NODE_TEXT: {
+                lume_draw_cmd_t c = {0};
+                c.kind = LUME_RKIND_TEXT;
+                c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+                c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
+                c.utf8 = n->utf8; c.text_mode = n->text_mode;
+                c.text_align = (lume_render_text_align_t)o->text_align;
+                lume_render_push(&s_list, c);
+                break;
+            }
+            case LUME_LAYOUT_NODE_BUTTON:
+                push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius);
+                if (n->utf8) {
+                    lume_draw_cmd_t c = {0};
+                    c.kind = LUME_RKIND_TEXT;
+                    c.x = r->x; c.y = r->y + (r->h > 20 ? (r->h - 20) / 2 : 0);
+                    c.w = r->w; c.h = r->h;
+                    c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
+                    c.utf8 = n->utf8; c.text_align = LUME_TEXT_CENTER;
+                    c.text_mode = LUME_TEXT_CLIP;
+                    lume_render_push(&s_list, c);
+                }
+                break;
+            case LUME_LAYOUT_NODE_ARC: {
+                lume_draw_cmd_t track = {0};
+                track.kind = LUME_RKIND_ARC;
+                track.x = r->x + r->w / 2; track.y = r->y + r->h / 2;
+                track.w = (r->w < r->h ? r->w : r->h) / 2 - o->arc_width;
+                track.h = o->arc_width;
+                track.from_deg = o->arc_start; track.to_deg = o->arc_end;
+                track.color = o->arc_track;
+                lume_render_push(&s_list, track);
+                lume_draw_cmd_t value = track;
+                int32_t span = ((int32_t)o->arc_end - o->arc_start + 360) % 360;
+                value.to_deg = (o->arc_start + span * o->arc_value / 100) % 360;
+                value.color = o->arc_color;
+                lume_render_push(&s_list, value);
+                break;
+            }
+            case LUME_LAYOUT_NODE_CANVAS:
+                if (o->canvas) {
+                    lume_draw_cmd_t c = {0};
+                    c.kind = LUME_DRAW_IMAGE;
+                    c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+                    c.pixels = o->canvas; c.src_w = o->canvas_w; c.src_h = o->canvas_h;
+                    lume_render_push(&s_list, c);
+                }
+                break;
+            default: break; /* IMAGE_SOURCE / raycast: deferred in r286 */
+        }
+    }
+}
+
+/* The engine allocates node ids in post-order (children before their parent),
+ * so CREATE order is NOT paint order. Insert the tree depth-first, siblings in
+ * CREATE order, so solver index order == z order for both raster and hit test. */
+static void add_subtree(int32_t parent_idx, uint16_t parent_id)
+{
+    lume_layout_tree_t *t = &s_tree;
+    for (int i = 0; i < s_pool->order_count && t->count < t->capacity; i++) {
+        uint16_t id = s_pool->order[i];
+        out_node_t *o = &s_pool->nodes[id];
+        if (!o->present) continue;
+        uint16_t p = (o->parent > 0 && o->parent < LUME_MAX_NODES &&
+                      s_pool->nodes[o->parent].present) ? o->parent : 0;
+        if (p != parent_id || s_pool->index[id] != 0) continue;
+        int32_t idx = lume_layout_tree_add(t, parent_idx, &o->node);
+        if (idx < 0) break;
+        s_pool->index[id] = idx;
+        add_subtree(idx, id);
+    }
+}
+
+void lume_render_output_commit(void)
+{
+    if (s_pool == NULL) return;
+    if (!s_dirty) return;
+    s_dirty = false;
+    lume_layout_node_t root;
+    lume_layout_node_init(&root);
+    root.node_id = 0;
+    root.kind = LUME_LAYOUT_NODE_VIEW;
+    root.w_mode = LUME_SIZE_PX; root.w_val = OUT_FRAME_W;
+    root.h_mode = LUME_SIZE_PX; root.h_val = OUT_FRAME_H;
+    root.hit_flags = LUME_HIT_F_VISIBLE;
+    root.paint_order = 0;
+
+    /* Rebuild the compact tree from retained nodes in CREATE order. */
+    lume_layout_tree_t *t = &s_tree;
+    t->count = 0; t->root = LUME_LAYOUT_NONE;
+    for (int i = 0; i < LUME_MAX_NODES; i++) s_pool->index[i] = 0;
+    lume_layout_tree_add(t, LUME_LAYOUT_NONE, &root);
+    add_subtree(0, 0);
+    /* Second pass: wire -> tree index translation needs every node added. */
+    for (int id = 1; id < LUME_MAX_NODES; id++) {
+        int32_t ti = s_pool->index[id];
+        if (ti <= 0) continue;
+        out_node_t *o = &s_pool->nodes[id];
+        t->nodes[ti].node_id = id;
+        int32_t aw = o->align_target_wire;
+        t->nodes[ti].align_target = (aw > 0 && s_pool->index[aw] > 0)
+                                    ? s_pool->index[aw] : LUME_LAYOUT_NONE;
+    }
+    lume_layout_tree_link(t);
+    memset(&s_stats, 0, sizeof(s_stats));
+    lume_render_layout(t, &s_stats);
+    if (!s_stats.converged)
+        ESP_LOGW(TAG, "layout did not converge in %d iters", s_stats.iterations);
+
+    lume_hit_index_build(&s_hit, t, s_pool->rects, t->count);
+    s_hit_dirty = false;
+
+    uint16_t bg = rgb565(OUT_BG_COLOR);
+    for (size_t i = 0; i < OUT_FRAME_PX; i++) s_pool->frame[i] = bg;
+    s_list.count = 0;
+    s_list.dirty = (lume_render_dirty_t){0};
+    expand();
+    lume_render_execute(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H, OUT_FRAME_W);
+    if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, OUT_FRAME_H);
+}
+
+/* ---------------- touch / K4 hit pipeline ---------------- */
+
+void lume_render_output_tick(void)
+{
+    if (s_pool == NULL || s_read_point == NULL) return;
+    lume_render_point_t p = {0};
+    if (s_read_point(&p) != 0) return;
+    int kind = -1, cancelled = 0;
+    int hit = -1;
+    if (!p.pressed) {
+        hit = lume_hit_pointer_up(&s_ptr, &s_hit, p.x, p.y, &kind, &cancelled);
+    } else if (!s_ptr.active) {
+        hit = lume_hit_pointer_down(&s_ptr, &s_hit, p.x, p.y);
+        kind = LUME_HIT_EV_DOWN;
+    } else {
+        hit = lume_hit_pointer_move(&s_ptr, &s_hit, p.x, p.y, &kind, &cancelled);
+    }
+    if (hit < 0 || (size_t)hit >= s_hit.count) return;
+    int32_t node_id = s_hit.nodes[hit].node_id;
+    uint32_t now = (uint32_t)(esp_timer_get_time() / 1000LL);
+    if (kind == LUME_HIT_EV_UP && lume_hit_click_target(&s_hit, hit) >= 0 && s_press)
+        s_press((uint16_t)node_id);
+    if (s_gesture && kind >= 0)
+        s_gesture((uint16_t)node_id, (uint8_t)kind, p.x, p.y, now, 0, (uint8_t)cancelled);
+}
+
+void lume_render_output_set_sinks(lume_press_sink_fn press,
+                                  lume_gesture_sink_fn gesture,
+                                  lume_scroll_sink_fn scroll)
+{
+    s_press = press;
+    s_gesture = gesture;
+    s_scroll = scroll;
+}
+
+void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),
+                               void (*flush)(const uint16_t *, int32_t, int32_t))
+{
+    s_read_point = read_point;
+    s_flush = flush;
+}

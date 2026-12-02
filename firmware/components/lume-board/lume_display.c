@@ -311,6 +311,16 @@ static void rounder_event_cb(lv_event_t *e)
     area->y2 = ((area->y2 >> 1) << 1) + 1;
 }
 
+#if CONFIG_LUME_RENDER_ENGINE
+/* K5 option-on full-frame flush. The panel IO, init command table, command
+ * encoding, column offset and byte swap are exactly the LVGL path's; only the
+ * producer of the RGB565 pixels changes. */
+#define RENDER_FLUSH_LINES 40
+static uint16_t *s_render_line_buf;
+static SemaphoreHandle_t s_render_flush_done;
+static volatile bool s_render_flush_active;
+#endif
+
 /* Fires in SPI ISR context when the last color DMA chunk completes. */
 static bool flush_ready_cb(esp_lcd_panel_io_handle_t io,
                            esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
@@ -318,6 +328,13 @@ static bool flush_ready_cb(esp_lcd_panel_io_handle_t io,
     (void)io;
     (void)edata;
     (void)user_ctx;
+#if CONFIG_LUME_RENDER_ENGINE
+    if (s_render_flush_active) {
+        s_render_flush_active = false;
+        if (s_render_flush_done != NULL) xSemaphoreGiveFromISR(s_render_flush_done, NULL);
+        return false;
+    }
+#endif
     if (s_disp != NULL) {
         lv_display_flush_ready(s_disp);
     }
@@ -331,6 +348,14 @@ static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
     unsigned transactions = 0;
 #endif
     (void)disp;
+#if CONFIG_LUME_RENDER_ENGINE
+    /* K5: option-on owns the panel; LVGL's (empty) object tree must never
+     * overwrite a frame committed through lume-render. */
+    (void)area;
+    (void)px_map;
+    lv_display_flush_ready(s_disp);
+    return;
+#endif
     /* r45: CO5300 physical column gap (16 on the 1.8 V2, 0 on the 2.16).
      * Add the profile offset to the CASET source coordinates only. The
      * LVGL draw buffer, capture_copy_area() and px_count stay in logical
@@ -521,3 +546,56 @@ esp_err_t lume_display_init(lv_display_t **out_disp)
              LCD_H_RES, LCD_V_RES, (unsigned)buf_bytes, "SRAM");
     return ESP_OK;
 }
+
+#if CONFIG_LUME_RENDER_ENGINE
+void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
+{
+    if (s_io == NULL || px == NULL || w <= 0 || h <= 0) return;
+    if (s_render_line_buf == NULL) {
+        const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT;
+        s_render_line_buf = (uint16_t *)heap_caps_malloc(
+            (size_t)w * RENDER_FLUSH_LINES * (LCD_BPP / 8), caps);
+        s_render_flush_done = xSemaphoreCreateBinary();
+        if (s_render_line_buf == NULL || s_render_flush_done == NULL) {
+            ESP_LOGE(TAG, "render flush DMA buffer/sem alloc failed");
+            return;
+        }
+        ESP_LOGI(TAG, "render flush DMA band=%u lines (%u B internal)",
+                 RENDER_FLUSH_LINES, (unsigned)((size_t)w * RENDER_FLUSH_LINES * 2));
+    }
+    for (int32_t y = 0; y < h; y += RENDER_FLUSH_LINES) {
+        int32_t rows = h - y < RENDER_FLUSH_LINES ? h - y : RENDER_FLUSH_LINES;
+        int32_t x1 = LUME_LCD_COLUMN_OFFSET, x2 = x1 + w - 1;
+        int32_t y1 = y, y2 = y + rows - 1;
+        size_t count = (size_t)(x2 - x1 + 1) * (size_t)(y2 - y1 + 1);
+        memcpy(s_render_line_buf, px + (size_t)y * w, count * (LCD_BPP / 8));
+        lv_draw_sw_rgb565_swap(s_render_line_buf, (uint32_t)count);
+        const uint8_t col[4] = {(uint8_t)(x1 >> 8), (uint8_t)x1,
+                                (uint8_t)(x2 >> 8), (uint8_t)x2};
+        const uint8_t row[4] = {(uint8_t)(y1 >> 8), (uint8_t)y1,
+                                (uint8_t)(y2 >> 8), (uint8_t)y2};
+        esp_err_t err = esp_lcd_panel_io_tx_param(
+            s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
+        if (err == ESP_OK) {
+            err = esp_lcd_panel_io_tx_param(
+                s_io, qspi_cmd(LCD_CMD_RASET, QSPI_OP_WRITE_CMD), row, sizeof(row));
+        }
+        if (err == ESP_OK) {
+            s_render_flush_active = true;
+            err = esp_lcd_panel_io_tx_color(
+                s_io, qspi_cmd(LCD_CMD_RAMWR, QSPI_OP_WRITE_COLOR),
+                s_render_line_buf, count * (LCD_BPP / 8));
+            if (err == ESP_OK) {
+                if (xSemaphoreTake(s_render_flush_done, pdMS_TO_TICKS(200)) != pdTRUE)
+                    s_render_flush_active = false;
+            } else {
+                s_render_flush_active = false;
+            }
+        }
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "render QSPI flush failed at y=%d: %s", (int)y, esp_err_to_name(err));
+            return;
+        }
+    }
+}
+#endif /* CONFIG_LUME_RENDER_ENGINE */

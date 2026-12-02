@@ -4,7 +4,8 @@
 #include <stddef.h>
 #include "lume_render_font.h"
 
-typedef enum { LUME_DRAW_RECT, LUME_DRAW_ROUNDED_RECT, LUME_DRAW_ARC, LUME_DRAW_TEXT } lume_draw_kind_t;
+typedef enum { LUME_DRAW_RECT, LUME_DRAW_ROUNDED_RECT, LUME_DRAW_ARC, LUME_DRAW_TEXT,
+               LUME_DRAW_IMAGE } lume_draw_kind_t; /* K5: retained RGB565 blit */
 typedef enum { LUME_TEXT_WRAP, LUME_TEXT_CLIP, LUME_TEXT_DOTS } lume_text_mode_t;
 typedef enum { LUME_TEXT_LEFT, LUME_TEXT_CENTER, LUME_TEXT_RIGHT } lume_text_align_t;
 typedef struct {
@@ -16,6 +17,11 @@ typedef struct {
     const lume_font_t *font;
     lume_text_mode_t text_mode;
     lume_text_align_t text_align;
+    /* LUME_DRAW_IMAGE source (K5): caller-owned RGB565 pixels, blitted with the
+     * shared raster colour-key transparent rule. Appended at the tail so K1-K4
+     * designated initialisers keep their meaning. */
+    const uint16_t *pixels;
+    int32_t src_w, src_h;
 } lume_draw_cmd_t;
 typedef struct { int32_t x0, y0, x1, y1; int valid; } lume_render_dirty_t;
 typedef struct {
@@ -28,6 +34,9 @@ void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t c
 int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd);
 void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
                          int32_t width, int32_t height, uint32_t stride);
+/* K2 text blitter, used directly for canvas text (K5 option-on path). */
+void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
+                           uint32_t stride, const lume_draw_cmd_t *cmd);
 void lume_render_measure(const lume_font_t *font, const char *utf8,
                          int32_t max_width, lume_text_mode_t mode,
                          int32_t *width, int32_t *height);

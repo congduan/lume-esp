@@ -41,7 +41,6 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
 {
     /* Header-only raster also defines these paths; keep strict host builds clean. */
     (void)lume_raster_line;
-    (void)lume_raster_blit;
     list->dirty = (lume_render_dirty_t){0};
     if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
     lume_raster_surf_t s = {.px = pixels, .w = width, .h = height, .stride = stride};
@@ -63,6 +62,13 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
                        (int64_t)c->x+reach+1, (int64_t)c->y+reach+1, width, height);
         } else if (c->kind == LUME_DRAW_TEXT && c->utf8) {
             lume_render_draw_text(pixels, width, height, stride, c);
+            if (c->w > 0 && c->h > 0)
+                mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
+                           (int64_t)c->y+c->h, width, height);
+        } else if (c->kind == LUME_DRAW_IMAGE && c->pixels) {
+            int32_t iw = c->src_w > 0 ? c->src_w : c->w;
+            int32_t ih = c->src_h > 0 ? c->src_h : c->h;
+            lume_raster_blit(&s, c->pixels, iw, ih, c->x, c->y, 0);
             if (c->w > 0 && c->h > 0)
                 mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
                            (int64_t)c->y+c->h, width, height);

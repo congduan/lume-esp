@@ -1,0 +1,27 @@
+#pragma once
+/* K5 option-on output layer. Compiled only when CONFIG_LUME_RENDER_ENGINE=y;
+ * the default LVGL path never includes or links any of this. */
+#include <stdint.h>
+#include "lume_ui_bridge.h"
+
+/* Neutral point record: lume-board adapts its lume_touch_raw_point_t to this so
+ * lume-ui-bridge keeps a one-way dependency (no cycle with lume-board). */
+typedef struct {
+    int16_t x, y;
+    uint8_t pressed;
+} lume_render_point_t;
+
+void lume_render_output_init(void);
+/* Feed one wire record (same lume_ui_msg_t the LVGL drain consumes). */
+void lume_render_output_apply(const lume_ui_msg_t *m);
+/* End of drain: solve layout, expand draw list, rasterise, flush one frame. */
+void lume_render_output_commit(void);
+/* Drain-timer tick: poll raw touch and drive the K4 hit pipeline. */
+void lume_render_output_tick(void);
+void lume_render_output_set_sinks(lume_press_sink_fn press,
+                                  lume_gesture_sink_fn gesture,
+                                  lume_scroll_sink_fn scroll);
+/* Board supplies raw-point read and full-frame QSPI flush (function pointers
+ * avoid a lume-ui-bridge -> lume-board CMake dependency cycle). */
+void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),
+                               void (*flush)(const uint16_t *, int32_t, int32_t));

@@ -29,6 +29,10 @@
 #include "lume_render_pause.h"
 #include "lume_board_hal.h"
 #include "lume_perf.h"
+#if CONFIG_LUME_RENDER_ENGINE
+#include "lume_touch_raw.h"
+#include "lume_render_output.h"
+#endif
 
 static const char *TAG = "lume-board";
 
@@ -134,6 +138,27 @@ static void lvgl_log_print_cb(lv_log_level_t level, const char *buf)
 #define LUME_BOARD_LEGACY_DEMO 0
 #endif
 
+#if CONFIG_LUME_RENDER_ENGINE
+/* K5: board supplies the two hardware ends of the option-on loop. Function
+ * pointers keep lume-ui-bridge independent of lume-board (no CMake cycle). */
+static int render_read_point(lume_render_point_t *p)
+{
+    lume_touch_raw_point_t raw = {0};
+    int rc = lume_touch_raw_point_read(&raw);
+    if (rc != 0) return rc;
+    p->x = (int16_t)raw.x;
+    p->y = (int16_t)raw.y;
+    p->pressed = (uint8_t)(raw.pressed != 0);
+    return 0;
+}
+
+static void render_flush(const uint16_t *px, int32_t w, int32_t h)
+{
+    extern void lume_display_flush_rgb565(const uint16_t *, int32_t, int32_t);
+    lume_display_flush_rgb565(px, w, h);
+}
+#endif
+
 static void create_demo_ui(void)
 {
 #if LUME_BOARD_LEGACY_DEMO
@@ -169,6 +194,9 @@ static void create_demo_ui(void)
      * drain timer here, on the main task BEFORE lvgl_task starts -> no race
      * with a running lv_timer_handler (LV_USE_OS == LV_OS_NONE). */
     lume_ui_bridge_init();
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_render_output_set_io(render_read_point, render_flush);
+#endif
     /* Queue A posts do not create/resume an LVGL timer, so LVGL's own
      * resume callback cannot see them. Register a wake hook so the LVGL
      * task drains a freshly posted message immediately instead of waiting
@@ -398,6 +426,12 @@ esp_err_t lume_board_init(void)
     lv_display_t *disp = NULL;
     ESP_RETURN_ON_ERROR(lume_display_init(&disp), TAG, "CO5300/LVGL display init failed");
     lv_timer_set_period(lv_display_get_refr_timer(disp), CONFIG_LUME_REFRESH_PERIOD_MS);
+#if CONFIG_LUME_RENDER_ENGINE
+    /* K5: the option-on renderer owns the panel. Keep the LVGL display (panel
+     * IO + capture hooks) but park its refresh timer so an empty LVGL screen
+     * can never overwrite a frame committed through lume-render. */
+    lv_timer_pause(lv_display_get_refr_timer(disp));
+#endif
 
     /* 4. Touch -> LVGL indev (M1: LVGL only; M3 also posts to the JS queue). */
     ESP_RETURN_ON_ERROR(lume_touch_init(bus, disp), TAG, "CST9220/LVGL indev init failed");
