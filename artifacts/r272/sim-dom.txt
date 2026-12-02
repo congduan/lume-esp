@@ -1,0 +1,8 @@
+title: Lume Host Simulator
+body: Lume Host Simulator
+480 × 480
+Taps: 0
+Doubled: 0
++1
+Reset
+canvas count: 0

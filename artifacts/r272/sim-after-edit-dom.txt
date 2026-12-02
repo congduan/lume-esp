@@ -1,0 +1,7 @@
+Clicks visible: true
+body: Lume Host Simulator
+480 × 480
+Clicks: 0
+Doubled: 0
++1
+Reset

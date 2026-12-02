@@ -61,6 +61,7 @@
 - **N5**：竞品对照页——「Lume vs MicroPython vs ESP-IDF vs Toit」事实对照表（数据来自各官方文档，每项标来源），放进官网
   - 对照页已建于 r268：`website/compare.html`（6 维度 × 5 方案，19 条逐项来源，en/zh 双语 + 验收边界声明，站内入口已接入 index/faq/sitemap）；本行保留战役定义，内容更新看后续轮
 - **DoD**：一个从没碰过嵌入式的前端开发者（或一个 AI agent），照文档 30 分钟内完成「环境装好→模拟器看到 app→真机跑起来」全流程且不求助；对照表与 agent 模板发布
+- **DoD 实测 r272**：模拟器口径 2 分 30 秒完成，2 处文档断点已修复；完整 DoD **未达标/未验收**，真机跑起来仍 deferred to board bring-up（无板，未计入实测）。
 - 预估 4-6 轮；无前置依赖，随时可开
 
 ### 战役 R：Repository store（应用商店闭环）

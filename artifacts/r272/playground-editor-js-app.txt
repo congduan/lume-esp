@@ -1,0 +1,44 @@
+own app visible: false
+tail: ni Golf
+Color Studio
+Mochi
+Shell Demo
+Sparkline
+App Manager
+IMU Poll
+Fitness
+Simon
+Device Monitor
+AI Chat
+Web Config
+WebSocket Echo
+JavaScript code
+Run (Ctrl/⌘+Enter)
+Share
+
+A loop that never ends can freeze this page; reload to recover.
+
+LIVE PREVIEW
+Editor preview
+Restart
+Screen shape
+Square 480 × 480
+Round 466 × 466
+Counter
+A little daily tally
+Dark
+Light
+TOTAL TAPS
+0
+Every touch counts
+Add one
+TAP TO INCREMENT
+
+Tap buttons or swipe the screen. Keyboard: select examples from the list.
+
+lume.
+
+JavaScript for the ESP32-S3 AMOLED.
+
+Guide
+GitHub

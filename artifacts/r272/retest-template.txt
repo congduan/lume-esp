@@ -1,0 +1,6 @@
+3:Created by `lume create`. The entry point is `app.ts`: plain TypeScript,
+26:This is a bundle-only check: it compiles `app.ts` and reports the byte count.
+36:Open http://localhost:8765 . Saving `app.ts` reloads the page automatically:
+39:The online Playground Editor accepts JavaScript. To paste this `app.ts` there,
+40:change `signal<number>(0)` to `signal(0)` and `(): number =>` to `() =>`,
+41:then click Run. Keep `app.ts` for the CLI and local simulator.

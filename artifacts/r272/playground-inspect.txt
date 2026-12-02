@@ -1,0 +1,237 @@
+buttons: [
+  '中文',
+  '☼',
+  'Examples',
+  'Editor',
+  'Firmware',
+  '＋CounterTap-driven counter',
+  '◷ClockTime and alarms',
+  '12Round clockRound analog clock',
+  'NRound dashboardRelative heading and level',
+  '▦SnakeSwipe to steer',
+  '▣2048Merge the tiles',
+  '◉BreakoutArcade paddle game',
+  '★MarioPlatform demo',
+  '＝CalculatorEveryday arithmetic',
+  '☁WeatherForecast with sample data',
+  '♫Music playerPlayback with sample tracks',
+  '★StoryBookThree-page sample story or TF story pack',
+  '◉Wheel MusicClickWheel UI demo, no audio',
+  '▥DashboardLive-style gauges',
+  '●Gravity ballMotion experiment',
+  '⌨TypewriterAnimated text',
+  '♥Heart curveCanvas drawing',
+  '⌁SpeedometerMotion display',
+  '⚡Power demoPower state UI',
+  '◴WatchfaceFive faces',
+  '▚TetrisPan, rotate, drop',
+  '◦Game of LifeCellular automata',
+  'ᵔDesktop petFeed and pet it',
+  '↻Async demoasync / await',
+  '♬PianoTwo-octave touch piano',
+  '⊙Heading dialInertial heading, no magnetometer',
+  '✈SkyfireVertical shooter',
+  '3DSkyCombat 3DTilt and fire in 3D',
+  '◐LunaExplore the real lunar surface',
+  '▴InvadersArcade-style shooter',
+  '✦FroggerRoad and river crossing',
+  'AABC 123Tap-to-learn alphabet cards',
+  '▣Sokoban10 puzzles, swipe to push',
+  '◫LCD dualSegment-LCD catch & dodge',
+  '▸Memory Match4x4 pair-matching card game',
+  '✸Minesweeper10x10 grid, tap dig + long-press flag',
+  '◉GolfSwing golf, 10 procedural holes',
+  '▤ScrollerRetained-sprite side scroller',
+  '◈Raycast 3DRaycast maze shooter',
+  '◉FishtankProcedural aquarium with feeding',
+  'oFluid ParticlesIMU gravity + touch velocity field',
+  '◉PlasmaTilt the lava; tap to change theme',
+  '◎Voice AssistantPush-to-talk walkie-talkie demo',
+  '♫Spectrum MusicRadial live and demo spectrum',
+  'BBLE UARTBLE link lifecycle with stub radio',
+  '▥SpectrumMicrophone spectrum with browser stub',
+  '◇SVG iconVector icon rendering',
+  '↗GesturesTap, swipe, hold and pan',
+  'oAurora ClockFlowing ribbons and time',
+  'bFlapdotOne-tap arcade flyer',
+  'WRWord RingTap-only 5-letter word game',
+  'IMImage GalleryTF-card photos with Fs fallback',
+  'FSFile ManagerBrowse directories and preview text',
+  'ADADC MeterADC1 pin and attenuation voltage readout',
+  'CRCrypto CheckSHA-256, HMAC, CRC32 and AES loopback',
+  'ARArchive ViewerDEFLATE inflate of embedded payloads',
+  'SCImage ScalerRGB565 nearest / bilinear zoom demo',
+  'V2Vector Physicslume.math integrate and dot particles',
+  'STSettingsWiFi, BLE, volume and power settings',
+  'HRHR MonitorBLE peripheral streams simulated heart rate',
+  'KBKeyboard DemoQWERTY soft keyboard input demo',
+  'WDWordleFive letters, six tries, on-screen keyboard',
+  'UIControls DemoSwitch, Slider and Progress shell controls',
+  'TMTimer KitCountdown and stopwatch via shell controls',
+  'CCControl CenterQuick settings cards in a safe area',
+  'LGLauncher Grid3x3 app grid built with shell.Launcher',
+  'GFMini GolfDrag or IMU swing putting demo',
+  'CLColor StudioColorPicker tint saved to KV',
+  'MCMochiProgrammatic Canvas mascot expressions',
+  'SBShell DemoStatusBar and EdgeNavigation demo',
+  'SPSparklineCanvas mini line charts with shell.Sparkline',
+  'AMApp ManagerTwo-tap uninstall from the installed app list via browser stub',
+  'IMIMU PollPoll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable',
+  '◎FitnessTriple activity rings with IMU step estimation and simulated HR',
+  'SMSimonFour-pad colour sequence memory; best round saved to KV',
+  'DMDevice MonitorPMIC rails, die temp, IMU, WiFi/BLE and storage gauges',
+  'AIAI ChatThree-prompt chat client; browser shows a labelled demo reply',
+  'WCWeb ConfigLAN web form to set card mode and start letter',
+  'WSWebSocket EchoWebSocket echo via the scoped browser stub',
+  'Run (Ctrl/⌘+Enter)',
+  'Share',
+  'Restart',
+  'Square 480 × 480',
+  'Round 466 × 466',
+  'Safe area'
+]
+textarea: 1
+body: Skip to content
+L
+lume
+.
+Overview
+Guide
+API
+Examples
+Playground
+中文
+☼
+TRY IT IN YOUR BROWSER
+A Lume screen, right here.
+
+Pick an example and choose a square or round screen. Nothing to install.
+
+Prelude semantic simulation · Hardware APIs use stub data. Browser output cannot verify touch feel, timing, or hardware behavior. For the real device, see the guide. Guide →
+Examples
+Editor
+Firmware
+Examples
+＋
+Counter
+Tap-driven counter
+◷
+Clock
+Time and alarms
+12
+Round clock
+Round analog clock
+N
+Round dashboard
+Relative heading and level
+▦
+Snake
+Swipe to steer
+▣
+2048
+Merge the tiles
+◉
+Breakout
+Arcade paddle game
+★
+Mario
+Platform demo
+＝
+Calculator
+Everyday arithmetic
+☁
+Weather
+Forecast with sample data
+♫
+Music player
+Playback with sample tracks
+★
+StoryBook
+Three-page sample story or TF story pack
+◉
+Wheel Music
+ClickWheel UI demo, no audio
+▥
+Dashboard
+Live-style gauges
+●
+Gravity ball
+Motion experiment
+⌨
+Typewriter
+Animated text
+♥
+Heart curve
+Canvas drawing
+⌁
+Speedometer
+Motion display
+⚡
+Power demo
+Power state UI
+◴
+Watchface
+Five faces
+▚
+Tetris
+Pan, rotate, drop
+◦
+Game of Life
+Cellular automata
+ᵔ
+Desktop pet
+Feed and pet it
+↻
+Async demo
+async / await
+♬
+Piano
+Two-octave touch piano
+⊙
+Heading dial
+Inertial heading, no magnetometer
+✈
+Skyfire
+Vertical shooter
+3D
+SkyCombat 3D
+Tilt and fire in 3D
+◐
+Luna
+Explore the real lunar surface
+▴
+Invaders
+Arcade-style shooter
+✦
+Frogger
+Road and river crossing
+A
+ABC 123
+Tap-to-learn alphabet cards
+▣
+Sokoban
+10 puzzles, swipe to push
+◫
+LCD dual
+Segment-LCD catch & dodge
+▸
+Memory Match
+4x4 pair-matching card game
+✸
+Minesweeper
+10x10 grid, tap dig + long-press flag
+◉
+Golf
+Swing golf, 10 procedural holes
+▤
+Scroller
+Retained-sprite side scroller
+◈
+Raycast 3D
+Raycast maze shooter
+◉
+Fishtank
+Procedural aquarium with feeding
+o
+Fluid Particles
+IMU gravity + t

@@ -1,0 +1,24 @@
+All times 2026-12-02 Asia/Shanghai. Blind phase: 08:02:14–08:04:44.
+
+08:01:xx  git fetch origin; git status --short --branch; git rev-parse HEAD; git rev-parse origin/main
+08:02:14  Read README.md, docs/for-react-devs.md, docs/agent-guide.md; node tools/lume/lume.js --help
+08:02:27  npm ci --prefix tools/lume [skipped: tools/lume/node_modules already present]
+08:02:27  node tools/lume/lume.js create blind-test-app; read generated README.md, package.json, app.ts
+08:02:32  node tools/lume/lume.js check blind-test-app --no-emu [PASS]
+08:02:33  node tools/simulator/sim.js blind-test-app/app.js [usage, wrong entry]
+08:02:36  node tools/simulator/sim.js blind-test-app/app.ts [server started]
+08:02:49  Playwright http://localhost:8765 DOM and screenshot [Taps: 0, Doubled: 0]
+08:02:54  NODE_PATH=/home/ubuntu/.npm/_npx/705bc6b22212b352/node_modules node tools/playground/verify.mjs [PASS]
+08:03:xx  python3 -m http.server 8766 --directory website
+08:04:11  Paste generated app.ts in Playground Editor, click Run [TS parse error]
+08:04:29  Paste same app with two type annotations removed, click Run [screen screenshot]
+08:04:42  Change blind-test-app/app.ts Taps: to Clicks:; save
+08:04:44  Refresh http://localhost:8765; Playwright DOM and screenshot [Clicks: 0]
+
+Post-blind repair and verification:
+08:05:xx  Edit README.md, docs/for-react-devs.md, tools/lume/create.js
+08:05:xx  node tools/lume/lume.js create r272-retest-app; inspect generated README.md
+08:05:xx  node tools/lume/lume.js check blind-test-app --no-emu [PASS]
+08:05:xx  python3 scripts/check_website.py [PASS]
+08:05:xx  python3 scripts/gen_api_docs.py --check [PASS]
+08:05:xx  for t in tests/*.js; do node "$t" || echo "FAIL $t"; done [see tests-all-js.txt]

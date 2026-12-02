@@ -1,0 +1,17 @@
+sim loaded /home/ubuntu/lume/blind-test-app/app.ts: 27 messages
+Lume Host Simulator http://localhost:8765 (/home/ubuntu/lume/blind-test-app/app.ts)
+sim loaded /home/ubuntu/lume/blind-test-app/app.ts: 27 messages
+✘ [ERROR] Could not resolve "/home/ubuntu/lume/blind-test-app/app.ts"
+
+Error: Build failed with 1 error:
+error: Could not resolve "/home/ubuntu/lume/blind-test-app/app.ts"
+    at failureErrorWithLog (/home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:1752:15)
+    at /home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:1211:25
+    at /home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:1163:52
+    at buildResponseToResult (/home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:1209:7)
+    at /home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:1236:16
+    at responseCallbacks.<computed> (/home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:886:9)
+    at handleIncomingPacket (/home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:941:12)
+    at Socket.readFromStdout (/home/ubuntu/lume/tools/lume/node_modules/esbuild/lib/main.js:864:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)

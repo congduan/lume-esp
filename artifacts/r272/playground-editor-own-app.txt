@@ -1,0 +1,39 @@
+tail: are
+
+A loop that never ends can freeze this page; reload to recover.
+
+LIVE PREVIEW
+Editor preview
+Restart
+Screen shape
+Square 480 × 480
+Round 466 × 466
+Counter
+A little daily tally
+Dark
+Light
+TOTAL TAPS
+0
+Every touch counts
+Add one
+TAP TO INCREMENT
+
+Tap buttons or swipe the screen. Keyboard: select examples from the list.
+
+Error: Build failed with 1 error:
+app.js:4:18: ERROR: Expected "=>" but found ":"
+    at he (http://localhost:8766/playground/vendor/esbuild.js:15:56)
+    at http://localhost:8766/playground/vendor/esbuild.js:8:15075
+    at http://localhost:8766/playground/vendor/esbuild.js:8:14190
+    at x (http://localhost:8766/playground/vendor/esbuild.js:8:15030)
+    at http://localhost:8766/playground/vendor/esbuild.js:8:15347
+    at i.<computed> (http://localhost:8766/playground/vendor/esbuild.js:8:10146)
+    at T (http://localhost:8766/playground/vendor/esbuild.js:8:10957)
+    at o (http://localhost:8766/playground/vendor/esbuild.js:8:9846)
+    at i.onmessage (http://localhost:8766/playground/vendor/esbuild.js:22:1384)
+lume.
+
+JavaScript for the ESP32-S3 AMOLED.
+
+Guide
+GitHub
