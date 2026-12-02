@@ -105,6 +105,8 @@ const guardOut = execFileSync('git', [
   ':!firmware/components/lvgl/VENDOR.md',
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
+  // r274 isolated renderer prototype; the board HAL contract is unchanged.
+  ':!firmware/components/lume-render',
   ':!firmware/components/lume-engine',
   // r254: APIC cover parsing/binding lives in the mp3_decoder component.
   ':!firmware/components/mp3_decoder',
@@ -125,6 +127,7 @@ const guardOut = execFileSync('git', [
   // scripts/gen_examples_gallery.py and gated by a --check hook in
   // scripts/check_website.py (same generated-surface class as website/).
   ':!scripts/gen_examples_gallery.py', ':!scripts/check_website.py',
+  ':!scripts/r274_lvgl_audit.py',
   // r186: extracted prelude JS sources feed the build-time generator.
   ':!firmware/components/lume-engine/prelude/',
   ':!.gitignore', // already changed on origin/main after the historical guard base
