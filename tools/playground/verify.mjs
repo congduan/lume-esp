@@ -167,6 +167,19 @@ try {
     if (!/error|unexpected/i.test(await page.locator('#error').textContent())) throw Error('no compile error');
     if (errors.length) throw Error(errors.join('\n'));
   });
+  await check('fluid_sph loads from the editor source picker and renders canvas particles', async () => {
+    await page.locator('#editor-tab').click();
+    await page.locator('#source-picker').selectOption('fluid_sph');
+    const source = await page.locator('#source-code').inputValue();
+    if (!source.includes('SPH FLUID')) throw Error('editor did not load LUME_SOURCES.fluid_sph');
+    await page.locator('#run').click();
+    await page.locator('#device').getByText('SPH FLUID', { exact: true }).waitFor();
+    const canvases = await page.locator('#device canvas').count();
+    if (canvases < 1) throw Error(`fluid_sph rendered ${canvases} canvases`);
+    if (await page.locator('#error').isVisible()) throw Error(await page.locator('#error').textContent());
+    if (errors.length) throw Error(errors.join('\n'));
+    console.log(`  editor source ${source.length} chars, ${canvases} canvas node(s)`);
+  });
   await check('guided lessons load preset source, show a bilingual task card, and compile every preset', async () => {
     await page.locator('#editor-tab').click();
     // Preset markers are taken from each lesson's own source; screen render
@@ -313,9 +326,9 @@ try {
     }
     if (errors.length) throw Error(errors.join('\n'));
   });
-  // r229: keep the auto-shape 79/79 guard above intact; add an independent
+  // r229: keep the auto-shape catalog guard above intact; add an independent
   // native-466 pass so both 480 (auto) and 466 (forced round) are covered.
-  await check('all 79 examples load at native 466 without runtime errors', async () => {
+  await check('all examples load at native 466 without runtime errors', async () => {
     const names = await page.locator('.app-item').evaluateAll(items => items.map(item => item.dataset.app));
     const expected = await page.evaluate(() => Object.keys(window.LUME_SOURCES).length);
     if (names.length !== expected) throw Error(`expected ${expected} examples, got ${names.length}`);
