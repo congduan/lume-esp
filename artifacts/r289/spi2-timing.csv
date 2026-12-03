@@ -1,0 +1,6 @@
+app,std_steady_p50_us,std_steady_p95_us,std_flush_p50_us,spi2_steady_p50_us,spi2_steady_p95_us,spi2_flush_p50_us,spi2_px_p50,spi2_fps
+speedometer,1248,2449,418,2149,4242,1316,12288,"24,30,30,30"
+mario,121,212,78,120,248,76,480,"27,27,28,26"
+games_breakout,267,269,156,347,348,235,1088,"29,29,29,30"
+dashboard,13723,13974,4296,24068,24318,14641,144000,"2,2,1,2"
+invaders,2093,2424,1391,4937,9780,4235,46200,"27,26,23,23"

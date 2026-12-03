@@ -3234,3 +3234,44 @@ Accepted simplifications and K6 follow-ups:
   current dirty/changed node bounds plus removed node bounds), matching CO5300
   panel GRAM. On-device validation of CO5300 partial CASET/RASET updates and
   real QSPI/frame-latency timing remains deferred to board bring-up.
+
+# r289 K6 second cut — async double-buffered DMA + multi-rect damage + on-demand loop
+
+This round closes the three LVGL-era architectural leftovers identified in r288
+inside the `CONFIG_LUME_RENDER_ENGINE=y` path while keeping default OFF
+byte-identical (`2,055,728` Flash Code / `855,204` Flash Data / `247,191` DIRAM
+/ `16,384` IRAM / `3,052,187` total image bytes):
+
+1. **Async ping-pong double-buffered QSPI DMA (`lume_display.c`)**: reuses the
+   two pre-allocated internal DMA SRAM draw buffers (`buf1`/`buf2`, 2x19,200 B)
+   instead of allocating a third 38,400 B buffer (fixing the r288 `ON+PERF`
+   internal DMA SRAM OOM and saving 38.4 KB internal SRAM), fuses PSRAM copy +
+   RGB565 byte-swap into a single 32-bit pass (`copy_swap_rgb565`), overlaps
+   CPU band preparation with the previous band's hardware GDMA, and removes
+   `xSemaphoreTake` from the flush path so frame-end DMA overlaps with the next
+   frame's CPU work.
+2. **8-slot multi-rect damage tracking + tight arc-sweep bbox cull
+   (`lume_render.h/.c`, `lume_render_output.c`)**: upgrades single-bbox dirty
+   tracking to `lume_damage_t` (containment + `waste <= 256 px` merge +
+   Chromium-style overflow-to-bbox fallback) with per-rect clear+clip execution
+   and exact O(1) arc-sweep bounding-box culling. `speedometer` steady-state M3
+   p95 drops from `13.78 ms` (r288) to `2.45 ms` (-82.2%); `mario` and
+   `games_breakout` drop to `121 us` and `267 us` steady p50.
+3. **On-demand event-driven render loop (`lume_board.c`, `lume_ui_bridge.c`)**:
+   removes the 5 ms LVGL `drain_timer` (200 Hz wakeup + redundant I2C) and
+   `lv_timer_handler()` polling from the option-on render task, waking
+   immediately on Queue A post (`lume_lvgl_wake`) and polling CST9220 at 33 ms
+   cadence. Core 0 instruction speedups across 10 apps rise to `1.94x-2.54x`
+   over LVGL with zero pixel regression (`10/10` exact% >= r288).
+
+Deferred / remaining items:
+
+- **On-device QSPI pipeline overlap & CO5300 partial flush acceptance**:
+  default `esp32sim` completes SPI2 DMA synchronously in zero wire cycles;
+  `esp32sim --spi2-timing` confirms modeled 40 MHz QSPI overlap (`artifacts/r289/spi2-timing.csv`),
+  while real-hardware DMA overlap, TE sync, and visual inspection remain
+  deferred to board bring-up.
+- **Touch INT IRQ for true 0 Hz static idle**: CST9220 still polls at 33 ms in
+  option-on because `esp32sim` does not model touch GPIO INT timing; wiring
+  `LUME_PIN_TOUCH_INT` IRQ on hardware will eliminate the remaining 30 Hz poll
+  on static screens. Evidence: `docs/r289-report.md`, `artifacts/r289/`.

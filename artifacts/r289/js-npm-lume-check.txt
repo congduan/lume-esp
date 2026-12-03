@@ -1,0 +1,40 @@
+=== lume check examples/counter ===
+lume check examples/counter
+
+[PASS] bundle   2249 bytes (18 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[PASS] layout   R1 PASS  R2 PASS  R3 PASS  R4 PASS  R5 PASS  R6 PASS  R7 PASS
+[SKIP] perf     profile disabled
+
+screenshot: artifacts/check/counter/tft.png
+RESULT: PASS (4 steps, 0 failed; exit 0)
+CHECK_COUNTER_RC=0
+=== lume check examples/dashboard ===
+lume check examples/dashboard
+
+[PASS] bundle   42604 bytes (29 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[PASS] layout   R1 PASS  R2 PASS  R3 PASS  R4 PASS  R5 PASS  R6 PASS  R7 PASS
+[SKIP] perf     profile disabled
+
+screenshot: artifacts/check/dashboard/tft.png
+RESULT: PASS (4 steps, 0 failed; exit 0)
+CHECK_DASHBOARD_RC=0
+=== npm test --prefix tools/lume ===
+# Subtest: CLI: --scan with no spec fails with exit 1 and parseable JSON
+ok 90 - CLI: --scan with no spec fails with exit 1 and parseable JSON
+  ---
+  duration_ms: 133.80888
+  type: 'test'
+  ...
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5564.733785
+=== JS host sweep ===
+JS_SWEEP total=140 fail=0
