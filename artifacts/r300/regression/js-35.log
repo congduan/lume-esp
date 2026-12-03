@@ -1,0 +1,26 @@
+PASS rms analytic: [3,4]=sqrt(12.5), constant, 0.8 sine=0.8/sqrt(2)
+PASS peak object, absolute value, argmax and tie rule
+PASS goertzel impulse, DFT cross-check, concentration, Nyquist boundary
+PASS contract codes: -1 type, -2 length, -3 goertzel domain
+PASS subarray offset views and guard bytes
+PASS iirCoef gold: lowpass/highpass/bandpass/notch + cutoff==rate/2 boundary
+PASS iirCoef JS-oracle sweep: 4 types x 5 cutoffs x 3 Q
+PASS iirFilter DF2T step/impulse gold + zero-state restart
+PASS iir negative codes: -1 type, -2 length/layout, -3 domain
+PASS iir subarray coef/buf views and guard bytes
+PASS iirCoef peakingEQ gold + 3x3x3 double-oracle sweep
+PASS peakingEQ negative codes: missing/zero/non-finite gain, non-peaking rejection
+PASS stateful DF2T cross-chunk stream vs double oracle + stateless equivalence
+PASS stateful DC convergence: 0.000601, -0.000668, 0.000072, -0.000006, 0
+PASS stateful negative codes: -1 type, -2 layout/magic, -3 non-finite state
+PASS iirFilter 2-section cascade literal step/impulse gold
+PASS iirFilter 2/3-section cascade vs double recursion oracle
+PASS cascade state layout: 8*N slots, per-section magic and coef snapshot
+PASS stateful cascade cross-chunk oracle + stateless equivalence
+PASS iirReset flush-keeps-coef + 2-arg re-snapshot semantics
+PASS cascade negative codes: -1 type, -2 layout/length, -3 domain, -4 section count
+PASS cascade subarray state/coef views and guard bytes
+PERF 1024-sample rms mean over 2000 calls: JS=0.1035 ms native=0.0015 ms (host single sample; not ESP32-S3)
+PERF 1024-sample iirFilter mean over 2000 calls: JS=0.3045 ms native=0.0160 ms (host single sample; not ESP32-S3)
+ALL IIR CASES PASSED
+ALL DSP CASES PASSED

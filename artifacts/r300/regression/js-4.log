@@ -1,0 +1,7 @@
+PASS stub API existence (8/8 lume.* paths + GOT_IP)
+PASS no-key -1 / setKey stores ai_api_key / invalid key -1
+PASS success parse + request construction (model/stream/max_tokens/temperature)
+PASS -3 / -5 passthrough / -4 bad JSON / -4 truncated / -4 empty choices
+PASS app demo reply (labelled "demo answer" + echoed prompt, Done state)
+PASS honest global defaults (no seeded key / no fake IP)
+PASS ASCII-only UI literals

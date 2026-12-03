@@ -1,0 +1,6 @@
+PASS clock pure dial helpers and zero-padded digital time
+PASS clock one canvas repaints once per tick within the draw budget and has no NaN
+PASS clock all three HTTP time sources parse valid bodies and reject junk
+PASS clock HTTP fallback walks sources, applies success and persists a source tz offset
+PASS clock no IP defers retry; SNTP success skips HTTP entirely
+ALL CLOCK CASES PASSED (5)

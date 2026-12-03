@@ -1,0 +1,3 @@
+PASS files before: DEL -> status confirmation -> DEL -> remove
+PASS files after: DEL -> Dialog -> Delete -> remove -> Toast
+PASS files r206 frame budget: 1000-entry list draw calls=0 (budget <=240)

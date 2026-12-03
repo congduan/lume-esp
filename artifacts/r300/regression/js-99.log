@@ -1,0 +1,11 @@
+PASS shell_checkbox default contract: square box + empty glyph, whole row is the touch target
+PASS shell_checkbox label adds a right-hand text node at boxSize + 12
+PASS shell_checkbox checked state: accent fill, ASCII x glyph, dark ink
+PASS shell_checkbox parameter validation carries the Checkbox prefix (Switch style)
+PASS shell_checkbox controlled value: presses only report, never write the app state
+PASS shell_checkbox signal publish repaints ATTRs only: no createNode, no new effects
+PASS shell_checkbox theme accent / surfaceAlt / bg / text tokens drive the bound getters
+PASS shell_checkbox all UI strings are printable ASCII and no Canvas is created
+PASS shell_checkbox dispose removes root + box + glyph (+ label) and is idempotent
+PASS shell_checkbox mutation proof: removing the export or the bound value goes red
+PASS 10 shell Checkbox cases

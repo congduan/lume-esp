@@ -1,0 +1,8 @@
+PASS mario collision geometry helpers
+PASS mario coin pickup scores once and refreshes the HUD
+PASS mario an upward bump breaks a brick and awards 25
+PASS mario landing on the enemy kills it for 50; side contact damages
+PASS mario invulnerability frames and restart at zero lives
+PASS mario the flag advances the level and restores all pickups
+PASS mario canvas publishes bounded dirty rects instead of whole frames
+ALL MARIO CASES PASSED (7)

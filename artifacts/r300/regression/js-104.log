@@ -1,0 +1,8 @@
+PASS shell_slider default draw stream draws round thumb (r=18) matching ROUND_GOLDEN
+PASS shell_slider explicit roundThumb:false preserves pre-r203 square draw stream byte-for-byte
+PASS shell_slider mutation proof: golden streams reject default and legacy path changes
+PASS shell_slider default round thumb fits inside minimum 40px height track
+PASS shell_slider knobDiameter tunes the radius within the track height on default path
+PASS shell_slider params validate without corrupting the default path
+PASS shell_slider roundThumb keeps the canvas gesture target and step quantisation
+PASS 7 shell Slider cases

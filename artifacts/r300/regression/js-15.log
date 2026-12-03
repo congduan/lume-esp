@@ -1,0 +1,7 @@
+PASS calculator digit entry, leading zero and duplicate decimal point
+PASS calculator all four operations and chained precedence by immediate execution
+PASS calculator divide-by-zero latches Error until a digit clears it
+PASS calculator DEL and AC semantics
+PASS calculator float artifact convergence and 12-digit cap
+PASS calculator real UI tree: 18 pressable keys, one display canvas, bound texts
+ALL CALCULATOR CASES PASSED (6)

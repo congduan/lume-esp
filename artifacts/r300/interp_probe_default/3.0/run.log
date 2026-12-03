@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/artifacts/r300/interp_probe_default: source 257 bytes; payload 257 bytes; frame 269 bytes (source)
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5296248 bytes
+I (1769) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1905) lume-engine: app eval ok; entering event loop
+I (2666) lume-engine: engine recv RELOAD -> recycle runtime
+I (2682) lume-engine: runtime up; eval app '<embedded-demo>' (257 bytes)
+I (2703) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 74734107 + core1 50984731 insns in 3.7s wall = 34.3 Minsn/s; emulated 3.000s (720000000 cycles); 207070 exceptions, 12825 interrupts
+TFT: artifacts/r300/interp_probe_default/3.0/tft.png
+serial: artifacts/r300/interp_probe_default/3.0/serial.log

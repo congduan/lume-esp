@@ -1,0 +1,10 @@
+PASS ASCII and global-script discipline
+PASS integer Q8 math, rubber-band curve, and r291 RGB blend
+PASS Scene 0 LIST (inertia coast + overscroll pull=-27px -> bounce settled in 12 ticks)
+PASS Scene 1 DRAWER (threshold snap + velocity flick -> settled in 24 ticks)
+PASS Scene 2 PRESS (tap ripple maxR=72px + hold/release settled in 8 ticks)
+PASS Scene 3 PAGER (35% threshold + flick snap settled in 41 ticks)
+PASS real prelude 480x480 (0 idle draws, PRESS dirty=27370/69536 px)
+PASS real prelude 466x466 (0 idle draws, PRESS dirty=25908/65508 px)
+PASS registration metadata, generated bundles, and gallery card
+ALL MOBILE_MOTION TESTS PASSED

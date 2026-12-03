@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/artifacts/r300/invaders_20ms/interp: source 13437 bytes; payload 13437 bytes; frame 13449 bytes (source)
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5296248 bytes
+I (1769) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1905) lume-engine: app eval ok; entering event loop
+I (2698) lume-engine: engine recv RELOAD -> recycle runtime
+I (2716) lume-engine: runtime up; eval app '<embedded-demo>' (13437 bytes)
+I (2808) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 361317237 + core1 559948963 insns in 26.0s wall = 35.4 Minsn/s; emulated 8.000s (1920000000 cycles); 1426365 exceptions, 71254 interrupts
+TFT: artifacts/r300/invaders_20ms/interp_fast/emu/tft.png
+serial: artifacts/r300/invaders_20ms/interp_fast/emu/serial.log

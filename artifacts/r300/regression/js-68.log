@@ -1,0 +1,7 @@
+PASS prelude GESTURE thresholds stay at LVGL-derived values
+PASS render hit header mirrors the same thresholds
+PASS bridge wire IDs unchanged: anchor/align-target reuse, no new attrs/ops
+PASS no K4 hit code included by the bridge (K5 owns output wiring)
+PASS CONFIG_LUME_RENDER_ENGINE still defaults off
+PASS new K4 sources are freestanding (no LVGL / ESP-IDF includes)
+PASS lume_k4_touch harness: all source invariants green

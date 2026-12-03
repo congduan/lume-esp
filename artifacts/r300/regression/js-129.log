@@ -1,0 +1,22 @@
+[1] happy path: no bytes are ever reported as dropped
+PASS valid frame: 1 DATA, 0 ERR, 0 dropped bytes
+[2] garbage between frames: bad-magic + sliding-window resync
+PASS garbage: bad-magic emitted, both valid frames still delivered
+PASS garbage: 15 discarded bytes reported to the firmware log
+[3] one byte dropped in payload: bad-CRC then next frame recovers
+PASS byte drop: bad-crc on frame A, frame B parsed intact
+PASS byte drop: 11 discarded bytes reported
+[4] torn frame followed by a NEW frame (no device timeout)
+PASS torn frame: body swallows the next magic, resync recovers the one after
+PASS torn frame: 28 discarded bytes reported
+[5] timeout abort preserves the rolling magic window
+PASS abort setup: parser stranded in ST_BODY with 5/9 bytes
+PASS abort: staged PSRAM released, state returns to RESYNC
+PASS abort: 5 stranded bytes counted as dropped
+PASS abort: new frame whose magic straddled the timeout is parsed
+[6] abort from ST_HDR counts header fragments only
+PASS abort setup: parser stranded in ST_HDR with 2/8 bytes
+PASS abort: 2 stranded header bytes counted
+[7] control frames keep working with the new accounting
+PASS PAUS/RESM/BACK emit control events with zero dropped bytes
+usb_reliability: 14 checks, 0 failures

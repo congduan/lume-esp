@@ -1,0 +1,5 @@
+PASS stub API existence (19/19 lume.* paths are functions)
+PASS signal refresh path (PMIC/IMU/net/BLE/storage -> text signals, 5 press targets)
+PASS 480 geometry (canvas=196x140,196x140, cards=4x204x127, minFont=12)
+PASS 466 geometry (canvas=190x136,190x136, cards=4x143x101, minFont=12)
+PASS ASCII-only source

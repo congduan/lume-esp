@@ -1,0 +1,51 @@
+PASS launcher_grid static: shell.js imported by the documented relative path
+PASS launcher_grid static: round SafeArea and vector Canvas icons (no single-letter c.text glyphs)
+PASS launcher_grid static: explicit 12-app literal list rendered in 3x4 grid, all real examples
+PASS launcher_grid static: 12 distinct vector icons with staggered greens and unified tonal rings
+PASS launcher_grid static: SNTP wall clock falls back honestly to --:-- when unsynced
+PASS launcher_grid static: EdgeNavigation indicator disabled (canvas lock)
+PASS launcher_grid static: canvas budget constants are explicit and correct (12 x 48x48 = 27648 <= 230400)
+PASS launcher_grid static: onLaunch host callback records id and updates status
+PASS launcher_grid static: onBack host handler returns true (editing-state fallback)
+PASS launcher_grid static: status header shows EDIT when editing and clock otherwise
+PASS launcher_grid static: shell.Launcher setEditing notifies onEditingChange at both change points
+PASS launcher_grid static: LauncherProps declares the onEditingChange callback
+PASS launcher_grid static: app wires edit toggle, tile swap, and back-out into editing signal
+PASS launcher_grid static: custom theme sets primary / surface / accent / text
+PASS launcher_grid static: entire app file is ASCII-only (r64)
+PASS launcher_grid static: entire harness file is ASCII-only (r64)
+PASS launcher_grid static: UI string literals ASCII-only (r64)
+PASS launcher_grid static: Text fontSize limited to bundled 14/20/32 faces
+PASS launcher_grid static: playground sources/launcher_grid.js byte-identical to the example
+PASS launcher_grid static: launcher_grid is in the 81-app playground manifest
+PASS launcher_grid static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS launcher_grid mutation: drop the shell import -> FAIL as expected
+PASS launcher_grid mutation: letter placeholder returns -> FAIL as expected
+PASS launcher_grid mutation: nonexistent fake app slips into list -> FAIL as expected
+PASS launcher_grid mutation: three greens collapse to one shade -> FAIL as expected
+PASS launcher_grid mutation: unsynced wall clock fallback removed -> FAIL as expected
+PASS launcher_grid mutation: indicator re-enabled (two extra edge canvases) -> FAIL as expected
+PASS launcher_grid mutation: icon size drifts off 48 -> FAIL as expected
+PASS launcher_grid mutation: drop onLaunch host callback -> FAIL as expected
+PASS launcher_grid mutation: drop onBack host handler -> FAIL as expected
+PASS launcher_grid mutation: status stops following EDIT/clock -> FAIL as expected
+PASS launcher_grid mutation: shell drops onEditingChange notification -> FAIL as expected
+PASS launcher_grid mutation: LauncherProps drops onEditingChange declaration -> FAIL as expected
+PASS launcher_grid mutation: app drops back-out edit reset -> FAIL as expected
+PASS launcher_grid mutation: custom theme is dropped -> FAIL as expected
+PASS launcher_grid mutation: a non-ASCII byte slips into file -> FAIL as expected
+PASS launcher_grid mutation: a non-ASCII byte slips into harness -> FAIL as expected
+PASS launcher_grid mutation: a CJK UI literal slips in -> FAIL as expected
+PASS launcher_grid mutation: font size escapes bundled faces -> FAIL as expected
+PASS launcher_grid mutation: playground generated source drifts -> FAIL as expected
+PASS launcher_grid mutation: playground manifest drops launcher_grid -> FAIL as expected
+PASS launcher_grid mutation: a firmware/runtime/CLI file changes after 3514c76 -> FAIL as expected
+PASS launcher_grid live: root node exists with an exact 12-icon canvas budget (27648 px <= 230400 px)
+PASS launcher_grid live: SNTP wall clock displays HH:MM when synced and --:-- when unsynced
+PASS launcher_grid live: tile onPress drives onLaunch host callback for all 12 real apps
+PASS launcher_grid live: edit mode swaps two tiles and EdgeNavigation back exits edit mode
+PASS launcher_grid live: shutdown clears all effects and timers
+PASS launcher_grid live mutation: live: indicator re-enabled -> two extra canvases -> FAIL as expected
+PASS launcher_grid live mutation: live: onLaunch host callback dropped -> status stays READY -> FAIL as expected
+PASS launcher_grid live mutation: live: tile swap disabled in edit mode -> FAIL as expected
+ALL LAUNCHER GRID HARNESS CASES PASSED

@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/artifacts/r300/stress_probe: source 257 bytes; payload 257 bytes; frame 269 bytes (source)
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5296248 bytes
+I (1769) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1905) lume-engine: app eval ok; entering event loop
+I (2666) lume-engine: engine recv RELOAD -> recycle runtime
+I (2682) lume-engine: runtime up; eval app '<embedded-demo>' (257 bytes)
+I (2769) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 106543191 + core1 76244227 insns in 13.9s wall = 13.1 Minsn/s; emulated 8.000s (1920000000 cycles); 325518 exceptions, 29552 interrupts
+TFT: artifacts/r300/stress_probe/current/tft.png
+serial: artifacts/r300/stress_probe/current/serial.log

@@ -1,0 +1,5 @@
+PASS sparkline_demo the real app mounts three distinct sparkline canvases
+PASS sparkline_demo the 300 ms timer keeps a fixed-width window and updates the N label
+PASS sparkline_demo PAUSE stops the stream and the button becomes RESUME
+PASS sparkline_demo the three charts use their declared geometry inside the safe square
+ALL SPARKLINE_DEMO CASES PASSED (4)

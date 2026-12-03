@@ -1,0 +1,6 @@
+PASS typewriter segment offsets and render() boundaries
+PASS typewriter the cursor blinks only while typing and disappears when done
+PASS typewriter tick advances a segment and skip jumps to its final character
+PASS typewriter tap-to-skip and tap-to-replay are driven by the card button
+PASS typewriter only integer position signals are written in the tick path
+ALL TYPEWRITER CASES PASSED (5)

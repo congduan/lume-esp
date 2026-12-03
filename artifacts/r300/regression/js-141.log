@@ -1,0 +1,8 @@
+PASS stub API existence (8/8 lume.* paths + GOT_IP)
+PASS honest defaults (no preset -> _connect -3 / state 0; scoped preset only)
+PASS return codes (-1 URL / -1 third / -1 bad data / 0 send / 0 close)
+PASS prelude callbacks: open -> async text echo -> binary echo -> close
+PASS app full flow (GOT_IP -> connect -> send -> echo -> received)
+PASS honest app without preset (no GOT_IP -> no connection attempt)
+PASS registration metadata (81 apps / square / ASCII icon / generated artifacts)
+PASS ASCII-only UI literals

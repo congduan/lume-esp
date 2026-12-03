@@ -1,0 +1,4 @@
+PASS collision, waves, upgrade cycle, invulnerability, player limits
+EVIDENCE skyfire active max 70/240, over 0 draws in 10 ticks, dt 33->100->33
+PASS real prelude, 60s smoke, draw max 70/240, fixed pools, idle 0-draw
+ALL SKYFIRE HARNESS CASES PASSED

@@ -1,0 +1,2 @@
+PASS r248 dashboard retained paths: 3 uploads / 20 segments / 0 JS static geometry rebuilds per painted frame
+EVIDENCE r248 before=120 JS line calls per 15 painted frames [p0:3frames/1lines(3) p1:9frames/10lines(90) p2:3frames/9lines(27)] -> after=0; 24 live fillRect calls unchanged; 42 live Sparkline batches unchanged

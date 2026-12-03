@@ -1,0 +1,24 @@
+PASS fitness static: shell.js imported by documented relative path
+PASS fitness static: triple concentric rings drawn at r=207/187/167 with fine 12-o-clock tick lines
+PASS fitness static: companion cards display target/context values (ZONE2 avg and 410/500 kcal)
+PASS fitness static: honest SIM battery fallback (85% SIM when lume.system.battery absent)
+PASS fitness static: thousands formatter and IMU step threshold algorithm present
+PASS fitness static: entire app file is ASCII-only (r64)
+PASS fitness static: UI string literals ASCII-only (r64)
+PASS fitness static: playground sources/fitness.js byte-identical to example
+PASS fitness static: fitness is in the 81-app playground manifest
+PASS fitness static: firmware/ runtime/ tools/lume/ identical to 3514c76
+PASS fitness mutation: drop shell import -> FAIL as expected
+PASS fitness mutation: inner ring dropped -> FAIL as expected
+PASS fitness mutation: ZONE2 avg target removed -> FAIL as expected
+PASS fitness mutation: SIM label removed from battery readout -> FAIL as expected
+PASS fitness mutation: thousands formatter dropped -> FAIL as expected
+PASS fitness mutation: playground source drifts -> FAIL as expected
+PASS fitness mutation: manifest drops fitness -> FAIL as expected
+PASS fitness live: ring fractions, thousands formatting, SIM battery and <= 240 frame draws
+PASS fitness live: companion cards toggle hero focus between STEPS / HEART / BURN
+PASS fitness live: IMU peak-threshold step counter increments steps with debounce
+PASS fitness live: shutdown clears all effects and timers
+PASS fitness live mutation: live: fmtThousands drops comma -> FAIL as expected
+PASS fitness live mutation: live: IMU debounce removed -> FAIL as expected
+ALL FITNESS HARNESS CASES PASSED

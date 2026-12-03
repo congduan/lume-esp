@@ -1,0 +1,12 @@
+PASS shell_stepper default contract: three equal segments, centered value, theme fills
+PASS shell_stepper value clamps to [min,max]; non-finite reads fall back to min
+PASS shell_stepper step decides decimal places and integer math kills float drift
+PASS shell_stepper parameter validation carries the Stepper prefix (Slider style)
+PASS shell_stepper controlled value: presses only report, never write the app state
+PASS shell_stepper onChange payload is the clamped +/- step, including at the bounds
+PASS shell_stepper signal publish repaints ATTRs only: no createNode, no new effects
+PASS shell_stepper theme accent / surfaceAlt / bg / text tokens drive the bound getters
+PASS shell_stepper all UI strings are printable ASCII and no Canvas is created
+PASS shell_stepper dispose removes root + segments + labels through the cleanup chain
+PASS shell_stepper mutation proof: removing the export or the bound value goes red
+PASS 11 shell Stepper cases

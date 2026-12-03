@@ -1,0 +1,7 @@
+PASS text_color_attr hex literal posts ATTR_TEXT_COLOR exactly once
+PASS text_color_attr named theme colour repaints on theme.set via the owned effect
+PASS text_color_attr bound getter repaints on its own signal
+PASS text_color_attr Text without color sends no ATTR_TEXT_COLOR (board default white)
+PASS text_color_attr non-Text node does not claim the text-colour ATTR
+PASS text_color_attr invalid Text colour is rejected before the wire
+ALL TEXT COLOR ATTR CASES PASSED

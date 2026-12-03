@@ -1,0 +1,13 @@
+PASS shell_segmented options enforce 2..6 segments, array shape and printable ASCII labels
+PASS shell_segmented object options expose label + optional app payload
+PASS shell_segmented controlled numeric value selects exactly one segment without storing state
+PASS shell_segmented whole segments are the press targets; root is not a duplicate hot zone
+PASS shell_segmented signal getter repaint emits attributes only, never createNode
+PASS shell_segmented theme accent / surfaceAlt tokens drive the fills dynamically
+PASS shell_segmented segment labels are rendered as printable ASCII Text attributes
+PASS shell_segmented ink getters put dark text on the accent segment and theme text elsewhere
+PASS shell_segmented r257: selected-segment ink posts ATTR_TEXT_COLOR and repaints on theme.set
+PASS shell_segmented height bounds, 48px default touch target, <=12 radius and 2px gap
+PASS shell_segmented dispose removes root + segments + labels through the cleanup chain
+PASS shell_segmented mutation proof: deleting the implementation or its bound styles goes red
+PASS 12 shell SegmentedControl cases

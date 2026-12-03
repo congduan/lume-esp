@@ -1,0 +1,6 @@
+PASS app_manager rows mirror lume.apps.entries() with a live count
+PASS app_manager first tap only arms the confirmation, nothing is removed
+PASS app_manager second tap removes, clears the arm and rebuilds the list
+PASS app_manager a failed remove is reported and the row stays
+PASS app_manager HEADER home button and BACK both route to the shell
+ALL APP_MANAGER CASES PASSED (5)

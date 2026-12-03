@@ -1,0 +1,9 @@
+PASS simon deterministic sequence + per-round +1
+PASS simon clear advances / wrong ends + reveals correct pad
+PASS simon negative: replay input suppressed + range guards
+PASS simon KV best: 10-char key, read / write / record update
+PASS simon speed ramp: monotonic with finite 180ms / 2-tick floor
+PASS simon audio: 4 legal pitches, finite PCM, no-audio + error degrade
+PASS simon budget: 230400 logical / 217156 native, spans in circle, 480 shim no-op
+PASS simon prelude_runner: eval + replay gesture suppression at 480 / 466
+ALL tests/simon.js PASS

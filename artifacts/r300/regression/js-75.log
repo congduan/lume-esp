@@ -1,0 +1,6 @@
+PASS mochi blinkAt is a clamped triangular window
+PASS mochi samplePose encodes distinct expressions and natural blinks
+PASS mochi software rasterizer samplers are deterministic and bounded
+PASS mochi state cycling wraps and tick exponentially smooths toward the pose
+PASS mochi draw pipeline emits bounded fillRect/line calls with no NaN
+ALL MOCHI CASES PASSED (5)

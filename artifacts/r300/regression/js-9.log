@@ -1,0 +1,56 @@
+PASS payload 1 zlib: real inflate text, byte counts, ratio and ZLIB label
+PASS payload 2 raw: real inflate text, byte counts, ratio and RAW label
+PASS payload 3 truncated zlib is a REAL -2 (not -1), rendered as ERR -2
+PASS injected -1 / -2 / -3 render numerically; 0 is OK, never ERR 0
+PASS NEXT cycles three payloads and wraps; format labels follow the cycle
+PASS default host stub (no options.compress) renders ERR -3, no fake success
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 / no truthy branch; real inflate call present
+PASS text truncation to 120 chars + "..." is declared and implemented
+PASS header declares LUME_MAX_NODES budget and app is a plain global script
+PASS static tree <= 20 nodes
+PASS playground manifest includes archive_view
+PASS generated playground source is byte-identical to the example
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'firmware/components/lume-board/Kconfig.projbuild',
++   'firmware/components/lume-board/lume_te_sync.h',
++   'firmware/components/lume-ui-bridge/lume_render_anim.h',
++   'firmware/components/lume-ui-bridge/lume_render_suppress.h',
++   'firmware/components/lume-ui-bridge/lume_wake_edge.h',
++   'firmware/sdkconfig.r299-orig-off'
++ ]
+- []
+
+    at /home/ubuntu/lume/tests/archive_view.js:204:10
+    at check (/home/ubuntu/lume/tests/archive_view.js:73:28)
+    at Object.<anonymous> (/home/ubuntu/lume/tests/archive_view.js:203:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'firmware/components/lume-board/Kconfig.projbuild',
+    'firmware/components/lume-board/lume_te_sync.h',
+    'firmware/components/lume-ui-bridge/lume_render_anim.h',
+    'firmware/components/lume-ui-bridge/lume_render_suppress.h',
+    'firmware/components/lume-ui-bridge/lume_wake_edge.h',
+    'firmware/sdkconfig.r299-orig-off'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.1

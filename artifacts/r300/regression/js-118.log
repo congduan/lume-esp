@@ -1,0 +1,6 @@
+PASS speedometer speed clamp, angle domain and polar mapping
+PASS speedometer needle boxes stay inside the dial and away from the ticks
+PASS speedometer first frame paints the dial; later frames use two bounded rects
+PASS speedometer demo tick smooths speed, accumulates trip and persists every 10 s
+PASS speedometer start/pause/resume own the 20 ms timer and persist the trip
+ALL SPEEDOMETER CASES PASSED (5)

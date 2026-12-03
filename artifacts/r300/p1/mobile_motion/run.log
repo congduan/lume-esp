@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/examples/mobile_motion: source 15284 bytes; payload 15284 bytes; frame 15296 bytes (source)
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5296312 bytes
+I (1769) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1905) lume-engine: app eval ok; entering event loop
+I (2699) lume-engine: engine recv RELOAD -> recycle runtime
+I (2716) lume-engine: runtime up; eval app '<embedded-demo>' (15284 bytes)
+I (2806) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 67409006 + core1 116921698 insns in 5.0s wall = 36.7 Minsn/s; emulated 8.000s (1920000000 cycles); 344804 exceptions, 27039 interrupts
+TFT: artifacts/r300/p1/mobile_motion/tft.png
+serial: artifacts/r300/p1/mobile_motion/serial.log

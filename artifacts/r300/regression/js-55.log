@@ -1,0 +1,7 @@
+PASS image_gallery readImageBytes prefers a mounted Sd, falls back to Fs, then null
+PASS image_gallery no Sd mounted clears the card path without throwing
+PASS image_gallery cardInfoText formats MB and reports NO CARD on a negative result
+PASS image_gallery buildTiles keeps the PNG probe and decodes both stored images
+PASS image_gallery a decoder failure falls back to a direct Image tile
+PASS image_gallery two 48px nav buttons wrap the active index in both directions
+ALL IMAGE_GALLERY CASES PASSED (6)

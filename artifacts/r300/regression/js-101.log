@@ -1,0 +1,5 @@
+PASS shell_demo demo source imports shell.js and declares the controlled contract
+PASS shell_demo three whole-segment press targets mount with no extra Canvas
+PASS shell_demo pressing a segment writes the page signal and updates Text in place
+PASS shell_demo mutation proof: breaking the onChange write-back goes red
+PASS 4 shell demo cases

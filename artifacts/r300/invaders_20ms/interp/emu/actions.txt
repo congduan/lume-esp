@@ -1,0 +1,4 @@
+2.500 serial-file artifacts/r300/invaders_20ms/interp/emu/app.frame.part-aa
+2.510 serial-file artifacts/r300/invaders_20ms/interp/emu/app.frame.part-ab
+2.520 serial-file artifacts/r300/invaders_20ms/interp/emu/app.frame.part-ac
+2.530 serial-file artifacts/r300/invaders_20ms/interp/emu/app.frame.part-ad
