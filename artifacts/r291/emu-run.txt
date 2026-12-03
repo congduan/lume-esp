@@ -1,0 +1,171 @@
+=== counter ===
+bundle /home/ubuntu/lume/examples/counter: source 2249 bytes; payload 2249 bytes; frame 2261 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2665) lume-engine: engine recv RELOAD -> recycle runtime
+I (2678) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (2709) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 92011519 + core1 60188029 insns in 4.0s wall = 37.7 Minsn/s; emulated 8.000s (1920000000 cycles); 263820 exceptions, 21368 interrupts
+TFT: artifacts/r291/emu-on/counter/tft.png
+serial: artifacts/r291/emu-on/counter/serial.log
+I (2668) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2668) lume-render-out: transition: overlay created (480x480) snapshot
+I (2669) lume-render-out: transition: covered (snapshot ready)
+I (2927) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (2928) lume-render-out: transition: snapshot buffer released
+EMU_PASS counter
+=== dashboard ===
+bundle /home/ubuntu/lume/examples/dashboard: source 42604 bytes; payload 42604 bytes; frame 42616 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2773) lume-engine: engine recv RELOAD -> recycle runtime
+I (2786) lume-engine: runtime up; eval app '<embedded-demo>' (42604 bytes)
+I (2976) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 135435184 + core1 110626053 insns in 6.8s wall = 35.9 Minsn/s; emulated 8.000s (1920000000 cycles); 447331 exceptions, 24239 interrupts
+TFT: artifacts/r291/emu-on/dashboard/tft.png
+serial: artifacts/r291/emu-on/dashboard/serial.log
+I (2775) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2776) lume-render-out: transition: overlay created (480x480) snapshot
+I (2777) lume-render-out: transition: covered (snapshot ready)
+I (3185) lume-render-out: transition: revealed (overlay removed, frames=12, mode=snapshot)
+I (3186) lume-render-out: transition: snapshot buffer released
+EMU_PASS dashboard
+=== watchface ===
+bundle /home/ubuntu/lume/examples/watchface: source 13542 bytes; payload 13542 bytes; frame 13554 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2697) lume-engine: engine recv RELOAD -> recycle runtime
+I (2710) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (2892) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 227820100 + core1 112863845 insns in 8.7s wall = 39.2 Minsn/s; emulated 8.000s (1920000000 cycles); 393305 exceptions, 22528 interrupts
+TFT: artifacts/r291/emu-on/watchface/tft.png
+serial: artifacts/r291/emu-on/watchface/serial.log
+I (2700) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2700) lume-render-out: transition: overlay created (480x480) snapshot
+I (2701) lume-render-out: transition: covered (snapshot ready)
+I (3177) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (3178) lume-render-out: transition: snapshot buffer released
+EMU_PASS watchface
+=== launcher_grid ===
+bundle /home/ubuntu/lume/examples/launcher_grid: source 46310 bytes; payload 46310 bytes; frame 46322 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2784) lume-engine: engine recv RELOAD -> recycle runtime
+I (2796) lume-engine: runtime up; eval app '<embedded-demo>' (46310 bytes)
+I (3017) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 114084417 + core1 106274939 insns in 6.0s wall = 37.0 Minsn/s; emulated 8.000s (1920000000 cycles); 436532 exceptions, 21752 interrupts
+TFT: artifacts/r291/emu-on/launcher_grid/tft.png
+serial: artifacts/r291/emu-on/launcher_grid/serial.log
+I (2786) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2787) lume-render-out: transition: overlay created (480x480) snapshot
+I (2787) lume-render-out: transition: covered (snapshot ready)
+I (3242) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (3243) lume-render-out: transition: snapshot buffer released
+EMU_PASS launcher_grid
+=== controls_demo ===
+bundle /home/ubuntu/lume/examples/controls_demo: source 37129 bytes; payload 37129 bytes; frame 37141 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2762) lume-engine: engine recv RELOAD -> recycle runtime
+I (2774) lume-engine: runtime up; eval app '<embedded-demo>' (37129 bytes)
+I (2933) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 102596791 + core1 92796599 insns in 5.5s wall = 35.6 Minsn/s; emulated 8.000s (1920000000 cycles); 389854 exceptions, 21914 interrupts
+TFT: artifacts/r291/emu-on/controls_demo/tft.png
+serial: artifacts/r291/emu-on/controls_demo/serial.log
+I (2764) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2765) lume-render-out: transition: overlay created (480x480) snapshot
+I (2765) lume-render-out: transition: covered (snapshot ready)
+I (3151) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (3152) lume-render-out: transition: snapshot buffer released
+EMU_PASS controls_demo
+=== speedometer ===
+bundle /home/ubuntu/lume/examples/speedometer: source 3905 bytes; payload 3905 bytes; frame 3917 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2666) lume-engine: engine recv RELOAD -> recycle runtime
+I (2679) lume-engine: runtime up; eval app '<embedded-demo>' (3905 bytes)
+I (2728) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 232664797 + core1 90847049 insns in 8.0s wall = 40.4 Minsn/s; emulated 8.000s (1920000000 cycles); 332750 exceptions, 22653 interrupts
+TFT: artifacts/r291/emu-on/speedometer/tft.png
+serial: artifacts/r291/emu-on/speedometer/serial.log
+I (2668) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2669) lume-render-out: transition: overlay created (480x480) snapshot
+I (2670) lume-render-out: transition: covered (snapshot ready)
+I (2948) lume-render-out: transition: revealed (overlay removed, frames=10, mode=snapshot)
+I (2949) lume-render-out: transition: snapshot buffer released
+EMU_PASS speedometer
+=== games_breakout ===
+bundle /home/ubuntu/lume/examples/games_breakout: source 4422 bytes; payload 4422 bytes; frame 4434 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2675) lume-engine: engine recv RELOAD -> recycle runtime
+I (2688) lume-engine: runtime up; eval app '<embedded-demo>' (4422 bytes)
+I (2746) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 108776684 + core1 107938684 insns in 6.8s wall = 31.9 Minsn/s; emulated 8.000s (1920000000 cycles); 356691 exceptions, 24450 interrupts
+TFT: artifacts/r291/emu-on/games_breakout/tft.png
+serial: artifacts/r291/emu-on/games_breakout/serial.log
+I (2678) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2678) lume-render-out: transition: overlay created (480x480) snapshot
+I (2679) lume-render-out: transition: covered (snapshot ready)
+I (2963) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (2964) lume-render-out: transition: snapshot buffer released
+EMU_PASS games_breakout
+=== mario ===
+bundle /home/ubuntu/lume/examples/mario: source 8945 bytes; payload 8945 bytes; frame 8957 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2686) lume-engine: engine recv RELOAD -> recycle runtime
+I (2699) lume-engine: runtime up; eval app '<embedded-demo>' (8945 bytes)
+I (2767) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 112567009 + core1 427143758 insns in 15.4s wall = 35.1 Minsn/s; emulated 8.000s (1920000000 cycles); 801428 exceptions, 29758 interrupts
+TFT: artifacts/r291/emu-on/mario/tft.png
+serial: artifacts/r291/emu-on/mario/serial.log
+I (2689) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2689) lume-render-out: transition: overlay created (480x480) snapshot
+I (2690) lume-render-out: transition: covered (snapshot ready)
+I (2983) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (2984) lume-render-out: transition: snapshot buffer released
+EMU_PASS mario
+=== invaders ===
+bundle /home/ubuntu/lume/examples/invaders: source 12503 bytes; payload 12503 bytes; frame 12515 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2697) lume-engine: engine recv RELOAD -> recycle runtime
+I (2710) lume-engine: runtime up; eval app '<embedded-demo>' (12503 bytes)
+I (2794) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 155780442 + core1 332236558 insns in 13.6s wall = 36.0 Minsn/s; emulated 8.000s (1920000000 cycles); 816337 exceptions, 30443 interrupts
+TFT: artifacts/r291/emu-on/invaders/tft.png
+serial: artifacts/r291/emu-on/invaders/serial.log
+I (2699) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2700) lume-render-out: transition: overlay created (480x480) snapshot
+I (2700) lume-render-out: transition: covered (snapshot ready)
+I (3010) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (3011) lume-render-out: transition: snapshot buffer released
+EMU_PASS invaders
+=== pet ===
+bundle /home/ubuntu/lume/examples/pet: source 10004 bytes; payload 10004 bytes; frame 10016 bytes (source)
+I (1704) lume-engine: engine task up (pinned core 1), PSRAM free=5314664 bytes
+I (1776) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1909) lume-engine: app eval ok; entering event loop
+I (2687) lume-engine: engine recv RELOAD -> recycle runtime
+I (2700) lume-engine: runtime up; eval app '<embedded-demo>' (10004 bytes)
+I (2795) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 98149997 + core1 97304426 insns in 5.3s wall = 36.7 Minsn/s; emulated 8.000s (1920000000 cycles); 338879 exceptions, 22195 interrupts
+TFT: artifacts/r291/emu-on/pet/tft.png
+serial: artifacts/r291/emu-on/pet/serial.log
+I (2689) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2690) lume-render-out: transition: overlay created (480x480) snapshot
+I (2690) lume-render-out: transition: covered (snapshot ready)
+I (3016) lume-render-out: transition: revealed (overlay removed, frames=13, mode=snapshot)
+I (3017) lume-render-out: transition: snapshot buffer released
+EMU_PASS pet
+EMU_TOTAL=10 FAIL=0

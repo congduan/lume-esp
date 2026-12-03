@@ -1,0 +1,541 @@
+=== PASS tests/abc123.js ===
+PASS four-mode cycle, random bag and vertical Aa source
+PASS static background across all cards and modes
+ALL ABC123 HARNESS CASES PASSED
+=== PASS tests/adc_meter.js ===
+PASS MUTATION touch a tracked firmware file -> diff predicate FAILS
+PASS MUTATION raw=4096 -> normal render predicate FAILS (already shown live)
+PASS adc_meter harness: all live, static and mutation checks green
+=== PASS tests/ai_chat.js ===
+PASS app demo reply (labelled "demo answer" + echoed prompt, Done state)
+PASS honest global defaults (no seeded key / no fake IP)
+PASS ASCII-only UI literals
+=== PASS tests/ai.js ===
+request construction + key storage: PASS
+HTTP error + timeout + bad JSON + truncation: PASS
+Node local POST round trip: PASS
+=== PASS tests/alloc_inject.js ===
+teardown: net=0 live=0
+RESULT: PASS
+PASS alloc_inject: countdown OOM -> deterministic failure, counter consistent, no crash
+=== PASS tests/animation_mapping.js ===
+PASS onComplete registered and dispatched through reverse event hook
+PASS same-property replacement discards old completion
+PASS color animation rejected
+=== PASS tests/app_manager.js ===
+PASS app_manager a failed remove is reported and the row stays
+PASS app_manager HEADER home button and BACK both route to the shell
+ALL APP_MANAGER CASES PASSED (5)
+=== PASS tests/apps.js ===
+PASS apps embedded home launches a tile and keeps BACK at the root
+PASS apps embedded home shows an empty state with no apps
+PASS 15 multi-app cases
+=== PASS tests/archive_view.js ===
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS archive_view harness: all live, static and mutation checks green
+=== PASS tests/async_jobs.js ===
+async jobs host prelude: PASS
+=== PASS tests/aurora_clock.js ===
+PASS clock text changes on minute boundary only
+PASS prelude/no IMU, per-frame draw calls max=11, ripple <=35 (budget <=240)
+ALL AURORA CLOCK CASES PASSED
+=== PASS tests/ble.js ===
+PASS negative read() status is handled by the app
+PASS onPause / shutdown stops advertising
+PASS failed start() is surfaced without starting the poll timer
+=== PASS tests/board_abi.js ===
+PASS board_abi: 4-op layout + stub + registration/query semantics
+PASS board_abi.c compiled and ran with exit 0
+board_abi: ALL CHECKS PASSED
+=== PASS tests/board_id.js ===
+PASS board_id live mutation: number stub -> type check FAIL as expected
+PASS board_id live mutation: native deleted -> getter FAIL as expected
+ALL BOARD_ID HARNESS CASES PASSED
+=== PASS tests/calculator.js ===
+PASS calculator float artifact convergence and 12-digit cap
+PASS calculator real UI tree: 18 pressable keys, one display canvas, bound texts
+ALL CALCULATOR CASES PASSED (6)
+=== PASS tests/canvas_mapping.js ===
+PASS r221 singleBuffer: mixed-pool refund is exact and repeat removal is a no-op
+PASS r221 singleBuffer: removing the 1x member of a mixed pool frees exactly 1x
+PASS r221 singleBuffer: C engine and bridge wire work==front and 1x budget
+=== PASS tests/canvas_prims.js ===
+PASS prelude emits fillCircle/fillEllipse/ellipse draw records
+PASS Playground prelude snapshot matches firmware source
+=== PASS tests/clickwheel.js ===
+PASS clickwheel angle, taps, sparse trajectory, independent mounts and dispose
+=== PASS tests/clock.js ===
+PASS clock HTTP fallback walks sources, applies success and persists a source tz offset
+PASS clock no IP defers retry; SNTP success skips HTTP entirely
+ALL CLOCK CASES PASSED (5)
+=== PASS tests/clock_round.js ===
+PASS clock_round pure angles, prelude, 17 calls/frame, 60-second tick smoke
+=== PASS tests/color_demo.js ===
+PASS color_demo live selection tints circle rectangle and text and HEX; mutation FAIL as expected
+PASS color_demo SAVE writes KV; next launch restores selection; mutation FAIL as expected
+ALL COLOR_DEMO CASES PASSED
+=== PASS tests/colorpicker.js ===
+PASS colorpicker confirm, dismiss, and pause cleanup; mutation FAIL as expected
+PASS colorpicker callbacks validated before mounting; mutation FAIL as expected
+ALL COLORPICKER CASES PASSED
+=== PASS tests/compass.js ===
+PASS compass mode toggle returns to demo, badge clears
+PASS compass honest wording: inertial/relative only, no north promise in UI
+PASS compass host harness: 10/10 assertions
+=== PASS tests/compress.js ===
+ALL OK
+PERF Node zlib.inflateSync baseline 200x 111530B: 288ms (sink=22306000, native C, host only)
+FIXTURES raw/zlib sizes: text=69/75B random=70025B big=5391B big-zlib=5397B
+=== PASS tests/confirm_sweep.js ===
+PASS confirm_sweep live mutation: power Cancel with onPress -> FAIL as expected
+PASS confirm_sweep live mutation: BLE Cancel with onPress -> FAIL as expected
+ALL CONFIRM SWEEP HARNESS CASES PASSED
+=== PASS tests/control_center.js ===
+PASS control_center live mutation: live: volume stops wrapping at 10 -> FAIL as expected
+PASS control_center live mutation: live: RESET forgets brightness -> FAIL as expected
+ALL CONTROL CENTER HARNESS CASES PASSED
+=== PASS tests/controls_demo.js ===
+PASS controls_demo mutation: a firmware file changes vs the r176 feat commit -> FAIL as expected
+PASS controls_demo mutation: the prelude changes vs 3514c76 -> FAIL as expected
+ALL CONTROLS DEMO HARNESS CASES PASSED
+=== PASS tests/create_failure.js ===
+PASS: create-failed notice disposes signal effects and warns once
+PASS: Canvas failure latches dead id and native attrs become no-op
+=== PASS tests/crypto_check.js ===
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS crypto_check harness: all live, static and mutation checks green
+=== PASS tests/crypto.js ===
+PASS error contract: -1 type / -2 length, no exceptions
+PERF host single sample (20000x 60B): native=29ms js=1687ms ratio=58.2x (sink=1966913649, NOT ESP32-S3)
+ALL OK
+=== PASS tests/dashboard_round.js ===
+PASS dashboard_round SIM prelude, 81 calls/frame (<=240)
+PASS dashboard_round IMU prelude, 88 calls/frame (<=240)
+PASS dashboard_round relative heading, 360-deg cardinals, and linear level mapping
+=== PASS tests/decode.js ===
+PASS decode 2x2 -> 4x4 nearest + -> 1x1 centre tap
+PASS decode pixels fed into lume.imgscale.scale, bits preserved
+PASS error codes -1/-2 (type, dimensions, 480 cap, corrupt input)
+=== PASS tests/design_token_audit.js ===
+ACCEPTED [square] wordle examples/wordle/app.js (View#1/View#6/View#28/Button#35) letter-icon: got="M" req=non-placeholder icon or descriptive label text="M" -- shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder (r234 settings precedent)
+PASS zero unaccepted DESIGN-TOKENS violations
+AUDIT apps=80 violations=0 (round=0 square=0) accepted=163 (round=59 square=104)
+=== PASS tests/device_monitor.js ===
+PASS 480 geometry (canvas=196x140,196x140, cards=4x204x127, minFont=12)
+PASS 466 geometry (canvas=190x136,190x136, cards=4x143x101, minFont=12)
+PASS ASCII-only source
+=== PASS tests/dsp.js ===
+PERF 1024-sample iirFilter mean over 2000 calls: JS=0.2800 ms native=0.0075 ms (host single sample; not ESP32-S3)
+ALL IIR CASES PASSED
+ALL DSP CASES PASSED
+=== PASS tests/examples_gallery.js ===
+PASS examples_gallery mutation: the old Seven headline returns -> FAIL as expected
+PASS examples_gallery mutation: a hardware badge is dropped from a dependency card -> FAIL as expected
+ALL EXAMPLES GALLERY CASES PASSED (80 apps / 80 cards)
+=== PASS tests/fft.js ===
+PASS offset views, guards, split magnitude
+PASS error codes for type, length, non-power-of-two, limit, overlap
+PERF 1024-point mean over 1000 calls: JS butterflies=2.1960 ms native=0.0290 ms (host single sample; not ESP32-S3)
+=== PASS tests/files_dialog.js ===
+PASS files before: DEL -> status confirmation -> DEL -> remove
+PASS files after: DEL -> Dialog -> Delete -> remove -> Toast
+PASS files r206 frame budget: 1000-entry list draw calls=0 (budget <=240)
+=== PASS tests/fishtank.js ===
+PASS eating removes pellet and accelerates swimming/tail
+PASS size tiers 6/5/6 stations; 15 Hz dirty-rect paint (max 7 rects), 11 plant sway frames, tap feeding, no errors, max draw calls/frame=135 (limit 250)
+ALL FISHTANK HARNESS CASES PASSED
+=== PASS tests/fitness.js ===
+PASS fitness live mutation: live: fmtThousands drops comma -> FAIL as expected
+PASS fitness live mutation: live: IMU debounce removed -> FAIL as expected
+ALL FITNESS HARNESS CASES PASSED
+=== PASS tests/flapdot.js ===
+PASS flapdot 60 s smoke (draws=97893, paints=4951, phase=run, score=0)
+PASS flapdot r185 idle gate: 12 ticks -> 2 bird-only paints (draws=10), tap repaints full canvas immediately
+ALL flapdot harness checks passed
+=== PASS tests/fluid_sph.js ===
+PASS fluid_sph viscosity impulse survives velocity recovery and damps relative speed
+=== PASS tests/frogger.js ===
+EVIDENCE frogger active max 16 draws / 53 total ops (<=240), over 0 ops in 10 ticks, 8 spriteDefine
+PASS frogger r212 frame-budget and idle 0-draw discipline
+ALL FROGGER HARNESS CASES PASSED
+=== PASS tests/game_of_life.js ===
+PASS life longpress clears the grid
+PASS life PATTERN cycles GLIDER -> LWSS -> PULSAR(48) -> RANDOM
+life harness: 13 cases passed
+=== PASS tests/games.js ===
+PASS tetris lock scores cleared row
+PASS tetris high score KV and graceful failure
+PASS tetris canvas, tap rotation, pan follow, soft and hard drop, line log
+=== PASS tests/gateway_e2e_auth.js ===
+PASS gateway e2e auth: r197: Bearer=device-token (wrong handshake) -> HTTP 401, no upgrade
+PASS gateway e2e auth: r197: Bearer=handshake + hello=handshake (wrong device token) -> unauthorized/1008
+ALL GATEWAY E2E AUTH CASES PASSED
+=== PASS tests/gateway_handshake_auth.js ===
+wrong token: HTTP 401
+correct query token: HTTP 101
+correct Bearer token: HTTP 101
+=== PASS tests/gateway.js ===
+PASS r122: expired resume snapshot degrades to a fresh session
+PASS r253: direct full chain transcript -> text deltas -> audio frames
+ALL GATEWAY HARNESS CASES PASSED (24 cases)
+=== PASS tests/gateway_upstream.js ===
+PASS direct asr fallback: no caps -> one-shot REST
+PASS direct asr: stream error -> REST fallback + one final
+ALL GATEWAY UPSTREAM CASES PASSED (52 cases)
+=== PASS tests/gesture_queue.js ===
+PASS: DOWN MOVE UP retain FIFO order
+PASS: MOVE pressure reserves capacity and UP reaches queue tail
+=== PASS tests/gestures.js ===
+PASS examples/gestures/app.js evaluates and its tap counter responds
+PASS example swipe changes page and longpress toggles color
+PASS 20 r21 gesture cases
+=== PASS tests/golf.js ===
+PASS golf dirty-rect discipline + canvas pixel budget
+PASS golf round completion + restart through the real prelude
+ALL golf harness checks passed
+=== PASS tests/gravity_ball.js ===
+PASS gravity_ball disc span cache static contract
+PASS gravity_ball one disc frame: 0 sqrt, 49 cached row spans
+PASS gravity_ball span-cache mutation guard
+=== PASS tests/hr_monitor.js ===
+PASS hr_monitor mutation: playground manifest drops hr_monitor -> FAIL as expected
+PASS hr_monitor mutation: a firmware file changes vs 27541bb -> FAIL as expected
+ALL HR MONITOR HARNESS CASES PASSED
+=== PASS tests/image_gallery.js ===
+PASS image_gallery a decoder failure falls back to a direct Image tile
+PASS image_gallery two 48px nav buttons wrap the active index in both directions
+ALL IMAGE_GALLERY CASES PASSED (6)
+=== PASS tests/image_mapping.js ===
+PASS Image propagates decoder error and removes failed node
+PASS Image rejects invalid input and propagates header error
+PASS embedded PNG 1x1 decodes to exact opaque red RGBA bytes
+=== PASS tests/imgscale.js ===
+PASS subarray offset views, guards intact
+PASS error codes -1/-2 and identical-view in-place allowance
+PERF 64x64->128x128 bilinear mean over 200 calls: JS=18.0250 ms native=0.3950 ms (host single sample; not ESP32-S3)
+=== PASS tests/img_view.js ===
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS img_view harness: all live, static and mutation checks green
+=== PASS tests/invaders.js ===
+EVIDENCE invaders active max 8 draws / 82 total ops (<=240), paused/over 0 ops in 10 ticks, 8 spriteDefine
+PASS invaders r212 frame-budget and idle 0-draw discipline
+ALL INVADERS HARNESS CASES PASSED
+=== PASS tests/ipod_music.js ===
+PASS ipod_music list, select, play demo, scrub, pause, next, previous, menu
+=== PASS tests/keyboard_demo.js ===
+PASS keyboard_demo mutation: a firmware/runtime file changes after the feat commit -> FAIL as expected
+PASS keyboard_demo mutation: the prelude changes vs 3514c76 -> FAIL as expected
+ALL KEYBOARD DEMO HARNESS CASES PASSED
+=== PASS tests/keyboard_states.js ===
+PASS keyboard_states live mutation: wrong key name loses every cap tint -> FAIL as expected
+PASS keyboard_states live mutation: dropping the verdict mapping paints no cap -> FAIL as expected
+ALL KEYBOARD STATES HARNESS CASES PASSED
+=== PASS tests/launcher_grid.js ===
+PASS launcher_grid live mutation: live: onLaunch host callback dropped -> status stays READY -> FAIL as expected
+PASS launcher_grid live mutation: live: tile swap disabled in edit mode -> FAIL as expected
+ALL LAUNCHER GRID HARNESS CASES PASSED
+=== PASS tests/lcd_dual.js ===
+PASS lcd score KV (<=15 char key, graceful failure)
+PASS lcd canvas/ghost-once/dirty budget, A+B swipes, MODE button
+ALL LCD_DUAL HARNESS CASES PASSED
+=== PASS tests/lifecycle.js ===
+PASS hot replacement disposes effect, canvas onDraw, animation and timer
+PASS shutdown clears lifecycle and timer registries
+PASS replacement starts fresh app without old callbacks
+=== PASS tests/list_virtualization.js ===
+EVIDENCE files seedTestEntries(): 1000 entries, 18 new nodes
+PASS files example seeds 1000 entries without creating 1000 rows
+PASS 10 list virtualization cases
+=== PASS tests/lume_context.js ===
+PASS --skip-check records run:false + skipReason and keeps every other block
+PASS --strict exits 0 when every block is green
+ALL LUME CONTEXT HARNESS CASES PASSED
+=== PASS tests/lume_k4_touch.js ===
+PASS CONFIG_LUME_RENDER_ENGINE still defaults off
+PASS new K4 sources are freestanding (no LVGL / ESP-IDF includes)
+PASS lume_k4_touch harness: all source invariants green
+=== PASS tests/luna.js ===
+PASS luna: idle tick causes zero draws; mutation proof
+PASS luna: unset clock is labelled and uses example phase; mutation proof
+PASS luna: pan and double tap reset; mutation proof
+=== PASS tests/mario.js ===
+PASS mario the flag advances the level and restores all pickups
+PASS mario canvas publishes bounded dirty rects instead of whole frames
+ALL MARIO CASES PASSED (7)
+=== PASS tests/memory.js ===
+PASS memory canvas budget: 230400 px single canvas, grid in square margin
+PASS memory solvability: 20 random deals all contain exactly 8 pairs
+ALL tests/memory.js PASS
+=== PASS tests/minesweeper.js ===
+EVIDENCE minesweeper boot 101 ops, flag 1 op, dig 28 ops (<=240), idle 0 ops in 10 ticks, 8 spriteDefine
+PASS minesweeper r212 frame-budget and idle 0-draw discipline
+ALL tests/minesweeper.js PASS
+=== PASS tests/minigolf.js ===
+PASS minigolf drag -> aim -> HIT + dirty budget (max inc 9044 px) + pathDraw replay
+PASS minigolf RESET/NEXT navigation + 1800-tick finite smoke
+ALL MINIGOLF HARNESS CASES PASSED (12 cases)
+=== PASS tests/mochi.js ===
+PASS mochi state cycling wraps and tick exponentially smooths toward the pose
+PASS mochi draw pipeline emits bounded fillRect/line calls with no NaN
+ALL MOCHI CASES PASSED (5)
+=== PASS tests/music_player.js ===
+Resume: seekMs saved position, first decode 12001ms PASS
+Scrub: pan preview + panend seekMs 9375ms PASS
+Seek failure: silent fallback for resume and drag PASS
+=== PASS tests/ota_auth.js ===
+  ok  : fuzz: zero payload buffer leaks (alloc_count == free_count)
+
+63 checks, 0 failures -> PASS
+=== PASS tests/ota_consumers.js ===
+PASS ota_consumers mutation: a non-ASCII UI literal slips in -> FAIL as expected
+PASS ota_consumers mutation: a firmware file changes vs d85e69a -> FAIL as expected
+ALL OTA CONSUMERS HARNESS CASES PASSED
+=== PASS tests/particles.js ===
+PASS prelude integration: draw calls/frame 221..221 (<250), dirty rects, no IMU -> demo
+PASS gesture swipe+tap inject velocity: target 209 vx 22.0 -> 308.8
+ALL PARTICLES HARNESS CASES PASSED
+=== PASS tests/pet.js ===
+EVIDENCE sleep 40 ticks -> draws=0 invalidates=0
+PASS pet sleeping never repaints the canvas across many ticks
+PASS 12 pet host cases
+=== PASS tests/piano.js ===
+PASS piano octave switch maps C4->C3/C5 (12-semitone steps)
+PASS piano demo melody starts/stops and plays notes
+PASS piano host harness: 10/10 assertions
+=== PASS tests/plasma.js ===
+PASS concentric three-ring ellipses; real prelude <=60 calls/frame (normal max 46; overlap+ripple 47), no-IMU fallback, gesture
+EVIDENCE plasma 50ms timer = 20 scheduled paints/s; max 46 calls/paint; colors precomputed
+ALL PLASMA HARNESS CASES PASSED
+=== PASS tests/playground_manifest.js ===
+PASS playground manifest 80 apps match generated sources and examples; removal/addition mutation caught
+=== PASS tests/power.js ===
+PASS wake registration, unregister, and success-only dispatch
+PASS touch feeds idle timer and wake resets activity
+PASS shutdown clears wake callbacks
+=== PASS tests/r166_guard.js ===
+PASS r166_guard: ota -M diff is byte-identical to the shared helper
+PASS r166_guard: non-allowlisted real change is caught (red stays red)
+ALL R166 GUARD SELF-TEST CASES PASSED
+=== PASS tests/r248_dashboard_geometry.js ===
+PASS r248 dashboard retained paths: 3 uploads / 20 segments / 0 JS static geometry rebuilds per painted frame
+EVIDENCE r248 before=120 JS line calls per 15 painted frames [p0:3frames/1lines(3) p1:9frames/10lines(90) p2:3frames/9lines(27)] -> after=0; 24 live fillRect calls unchanged; 42 live Sparkline batches unchanged
+=== PASS tests/r259_paus_window.js ===
+PASS SHOT inside PAUS window completes without deadlock (4 polls vs 500-poll timeout)
+PASS r259 render-pause state machine: 47 checks
+PASS r259 source wiring: dispatch, fallbacks, capture path, no wire change
+=== PASS tests/raycast_game.js ===
+PASS damage has cooldown and resets current stage on death
+PASS four sound heads remain within 48 ms stereo PCM
+raycast game: 18 cases PASS
+=== PASS tests/reboot_consumers.js ===
+PASS reboot_consumers mutation: playground manifest drops settings -> FAIL as expected
+PASS reboot_consumers mutation: a firmware file changes vs 92b6f29 -> FAIL as expected
+ALL REBOOT CONSUMERS HARNESS CASES PASSED
+=== PASS tests/reload_staging.js ===
+PASS: A post failure frees only A; B posts latest frame with pending set
+PASS: successful post coalesces replacement and preserves latest frame
+=== PASS tests/repl_protocol.js ===
+PASS: REPL output clamp/truncation marker
+PASS: UTF-8 expression round trip
+ALL REPL PROTOCOL CASES PASSED
+=== PASS tests/round_corner_audit.js ===
+  LUME / ASTRO@(78,76) near=154 far=221
+PASS watchface labels inside native 466 visible circle (host geometry)
+SKIP browser round audit: Playwright unavailable (set PLAYWRIGHT_MODULE)
+=== PASS tests/safearea.js ===
+PASS safearea fitting direct children do not warn
+PASS safearea invalid shape and size throw TypeError
+PASS 5 safearea cases
+=== PASS tests/scroller.js ===
+PASS scroller integration: 8 uploads (idempotent), 2327 blits, 0 fillRect, 4 rects / 63872 px
+PASS scroller tap jump + swipe-down dash + 2 buttons
+ALL SCROLLER HARNESS CASES PASSED
+=== PASS tests/sdcard.js ===
+PASS sdcard: error-code parity with lume.storage.Fs
+PASS sdcard: prelude unchanged (natives self-register)
+ALL SD HARNESS CASES PASSED
+=== PASS tests/sd_files.js ===
+PASS sd_files mutation: inject CJK UI copy -> FAIL as expected
+PASS sd_files mutation: drop image_gallery from playground manifest -> FAIL as expected
+ALL SD FILES HARNESS CASES PASSED
+=== PASS tests/sd_gallery.js ===
+PASS sd_gallery: all app string literals ASCII-only (r64)
+PASS sd_gallery: firmware/ runtime/ differ only in known files vs 0d1111c
+ALL SD GALLERY HARNESS CASES PASSED
+=== PASS tests/settings_dialog.js ===
+PASS settings_dialog live mutation: Cancel with onPress -> FAIL as expected
+PASS settings_dialog r206: 5-page navigation + static nodes=114 (<=128)
+ALL SETTINGS DIALOG HARNESS CASES PASSED
+=== PASS tests/shell_checkbox.js ===
+PASS shell_checkbox dispose removes root + box + glyph (+ label) and is idempotent
+PASS shell_checkbox mutation proof: removing the export or the bound value goes red
+PASS 10 shell Checkbox cases
+=== PASS tests/shell_components.js ===
+PASS shell Toast replaces current and resets timer
+PASS shell Toast fades then removes itself
+PASS 20 shell component cases
+=== PASS tests/shell_demo.js ===
+PASS shell_demo pressing a segment writes the page signal and updates Text in place
+PASS shell_demo mutation proof: breaking the onChange write-back goes red
+PASS 4 shell demo cases
+=== PASS tests/shell_keyboard.js ===
+PASS shell_keyboard keyHeight decouples height from keySize without changing widths
+PASS shell_keyboard new params validate without touching the default path
+PASS 6 shell Keyboard cases
+=== PASS tests/shell_segmented.js ===
+PASS shell_segmented dispose removes root + segments + labels through the cleanup chain
+PASS shell_segmented mutation proof: deleting the implementation or its bound styles goes red
+PASS 12 shell SegmentedControl cases
+=== PASS tests/shell_slider.js ===
+PASS shell_slider params validate without corrupting the default path
+PASS shell_slider roundThumb keeps the canvas gesture target and step quantisation
+PASS 7 shell Slider cases
+=== PASS tests/shell_sparkline.js ===
+PASS shell_sparkline dispose removes the canvas and is idempotent; mutation FAIL as expected
+PASS shell_sparkline invalid props throw before mounting; mutation FAIL as expected
+ALL SHELL SPARKLINE CASES PASSED (14 cases)
+=== PASS tests/shell_stepper.js ===
+PASS shell_stepper dispose removes root + segments + labels through the cleanup chain
+PASS shell_stepper mutation proof: removing the export or the bound value goes red
+PASS 11 shell Stepper cases
+=== PASS tests/shot_tx.js ===
+  ok  : encode failure aborts with CMD ERR shot-encode and no SHOT OK
+
+SUMMARY: 27 checks, 0 failures
+=== PASS tests/simon.js ===
+PASS simon budget: 230400 logical / 217156 native, spans in circle, 480 shim no-op
+PASS simon prelude_runner: eval + replay gesture suppression at 480 / 466
+ALL tests/simon.js PASS
+=== PASS tests/skycombat.js ===
+PASS lerpColor and 70% sky blend at z=2000
+EVIDENCE skycombat combat <=31 scheduled frames/s, over 0 draws in 10 polls, <=240 calls/paint
+PASS real prelude SIM, full redraw after 8 skipped ticks, max 232/240
+=== PASS tests/skyfire.js ===
+EVIDENCE skyfire active max 70/240, over 0 draws in 10 ticks, dt 33->100->33
+PASS real prelude, 60s smoke, draw max 70/240, fixed pools, idle 0-draw
+ALL SKYFIRE HARNESS CASES PASSED
+=== PASS tests/sntp_consumers2.js ===
+PASS sntp_consumers2 mutation: playground manifest gains worldclock -> FAIL as expected
+PASS sntp_consumers2 mutation: a firmware file changes vs ffdd757 -> FAIL as expected
+ALL SNTP CONSUMERS2 HARNESS CASES PASSED
+=== PASS tests/sntp_consumers.js ===
+PASS sntp_consumers mutation: settings UI copy gains a non-ASCII string -> FAIL as expected
+PASS sntp_consumers mutation: a firmware file changes vs 0d1111c -> FAIL as expected
+ALL SNTP CONSUMER HARNESS CASES PASSED
+=== PASS tests/sntp.js ===
+PASS sntp mutation: drop the prelude setTimeNtp wrapper -> FAIL as expected
+PASS sntp mutation: drop the host _systemTime stub -> FAIL as expected
+ALL SNTP HARNESS CASES PASSED
+=== PASS tests/sokoban.js ===
+EVIDENCE sokoban boot 81 ops, move 2 draws / 82 ops (<=240), idle 0 ops in 10 ticks, 6 spriteDefine
+PASS sokoban r212 frame-budget and idle 0-draw discipline
+ALL SOKOBAN HARNESS CASES PASSED
+=== PASS tests/sparkline_demo.js ===
+PASS sparkline_demo PAUSE stops the stream and the button becomes RESUME
+PASS sparkline_demo the three charts use their declared geometry inside the safe square
+ALL SPARKLINE_DEMO CASES PASSED (4)
+=== PASS tests/spectrum.js ===
+PASS spectrum native FFT error leaves last frame intact
+PASS spectrum bundles with no local fft.js dependency
+PASS spectrum stateful DC blocker converges across chunks
+=== PASS tests/spectrum_music.js ===
+PASS MIC callback defers analysis and drawing
+BENCH host prelude FFT+window+magnitude+bands 1024: median 5.174 ms/analysis, 5x100
+ALL SPECTRUM MUSIC CASES PASSED
+=== PASS tests/speedometer.js ===
+PASS speedometer demo tick smooths speed, accumulates trip and persists every 10 s
+PASS speedometer start/pause/resume own the 20 ms timer and persist the trip
+ALL SPEEDOMETER CASES PASSED (5)
+=== PASS tests/statusbar_round.js ===
+PASS statusbar-round invalid shape throws TypeError (square and round are the only shapes)
+PASS statusbar-round round bar keeps signal getters and clock disposal behaviour
+PASS 7 statusbar-round cases
+=== PASS tests/storybook.js ===
+PASS live sample ticks advance all three pages and stop at THE END
+PASS playback failure switches the live reader to MUTE
+PASS mutation sample has three pages
+=== PASS tests/style_mapping.js ===
+PASS invalid percentage/metric/color/opacity rejected in prelude
+PASS all style mapping cases
+PASS embedded demo and refreshed counter both register buttons
+=== PASS tests/svg_cache.js ===
+svg_cache_test: ALL CHECKS PASSED (allocs=36 frees=36 live=0)
+PASS svg_cache_test.c compiled and ran with exit 0
+svg_cache: 5 checks green
+=== PASS tests/tetris_dirty.js ===
+PASS line-clear frame: rect=[0,0,200,400] cells=200 redrawn=200 (rect subset of redraw)
+PASS normal-drop frame: rect=[100,100,40,60] cells=6 redrawn=6 (still a tight dirty rect)
+ALL PASS: tetris dirty-rect coverage invariant holds
+=== PASS tests/text_color_attr.js ===
+PASS text_color_attr non-Text node does not claim the text-colour ATTR
+PASS text_color_attr invalid Text colour is rejected before the wire
+ALL TEXT COLOR ATTR CASES PASSED
+=== PASS tests/text_payload.js ===
+PASS: 240-byte Chinese and 256-byte ASCII text accepted; 257 bytes rejected
+PASS: external text payload has sender rollback and receiver release paths
+=== PASS tests/theme_mapping.js ===
+PASS unknown token falls through to literal parser
+demo dark→light ATTR messages: [[2,1,16777215],[7,1,15332090]]
+PASS demo buttons recolor card, controls and full-screen root
+=== PASS tests/timer_kit.js ===
+PASS timer_kit live mutation: live: pause loses its snapshot -> FAIL as expected
+PASS timer_kit live mutation: live: lap rows stop evicting the oldest -> FAIL as expected
+ALL TIMER KIT HARNESS CASES PASSED
+=== PASS tests/typewriter.js ===
+PASS typewriter tap-to-skip and tap-to-replay are driven by the card button
+PASS typewriter only integer position signals are written in the tick path
+ALL TYPEWRITER CASES PASSED (5)
+=== PASS tests/usb_reliability.js ===
+[7] control frames keep working with the new accounting
+PASS PAUS/RESM/BACK emit control events with zero dropped bytes
+usb_reliability: 14 checks, 0 failures
+=== PASS tests/va_ws.js ===
+PASS r197: single-KV fallback -> r195 header+hello bytes, SPLIT=0
+PASS r197: both keys empty -> open LAN: no headers, no auth, SPLIT=0
+ALL VA WS HARNESS CASES PASSED (17 cases)
+=== PASS tests/vec_demo.js ===
+PASS MUTATION touch firmware/ -> diff predicate FAILS (then restored)
+PASS MUTATION touch runtime/ -> diff predicate FAILS (then restored)
+PASS vec_demo harness: all live, known-answer, static and mutation checks green
+=== PASS tests/voice_assistant.js ===
+PASS r124: two holds / one connection / one hello, mic reopens on hold 2
+PASS r124: DEMO mode unaffected (pan no-op, tap still works)
+ALL VOICE ASSISTANT HARNESS CASES PASSED
+=== PASS tests/watchface.js ===
+PASS watchface retained paths defined once, replayed on every redraw
+PASS watchface retained-path mutation guards (ticks, rings)
+PASS watchface 466 1x canvas budget 691558/868624 B (digital 12x12 + analog 291x291 singleBuffer)
+=== PASS tests/weather.js ===
+PASS weather request failure keeps the app usable
+PASS weather non-200 response is reported
+PASS 13 weather cases (10 logic + 3 UI)
+=== PASS tests/weather_sntp.js ===
+PASS weather_sntp mutation: playground manifest drops weather -> FAIL as expected
+PASS weather_sntp mutation: a firmware file changes vs 1dc7c76 -> FAIL as expected
+ALL WEATHER SNTP HARNESS CASES PASSED
+=== PASS tests/web_config.js ===
+PASS honest global defaults (no seeded IP / no preset for other apps)
+PASS registration metadata (square / ASCII icon / cn field)
+PASS ASCII-only UI literals
+=== PASS tests/webserver.js ===
+PASS stop lifecycle
+PASS built-in welcome and handler exception
+webserver: 8 cases PASS
+=== PASS tests/wordle.js ===
+PASS wordle mutation: KV_DAY grows past the NVS cap -> FAIL as expected
+PASS wordle mutation: HUD drops the DAY #N label -> FAIL as expected
+ALL WORDLE HARNESS CASES PASSED
+=== PASS tests/wordring.js ===
+PASS wordring tap pipeline: rotate/confirm, DEL/ENTER/NEW, KV write
+PASS wordring ~60 s smoke (taps=120, submits=39, restarts=14, draws=90614, paints=187)
+ALL tests/wordring.js PASSED
+=== PASS tests/ws_echo.js ===
+PASS honest app without preset (no GOT_IP -> no connection attempt)
+PASS registration metadata (80 apps / square / ASCII icon / generated artifacts)
+PASS ASCII-only UI literals
+=== PASS tests/ws.js ===
+WebSocket host prelude: PASS
+JS_SWEEP total=140 pass=140 fail=0

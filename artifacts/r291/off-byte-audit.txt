@@ -1,0 +1,4 @@
+bin_len=3052304
+total_diff_bytes=82
+outside_appdesc_and_footer=5
+first_outside=[982569, 982684, 982728, 982841, 982889]

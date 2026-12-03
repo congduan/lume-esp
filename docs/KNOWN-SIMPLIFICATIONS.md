@@ -3301,3 +3301,29 @@ also remains open: r288/r289 added clipping to dirty-region raster and flush,
 which is a different boundary from clipping a child to its parent. The three
 high-frequency Canvas/transition cases from r287 need another full-window A/B
 audit after backpressure changes before claiming that their pixels converge.
+
+## r291 — Native snapshot crossfade (ON renderer)
+
+Under `CONFIG_LUME_RENDER_ENGINE=y` (and `!CONFIG_LUME_APP_TRANSITION_DISABLE`),
+app switches now capture the visible front buffer (`480x480x2 = 460,800 B`
+per-switch PSRAM buffer, freed on reveal completion) on `LUME_OP_TRANSITION_COVER`,
+signal `COVERED` immediately so the engine tears down and boots the new app
+without a black-fade pause, and crossfade linearly (`alpha 255 -> 0` over
+`CONFIG_LUME_APP_TRANSITION_MS`, default 200 ms) at `CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS`
+(default 16 ms / ~60 FPS) using band-pipelined RGB565 alpha/256 blending
+directly into the ping-pong SRAM DMA buffers. Snapshot allocation failure
+automatically degrades to the r46 black fade-in/fade-out path. Touch input is
+swallowed whenever the transition FSM is active.
+
+Accepted limitations and deferred hardware acceptance:
+
+- **RGB565 5/6/5 quantization banding**: blending uses exact K1 `lume_raster_blend`
+  integer channel math `(src*a + dst*(256-a) + 128) >> 8` on 5-bit R/B and
+  6-bit G without dithering; smooth dark gradients may exhibit slight 1-LSB
+  color stepping (banding) on an AMOLED panel.
+- **No on-device acceptance**: `esp32sim` frame sequences, M3 latencies, and
+  PSRAM watermarks prove mechanism correctness and deterministic timing only;
+  real CO5300 AMOLED visual smoothness, banding perception, QSPI wire pacing,
+  CST9220 touch-swallow feel, and real-board PSRAM peaks remain deferred to
+  board bring-up. Evidence: `docs/r291-report.md`, `artifacts/r291/`.
+
