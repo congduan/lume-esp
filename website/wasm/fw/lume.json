@@ -9,5 +9,5 @@
   "app": "lume.bin"
  },
  "expect": "app eval ok",
- "_note": "Lume real firmware (Build firmware run 111, base commit ea9316f6). Launch: run.html?wasm&fw=lume"
+ "_note": "Lume real firmware (Build firmware run 111, base commit 8f2380bd). Launch: run.html?wasm&fw=lume"
 }
