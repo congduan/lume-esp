@@ -38,5 +38,9 @@ vm.runInContext("var old = lume.anim.to(card,{attr:'y',to:90,durationMs:300,onCo
 assert.strictEqual(vm.runInContext('completed', ctx), 101);
 assert.strictEqual(calls.length, 2);
 console.log('PASS same-property replacement discards old completion');
-assert.throws(() => vm.runInContext("lume.anim.to(card,{attr:'bg',to:123,durationMs:300})", ctx));
-console.log('PASS color animation rejected');
+calls = [];
+vm.runInContext("lume.anim.to(card,{attr:'bg',to:0x123456,durationMs:300})", ctx);
+assert.deepStrictEqual(calls, [['animate', 1, 1, null, 0x123456, 300, 0]]);
+assert.throws(() => vm.runInContext("lume.anim.to(card,{attr:'bg',to:-1,durationMs:300})", ctx));
+assert.throws(() => vm.runInContext("lume.anim.to(card,{attr:'bg',to:0x1000000,durationMs:300})", ctx));
+console.log('PASS bg colour animation accepted with 0xRRGGBB validation');

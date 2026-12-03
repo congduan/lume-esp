@@ -833,15 +833,21 @@ var stage = __A_Canvas({ parent: root, width: MM_STAGE_W, height: MM_STAGE_H,
     return renderPager(ctx, full);
   } });
 
-/* ---- r301: Scene 2 native animation layer (ON-path ANIMATE op) ----------
- * Press scale / ripple radius diffusion / opacity now run on retained View
- * nodes via lume.anim (x/y/width/height/opacity + completion token), not on
- * the signal+timer Canvas path. The Canvas keeps only the static card frame. */
+/* ---- r301/r302: Scene 2 native animation layer (ON-path ANIMATE op) -----
+ * Press scale / ripple radius diffusion / opacity run on retained View nodes
+ * via lume.anim (x/y/width/height/opacity + completion token), not on the
+ * signal+timer Canvas path. r302 replaces r301's pre-coloured deep-layer
+ * opacity crossfade with an exact bg colour animation: the target is
+ * mmBlendHex(base, deep, 141) -- the same integer blend the old 0.55 overlay
+ * approximated, so every interpolation frame is byte-exact. */
+var MM_BTN_BG = 0x40D8B0;           /* base teal (style background '#40D8B0') */
+var MM_PRESS_BG = mmBlendHex(MM_BTN_BG, 0x117B69, 141); /* 0x26A589 */
+var MM_RIPPLE_OUT_BG = 0xF2F7FB;    /* white outer ring */
+var MM_RIPPLE_OUT_END = 0xFFD78E;   /* r302: drifts to warning yellow */
+var MM_RIPPLE_IN_BG = 0xFFD78E;     /* warning yellow inner ring */
+var MM_RIPPLE_IN_END = 0xFFB347;    /* r302: deepens toward amber */
 var nativeBtn = __A_View({ parent: root, style: { position: 'absolute',
   x: 134, y: 181, width: 212, height: 78, background: '#40D8B0',
-  borderRadius: 12, opacity: 0, scroll: 'none' } });
-var nativeBtnDeep = __A_View({ parent: root, style: { position: 'absolute',
-  x: 134, y: 181, width: 212, height: 78, background: '#117B69',
   borderRadius: 12, opacity: 0, scroll: 'none' } });
 var nativeRippleOuter = __A_View({ parent: root, style: { position: 'absolute',
   x: 230, y: 210, width: 20, height: 20, background: '#F2F7FB',
@@ -852,10 +858,10 @@ var nativeRippleInner = __A_View({ parent: root, style: { position: 'absolute',
 var nativePressLabel = __A_Text({ parent: root, text: 'TAP OR HOLD',
   style: { position: 'absolute', x: 186, y: 212, width: 108, height: 24,
     fontSize: 16, color: '#0D1420', textAlign: 'center', borderRadius: 0, opacity: 0 } });
-var PRESS_NODES = [nativeBtn, nativeBtnDeep, nativeRippleOuter, nativeRippleInner, nativePressLabel];
+var PRESS_NODES = [nativeBtn, nativeRippleOuter, nativeRippleInner, nativePressLabel];
 
 function pressCancelAll() {
-  var attrs = ['x', 'y', 'width', 'height', 'opacity'];
+  var attrs = ['x', 'y', 'width', 'height', 'opacity', 'bg'];
   for (var i = 0; i < PRESS_NODES.length; i++) {
     for (var j = 0; j < attrs.length; j++) lume.anim.cancel(PRESS_NODES[i], attrs[j]);
   }
@@ -883,9 +889,10 @@ function runNativePress(localX, localY, hold) {
       lume.log('MM ANIM_COMPLETE phase=dip seq=' + seq);
       if (!hold && seq === pressAnimSeq) runNativeRelease();
     } });
-  /* Integer RGB blend is not an anim attr: pre-coloured deep layer crossfades
-   * in with native opacity as the closest supported approximation. */
-  lume.anim.to(nativeBtnDeep, { attr: 'opacity', from: 0, to: 0.55, durationMs: 120, easing: 'ease-out' });
+  /* r302: exact integer RGB blend -- base -> mmBlendHex(base, deep, 141),
+   * per-channel interpolation on the render side (no extra overlay View). */
+  lume.anim.to(nativeBtn, { attr: 'bg', from: MM_BTN_BG, to: MM_PRESS_BG,
+    durationMs: 120, easing: 'ease-out' });
   /* Radius diffusion via native width/height growth + opacity fade */
   lume.anim.to(nativeRippleOuter, { attr: 'x', from: rx - 10, to: rx - 72, durationMs: 320, easing: 'ease-out' });
   lume.anim.to(nativeRippleOuter, { attr: 'y', from: ry - 10, to: ry - 72, durationMs: 320, easing: 'ease-out' });
@@ -893,11 +900,18 @@ function runNativePress(localX, localY, hold) {
   lume.anim.to(nativeRippleOuter, { attr: 'height', from: 20, to: 144, durationMs: 320, easing: 'ease-out' });
   lume.anim.to(nativeRippleOuter, { attr: 'opacity', from: 0.85, to: 0, durationMs: 320, easing: 'ease-out',
     onComplete: function () { lume.log('MM ANIM_COMPLETE phase=ripple seq=' + seq); } });
+  /* r302: white outer ring drifts toward warning yellow as it expands. */
+  lume.anim.to(nativeRippleOuter, { attr: 'bg', from: MM_RIPPLE_OUT_BG,
+    to: MM_RIPPLE_OUT_END, durationMs: 320, easing: 'ease-out' });
   lume.anim.to(nativeRippleInner, { attr: 'x', from: rx - 6, to: rx - 40, durationMs: 280, easing: 'ease-out' });
   lume.anim.to(nativeRippleInner, { attr: 'y', from: ry - 6, to: ry - 40, durationMs: 280, easing: 'ease-out' });
   lume.anim.to(nativeRippleInner, { attr: 'width', from: 12, to: 80, durationMs: 280, easing: 'ease-out' });
   lume.anim.to(nativeRippleInner, { attr: 'height', from: 12, to: 80, durationMs: 280, easing: 'ease-out' });
   lume.anim.to(nativeRippleInner, { attr: 'opacity', from: 0.5, to: 0, durationMs: 280, easing: 'ease-out' });
+  /* r302: warning yellow inner ring deepens toward amber. The concentric
+   * two-ring structure stays: a true radial gradient is not a node attr. */
+  lume.anim.to(nativeRippleInner, { attr: 'bg', from: MM_RIPPLE_IN_BG,
+    to: MM_RIPPLE_IN_END, durationMs: 280, easing: 'ease-out' });
 }
 function runNativeRelease() {
   var seq = pressAnimSeq;
@@ -906,8 +920,11 @@ function runNativeRelease() {
   lume.anim.to(nativeBtn, { attr: 'width', to: 212, durationMs: 220, easing: 'ease-in-out' });
   lume.anim.to(nativeBtn, { attr: 'height', to: 78, durationMs: 220, easing: 'ease-in-out' });
   lume.anim.to(nativeBtn, { attr: 'opacity', to: 1, durationMs: 220, easing: 'ease-in-out' });
-  lume.anim.to(nativeBtnDeep, { attr: 'opacity', to: 0, durationMs: 220, easing: 'ease-in-out',
+  lume.anim.to(nativeBtn, { attr: 'bg', to: MM_BTN_BG, durationMs: 220, easing: 'ease-in-out',
     onComplete: function () { lume.log('MM ANIM_COMPLETE phase=release seq=' + seq); } });
+  /* Ripple rings reset their colour for the next press (from = current value). */
+  lume.anim.to(nativeRippleOuter, { attr: 'bg', to: MM_RIPPLE_OUT_BG, durationMs: 1 });
+  lume.anim.to(nativeRippleInner, { attr: 'bg', to: MM_RIPPLE_IN_BG, durationMs: 1 });
 }
 
 /* 4-scene tab bar (y = 352..402, 76x50 each -> 74x49 at native 466 >= 48x48) */

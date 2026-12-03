@@ -127,5 +127,42 @@ int main(void)
     nup = lume_render_anim_step(&tbl, 6030000LL, ups, 8, toks, 8, &ntok);
     assert(nup == 1 && ups[0].value == 30 && ntok == 0);
     puts("PASS opt-in numeric interpolation retargets without completion tokens");
+
+    /* 6. r302: 24-bit bg colour interpolates R/G/B independently and is
+     * bit-exact with mmBlendHex's (s*a + d*(256-a) + 128) >> 8. */
+    _Static_assert(LUME_RENDER_ANIM_ATTR_BG_COLOR == LUME_ATTR_BG_COLOR,
+                   "anim bg attr constant must match the bridge wire id");
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 0, dur, LUME_EASE_LINEAR) == 0x000000);
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 200000, dur, LUME_EASE_LINEAR) == 0x808080);
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 400000, dur, LUME_EASE_LINEAR) == 0xFFFFFF);
+    assert(lume_render_anim_eval_color(0x123456, 0xABCDEF, 200000, dur, LUME_EASE_LINEAR) == 0x5F81A3);
+    /* Carry-bleed contrast: a packed scalar lerp yields 0x7F8000 here, not
+     * the per-channel 0x800000; colour slots must use the channel-wise path. */
+    assert(lume_render_anim_eval_color(0xFF0000, 0x000000, 200000, dur, LUME_EASE_LINEAR) == 0x800000);
+    assert(lume_render_anim_eval(0xFF0000, 0x000000, 200000, dur, LUME_EASE_LINEAR) == 0x7F8000);
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 200000, dur, LUME_EASE_IN) == 0x202020);
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 200000, dur, LUME_EASE_OUT) == 0xDFDFDF);
+    assert(lume_render_anim_eval_color(0x000000, 0xFFFFFF, 200000, dur, LUME_EASE_IN_OUT) == 0x808080);
+
+    lume_render_anim_reset(&tbl);
+    assert(lume_render_anim_start(&tbl, 11, LUME_ATTR_BG_COLOR,
+                                  0x000000, 0xFFFFFF, 200, LUME_EASE_LINEAR,
+                                  302u, 7000000LL, 0u));
+    assert(lume_render_anim_sample(&tbl, 11, LUME_ATTR_BG_COLOR, 7100000LL, &sampled));
+    assert(sampled == 0x808080);
+    nup = lume_render_anim_step(&tbl, 7200000LL, ups, 8, toks, 8, &ntok);
+    assert(nup == 1 && ups[0].attr == LUME_ATTR_BG_COLOR &&
+           ups[0].value == (int32_t)0xFFFFFF && ntok == 1 && toks[0] == 302u);
+    /* Omitted from retargets from the sampled in-flight colour; cancel drops
+     * the slot and its completion token. */
+    assert(lume_render_anim_start(&tbl, 12, LUME_ATTR_BG_COLOR,
+                                  0x000000, 0xFFFFFF, 200, LUME_EASE_LINEAR,
+                                  303u, 8000000LL, 0u));
+    assert(lume_render_anim_sample(&tbl, 12, LUME_ATTR_BG_COLOR, 8100000LL, &sampled));
+    assert(sampled == 0x808080);
+    assert(lume_render_anim_cancel(&tbl, 12, LUME_ATTR_BG_COLOR));
+    nup = lume_render_anim_step(&tbl, 8300000LL, ups, 8, toks, 8, &ntok);
+    assert(nup == 0 && ntok == 0);
+    puts("PASS r302 bg per-channel interpolation, midpoint blend, cancel and in-flight sampling");
     return 0;
 }

@@ -168,7 +168,16 @@ for (const size of [480, 466]) {
   const beforePress = h.messages.length;
   vm.runInContext('mobileMotion.triggerPress(164, 88, false);', h.ctx);
   const animOps = h.messages.slice(beforePress).filter(m => m[0] === 'animate');
-  assert(animOps.length >= 16, `expected native x/y/width/height/opacity anim ops on PRESS, got ${animOps.length}`);
+  assert(animOps.length >= 16, `expected native x/y/width/height/opacity animate ops on PRESS, got ${animOps.length}`);
+  // r302: the r301 pre-coloured deep-layer crossfade is now a real bg colour
+  // animation with mmBlendHex-exact endpoints, not an opacity approximation.
+  const bgOps = animOps.filter(m => m[2] === 1);
+  assert.equal(bgOps.length, 3, `expected 3 bg ANIMATE ops on PRESS, got ${bgOps.length}`);
+  assert.deepEqual(bgOps.map(m => [m[3], m[4]]), [
+    [0x40D8B0, 0x26A589], // base teal -> mmBlendHex(base, deep, 141)
+    [0xF2F7FB, 0xFFD78E], // white outer ring -> warning yellow
+    [0xFFD78E, 0xFFB347], // warning yellow inner ring -> amber
+  ], 'bg ANIMATE endpoints must carry the exact 0xRRGGBB blend values');
 
   // Exercise Scene 1 (DRAWER) and Scene 3 (PAGER) without throwing.
   vm.runInContext('mobileMotion.selectScene(1); mobileMotion.toggleDrawer(); for (var i=0;i<20;i++) mobileMotion.step();', h.ctx);

@@ -32,9 +32,10 @@ const demo = extract('lume_demo_js');
 // r204: re-pinned after the sanctioned Text/Canvas/Image radius fix.
 // r221: re-pinned after the sanctioned Canvas singleBuffer opt-in.
 // r257: re-pinned after the sanctioned Text ATTR_TEXT_COLOR addition.
+// r302: re-pinned after the sanctioned lume.anim 'bg' attribute addition.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === '5c431cc5392e26b1b698ea2a33753612338760377604833edb6ec0dcfc723fcf'
+  return hash === '9131e656cd824e9610a385bdf15d0769154de9dd653c63d48456d04d933ec2fe'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 
