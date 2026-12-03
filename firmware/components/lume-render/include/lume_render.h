@@ -33,6 +33,16 @@ typedef struct {
     int count;
 } lume_damage_t;
 
+/* K6 r293: Y-X banded non-overlapping region (SkRegion-style scanline bands).
+ * Output rects are strictly pairwise disjoint, ordered top-to-bottom by y0
+ * and left-to-right by x0 within each horizontal band, with identical-x
+ * adjacent vertical bands coalesced. */
+#define LUME_DAMAGE_MAX_BANDS 32
+typedef struct {
+    lume_render_dirty_t rects[LUME_DAMAGE_MAX_BANDS];
+    int count;
+} lume_damage_bands_t;
+
 typedef struct {
     lume_draw_cmd_t *items;
     size_t count, capacity;
@@ -51,6 +61,26 @@ int lume_damage_intersects(const lume_damage_t *d, int32_t x0, int32_t y0,
                            int32_t x1, int32_t y1);
 lume_render_dirty_t lume_damage_bounds(const lume_damage_t *d);
 
+void lume_damage_bands_reset(lume_damage_bands_t *b);
+void lume_damage_to_bands(const lume_damage_t *src, lume_damage_bands_t *dst,
+                          int32_t max_w, int32_t max_h);
+void lume_damage_bands_add(lume_damage_bands_t *b, int32_t x0, int32_t y0,
+                           int32_t x1, int32_t y1, int32_t max_w, int32_t max_h);
+int lume_damage_bands_subtract(lume_damage_bands_t *b, int32_t x0, int32_t y0,
+                               int32_t x1, int32_t y1);
+void lume_damage_bands_union(lume_damage_bands_t *dst,
+                             const lume_damage_bands_t *src,
+                             int32_t max_w, int32_t max_h);
+int lume_damage_bands_intersects(const lume_damage_bands_t *b,
+                                 int32_t x0, int32_t y0,
+                                 int32_t x1, int32_t y1);
+uint32_t lume_damage_bands_area(const lume_damage_bands_t *b);
+lume_render_dirty_t lume_damage_bands_bounds(const lume_damage_bands_t *b);
+/* Merge vertically/horizontally adjacent equal-edge bands in place after all
+ * union/subtract ops are finished, preserving pairwise disjointness and exact
+ * pixel coverage while minimising flush/clip rect count. */
+void lume_damage_bands_compact(lume_damage_bands_t *b);
+
 void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity);
 int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd);
 void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
@@ -64,6 +94,13 @@ void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
 void lume_render_execute_damage(lume_draw_list_t *list, uint16_t *pixels,
                                 int32_t width, int32_t height, uint32_t stride,
                                 const lume_damage_t *damage);
+/* K6 r293: execute commands clipped to every non-overlapping band in `bands`. */
+void lume_render_execute_bands(lume_draw_list_t *list, uint16_t *pixels,
+                               int32_t width, int32_t height, uint32_t stride,
+                               const lume_damage_bands_t *bands);
+/* Returns 1 when an opaque draw command in `list` covers all of `clip`. */
+int lume_render_list_covers_opaque(const lume_draw_list_t *list,
+                                   const lume_render_dirty_t *clip);
 /* K2 text blitter, used directly for canvas text (K5 option-on path). */
 void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
                            uint32_t stride, const lume_draw_cmd_t *cmd);

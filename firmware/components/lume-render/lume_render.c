@@ -140,6 +140,365 @@ lume_render_dirty_t lume_damage_bounds(const lume_damage_t *d)
     return b;
 }
 
+/* ---------------- K6 r293: Y-X banded non-overlapping region ---------------- */
+
+typedef struct {
+    int32_t x0, x1;
+} band_span_t;
+
+void lume_damage_bands_reset(lume_damage_bands_t *b)
+{
+    if (!b) return;
+    b->count = 0;
+}
+
+static int bands_append_strip(lume_damage_bands_t *out,
+                              int *prev_start, int *prev_count, int32_t *prev_y1,
+                              int32_t y0, int32_t y1,
+                              const band_span_t *spans, int m)
+{
+    if (m <= 0 || y0 >= y1) return 1;
+    if (*prev_count == m && *prev_y1 == y0) {
+        int same = 1;
+        for (int k = 0; k < m; k++) {
+            const lume_render_dirty_t *p = &out->rects[*prev_start + k];
+            if (p->x0 != spans[k].x0 || p->x1 != spans[k].x1) {
+                same = 0;
+                break;
+            }
+        }
+        if (same) {
+            for (int k = 0; k < m; k++) out->rects[*prev_start + k].y1 = y1;
+            *prev_y1 = y1;
+            return 1;
+        }
+    }
+    if (out->count + m > LUME_DAMAGE_MAX_BANDS) return 0;
+    *prev_start = out->count;
+    *prev_count = m;
+    *prev_y1 = y1;
+    for (int k = 0; k < m; k++) {
+        out->rects[out->count++] = (lume_render_dirty_t){
+            spans[k].x0, y0, spans[k].x1, y1, 1
+        };
+    }
+    return 1;
+}
+
+static void rects_to_bands(const lume_render_dirty_t *in, int n,
+                           lume_damage_bands_t *dst)
+{
+    dst->count = 0;
+    if (n <= 0) return;
+    if (n == 1) {
+        dst->rects[0] = (lume_render_dirty_t){
+            in[0].x0, in[0].y0, in[0].x1, in[0].y1, 1
+        };
+        dst->count = 1;
+        return;
+    }
+
+    int32_t ys[2 * (2 * LUME_DAMAGE_MAX_BANDS)];
+    int ny_raw = 0;
+    int32_t bx0 = in[0].x0, by0 = in[0].y0, bx1 = in[0].x1, by1 = in[0].y1;
+    for (int i = 0; i < n; i++) {
+        if (in[i].x0 < bx0) bx0 = in[i].x0;
+        if (in[i].y0 < by0) by0 = in[i].y0;
+        if (in[i].x1 > bx1) bx1 = in[i].x1;
+        if (in[i].y1 > by1) by1 = in[i].y1;
+        ys[ny_raw++] = in[i].y0;
+        ys[ny_raw++] = in[i].y1;
+    }
+
+    /* Insertion sort Y edges ascending and deduplicate. */
+    for (int i = 1; i < ny_raw; i++) {
+        int32_t v = ys[i];
+        int j = i - 1;
+        while (j >= 0 && ys[j] > v) {
+            ys[j + 1] = ys[j];
+            j--;
+        }
+        ys[j + 1] = v;
+    }
+    int ny = 0;
+    for (int i = 0; i < ny_raw; i++) {
+        if (ny == 0 || ys[i] != ys[ny - 1]) ys[ny++] = ys[i];
+    }
+
+    lume_damage_bands_t out;
+    out.count = 0;
+    int prev_start = 0, prev_count = 0;
+    int32_t prev_y1 = -1;
+    band_span_t xs[2 * LUME_DAMAGE_MAX_BANDS];
+
+    for (int s = 0; s + 1 < ny; s++) {
+        int32_t y0 = ys[s], y1 = ys[s + 1];
+        int m_raw = 0;
+        for (int i = 0; i < n; i++) {
+            if (in[i].y0 <= y0 && in[i].y1 >= y1) {
+                xs[m_raw++] = (band_span_t){in[i].x0, in[i].x1};
+            }
+        }
+        if (m_raw == 0) continue;
+
+        /* Insertion sort active X spans by x0 ascending. */
+        for (int i = 1; i < m_raw; i++) {
+            band_span_t v = xs[i];
+            int j = i - 1;
+            while (j >= 0 && xs[j].x0 > v.x0) {
+                xs[j + 1] = xs[j];
+                j--;
+            }
+            xs[j + 1] = v;
+        }
+        /* Merge overlapping or touching X spans within this horizontal strip. */
+        int m = 0;
+        for (int i = 0; i < m_raw; i++) {
+            if (m > 0 && xs[i].x0 <= xs[m - 1].x1) {
+                if (xs[i].x1 > xs[m - 1].x1) xs[m - 1].x1 = xs[i].x1;
+            } else {
+                xs[m++] = xs[i];
+            }
+        }
+
+        if (!bands_append_strip(&out, &prev_start, &prev_count, &prev_y1,
+                                y0, y1, xs, m)) {
+            /* Overflow fallback: degrade cleanly to single enclosing bbox. */
+            dst->rects[0] = (lume_render_dirty_t){bx0, by0, bx1, by1, 1};
+            dst->count = 1;
+            return;
+        }
+    }
+    *dst = out;
+}
+
+static int clip_rect(lume_render_dirty_t *r, int32_t max_w, int32_t max_h)
+{
+    if (r->x0 < 0) r->x0 = 0;
+    if (r->y0 < 0) r->y0 = 0;
+    if (r->x1 > max_w) r->x1 = max_w;
+    if (r->y1 > max_h) r->y1 = max_h;
+    if (r->x0 >= r->x1 || r->y0 >= r->y1) return 0;
+    r->valid = 1;
+    return 1;
+}
+
+void lume_damage_to_bands(const lume_damage_t *src, lume_damage_bands_t *dst,
+                          int32_t max_w, int32_t max_h)
+{
+    if (!dst) return;
+    dst->count = 0;
+    if (!src || src->count <= 0 || max_w <= 0 || max_h <= 0) return;
+    lume_render_dirty_t in[LUME_DAMAGE_MAX_RECTS];
+    int n = 0;
+    for (int i = 0; i < src->count && i < LUME_DAMAGE_MAX_RECTS; i++) {
+        if (!src->rects[i].valid) continue;
+        lume_render_dirty_t r = src->rects[i];
+        if (clip_rect(&r, max_w, max_h)) in[n++] = r;
+    }
+    rects_to_bands(in, n, dst);
+}
+
+void lume_damage_bands_add(lume_damage_bands_t *b, int32_t x0, int32_t y0,
+                           int32_t x1, int32_t y1, int32_t max_w, int32_t max_h)
+{
+    if (!b || max_w <= 0 || max_h <= 0) return;
+    lume_render_dirty_t nr = {x0, y0, x1, y1, 1};
+    if (!clip_rect(&nr, max_w, max_h)) return;
+    if (b->count <= 0) {
+        b->rects[0] = nr;
+        b->count = 1;
+        return;
+    }
+    lume_render_dirty_t in[LUME_DAMAGE_MAX_BANDS + 1];
+    int n = 0;
+    for (int i = 0; i < b->count && i < LUME_DAMAGE_MAX_BANDS; i++) {
+        lume_render_dirty_t r = b->rects[i];
+        if (r.valid && clip_rect(&r, max_w, max_h)) in[n++] = r;
+    }
+    in[n++] = nr;
+    rects_to_bands(in, n, b);
+}
+
+void lume_damage_bands_union(lume_damage_bands_t *dst,
+                             const lume_damage_bands_t *src,
+                             int32_t max_w, int32_t max_h)
+{
+    if (!dst || !src || src->count <= 0 || max_w <= 0 || max_h <= 0) return;
+    if (dst->count <= 0) {
+        int n = 0;
+        for (int i = 0; i < src->count && i < LUME_DAMAGE_MAX_BANDS; i++) {
+            lume_render_dirty_t r = src->rects[i];
+            if (r.valid && clip_rect(&r, max_w, max_h)) dst->rects[n++] = r;
+        }
+        dst->count = n;
+        return;
+    }
+    lume_render_dirty_t in[2 * LUME_DAMAGE_MAX_BANDS];
+    int n = 0;
+    for (int i = 0; i < dst->count && i < LUME_DAMAGE_MAX_BANDS; i++) {
+        lume_render_dirty_t r = dst->rects[i];
+        if (r.valid && clip_rect(&r, max_w, max_h)) in[n++] = r;
+    }
+    for (int i = 0; i < src->count && i < LUME_DAMAGE_MAX_BANDS; i++) {
+        lume_render_dirty_t r = src->rects[i];
+        if (r.valid && clip_rect(&r, max_w, max_h)) in[n++] = r;
+    }
+    rects_to_bands(in, n, dst);
+}
+
+int lume_damage_bands_intersects(const lume_damage_bands_t *b,
+                                 int32_t x0, int32_t y0,
+                                 int32_t x1, int32_t y1)
+{
+    if (!b || b->count <= 0 || x0 >= x1 || y0 >= y1) return 0;
+    for (int i = 0; i < b->count; i++) {
+        const lume_render_dirty_t *r = &b->rects[i];
+        if (r->valid && x0 < r->x1 && x1 > r->x0 && y0 < r->y1 && y1 > r->y0)
+            return 1;
+    }
+    return 0;
+}
+
+int lume_damage_bands_subtract(lume_damage_bands_t *b, int32_t ox0, int32_t oy0,
+                               int32_t ox1, int32_t oy1)
+{
+    if (!b || b->count <= 0 || ox0 >= ox1 || oy0 >= oy1) return 0;
+    if (!lume_damage_bands_intersects(b, ox0, oy0, ox1, oy1)) return 1;
+
+    lume_damage_bands_t out;
+    out.count = 0;
+    int prev_start = 0, prev_count = 0;
+    int32_t prev_y1 = -1;
+    band_span_t orig[LUME_DAMAGE_MAX_BANDS];
+    band_span_t cut[LUME_DAMAGE_MAX_BANDS + 1];
+
+    int i = 0;
+    while (i < b->count) {
+        int32_t y0 = b->rects[i].y0;
+        int32_t y1 = b->rects[i].y1;
+        int j = i;
+        int m_orig = 0;
+        while (j < b->count && b->rects[j].y0 == y0 && b->rects[j].y1 == y1) {
+            orig[m_orig++] = (band_span_t){b->rects[j].x0, b->rects[j].x1};
+            j++;
+        }
+        i = j;
+
+        if (y1 <= oy0 || y0 >= oy1) {
+            if (!bands_append_strip(&out, &prev_start, &prev_count, &prev_y1,
+                                    y0, y1, orig, m_orig)) {
+                return 0;
+            }
+            continue;
+        }
+
+        if (y0 < oy0) {
+            if (!bands_append_strip(&out, &prev_start, &prev_count, &prev_y1,
+                                    y0, oy0, orig, m_orig)) {
+                return 0;
+            }
+        }
+
+        int32_t my0 = y0 > oy0 ? y0 : oy0;
+        int32_t my1 = y1 < oy1 ? y1 : oy1;
+        int m_cut = 0;
+        for (int k = 0; k < m_orig; k++) {
+            int32_t rx0 = orig[k].x0, rx1 = orig[k].x1;
+            if (rx1 <= ox0 || rx0 >= ox1) {
+                cut[m_cut++] = orig[k];
+            } else {
+                if (rx0 < ox0) cut[m_cut++] = (band_span_t){rx0, ox0};
+                if (rx1 > ox1) cut[m_cut++] = (band_span_t){ox1, rx1};
+            }
+        }
+        if (m_cut > 0) {
+            if (!bands_append_strip(&out, &prev_start, &prev_count, &prev_y1,
+                                    my0, my1, cut, m_cut)) {
+                return 0;
+            }
+        }
+
+        if (oy1 < y1) {
+            if (!bands_append_strip(&out, &prev_start, &prev_count, &prev_y1,
+                                    oy1, y1, orig, m_orig)) {
+                return 0;
+            }
+        }
+    }
+
+    *b = out;
+    return 1;
+}
+
+uint32_t lume_damage_bands_area(const lume_damage_bands_t *b)
+{
+    if (!b || b->count <= 0) return 0;
+    uint32_t area = 0;
+    for (int i = 0; i < b->count; i++) {
+        const lume_render_dirty_t *r = &b->rects[i];
+        if (r->valid && r->x1 > r->x0 && r->y1 > r->y0) {
+            area += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+        }
+    }
+    return area;
+}
+
+lume_render_dirty_t lume_damage_bands_bounds(const lume_damage_bands_t *b)
+{
+    lume_render_dirty_t out = {0};
+    if (!b) return out;
+    for (int i = 0; i < b->count; i++) {
+        const lume_render_dirty_t *r = &b->rects[i];
+        if (!r->valid) continue;
+        if (!out.valid) {
+            out = *r;
+        } else {
+            if (r->x0 < out.x0) out.x0 = r->x0;
+            if (r->y0 < out.y0) out.y0 = r->y0;
+            if (r->x1 > out.x1) out.x1 = r->x1;
+            if (r->y1 > out.y1) out.y1 = r->y1;
+        }
+    }
+    return out;
+}
+
+void lume_damage_bands_compact(lume_damage_bands_t *b)
+{
+    if (!b || b->count <= 1) return;
+    int merged;
+    do {
+        merged = 0;
+        for (int i = 0; i < b->count; i++) {
+            lume_render_dirty_t *a = &b->rects[i];
+            for (int j = i + 1; j < b->count; j++) {
+                lume_render_dirty_t *c = &b->rects[j];
+                if (a->x0 == c->x0 && a->x1 == c->x1 &&
+                    (a->y1 == c->y0 || c->y1 == a->y0)) {
+                    if (c->y0 < a->y0) a->y0 = c->y0;
+                    if (c->y1 > a->y1) a->y1 = c->y1;
+                    memmove(&b->rects[j], &b->rects[j + 1],
+                            (size_t)(b->count - j - 1) * sizeof(b->rects[0]));
+                    b->count--;
+                    merged = 1;
+                    break;
+                }
+                if (a->y0 == c->y0 && a->y1 == c->y1 &&
+                    (a->x1 == c->x0 || c->x1 == a->x0)) {
+                    if (c->x0 < a->x0) a->x0 = c->x0;
+                    if (c->x1 > a->x1) a->x1 = c->x1;
+                    memmove(&b->rects[j], &b->rects[j + 1],
+                            (size_t)(b->count - j - 1) * sizeof(b->rects[0]));
+                    b->count--;
+                    merged = 1;
+                    break;
+                }
+            }
+            if (merged) break;
+        }
+    } while (merged);
+}
+
 void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity)
 {
     list->items = storage; list->count = 0; list->capacity = capacity;
@@ -225,6 +584,57 @@ static void arc_tight_bbox(const lume_draw_cmd_t *c,
     *ay1 = (int64_t)c->y + (((int64_t)(smax > 0 ? R_out : r_in_m1) * smax) >> LUME_ARC_TRIG_SHIFT) + pad + 1;
 }
 
+static int cmd_covers_opaque(const lume_draw_cmd_t *c,
+                             int32_t cx0, int32_t cy0, int32_t cx1, int32_t cy1)
+{
+    if (c->kind == LUME_DRAW_RECT && c->w > 0 && c->h > 0) {
+        return c->x <= cx0 && c->y <= cy0 &&
+               (int64_t)c->x + c->w >= cx1 && (int64_t)c->y + c->h >= cy1;
+    }
+    if (c->kind == LUME_DRAW_ROUNDED_RECT && c->w > 0 && c->h > 0) {
+        int32_t rad = c->radius;
+        if (rad < 0) rad = 0;
+        if (rad > c->w / 2) rad = c->w / 2;
+        if (rad > c->h / 2) rad = c->h / 2;
+        int64_t rx1 = (int64_t)c->x + c->w;
+        int64_t ry1 = (int64_t)c->y + c->h;
+        if (rad == 0) {
+            return c->x <= cx0 && c->y <= cy0 && rx1 >= cx1 && ry1 >= cy1;
+        }
+        if ((int64_t)c->x + rad <= cx0 && rx1 - rad >= cx1 &&
+            c->y <= cy0 && ry1 >= cy1) {
+            return 1;
+        }
+        if (c->x <= cx0 && rx1 >= cx1 &&
+            (int64_t)c->y + rad <= cy0 && ry1 - rad >= cy1) {
+            return 1;
+        }
+        return 0;
+    }
+    if (c->kind == LUME_DRAW_IMAGE && c->pixels) {
+        int32_t iw = c->src_w > 0 ? c->src_w : c->w;
+        int32_t ih = c->src_h > 0 ? c->src_h : c->h;
+        if (iw <= 0 || ih <= 0) return 0;
+        return c->x <= cx0 && c->y <= cy0 &&
+               (int64_t)c->x + iw >= cx1 && (int64_t)c->y + ih >= cy1;
+    }
+    return 0;
+}
+
+int lume_render_list_covers_opaque(const lume_draw_list_t *list,
+                                   const lume_render_dirty_t *clip)
+{
+    if (!list || !clip || !clip->valid || clip->x0 >= clip->x1 || clip->y0 >= clip->y1)
+        return 0;
+    for (size_t i = list->count; i > 0; i--) {
+        if (cmd_covers_opaque(&list->items[i - 1],
+                              clip->x0, clip->y0, clip->x1, clip->y1)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void execute_one_clip(lume_draw_list_t *list, uint16_t *pixels,
                              int32_t width, int32_t height, uint32_t stride,
                              int32_t cx0, int32_t cy0, int32_t cx1, int32_t cy1)
@@ -234,7 +644,16 @@ static void execute_one_clip(lume_draw_list_t *list, uint16_t *pixels,
     int32_t sub_h = cy1 - cy0;
     lume_raster_surf_t s = {.px = sub_px, .w = sub_w, .h = sub_h, .stride = stride};
 
-    for (size_t i = 0; i < list->count; i++) {
+    /* Skip commands fully occluded by a later opaque rect/rounded-core/image. */
+    size_t start = 0;
+    for (size_t i = list->count; i > 0; i--) {
+        if (cmd_covers_opaque(&list->items[i - 1], cx0, cy0, cx1, cy1)) {
+            start = i - 1;
+            break;
+        }
+    }
+
+    for (size_t i = start; i < list->count; i++) {
         const lume_draw_cmd_t *c = &list->items[i];
         if (c->kind == LUME_DRAW_RECT && c->w > 0 && c->h > 0) {
             int64_t x1 = (int64_t)c->x + c->w, y1 = (int64_t)c->y + c->h;
@@ -351,6 +770,31 @@ void lume_render_execute_damage(lume_draw_list_t *list, uint16_t *pixels,
     }
     for (int i = 0; i < damage->count; i++) {
         const lume_render_dirty_t *r = &damage->rects[i];
+        if (!r->valid) continue;
+        int32_t cx0 = r->x0 < 0 ? 0 : r->x0;
+        int32_t cy0 = r->y0 < 0 ? 0 : r->y0;
+        int32_t cx1 = r->x1 > width ? width : r->x1;
+        int32_t cy1 = r->y1 > height ? height : r->y1;
+        if (cx0 >= cx1 || cy0 >= cy1) continue;
+        execute_one_clip(list, pixels, width, height, stride, cx0, cy0, cx1, cy1);
+    }
+}
+
+void lume_render_execute_bands(lume_draw_list_t *list, uint16_t *pixels,
+                               int32_t width, int32_t height, uint32_t stride,
+                               const lume_damage_bands_t *bands)
+{
+    (void)lume_raster_line;
+    (void)lume_raster_blit;
+    list->dirty = (lume_render_dirty_t){0};
+    list->damage.count = 0;
+    if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
+    if (!bands) {
+        execute_one_clip(list, pixels, width, height, stride, 0, 0, width, height);
+        return;
+    }
+    for (int i = 0; i < bands->count; i++) {
+        const lume_render_dirty_t *r = &bands->rects[i];
         if (!r->valid) continue;
         int32_t cx0 = r->x0 < 0 ? 0 : r->x0;
         int32_t cy0 = r->y0 < 0 ? 0 : r->y0;
