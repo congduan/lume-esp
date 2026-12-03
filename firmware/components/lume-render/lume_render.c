@@ -1,5 +1,6 @@
 #include "lume_render.h"
 #include "lume_raster.h"
+#include <string.h>
 
 void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
                            uint32_t stride, const lume_draw_cmd_t *cmd);
@@ -41,6 +42,7 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
 {
     /* Header-only raster also defines these paths; keep strict host builds clean. */
     (void)lume_raster_line;
+    (void)lume_raster_blit;
     list->dirty = (lume_render_dirty_t){0};
     if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
     lume_raster_surf_t s = {.px = pixels, .w = width, .h = height, .stride = stride};
@@ -68,10 +70,23 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
         } else if (c->kind == LUME_DRAW_IMAGE && c->pixels) {
             int32_t iw = c->src_w > 0 ? c->src_w : c->w;
             int32_t ih = c->src_h > 0 ? c->src_h : c->h;
-            lume_raster_blit(&s, c->pixels, iw, ih, c->x, c->y, 0);
-            if (c->w > 0 && c->h > 0)
-                mark_dirty(&list->dirty, c->x, c->y, (int64_t)c->x+c->w,
-                           (int64_t)c->y+c->h, width, height);
+            int32_t sx0 = c->x < 0 ? -c->x : 0;
+            int32_t sy0 = c->y < 0 ? -c->y : 0;
+            int32_t dx0 = c->x + sx0;
+            int32_t dy0 = c->y + sy0;
+            int32_t cw = iw - sx0;
+            int32_t ch = ih - sy0;
+            if (dx0 + cw > width) cw = width - dx0;
+            if (dy0 + ch > height) ch = height - dy0;
+            if (cw > 0 && ch > 0) {
+                for (int32_t row = 0; row < ch; row++) {
+                    memcpy(pixels + (size_t)(dy0 + row) * stride + dx0,
+                           c->pixels + (size_t)(sy0 + row) * iw + sx0,
+                           (size_t)cw * sizeof(uint16_t));
+                }
+                mark_dirty(&list->dirty, dx0, dy0, (int64_t)dx0 + cw,
+                           (int64_t)dy0 + ch, width, height);
+            }
         }
     }
 }

@@ -35,7 +35,8 @@ typedef struct {
     lume_layout_node_t node;
     uint16_t bg, fg, radius;
     uint8_t has_bg, present, parent;
-    uint8_t arc_value, arc_start, arc_end, arc_width;
+    uint8_t arc_value, arc_width;
+    int16_t arc_start, arc_end;
     uint16_t arc_track, arc_color;
     int32_t align_target_wire; /* wire id until the solver tree is rebuilt */
     int32_t text_font_px;
@@ -70,7 +71,8 @@ static lume_gesture_sink_fn s_gesture;
 static lume_scroll_sink_fn s_scroll;
 static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t);
-static bool s_dirty, s_hit_dirty;
+static bool s_dirty, s_hit_dirty, s_force_commit;
+static int64_t s_last_commit_us;
 static size_t s_canvas_bytes, s_heap_before, s_heap_after;
 
 static uint16_t rgb565(uint32_t rgb)
@@ -130,6 +132,20 @@ static void set_text(uint16_t id, const char *src, uint16_t len)
     s_dirty = true;
 }
 
+static void order_move_tail(uint16_t id)
+{
+    for (int i = 0; i < s_pool->order_count; i++) {
+        if (s_pool->order[i] == id) {
+            memmove(&s_pool->order[i], &s_pool->order[i + 1],
+                    (size_t)(s_pool->order_count - i - 1));
+            s_pool->order[s_pool->order_count - 1] = (uint8_t)id;
+            return;
+        }
+    }
+    if (s_pool->order_count < LUME_MAX_NODES)
+        s_pool->order[s_pool->order_count++] = (uint8_t)id;
+}
+
 static void apply_attr(const lume_ui_msg_t *m)
 {
     uint16_t id = m->node_id;
@@ -159,7 +175,19 @@ static void apply_attr(const lume_ui_msg_t *m)
             n->text_mode = (lume_text_mode_t)o->text_mode;
             s_dirty = true;
             break;
-        case LUME_ATTR_BG_COLOR: o->bg = rgb565((uint32_t)v); o->has_bg = 1; s_dirty = true; break;
+        case LUME_ATTR_BG_COLOR:
+            if (n->kind == LUME_LAYOUT_NODE_ARC) {
+                o->arc_color = rgb565((uint32_t)v);
+            } else {
+                o->bg = rgb565((uint32_t)v);
+                o->has_bg = 1;
+            }
+            s_dirty = true;
+            break;
+        case LUME_ATTR_RADIUS:
+            o->radius = (uint16_t)(v < 0 ? 0 : (v > 0xFFFF ? 0xFFFF : v));
+            s_dirty = true;
+            break;
         case LUME_ATTR_ARC_COLOR: o->arc_color = rgb565((uint32_t)v); s_dirty = true; break;
         case LUME_ATTR_ARC_TRACK: o->arc_track = rgb565((uint32_t)v); s_dirty = true; break;
         case LUME_ATTR_ARC_VALUE: o->arc_value = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v); s_dirty = true; break;
@@ -178,10 +206,26 @@ static void apply_attr(const lume_ui_msg_t *m)
         case LUME_ATTR_MAX_HEIGHT: n->max_h = v; n->flags |= LUME_LAYOUT_F_HAS_MAX_H; s_dirty = true; break;
         case LUME_ATTR_X: n->x = v; s_dirty = true; break;
         case LUME_ATTR_Y: n->y = v; s_dirty = true; break;
-        case LUME_ATTR_TRANSLATE_X: n->translate_x = v; s_dirty = true; break;
-        case LUME_ATTR_TRANSLATE_Y: n->translate_y = v; s_dirty = true; break;
-        case LUME_ATTR_TRANSLATE_X_PCT: n->translate_x = v; n->flags |= LUME_LAYOUT_F_TR_X_PCT; s_dirty = true; break;
-        case LUME_ATTR_TRANSLATE_Y_PCT: n->translate_y = v; n->flags |= LUME_LAYOUT_F_TR_Y_PCT; s_dirty = true; break;
+        case LUME_ATTR_TRANSLATE_X:
+            n->translate_x = v;
+            n->flags &= ~LUME_LAYOUT_F_TR_X_PCT;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_TRANSLATE_Y:
+            n->translate_y = v;
+            n->flags &= ~LUME_LAYOUT_F_TR_Y_PCT;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_TRANSLATE_X_PCT:
+            n->translate_x = LUME_LAYOUT_PCT(v);
+            n->flags |= LUME_LAYOUT_F_TR_X_PCT;
+            s_dirty = true;
+            break;
+        case LUME_ATTR_TRANSLATE_Y_PCT:
+            n->translate_y = LUME_LAYOUT_PCT(v);
+            n->flags |= LUME_LAYOUT_F_TR_Y_PCT;
+            s_dirty = true;
+            break;
         case LUME_ATTR_VISIBLE:
             if (v) n->flags &= ~LUME_LAYOUT_F_HIDDEN;
             else n->flags |= LUME_LAYOUT_F_HIDDEN;
@@ -194,7 +238,11 @@ static void apply_attr(const lume_ui_msg_t *m)
             else n->flags &= ~LUME_LAYOUT_F_IGNORE_LAYOUT;
             s_dirty = true;
             break;
-        case LUME_ATTR_PARENT: o->parent = (uint8_t)v; s_dirty = true; break;
+        case LUME_ATTR_PARENT:
+            o->parent = (uint8_t)v;
+            order_move_tail(id);
+            s_dirty = s_hit_dirty = true;
+            break;
         case LUME_ATTR_FLEX_FLOW:
             n->display = LUME_DISPLAY_FLEX;
             n->flex_flow = (lume_layout_flow_t)v;
@@ -251,9 +299,8 @@ static void apply_attr(const lume_ui_msg_t *m)
             break;
         case LUME_ATTR_SCROLL_Y: n->scroll_y = v; s_dirty = s_hit_dirty = true; break;
         default:
-            /* Radius, border colour, opacity and animation-related attrs are
-             * accepted but do not affect the first-cut raster; see r286
-             * simplifications. */
+            /* Border colour, opacity and animation-related attrs are accepted
+             * but do not affect the current raster; see KNOWN-SIMPLIFICATIONS. */
             break;
     }
 }
@@ -280,10 +327,7 @@ static void apply_create(const lume_ui_msg_t *m)
     o->node.font = lume_font_for_size(14);
     o->node.text_mode = LUME_TEXT_WRAP;
     o->node.hit_flags = LUME_HIT_F_VISIBLE | LUME_HIT_F_BUBBLE;
-    bool found = false;
-    for (int i = 0; i < s_pool->order_count; i++)
-        if (s_pool->order[i] == id) found = true;
-    if (!found) s_pool->order[s_pool->order_count++] = (uint8_t)id;
+    order_move_tail(id);
     if (m->kind == LUME_NODE_CANVAS) {
         int32_t w = m->from, h = m->to;
         if (w > 0 && h > 0 && w <= OUT_FRAME_W && h <= OUT_FRAME_H &&
@@ -304,7 +348,12 @@ static void apply_create(const lume_ui_msg_t *m)
 
 static void apply_remove(uint16_t id)
 {
-    if (id == 0 || id >= LUME_MAX_NODES) return;
+    if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present) return;
+    s_pool->nodes[id].present = 0;
+    for (uint16_t child = 1; child < LUME_MAX_NODES; child++) {
+        if (s_pool->nodes[child].present && s_pool->nodes[child].parent == id)
+            apply_remove(child);
+    }
     canvas_release(id);
     memset(&s_pool->nodes[id], 0, sizeof(s_pool->nodes[id]));
     for (int i = 0; i < s_pool->order_count; i++) {
@@ -407,6 +456,7 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
             break;
         }
         case LUME_OP_CANVAS_INVALIDATE: s_dirty = true; break;
+        case LUME_OP_FIRSTFRAME: s_dirty = true; s_force_commit = true; break;
         default: break;
     }
 }
@@ -440,42 +490,63 @@ static void expand(void)
                 if (o->has_bg) push_rect(r, o->bg, o->radius);
                 break;
             case LUME_LAYOUT_NODE_TEXT: {
-                lume_draw_cmd_t c = {0};
-                c.kind = LUME_RKIND_TEXT;
-                c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
-                c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
-                c.utf8 = n->utf8; c.text_mode = n->text_mode;
-                c.text_align = (lume_render_text_align_t)o->text_align;
-                lume_render_push(&s_list, c);
+                if (o->has_bg) push_rect(r, o->bg, o->radius);
+                int32_t il = n->pad_left + n->border_width;
+                int32_t ir = n->pad_right + n->border_width;
+                int32_t it = n->pad_top + n->border_width;
+                int32_t ib = n->pad_bottom + n->border_width;
+                int32_t tw = r->w - il - ir;
+                int32_t th = r->h - it - ib;
+                if (tw > 0 && th > 0) {
+                    lume_draw_cmd_t c = {0};
+                    c.kind = LUME_RKIND_TEXT;
+                    c.x = r->x + il; c.y = r->y + it; c.w = tw; c.h = th;
+                    c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
+                    c.utf8 = n->utf8; c.text_mode = n->text_mode;
+                    c.text_align = (lume_render_text_align_t)o->text_align;
+                    lume_render_push(&s_list, c);
+                }
                 break;
             }
             case LUME_LAYOUT_NODE_BUTTON:
                 push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius);
                 if (n->utf8) {
+                    const lume_font_t *f = n->font ? n->font : lume_font_for_size(14);
+                    int32_t lh = f->line_height;
+                    int32_t ty = r->y + (r->h > lh ? (r->h - lh) / 2 : 0);
                     lume_draw_cmd_t c = {0};
                     c.kind = LUME_RKIND_TEXT;
-                    c.x = r->x; c.y = r->y + (r->h > 20 ? (r->h - 20) / 2 : 0);
-                    c.w = r->w; c.h = r->h;
-                    c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
+                    c.x = r->x; c.y = ty;
+                    c.w = r->w; c.h = r->y + r->h - ty;
+                    c.color = o->fg; c.font = f;
                     c.utf8 = n->utf8; c.text_align = LUME_TEXT_CENTER;
                     c.text_mode = LUME_TEXT_CLIP;
                     lume_render_push(&s_list, c);
                 }
                 break;
             case LUME_LAYOUT_NODE_ARC: {
+                int32_t half = (r->w < r->h ? r->w : r->h) / 2;
+                int32_t rad = half - o->arc_width / 2;
+                if (rad < 1) rad = 1;
                 lume_draw_cmd_t track = {0};
                 track.kind = LUME_RKIND_ARC;
                 track.x = r->x + r->w / 2; track.y = r->y + r->h / 2;
-                track.w = (r->w < r->h ? r->w : r->h) / 2 - o->arc_width;
+                track.w = rad;
                 track.h = o->arc_width;
                 track.from_deg = o->arc_start; track.to_deg = o->arc_end;
                 track.color = o->arc_track;
                 lume_render_push(&s_list, track);
-                lume_draw_cmd_t value = track;
-                int32_t span = ((int32_t)o->arc_end - o->arc_start + 360) % 360;
-                value.to_deg = (o->arc_start + span * o->arc_value / 100) % 360;
-                value.color = o->arc_color;
-                lume_render_push(&s_list, value);
+                if (o->arc_value > 0) {
+                    lume_draw_cmd_t value = track;
+                    int32_t span = ((int32_t)o->arc_end - o->arc_start) % 360;
+                    if (span < 0) span += 360;
+                    if (span == 0) span = 360;
+                    int32_t sweep = span * o->arc_value / 100;
+                    value.to_deg = (sweep >= 360) ? (o->arc_start + 360)
+                                                  : ((o->arc_start + sweep) % 360);
+                    value.color = o->arc_color;
+                    lume_render_push(&s_list, value);
+                }
                 break;
             }
             case LUME_LAYOUT_NODE_CANVAS:
@@ -516,7 +587,14 @@ void lume_render_output_commit(void)
 {
     if (s_pool == NULL) return;
     if (!s_dirty) return;
+    int64_t now_us = esp_timer_get_time();
+    if (!s_force_commit && s_last_commit_us != 0 &&
+        (now_us - s_last_commit_us) < (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL) {
+        return;
+    }
     s_dirty = false;
+    s_force_commit = false;
+    s_last_commit_us = now_us;
     lume_layout_node_t root;
     lume_layout_node_init(&root);
     root.node_id = 0;
@@ -552,7 +630,7 @@ void lume_render_output_commit(void)
     s_hit_dirty = false;
 
     uint16_t bg = rgb565(OUT_BG_COLOR);
-    for (size_t i = 0; i < OUT_FRAME_PX; i++) s_pool->frame[i] = bg;
+    lume_raster_fill_span(s_pool->frame, 0, OUT_FRAME_PX, bg);
     s_list.count = 0;
     s_list.dirty = (lume_render_dirty_t){0};
     expand();

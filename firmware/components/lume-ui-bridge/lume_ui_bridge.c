@@ -1769,9 +1769,18 @@ void lume_ui_bridge_drain(void)
         /* K5: the same wire record feeds the option-on output layer. All
          * lv_* apply functions below are intentionally not called in this
          * configuration; the LVGL backend exists only in the default build. */
-        lume_render_output_apply(&m);
+        if (m.op == LUME_OP_RAYCAST_BARRIER) {
+            if (m.image_pixels) xSemaphoreGive((SemaphoreHandle_t)m.image_pixels);
+        } else {
+            lume_render_output_apply(&m);
+        }
         heap_caps_free(m.text_heap);
-        if (m.op == LUME_OP_CANVAS_BATCH) heap_caps_free(m.image_pixels);
+        if (m.op == LUME_OP_CANVAS_BATCH || m.op == LUME_OP_IMAGE_SOURCE ||
+            m.op == LUME_OP_CANVAS_PATH_DEFINE || m.op == LUME_OP_CANVAS_SPRITE_DEFINE) {
+            heap_caps_free(m.image_pixels);
+        } else if (m.op == LUME_OP_RAYCAST_RENDER) {
+            free(m.image_pixels);
+        }
         continue;
 #endif
         switch (m.op) {

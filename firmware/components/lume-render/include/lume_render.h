@@ -17,9 +17,9 @@ typedef struct {
     const lume_font_t *font;
     lume_text_mode_t text_mode;
     lume_text_align_t text_align;
-    /* LUME_DRAW_IMAGE source (K5): caller-owned RGB565 pixels, blitted with the
-     * shared raster colour-key transparent rule. Appended at the tail so K1-K4
-     * designated initialisers keep their meaning. */
+    /* LUME_DRAW_IMAGE source (K5): caller-owned opaque RGB565 pixels (e.g.
+     * Canvas surface), copied row-by-row with clipping. Appended at the tail
+     * so K1-K4 designated initialisers keep their meaning. */
     const uint16_t *pixels;
     int32_t src_w, src_h;
 } lume_draw_cmd_t;
