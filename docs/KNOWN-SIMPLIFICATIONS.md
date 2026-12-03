@@ -3183,3 +3183,54 @@ for):
   `esp32sim` (8 s emulated time) and host test harnesses; real panel visuals,
   touch feel, QSPI timing, sleep current, audio, and radio remain deferred to
   board bring-up.
+
+# r288 K6 first cut — dirty-band partial commit + M3 frame-latency probe
+
+This round replaces the option-on full-screen clear/raster/flush with clipped
+dirty-rect rendering and 2-pixel CO5300-aligned QSPI DMA band flushing
+(`lume_render_execute_clipped` + O(1) arc inner-hole cull, per-node &
+`LUME_OP_CANVAS_INVALIDATE` partial dirty tracking in `lume_render_output.c`,
+and `lume_display_flush_rgb565_rect` in `lume_display.c`), and adds an opt-in
+M3 per-frame latency probe gated behind `CONFIG_LUME_PERF_PROFILE`. Default OFF
+remains byte-identical (`2,055,728` Flash Code / `855,204` Flash Data /
+`247,191` DIRAM / `16,384` IRAM). All 11 previously ON-slower apps flipped to
+ON-faster (1.12x-1.69x Core 0), with zero pixel regression across all 16 tested
+apps. Evidence: `docs/r288-report.md`, `artifacts/r288/`.
+
+Accepted simplifications and K6 follow-ups:
+
+- **Single dirty bounding box (multi-rect / tile dirty list deferred to K6 knife 2).**
+  Multiple disjoint dirty rects within one frame (e.g., `mario` hero on the left
+  + enemy on the right; `games_breakout` ball + paddle; `speedometer` needle +
+  bottom digital readout every ~300 ms; `invaders` formation + cannon) are
+  merged into one screen-space bounding box. This already flipped all 11/11
+  slower apps to ON-faster, but leaves two measurable gaps visible in the M3
+  probe: (a) `speedometer` steady-state p50 is 1.43 ms (3.9x faster than LVGL's
+  5.50 ms), while the ~10% frames where the bottom digital Text updates
+  alongside the needle stretch the single bbox across the 3 static 320x320 Arcs
+  (p95 = 13.78 ms); (b) `mario` and `games_breakout` merge disjoint entities
+  into ~9.3K-9.6K px vs LVGL's ~0.9K-1.1K px multi-rect invalidation. Moving to
+  a bounded 4-8 rect dirty list (or band tiles) is the natural K6 knife 2.
+- **Synchronous QSPI DMA band semaphore floor (~605 us in `esp32sim`) and M3
+  OFF/ON measurement boundary.** `lume_display_flush_rgb565_rect` waits on
+  `s_render_flush_done` after each DMA band, adding a ~605 us fixed ISR/FreeRTOS
+  wait per frame under `esp32sim` even for tiny dirty rects; LVGL's
+  `LV_EVENT_REFR_READY` fires right after the last band's `flush_cb` queues
+  async DMA without blocking on the last band's ISR completion (~143 us on
+  single-band frames). Thus on tiny-rect games (`mario`, `games_breakout`), ON
+  render time (`frame_us - flush_us`: 153-225 us) is ~2x faster than LVGL
+  (327-477 us) and Core 0 instructions are 1.63x-1.69x lower, while raw
+  `frame_us` carries the ~460 us synchronous wait delta. Double-buffered async
+  DMA bands (waiting before reusing the alternate buffer rather than after the
+  last band) is deferred to a later K6 cut.
+- **M3 all-frame vs steady-state boundary.** Under `CONFIG_LUME_PERF_PROFILE=y`,
+  LVGL OFF includes its 200 ms `transition_reveal` crossfade (4-5 full-screen
+  blended frames at 49-79 ms), whereas option-on has no transition overlay
+  (r286). `docs/r288-report.md` reports both all-frame and steady-state
+  (`t >= t_eval + 500 ms`) M3 tables separately for transparency.
+- **Retained single PSRAM framebuffer (no second full-screen backbuffer).**
+  `s_pool->frame` (480x480 RGB565 in PSRAM) persists across commits and is
+  updated in place only inside the aligned dirty rect (union of previous and
+  current dirty/changed node bounds plus removed node bounds), matching CO5300
+  panel GRAM. On-device validation of CO5300 partial CASET/RASET updates and
+  real QSPI/frame-latency timing remains deferred to board bring-up.

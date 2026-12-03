@@ -1,0 +1,487 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Dec  3 2026 08:28:33
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00640000
+I (8) boot:  3 storage          Unknown data     01 83 00750000 00100000
+I (8) boot: End of partition table
+I (8) esp_image: segment 0: paddr=00010020 vaddr=3c200020 size=dbf74h (900980) map
+I (68) esp_image: segment 1: paddr=000ebf9c vaddr=3fca0d00 size=0407ch ( 16508) load
+I (70) esp_image: segment 2: paddr=000f0020 vaddr=42000020 size=1f8f98h (2068376) map
+I (208) esp_image: segment 3: paddr=002e8fc0 vaddr=3fca4d7c size=01a58h (  6744) load
+I (209) esp_image: segment 4: paddr=002eaa20 vaddr=40374000 size=1ccd0h (117968) load
+I (220) esp_image: segment 5: paddr=003076f8 vaddr=50000000 size=00020h (    32) load
+I (220) esp_image: segment 6: paddr=00307720 vaddr=600fe000 size=00030h (    48) load
+I (225) boot: Loaded app from partition at offset 0x10000
+I (225) boot: Disabling RNG early entropy source...
+I (226) octal_psram: vendor id    : 0x0d (AP)
+I (226) octal_psram: dev id       : 0x01 (generation 2)
+I (226) octal_psram: density      : 0x03 (64 Mbit)
+I (226) octal_psram: good-die     : 0x01 (Pass)
+I (226) octal_psram: Latency      : 0x01 (Fixed)
+I (226) octal_psram: VCC          : 0x00 (1.8V)
+I (226) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (226) octal_psram: BurstType    : 0x00 ( Wrap)
+I (226) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (226) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (226) octal_psram: DriveStrength: 0x00 (1/1)
+I (226) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (227) esp_psram: Found 8MB PSRAM device
+I (227) esp_psram: Speed: 80MHz
+I (234) mmu_psram: Read only data copied and mapped to SPIRAM
+I (251) mmu_psram: Instructions copied and mapped to SPIRAM
+I (251) cpu_start: Multicore app
+I (276) esp_psram: SPI SRAM memory test OK
+I (284) cpu_start: Pro cpu start user code
+I (284) cpu_start: cpu freq: 240000000 Hz
+I (284) app_init: Application information:
+I (284) app_init: Project name:     lume
+I (284) app_init: App version:      v0.5.0-74-g3017d4e-dirty
+I (284) app_init: Compile time:     Dec  3 2026 08:53:49
+I (284) app_init: ELF file SHA256:  ce3bc1765...
+I (284) app_init: ESP-IDF:          v5.5.5
+I (284) efuse_init: Min chip rev:     v0.0
+I (284) efuse_init: Max chip rev:     v0.99 
+I (284) efuse_init: Chip rev:         v0.0
+I (284) heap_init: Initializing. RAM available for dynamic allocation:
+I (285) heap_init: At 3FCBBDD8 len 0002D938 (182 KiB): RAM
+I (285) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (285) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (285) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (285) esp_psram: Adding pool of 5248K of PSRAM memory to heap allocator
+I (285) esp_psram: Adding pool of 16K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (285) spi_flash: detected chip: generic
+I (285) spi_flash: flash io: qio
+I (285) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (285) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (285) main_task: Started on CPU0
+I (285) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (285) main_task: Calling app_main()
+I (285) lume: Lume runtime booting...
+I (285) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (296) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1656) lume-display: CO5300 QSPI + LVGL display up (480x480 RGB565, 2x19200 B SRAM draw buf)
+I (1730) lume-touch: checkcode ABCD1234
+I (1732) lume-touch: resolution 480 x 480
+I (1734) lume-touch: chip type 0x0000 project id 0x0000
+I (1734) lume-touch: CST9220 -> LVGL indev ready (addr 0x5a, INT=11)
+I (1735) lume-render-out: PSRAM pool=602244 B (heap 5386080 -> 4779868), frame=480x480 RGB565
+I (1735) lume-ui-bridge: init: queue=384 msgs, drain timer=5ms
+I (1735) lume-perf: fps=0 flush=0 tx=0 psram_largest=4718592 psram_free=4779868 psram_min_free=4779868 dma_largest=81920 dma_min_free=119876 lvgl_stack_words=7516 engine_stack_words=0 js_heap=0 js_heap_hwm=0
+I (1735) lume-perf: render n=0 avg_us=0 max_us=0
+I (1735) lume-perf: flush n=0 avg_us=0 max_us=0
+I (1735) lume-perf: drain n=0 avg_us=0 max_us=0
+I (1735) lume-perf: eval n=0 avg_us=0 max_us=0
+I (1735) lume-perf: gc n=0 avg_us=0 max_us=0
+I (1735) lume-board: board init done: CO5300 QSPI + CST9220 + LVGL pipeline up
+I (1735) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1735) lume-engine: engine task up (pinned core 1), PSRAM free=4779868 bytes
+I (1735) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1736) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1737) esp_littlefs: mount failed,  (-84). formatting...
+I (1739) lume-fs: LittleFS mounted at /lume_fs
+I (1739) lume-ota: WiFi OTA token: 6396764c4125ac0a952f456e82a76ed8  (use: lume deploy --host <ip> --token 6396764c4125ac0a952f456e82a76ed8)
+I (1740) main_task: Returned from app_main()
+E (1742) lume-display: render flush DMA buffer/sem alloc failed
+I (1742) lume-perf: M3 frame_us=1641 flush_us=660 px=230400 dt_us=0
+I (1745) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1766) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1766) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1767) pp: pp rom version: e7ae62f
+I (1768) net80211: net80211 rom version: e7ae62f
+I (1769) wifi:wifi driver task: 3fce4c98, prio:23, stack:6656, core=0
+I (1770) wifi:wifi firmware version: b9f67df
+I (1771) wifi:wifi certification version: v7.0
+I (1771) wifi:config NVS flash: enabled
+I (1771) wifi:config nano formatting: disabled
+I (1772) wifi:Init data frame dynamic rx buffer num: 32
+I (1773) wifi:Init static rx mgmt buffer num: 5
+I (1773) wifi:Init management short buffer num: 32
+I (1773) wifi:Init dynamic tx buffer num: 32
+I (1774) wifi:Init static tx FG buffer num: 2
+I (1774) wifi:Init static rx buffer size: 1600
+I (1775) wifi:Init static rx buffer num: 10
+I (1775) wifi:Init dynamic rx buffer num: 32
+I (1776) wifi_init: rx ba win: 6
+I (1776) wifi_init: accept mbox: 6
+I (1776) wifi_init: tcpip mbox: 32
+I (1777) wifi_init: udp mbox: 6
+I (1777) wifi_init: tcp mbox: 6
+I (1777) wifi_init: tcp tx win: 5760
+I (1777) wifi_init: tcp rx win: 5760
+I (1777) wifi_init: tcp mss: 1440
+I (1778) wifi:Set ps type: 0, coexist: 0
+
+I (1778) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1779) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+I (1782) phy: error: pll_cal exceeds 2ms!!!
+I (1785) phy: error: pll_cal exceeds 2ms!!!
+I (1788) phy: error: pll_cal exceeds 2ms!!!
+I (1794) phy: error: pll_cal exceeds 2ms!!!
+I (1798) phy: error: pll_cal exceeds 2ms!!!
+I (1802) phy: error: pll_cal exceeds 2ms!!!
+I (1803) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+I (1805) wifi:mode : sta (44:1b:f6:75:dc:e0)
+I (1806) wifi:enable tsf
+I (1806) lume-net: WiFi station up (WPA2-PSK only; handlers on sys_evt/core0, engine task core1; WiFi IRAM opts disabled)
+I (1807) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1910) lume-engine: script cache '<lume-prelude>': compiled 118918 bytes total (118902 body), qjs 0.18.0, src hash 0x34f01d3d
+I (1933) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1936) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (1940) lume-engine: app eval ok; entering event loop
+E (1941) lume-display: render flush DMA buffer/sem alloc failed
+I (1941) lume-perf: M3 frame_us=3501 flush_us=604 px=230400 dt_us=199213
+I (1942) lume-perf: alloc.net=359408 alloc.live=129
+E (1948) lume-display: render flush DMA buffer/sem alloc failed
+I (1948) lume-perf: M3 frame_us=4603 flush_us=604 px=213120 dt_us=7097
+[script] t=2.500s serial-file (4096 bytes)
+[script] t=2.510s serial-file (338 bytes)
+I (2702) lume-engine: engine recv RELOAD -> recycle runtime
+I (2736) lume-perf: fps=3 flush=0 tx=0 psram_largest=4194304 psram_free=4281432 psram_min_free=4190448 dma_largest=28672 dma_min_free=29488 lvgl_stack_words=5196 engine_stack_words=12644 js_heap=268993 js_heap_hwm=268993
+I (2738) lume-perf: render n=3 avg_us=2625 max_us=3999
+I (2738) lume-perf: flush n=3 avg_us=622 max_us=660
+I (2739) lume-perf: drain n=198 avg_us=60 max_us=5342
+I (2740) lume-perf: eval n=0 avg_us=0 max_us=0
+I (2740) lume-perf: gc n=1 avg_us=694 max_us=694
+W (3053) lume-engine: transition: cover wait timed out, proceeding
+E (3059) lume-display: render flush DMA buffer/sem alloc failed
+I (3059) lume-perf: M3 frame_us=1591 flush_us=605 px=230400 dt_us=1110740
+I (3063) lume-engine: runtime up; eval app '<embedded-demo>' (4422 bytes)
+E (3101) lume-display: render flush DMA buffer/sem alloc failed
+I (3102) lume-perf: M3 frame_us=3419 flush_us=616 px=230400 dt_us=42419
+I (3120) lume-engine: eval '<lume-app>' 42648 us (source)
+RELOAD OK 4422
+I (3123) lume-engine: app eval ok; entering event loop
+I (3126) lume-perf: alloc.net=422784 alloc.live=148
+E (3130) lume-display: render flush DMA buffer/sem alloc failed
+I (3131) lume-perf: M3 frame_us=6146 flush_us=607 px=190968 dt_us=29051
+E (3171) lume-display: render flush DMA buffer/sem alloc failed
+I (3171) lume-perf: M3 frame_us=731 flush_us=605 px=3312 dt_us=40591
+E (3210) lume-display: render flush DMA buffer/sem alloc failed
+I (3211) lume-perf: M3 frame_us=738 flush_us=607 px=3600 dt_us=39292
+E (3251) lume-display: render flush DMA buffer/sem alloc failed
+I (3251) lume-perf: M3 frame_us=738 flush_us=604 px=3744 dt_us=40715
+E (3292) lume-display: render flush DMA buffer/sem alloc failed
+I (3292) lume-perf: M3 frame_us=744 flush_us=606 px=4032 dt_us=41006
+E (3337) lume-display: render flush DMA buffer/sem alloc failed
+I (3337) lume-perf: M3 frame_us=746 flush_us=606 px=4176 dt_us=44984
+E (3376) lume-display: render flush DMA buffer/sem alloc failed
+I (3377) lume-perf: M3 frame_us=752 flush_us=606 px=4464 dt_us=39309
+E (3417) lume-display: render flush DMA buffer/sem alloc failed
+I (3417) lume-perf: M3 frame_us=754 flush_us=606 px=4608 dt_us=40717
+E (3458) lume-display: render flush DMA buffer/sem alloc failed
+I (3458) lume-perf: M3 frame_us=758 flush_us=605 px=4896 dt_us=41004
+E (3497) lume-display: render flush DMA buffer/sem alloc failed
+I (3498) lume-perf: M3 frame_us=762 flush_us=607 px=5040 dt_us=39289
+E (3538) lume-display: render flush DMA buffer/sem alloc failed
+I (3538) lume-perf: M3 frame_us=766 flush_us=605 px=5328 dt_us=40719
+E (3579) lume-display: render flush DMA buffer/sem alloc failed
+I (3579) lume-perf: M3 frame_us=768 flush_us=605 px=5472 dt_us=41002
+E (3624) lume-display: render flush DMA buffer/sem alloc failed
+I (3624) lume-perf: M3 frame_us=772 flush_us=604 px=5760 dt_us=44986
+E (3663) lume-display: render flush DMA buffer/sem alloc failed
+I (3664) lume-perf: M3 frame_us=780 flush_us=607 px=6068 dt_us=39311
+E (3704) lume-display: render flush DMA buffer/sem alloc failed
+I (3704) lume-perf: M3 frame_us=785 flush_us=604 px=6536 dt_us=40720
+I (3739) lume-perf: fps=17 flush=0 tx=0 psram_largest=3932160 psram_free=3968120 psram_min_free=3961688 dma_largest=27648 dma_min_free=28152 lvgl_stack_words=5100 engine_stack_words=8596 js_heap=291469 js_heap_hwm=291469
+I (3741) lume-perf: render n=17 avg_us=673 max_us=5539
+I (3741) lume-perf: flush n=17 avg_us=606 max_us=616
+I (3742) lume-perf: drain n=197 avg_us=175 max_us=6843
+I (3743) lume-perf: eval n=1 avg_us=42648 max_us=42648
+I (3743) lume-perf: gc n=2 avg_us=2167 max_us=3643
+E (3744) lume-display: render flush DMA buffer/sem alloc failed
+I (3744) lume-perf: M3 frame_us=792 flush_us=604 px=7040 dt_us=40054
+E (3785) lume-display: render flush DMA buffer/sem alloc failed
+I (3786) lume-perf: M3 frame_us=802 flush_us=606 px=7544 dt_us=41248
+E (3826) lume-display: render flush DMA buffer/sem alloc failed
+I (3826) lume-perf: M3 frame_us=807 flush_us=606 px=7896 dt_us=40720
+E (3867) lume-display: render flush DMA buffer/sem alloc failed
+I (3867) lume-perf: M3 frame_us=815 flush_us=605 px=8428 dt_us=41008
+E (3906) lume-display: render flush DMA buffer/sem alloc failed
+I (3907) lume-perf: M3 frame_us=826 flush_us=608 px=9000 dt_us=39296
+E (3953) lume-display: render flush DMA buffer/sem alloc failed
+I (3953) lume-perf: M3 frame_us=831 flush_us=604 px=9568 dt_us=46710
+E (3993) lume-display: render flush DMA buffer/sem alloc failed
+I (3993) lume-perf: M3 frame_us=838 flush_us=605 px=9964 dt_us=40007
+E (4034) lume-display: render flush DMA buffer/sem alloc failed
+I (4034) lume-perf: M3 frame_us=845 flush_us=604 px=10560 dt_us=40999
+E (4073) lume-display: render flush DMA buffer/sem alloc failed
+I (4074) lume-perf: M3 frame_us=857 flush_us=607 px=11200 dt_us=39315
+E (4114) lume-display: render flush DMA buffer/sem alloc failed
+I (4114) lume-perf: M3 frame_us=867 flush_us=606 px=11832 dt_us=40725
+I (4133) lume-perf: alloc.net=422784 alloc.live=148
+E (4160) lume-display: render flush DMA buffer/sem alloc failed
+I (4160) lume-perf: M3 frame_us=872 flush_us=605 px=12272 dt_us=45995
+E (4201) lume-display: render flush DMA buffer/sem alloc failed
+I (4201) lume-perf: M3 frame_us=882 flush_us=605 px=12932 dt_us=41002
+E (4240) lume-display: render flush DMA buffer/sem alloc failed
+I (4241) lume-perf: M3 frame_us=896 flush_us=608 px=13640 dt_us=39317
+E (4283) lume-display: render flush DMA buffer/sem alloc failed
+I (4284) lume-perf: M3 frame_us=3135 flush_us=609 px=72912 dt_us=42960
+W (4284) i2s_common: GPIO 8 is not usable, maybe conflict with others
+E (4342) lume-display: render flush DMA buffer/sem alloc failed
+I (4342) lume-perf: M3 frame_us=923 flush_us=604 px=14820 dt_us=58771
+E (4381) lume-display: render flush DMA buffer/sem alloc failed
+I (4382) lume-perf: M3 frame_us=917 flush_us=617 px=14616 dt_us=39290
+E (4422) lume-display: render flush DMA buffer/sem alloc failed
+I (4422) lume-perf: M3 frame_us=907 flush_us=604 px=14880 dt_us=40713
+E (4463) lume-display: render flush DMA buffer/sem alloc failed
+I (4463) lume-perf: M3 frame_us=904 flush_us=605 px=14640 dt_us=40989
+E (4502) lume-display: render flush DMA buffer/sem alloc failed
+I (4503) lume-perf: M3 frame_us=907 flush_us=608 px=14632 dt_us=39295
+E (4543) lume-display: render flush DMA buffer/sem alloc failed
+I (4543) lume-perf: M3 frame_us=899 flush_us=604 px=14364 dt_us=40700
+E (4584) lume-display: render flush DMA buffer/sem alloc failed
+I (4584) lume-perf: M3 frame_us=902 flush_us=606 px=14560 dt_us=41003
+E (4629) lume-display: render flush DMA buffer/sem alloc failed
+I (4629) lume-perf: M3 frame_us=895 flush_us=605 px=14256 dt_us=44975
+E (4668) lume-display: render flush DMA buffer/sem alloc failed
+I (4669) lume-perf: M3 frame_us=897 flush_us=607 px=14204 dt_us=39305
+E (4709) lume-display: render flush DMA buffer/sem alloc failed
+I (4709) lume-perf: M3 frame_us=888 flush_us=605 px=13872 dt_us=40706
+I (4744) lume-perf: fps=24 flush=0 tx=0 psram_largest=3932160 psram_free=3966936 psram_min_free=3961416 dma_largest=13824 dma_min_free=13916 lvgl_stack_words=4988 engine_stack_words=8596 js_heap=291749 js_heap_hwm=291749
+I (4746) lume-perf: render n=24 avg_us=356 max_us=2526
+I (4747) lume-perf: flush n=24 avg_us=606 max_us=617
+I (4747) lume-perf: drain n=194 avg_us=204 max_us=3836
+I (4748) lume-perf: eval n=0 avg_us=0 max_us=0
+I (4748) lume-perf: gc n=0 avg_us=0 max_us=0
+E (4749) lume-display: render flush DMA buffer/sem alloc failed
+I (4749) lume-perf: M3 frame_us=892 flush_us=605 px=14000 dt_us=39914
+E (4790) lume-display: render flush DMA buffer/sem alloc failed
+I (4791) lume-perf: M3 frame_us=887 flush_us=608 px=13632 dt_us=41370
+E (4831) lume-display: render flush DMA buffer/sem alloc failed
+I (4831) lume-perf: M3 frame_us=881 flush_us=604 px=13536 dt_us=40709
+E (4872) lume-display: render flush DMA buffer/sem alloc failed
+I (4872) lume-perf: M3 frame_us=877 flush_us=606 px=13140 dt_us=40996
+E (4911) lume-display: render flush DMA buffer/sem alloc failed
+I (4912) lume-perf: M3 frame_us=879 flush_us=608 px=13200 dt_us=39287
+E (4958) lume-display: render flush DMA buffer/sem alloc failed
+I (4958) lume-perf: M3 frame_us=869 flush_us=605 px=12768 dt_us=46695
+E (4998) lume-display: render flush DMA buffer/sem alloc failed
+I (4998) lume-perf: M3 frame_us=866 flush_us=604 px=12628 dt_us=39997
+E (5039) lume-display: render flush DMA buffer/sem alloc failed
+I (5039) lume-perf: M3 frame_us=859 flush_us=605 px=12168 dt_us=40985
+E (5078) lume-display: render flush DMA buffer/sem alloc failed
+I (5079) lume-perf: M3 frame_us=861 flush_us=608 px=12160 dt_us=39305
+E (5119) lume-display: render flush DMA buffer/sem alloc failed
+I (5119) lume-perf: M3 frame_us=850 flush_us=604 px=11664 dt_us=40704
+I (5138) lume-perf: alloc.net=422784 alloc.live=148
+E (5165) lume-display: render flush DMA buffer/sem alloc failed
+I (5165) lume-perf: M3 frame_us=847 flush_us=604 px=11480 dt_us=45987
+E (5206) lume-display: render flush DMA buffer/sem alloc failed
+I (5206) lume-perf: M3 frame_us=839 flush_us=605 px=10956 dt_us=40984
+E (5245) lume-display: render flush DMA buffer/sem alloc failed
+I (5246) lume-perf: M3 frame_us=840 flush_us=607 px=10880 dt_us=39304
+E (5286) lume-display: render flush DMA buffer/sem alloc failed
+I (5286) lume-perf: M3 frame_us=830 flush_us=605 px=10320 dt_us=40705
+E (5327) lume-display: render flush DMA buffer/sem alloc failed
+I (5327) lume-perf: M3 frame_us=826 flush_us=604 px=10092 dt_us=40996
+E (5366) lume-display: render flush DMA buffer/sem alloc failed
+I (5367) lume-perf: M3 frame_us=819 flush_us=608 px=9504 dt_us=39278
+E (5407) lume-display: render flush DMA buffer/sem alloc failed
+I (5407) lume-perf: M3 frame_us=815 flush_us=605 px=9360 dt_us=40711
+E (5448) lume-display: render flush DMA buffer/sem alloc failed
+I (5448) lume-perf: M3 frame_us=805 flush_us=605 px=8736 dt_us=40990
+E (5493) lume-display: render flush DMA buffer/sem alloc failed
+I (5493) lume-perf: M3 frame_us=800 flush_us=605 px=8464 dt_us=44977
+E (5532) lume-display: render flush DMA buffer/sem alloc failed
+I (5533) lume-perf: M3 frame_us=793 flush_us=607 px=7812 dt_us=39296
+E (5573) lume-display: render flush DMA buffer/sem alloc failed
+I (5573) lume-perf: M3 frame_us=788 flush_us=605 px=7600 dt_us=40710
+E (5614) lume-display: render flush DMA buffer/sem alloc failed
+I (5614) lume-perf: M3 frame_us=776 flush_us=604 px=6912 dt_us=40988
+E (5653) lume-display: render flush DMA buffer/sem alloc failed
+I (5654) lume-perf: M3 frame_us=776 flush_us=609 px=6596 dt_us=39285
+E (5694) lume-display: render flush DMA buffer/sem alloc failed
+I (5694) lume-perf: M3 frame_us=762 flush_us=606 px=5880 dt_us=40701
+E (5735) lume-display: render flush DMA buffer/sem alloc failed
+I (5735) lume-perf: M3 frame_us=756 flush_us=604 px=5600 dt_us=40994
+I (5744) lume-perf: fps=25 flush=0 tx=0 psram_largest=3932160 psram_free=3966936 psram_min_free=3961416 dma_largest=11264 dma_min_free=11716 lvgl_stack_words=4988 engine_stack_words=8596 js_heap=291805 js_heap_hwm=291805
+I (5746) lume-perf: render n=25 avg_us=226 max_us=287
+I (5746) lume-perf: flush n=25 avg_us=605 max_us=609
+I (5747) lume-perf: drain n=197 avg_us=193 max_us=1580
+I (5748) lume-perf: eval n=0 avg_us=0 max_us=0
+I (5748) lume-perf: gc n=0 avg_us=0 max_us=0
+E (5775) lume-display: render flush DMA buffer/sem alloc failed
+I (5776) lume-perf: M3 frame_us=748 flush_us=607 px=4848 dt_us=40277
+E (5822) lume-display: render flush DMA buffer/sem alloc failed
+I (5822) lume-perf: M3 frame_us=740 flush_us=605 px=4488 dt_us=46702
+E (5862) lume-display: render flush DMA buffer/sem alloc failed
+I (5862) lume-perf: M3 frame_us=728 flush_us=604 px=3708 dt_us=39988
+E (5903) lume-display: render flush DMA buffer/sem alloc failed
+I (5903) lume-perf: M3 frame_us=722 flush_us=604 px=3360 dt_us=40981
+E (5942) lume-display: render flush DMA buffer/sem alloc failed
+I (5943) lume-perf: M3 frame_us=727 flush_us=608 px=3392 dt_us=39315
+E (5983) lume-display: render flush DMA buffer/sem alloc failed
+I (5983) lume-perf: M3 frame_us=730 flush_us=604 px=3852 dt_us=40711
+E (6024) lume-display: render flush DMA buffer/sem alloc failed
+I (6024) lume-perf: M3 frame_us=744 flush_us=605 px=4752 dt_us=41014
+E (6063) lume-display: render flush DMA buffer/sem alloc failed
+I (6064) lume-perf: M3 frame_us=753 flush_us=607 px=5280 dt_us=39294
+E (6104) lume-display: render flush DMA buffer/sem alloc failed
+I (6104) lume-perf: M3 frame_us=759 flush_us=605 px=5772 dt_us=40721
+E (6145) lume-display: render flush DMA buffer/sem alloc failed
+I (6145) lume-perf: M3 frame_us=758 flush_us=604 px=5824 dt_us=40999
+I (6146) lume-perf: alloc.net=422784 alloc.live=148
+E (6190) lume-display: render flush DMA buffer/sem alloc failed
+I (6190) lume-perf: M3 frame_us=759 flush_us=604 px=5876 dt_us=45000
+E (6229) lume-display: render flush DMA buffer/sem alloc failed
+I (6230) lume-perf: M3 frame_us=763 flush_us=608 px=5928 dt_us=39286
+E (6277) lume-display: render flush DMA buffer/sem alloc failed
+I (6278) lume-perf: M3 frame_us=2447 flush_us=608 px=32144 dt_us=48396
+E (6327) lume-display: render flush DMA buffer/sem alloc failed
+I (6327) lume-perf: M3 frame_us=730 flush_us=605 px=3312 dt_us=49290
+E (6366) lume-display: render flush DMA buffer/sem alloc failed
+I (6367) lume-perf: M3 frame_us=737 flush_us=607 px=3600 dt_us=39292
+E (6407) lume-display: render flush DMA buffer/sem alloc failed
+I (6407) lume-perf: M3 frame_us=737 flush_us=604 px=3744 dt_us=40715
+E (6448) lume-display: render flush DMA buffer/sem alloc failed
+I (6448) lume-perf: M3 frame_us=742 flush_us=604 px=4032 dt_us=41005
+E (6493) lume-display: render flush DMA buffer/sem alloc failed
+I (6493) lume-perf: M3 frame_us=745 flush_us=605 px=4176 dt_us=44985
+E (6532) lume-display: render flush DMA buffer/sem alloc failed
+I (6533) lume-perf: M3 frame_us=751 flush_us=606 px=4464 dt_us=39309
+E (6573) lume-display: render flush DMA buffer/sem alloc failed
+I (6573) lume-perf: M3 frame_us=753 flush_us=606 px=4608 dt_us=40717
+E (6614) lume-display: render flush DMA buffer/sem alloc failed
+I (6614) lume-perf: M3 frame_us=757 flush_us=605 px=4896 dt_us=41004
+E (6653) lume-display: render flush DMA buffer/sem alloc failed
+I (6654) lume-perf: M3 frame_us=761 flush_us=607 px=5040 dt_us=39289
+E (6694) lume-display: render flush DMA buffer/sem alloc failed
+I (6694) lume-perf: M3 frame_us=764 flush_us=604 px=5328 dt_us=40718
+E (6735) lume-display: render flush DMA buffer/sem alloc failed
+I (6735) lume-perf: M3 frame_us=767 flush_us=605 px=5472 dt_us=41003
+I (6744) lume-perf: fps=24 flush=0 tx=0 psram_largest=3932160 psram_free=3966936 psram_min_free=3961416 dma_largest=9216 dma_min_free=9604 lvgl_stack_words=4988 engine_stack_words=8596 js_heap=291805 js_heap_hwm=291805
+I (6746) lume-perf: render n=24 avg_us=212 max_us=1839
+I (6746) lume-perf: flush n=24 avg_us=605 max_us=608
+I (6747) lume-perf: drain n=197 avg_us=183 max_us=3139
+I (6748) lume-perf: eval n=0 avg_us=0 max_us=0
+I (6748) lume-perf: gc n=0 avg_us=0 max_us=0
+E (6775) lume-display: render flush DMA buffer/sem alloc failed
+I (6776) lume-perf: M3 frame_us=776 flush_us=609 px=5760 dt_us=40294
+E (6822) lume-display: render flush DMA buffer/sem alloc failed
+I (6822) lume-perf: M3 frame_us=777 flush_us=605 px=6068 dt_us=46714
+E (6862) lume-display: render flush DMA buffer/sem alloc failed
+I (6862) lume-perf: M3 frame_us=784 flush_us=604 px=6536 dt_us=40007
+E (6903) lume-display: render flush DMA buffer/sem alloc failed
+I (6903) lume-perf: M3 frame_us=791 flush_us=605 px=7040 dt_us=40991
+E (6942) lume-display: render flush DMA buffer/sem alloc failed
+I (6943) lume-perf: M3 frame_us=803 flush_us=608 px=7544 dt_us=39322
+E (6983) lume-display: render flush DMA buffer/sem alloc failed
+I (6983) lume-perf: M3 frame_us=805 flush_us=605 px=7896 dt_us=40710
+E (7024) lume-display: render flush DMA buffer/sem alloc failed
+I (7024) lume-perf: M3 frame_us=814 flush_us=605 px=8428 dt_us=41009
+E (7063) lume-display: render flush DMA buffer/sem alloc failed
+I (7064) lume-perf: M3 frame_us=823 flush_us=606 px=9000 dt_us=39294
+E (7104) lume-display: render flush DMA buffer/sem alloc failed
+I (7104) lume-perf: M3 frame_us=832 flush_us=606 px=9568 dt_us=40724
+E (7145) lume-display: render flush DMA buffer/sem alloc failed
+I (7145) lume-perf: M3 frame_us=836 flush_us=605 px=9964 dt_us=41005
+I (7146) lume-perf: alloc.net=422784 alloc.live=148
+E (7190) lume-display: render flush DMA buffer/sem alloc failed
+I (7190) lume-perf: M3 frame_us=845 flush_us=605 px=10560 dt_us=45008
+E (7229) lume-display: render flush DMA buffer/sem alloc failed
+I (7230) lume-perf: M3 frame_us=856 flush_us=606 px=11200 dt_us=39296
+E (7276) lume-display: render flush DMA buffer/sem alloc failed
+I (7276) lume-perf: M3 frame_us=865 flush_us=605 px=11832 dt_us=46714
+E (7316) lume-display: render flush DMA buffer/sem alloc failed
+I (7316) lume-perf: M3 frame_us=870 flush_us=604 px=12272 dt_us=40005
+E (7357) lume-display: render flush DMA buffer/sem alloc failed
+I (7357) lume-perf: M3 frame_us=881 flush_us=605 px=12932 dt_us=41003
+E (7396) lume-display: render flush DMA buffer/sem alloc failed
+I (7397) lume-perf: M3 frame_us=894 flush_us=607 px=13640 dt_us=39316
+E (7437) lume-display: render flush DMA buffer/sem alloc failed
+I (7437) lume-perf: M3 frame_us=912 flush_us=606 px=14336 dt_us=40733
+E (7478) lume-display: render flush DMA buffer/sem alloc failed
+I (7478) lume-perf: M3 frame_us=923 flush_us=604 px=14820 dt_us=41011
+E (7517) lume-display: render flush DMA buffer/sem alloc failed
+I (7518) lume-perf: M3 frame_us=939 flush_us=607 px=15544 dt_us=39301
+E (7558) lume-display: render flush DMA buffer/sem alloc failed
+I (7558) lume-perf: M3 frame_us=949 flush_us=605 px=16320 dt_us=40725
+E (7599) lume-display: render flush DMA buffer/sem alloc failed
+I (7600) lume-perf: M3 frame_us=964 flush_us=605 px=17080 dt_us=41015
+E (7644) lume-display: render flush DMA buffer/sem alloc failed
+I (7644) lume-perf: M3 frame_us=973 flush_us=605 px=17608 dt_us=44991
+E (7683) lume-display: render flush DMA buffer/sem alloc failed
+I (7684) lume-perf: M3 frame_us=994 flush_us=608 px=18396 dt_us=39324
+E (7724) lume-display: render flush DMA buffer/sem alloc failed
+I (7725) lume-perf: M3 frame_us=1011 flush_us=607 px=19240 dt_us=40732
+I (7744) lume-perf: fps=24 flush=0 tx=0 psram_largest=3932160 psram_free=3966936 psram_min_free=3961416 dma_largest=7424 dma_min_free=7472 lvgl_stack_words=4988 engine_stack_words=8596 js_heap=291805 js_heap_hwm=291805
+I (7746) lume-perf: render n=24 avg_us=265 max_us=404
+I (7746) lume-perf: flush n=24 avg_us=605 max_us=609
+I (7747) lume-perf: drain n=197 avg_us=190 max_us=1704
+I (7748) lume-perf: eval n=0 avg_us=0 max_us=0
+I (7748) lume-perf: gc n=0 avg_us=0 max_us=0
+E (7766) lume-display: render flush DMA buffer/sem alloc failed
+I (7767) lume-perf: M3 frame_us=1065 flush_us=649 px=20064 dt_us=42054
+E (7805) lume-display: render flush DMA buffer/sem alloc failed
+I (7806) lume-perf: M3 frame_us=1032 flush_us=607 px=20636 dt_us=39252
+E (7848) lume-display: render flush DMA buffer/sem alloc failed
+I (7849) lume-perf: M3 frame_us=3402 flush_us=609 px=83888 dt_us=43092
+E (7895) lume-display: render flush DMA buffer/sem alloc failed
+I (7896) lume-perf: M3 frame_us=1071 flush_us=606 px=22400 dt_us=46662
+E (7936) lume-display: render flush DMA buffer/sem alloc failed
+I (7937) lume-perf: M3 frame_us=1062 flush_us=607 px=22152 dt_us=40991
+E (7975) lume-display: render flush DMA buffer/sem alloc failed
+I (7976) lume-perf: M3 frame_us=1050 flush_us=607 px=22176 dt_us=39273
+E (8022) lume-display: render flush DMA buffer/sem alloc failed
+I (8023) lume-perf: M3 frame_us=1047 flush_us=607 px=21900 dt_us=46710
+E (8062) lume-display: render flush DMA buffer/sem alloc failed
+I (8063) lume-perf: M3 frame_us=1052 flush_us=608 px=22200 dt_us=40005
+E (8103) lume-display: render flush DMA buffer/sem alloc failed
+I (8104) lume-perf: M3 frame_us=1034 flush_us=608 px=21888 dt_us=40966
+E (8142) lume-display: render flush DMA buffer/sem alloc failed
+I (8143) lume-perf: M3 frame_us=1032 flush_us=606 px=21868 dt_us=39308
+I (8161) lume-perf: alloc.net=422784 alloc.live=148
+E (8189) lume-display: render flush DMA buffer/sem alloc failed
+I (8190) lume-perf: M3 frame_us=1024 flush_us=608 px=21528 dt_us=46690
+
+[emu] stop: Halted — core0 144444161 + core1 110562058 insns in 11.3s wall = 22.6 Minsn/s; emulated 8.000s (1920000000 cycles); 507095 exceptions, 51350 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int2          2  sources [59]
+  core0 int3       8291  sources [79]
+  core0 int5       7821  sources [57]
+  core0 int9       3458  sources [42]
+  core0 int13     23040  sources [96]
+  core1 int0        575  sources [80]
+  core1 int1       7904  sources [58]
+  core1 int3        259  sources [72]
+
+[emu] i2s frames out: 62493 (i2s0 @ 16000 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 48954 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 27161 built (0 cache flushes) core0, 86639 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /home/ubuntu/lume/artifacts/r288/m3-on/games_breakout/tft.png
