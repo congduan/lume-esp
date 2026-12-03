@@ -134,6 +134,13 @@ checkbox states are unchanged — the box stays `[ ]`:
 
 ## Rendering backlog (measured, not scheduled)
 
+**r290 terminal note:** the recommended `CONFIG_LUME_RENDER_ENGINE=y` build
+uses the native renderer without linking LVGL. The default OFF build remains
+available for the seven apps whose four deferred wire operation families are
+still missing in ON; see `docs/r290-report.md` and
+`docs/KNOWN-SIMPLIFICATIONS.md`. Historical backlog measurements below retain
+their original milestone context. Hardware acceptance remains deferred.
+
 Milestone definitions and checkbox states above are unchanged; this section only
 records what the canvas work left undone, with the on-device numbers that justify
 the order, so the same ground is not re-derived later. All measurements are probe

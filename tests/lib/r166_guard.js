@@ -142,6 +142,9 @@ const ALLOWED = [
   'firmware/components/lume-ui-bridge/lume_render_output.c',
   'firmware/components/lume-ui-bridge/include/lume_render_output.h',
   'firmware/components/lume-ui-bridge/include/lume_render_compat.h',
+
+  // r290 K7: the exact implementation surface, shared with older guards.
+  ...require('./r290_allow'),
 ];
 
 function gitChanged(base, paths) {

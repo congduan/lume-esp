@@ -1,0 +1,37 @@
+PASS 62 SVG outlines and 26 Aa pairs have valid structure
+PASS 36-card deck, words and digit dot counts
+PASS static black root and single Image glyph node
+PASS page advance, Z-to-0 transition and Image bounce
+PASS four-mode cycle, random bag and vertical Aa source
+PASS static background across all cards and modes
+ALL ABC123 HARNESS CASES PASSED
+PASS default stub renders raw=2048, mv=1650, CFG OK and draws the bar
+PASS pin/atten buttons reconfigure and wrap 1..10 / 0..3
+PASS no free() call: no app close hook, slot state is engine-persistent
+PASS negative readMv/readRaw/config render as err <code> numerically
+PASS 0 sample is NOT treated as an error (numeric, not truthy, branch)
+PASS out-of-range raw 4096 is rejected, so the normal-render proof FAILS
+  adc_meter max draw calls/refresh=9 (budget <=240)
+PASS r206 frame draw-call budget: full 16-sample sparkline refresh <= 240 draw calls
+PASS all UI string literals ASCII-only (r64)
+PASS numeric < 0 error discrimination present, no truthy if(r)/if(m)
+PASS config/readRaw/readMv calls bound to pin, no token-class strings
+PASS header declares the LUME_MAX_NODES budget
+PASS playground manifest includes adc_meter
+PASS generated playground source is byte-identical to the example
+PASS firmware/ and runtime/ byte-identical to baseline 3514c76
+PASS MUTATION delete numeric error branch -> predicate FAILS
+PASS MUTATION non-ASCII UI literal -> ASCII predicate FAILS
+PASS MUTATION touch a tracked firmware file -> diff predicate FAILS
+PASS MUTATION raw=4096 -> normal render predicate FAILS (already shown live)
+PASS adc_meter harness: all live, static and mutation checks green
+request construction + key storage: PASS
+HTTP error + timeout + bad JSON + truncation: PASS
+Node local POST round trip: PASS
+PASS stub API existence (8/8 lume.* paths + GOT_IP)
+PASS no-key -1 / setKey stores ai_api_key / invalid key -1
+PASS success parse + request construction (model/stream/max_tokens/temperature)
+PASS -3 / -5 passthrough / -4 bad JSON / -4 truncated / -4 empty choices
+PASS app demo reply (labelled "demo answer" + echoed prompt, Done state)
+PASS honest global defaults (no seeded key / no fake IP)
+PASS ASCII-only UI literals

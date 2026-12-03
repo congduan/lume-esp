@@ -1,0 +1,11 @@
+counter          C0=  59253128 C0x=2.663 Totalx=1.836 exact=98.3715 delta=+0.0015pp r289_identical=1
+dashboard        C0=  97333428 C0x=2.227 Totalx=1.594 exact=97.2157 delta=-0.0043pp r289_identical=1
+watchface        C0= 187551200 C0x=1.974 Totalx=1.619 exact=99.4648 delta=+0.0048pp r289_identical=1
+launcher_grid    C0=  73527618 C0x=2.606 Totalx=1.665 exact=97.4970 delta=-0.0030pp r289_identical=1
+controls_demo    C0=  68121730 C0x=2.639 Totalx=1.703 exact=97.8116 delta=+0.0016pp r289_identical=1
+speedometer      C0= 198390690 C0x=2.433 Totalx=1.996 exact=98.0603 delta=-0.0297pp r289_identical=0
+games_breakout   C0=  73370088 C0x=2.632 Totalx=1.681 exact=99.1780 delta=-0.0020pp r289_identical=0
+mario            C0=  79075101 C0x=2.328 Totalx=1.242 exact=99.2539 delta=+0.0039pp r289_identical=1
+invaders         C0= 122071648 C0x=1.942 Totalx=1.274 exact=95.8121 delta=-0.0179pp r289_identical=0
+pet              C0=  65427727 C0x=2.536 Totalx=1.634 exact=98.3772 delta=-0.0028pp r289_identical=1
+M1_APP_COUNT=10 C0_NONREGRESS=9 PIXEL_NONREGRESS=8

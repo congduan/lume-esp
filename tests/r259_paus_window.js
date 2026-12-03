@@ -33,6 +33,7 @@ try {
 // --- 2. source wiring contracts (the C tests alone cannot see these) ---
 const board = read('firmware/components/lume-board/lume_board.c');
 const display = read('firmware/components/lume-board/lume_display.c');
+const renderDisplay = read('firmware/components/lume-board/lume_display_render.c');
 const hotreload = read('firmware/components/lume-hotreload/lume_hotreload.c');
 const header = read('firmware/components/lume-board/lume_render_pause.h');
 const transport = read('tools/lume/transport.js');
@@ -107,6 +108,21 @@ assert.ok(display.includes('pending = s_cap_done != NULL;'),
 assert.ok(display.includes('return pending;'), 'capture tick returns pending');
 assert.ok(display.includes('LV_EVENT_REFR_READY'),
   'capture completion still uses REFR_READY');
+// r290 ON has no LVGL refresh event. The same paused branch services SHOT,
+// and the renderer copies its completed RGB565 frame before signalling done.
+assert.ok(paused.includes('#else\n            (void)cap_pending;'),
+  'ON paused branch consumes captures without an LVGL timer');
+assert.ok(renderDisplay.includes('lume_render_output_copy_frame(s_cap_buf,') &&
+          renderDisplay.includes('xSemaphoreGive(done);'),
+  'ON capture copies the rendered frame and releases the SHOT waiter');
+const nativeNormal = slice(board,
+  'if (lume_render_take_redraw(&s_render)) lume_render_output_invalidate_all();',
+  '(void)lume_display_capture_tick();');
+assert.ok(nativeNormal.includes('lume_ui_bridge_drain();'),
+  'ON normal branch services SHOT after drawing queued records');
+assert.ok(board.includes('lume_render_pause_begin(&s_render)') &&
+          board.includes('lume_render_pause_end(&s_render)'),
+  'both backends share the production PAUS/RESM transitions');
 
 // No wire change: control frames are unchanged.
 const lumeTest = read('tools/lume/lume.test.js');

@@ -6,9 +6,11 @@
 
 **Write your entire ESP32-S3 AMOLED app in JavaScript. No C, no rebuild, no heavyweight framework on the developer's side.**
 
-*Declarative UI · Signals reactivity · Flex layout · Canvas · Animations · Gestures · Themes · Hot reload · Full hardware access — powered by QuickJS-NG + LVGL under the hood*
+*Declarative UI · Signals reactivity · Flex layout · Canvas · Animations · Gestures · Themes · Hot reload · Full hardware access — powered by QuickJS-NG and a selectable native renderer*
 
-> **Mission**: bring the most modern frontend technology (declarative components, signals reactivity, flex layout, canvas, animations, hot reload, TypeScript tooling) to ESP32 — using the *least* possible device resources (QuickJS bytecode, dirty-rect LVGL rendering, PSRAM-managed heaps) — to deliver the *best* embedded development experience (seconds to see a change, zero C toolchain on the app developer's machine).
+> **Mission**: bring the most modern frontend technology (declarative components, signals reactivity, flex layout, canvas, animations, hot reload, TypeScript tooling) to ESP32 — using the *least* possible device resources (QuickJS bytecode, dirty-rect native rendering, PSRAM-managed heaps) — to deliver the *best* embedded development experience (seconds to see a change, zero C toolchain on the app developer's machine).
+
+**Renderer choice:** `CONFIG_LUME_RENDER_ENGINE=y` selects the recommended Lume renderer and excludes LVGL from the firmware image. The default build still selects LVGL while four deferred wire operations are completed; it remains the comparison and fallback configuration. See [r290 report](docs/r290-report.md) for measured results and compatibility limits.
 
 🌐 **[Live documentation site](https://congduan.github.io/lume-esp/)** — API reference, examples gallery, FAQ (bilingual EN/中文)
 
@@ -149,19 +151,19 @@ Lume replaces that loop:
 ├────────────────────────────────────────────────────┤
 │  Lume runtime (C, ESP-IDF components)              │
 │    QuickJS-NG engine (PSRAM heap, event loop)      │
-│    signals prelude · declarative → LVGL bridge     │
+│    signals prelude · declarative → wire bridge     │
 │    lifecycle · themes · gestures · animations      │
 │    push channel: USB serial + WiFi TCP (apps,      │
 │    commands, screenshots)                          │
 ├────────────────────────────────────────────────────┤
-│  LVGL (render backend, hidden) · ESP-IDF           │
+│  Lume renderer or LVGL fallback · ESP-IDF          │
 │    CO5300 QSPI AMOLED · CST9220 touch · AXP2101    │
 │    QMI8658 IMU · ES8311/ES7210 audio · WiFi · TF   │
 └────────────────────────────────────────────────────┘
 ```
 
-LVGL never leaks into app code. It is a rendering backend, the way UIKit sits behind
-React Native.
+The renderer never leaks into app code. The Lume renderer is recommended; LVGL
+remains the default fallback until the remaining wire operations are complete.
 
 ## Your first app in 10 minutes
 
@@ -407,7 +409,7 @@ code, and every failure mode is documented in [`runtime/types/lume.d.ts`](runtim
 - **Signals reactivity** — value changes flow straight to on-screen attributes; no VDOM
   diff on the hot path ([design notes](docs/reactivity-design.md))
 - **CSS-style flex layout** — flexDirection/justifyContent/alignItems/gap/padding and
-  percentage sizing, mapped to LVGL flex under the hood
+  percentage sizing, solved by the selected native renderer
 - **Canvas** — JS drawing context (rects/lines/circles/text) inside the flex layout,
   signal-driven repaint, PSRAM-backed buffer
 - **Animations** — CSS-style `transition` on signal-bound attributes plus imperative
@@ -418,7 +420,7 @@ code, and every failure mode is documented in [`runtime/types/lume.d.ts`](runtim
 - **Network time** — `lume.system.setTimeNtp()` syncs the wall clock after WiFi gets an IP; clock, clock_round, watchface, and weather use it, with app-specific fallback behavior
 - **Storage and utilities** — TF card access through `lume.storage.Sd`, plus `lume.crypto`, `lume.compress`, and `lume.fft` APIs
 - **Round-screen layout** — optional `lume.ui.shell.SafeArea` places content inside the inscribed square on a round display
-- **Event-driven rendering loop** — the LVGL task waits for its timer or a notification; power savings still require board measurement
+- **Event-driven rendering loop** — the render task waits for work or the next touch poll; power savings still require board measurement
 - **Network tooling** — WiFi OTA uses HMAC authentication; `tools/emu-net/run.sh` provides a headless virtual WiFi gate, whose association is still failing in the recorded esp-emu v1.2.0 run
 - **Auto-sleep** — idle timeout into light sleep, touch wakes the screen (ext0 on the
   touch INT pin)

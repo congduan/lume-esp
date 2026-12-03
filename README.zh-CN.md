@@ -6,9 +6,11 @@
 
 **用 JavaScript 编写整块 ESP32-S3 AMOLED 应用。不需要 C，不需要反复重建，开发者侧也没有沉重框架。**
 
-*声明式 UI · Signals 响应式 · Flex 布局 · Canvas · 动画 · 手势 · 主题 · 热重载 · 完整硬件访问 —— 底层由 QuickJS-NG + LVGL 驱动*
+*声明式 UI · Signals 响应式 · Flex 布局 · Canvas · 动画 · 手势 · 主题 · 热重载 · 完整硬件访问 —— 底层由 QuickJS-NG 与可选原生渲染器驱动*
 
-> **目标**：把最现代的前端技术（声明式组件、signals 响应式、flex 布局、canvas、动画、热重载、TypeScript 工具链）带到 ESP32 —— 用**尽可能少**的设备资源（QuickJS 字节码、LVGL 脏矩形渲染、PSRAM 托管的堆），换来**尽可能好**的嵌入式开发体验（改动几秒可见，应用开发者的机器上零 C 工具链）。
+> **目标**：把最现代的前端技术（声明式组件、signals 响应式、flex 布局、canvas、动画、热重载、TypeScript 工具链）带到 ESP32 —— 用**尽可能少**的设备资源（QuickJS 字节码、原生脏矩形渲染、PSRAM 托管的堆），换来**尽可能好**的嵌入式开发体验（改动几秒可见，应用开发者的机器上零 C 工具链）。
+
+**渲染器选择：** `CONFIG_LUME_RENDER_ENGINE=y` 启用推荐的 Lume 自研渲染器，固件不链接 LVGL。四类延后 wire op 补齐之前，默认构建仍采用 LVGL，保留回退与对照能力。实测和兼容边界见 [r290 战报](docs/r290-report.md)。
 
 🌐 **[在线文档站](https://congduan.github.io/lume-esp/)** —— API 参考、示例画廊、FAQ（中英双语）
 
@@ -93,18 +95,18 @@ Lume 换掉了这整套循环：
 ├────────────────────────────────────────────────────┤
 │  Lume 运行时（C，ESP-IDF 组件）                    │
 │    QuickJS-NG 引擎（PSRAM 堆、事件循环）           │
-│    signals prelude · 声明式 → LVGL 桥              │
+│    signals prelude · 声明式 → wire 桥              │
 │    生命周期 · 主题 · 手势 · 动画                   │
 │    推送通道：USB 串口 + WiFi TCP（应用、            │
 │    命令、截图）                                    │
 ├────────────────────────────────────────────────────┤
-│  LVGL（渲染后端，对应用隐藏）· ESP-IDF             │
+│  Lume 渲染器或 LVGL 回退 · ESP-IDF                 │
 │    CO5300 QSPI AMOLED · CST9220 触摸 · AXP2101    │
 │    QMI8658 IMU · ES8311/ES7210 音频 · WiFi · TF    │
 └────────────────────────────────────────────────────┘
 ```
 
-LVGL 永远不会漏进应用代码。它只是渲染后端，就像 React Native 背后的 UIKit。
+渲染器不会漏进应用代码。推荐使用 Lume 自研渲染器；延后 wire op 补齐前，LVGL 仍是默认回退后端。
 
 ## 十分钟写出第一个 app
 
@@ -316,7 +318,7 @@ lume.power.sleepNow();                // touch the screen to wake up
 - **Signals 响应式** —— 值变化直接流到屏幕属性，热路径上没有 VDOM diff
   （[设计说明](docs/reactivity-design.md)）
 - **CSS 风格 flex 布局** —— flexDirection/justifyContent/alignItems/gap/padding 与百分比尺寸，
-  底层映射到 LVGL flex
+  由选定的原生渲染器求解
 - **Canvas** —— flex 布局里的 JS 绘图上下文（矩形/线/圆/文本），signal 驱动重绘，
   PSRAM 托管的缓冲区
 - **动画** —— 绑定 signal 的属性支持 CSS 风格 `transition`，另有命令式 `lume.anim.to()`
@@ -327,7 +329,7 @@ lume.power.sleepNow();                // touch the screen to wake up
 - **网络校时** —— WiFi 获得 IP 后用 `lume.system.setTimeNtp()` 同步墙钟；clock、clock_round、watchface、weather 已接入，各应用有各自的失败回退逻辑
 - **存储与工具 API** —— TF 卡 `lume.storage.Sd`，以及 `lume.crypto`、`lume.compress`、`lume.fft`
 - **圆屏布局** —— 可选的 `lume.ui.shell.SafeArea` 把内容放在圆内接正方形中
-- **事件驱动渲染循环** —— LVGL 任务等待定时器或通知唤醒；省电幅度仍需真机测量
+- **事件驱动渲染循环** —— 渲染任务等待工作或下一次触摸轮询；省电幅度仍需真机测量
 - **网络工具** —— WiFi OTA 使用 HMAC 鉴权；`tools/emu-net/run.sh` 提供虚拟 WiFi 无头门禁，但已记录的 esp-emu v1.2.0 运行仍卡在关联阶段
 - **自动息屏** —— 空闲超时进入 light sleep，触摸唤醒（触摸 INT 引脚上的 ext0）
 - **截图调试** —— `lume screenshot` 通过同一条 USB/WiFi 推送通道抓取实时画面并写成

@@ -3275,3 +3275,29 @@ Deferred / remaining items:
   option-on because `esp32sim` does not model touch GPIO INT timing; wiring
   `LUME_PIN_TOUCH_INT` IRQ on hardware will eliminate the remaining 30 Hz poll
   on static screens. Evidence: `docs/r289-report.md`, `artifacts/r289/`.
+
+## r290 — LVGL-free ON firmware compatibility boundary
+
+`CONFIG_LUME_RENDER_ENGINE=y` now excludes the LVGL component and uses native
+CO5300 display, raw touch, queue bridge, and RGB565 screen capture paths. The
+default OFF configuration retains the complete LVGL fallback until four wire
+operation families are implemented in `lume_render_output.c`:
+
+| Deferred operation | Affected apps in the r287 `<90%` audit | Current ON behavior |
+|---|---|---|
+| `LUME_OP_RAYCAST_RENDER` | `raycast` | 3D canvas remains black; HUD works |
+| `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` | `scroller`, `minesweeper`, `sokoban` | retained sprites are absent |
+| `LUME_OP_IMAGE_SOURCE` | `luna`, `abc123` | image content is absent |
+| `LUME_OP_CANVAS_PATH_DEFINE/DRAW` | `lcd_dual` | retained path is absent |
+
+These seven apps run in ON mode but are visually degraded; keep OFF available
+for their full output. Implement the four handlers with owned-buffer lifetime,
+pixel comparison, and backpressure tests, then rerun the 84-app A/B audit before
+physically deleting LVGL and the OFF backend. This is an emulator/host finding;
+panel and touch acceptance on hardware remains deferred.
+
+The r287 parent-overflow clipping discrepancy in `keyboard_demo` and `wordle`
+also remains open: r288/r289 added clipping to dirty-region raster and flush,
+which is a different boundary from clipping a child to its parent. The three
+high-frequency Canvas/transition cases from r287 need another full-window A/B
+audit after backpressure changes before claiming that their pixels converge.

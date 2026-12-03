@@ -11,11 +11,11 @@
   <meta property="og:site_name" content="Lume">
   <meta property="og:url" content="https://congduan.github.io/lume-esp/index.html">
   <meta property="og:title" content="JavaScript for ESP32-S3 AMOLED · Lume">
-  <meta property="og:description" content="Lume — write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs with QuickJS-NG and LVGL behind the scenes.">
+  <meta property="og:description" content="Lume — write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs with QuickJS-NG and a native renderer.">
   <meta property="og:image" content="https://congduan.github.io/lume-esp/assets/og-cover.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="JavaScript for ESP32-S3 AMOLED · Lume">
-  <meta name="twitter:description" content="Lume — write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs with QuickJS-NG and LVGL behind the scenes.">
+  <meta name="twitter:description" content="Lume — write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs with QuickJS-NG and a native renderer.">
   <link rel="alternate" hreflang="zh" href="https://congduan.github.io/lume-esp/index.html?lang=zh">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
@@ -54,7 +54,7 @@
             <span data-en="The screen is yours." data-zh="屏幕由你定义，">The screen is yours.</span>
             <span class="h1-accent" data-en="The firmware stays put." data-zh="固件无需反复烧录。">The firmware stays put.</span>
           </h1>
-          <p class="lead" data-en="Write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs, with QuickJS-NG and LVGL behind the scenes." data-zh="用 JavaScript 编写完整的 ESP32-S3 AMOLED 应用：声明式 UI、signals 与硬件 API，QuickJS-NG 与 LVGL 隐于幕后。">Write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs, with QuickJS-NG and LVGL behind the scenes.</p>
+          <p class="lead" data-en="Write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs, with QuickJS-NG and a native renderer behind the scenes." data-zh="用 JavaScript 编写完整的 ESP32-S3 AMOLED 应用：声明式 UI、signals 与硬件 API，QuickJS-NG 与原生渲染器隐于幕后。">Write your entire ESP32-S3 AMOLED app in JavaScript. Declarative UI, signals, and hardware APIs, with QuickJS-NG and a native renderer behind the scenes.</p>
           <div class="hero-actions">
             <a class="button primary" href="guide.html"><span data-en="Get started →" data-zh="开始上手 →">Get started →</span></a>
             <a class="button ghost" href="playground/index.html"><span data-en="Try in browser" data-zh="浏览器体验">Try in browser</span></a>
@@ -133,7 +133,7 @@
         <article class="feature card reveal">
           <div class="icon">◇</div>
           <h3 data-en="UI that reacts" data-zh="响应式 UI">UI that reacts</h3>
-          <p data-en="Signals update native LVGL attributes directly; flex, List, Image, and Canvas compose the screen." data-zh="signals 直接更新原生 LVGL 属性；flex、List、Image 与 Canvas 组合界面。">Signals update native LVGL attributes directly; flex, List, Image, and Canvas compose the screen.</p>
+          <p data-en="Signals update native UI attributes directly; flex, List, Image, and Canvas compose the screen." data-zh="signals 直接更新原生 UI 属性；flex、List、Image 与 Canvas 组合界面。">Signals update native UI attributes directly; flex, List, Image, and Canvas compose the screen.</p>
         </article>
         <article class="feature card reveal">
           <div class="icon">⌁</div>
@@ -305,7 +305,7 @@
         <div class="section-head">
           <span class="eyebrow">ARCHITECTURE</span>
           <h2 data-en="JavaScript on top. Native performance underneath." data-zh="上层 JavaScript，底层原生渲染。">JavaScript on top. Native performance underneath.</h2>
-          <p class="lead" data-en="LVGL stays strictly behind the bridge. Your app declares UI and hardware intent in plain JS while the C runtime batches mutations onto the panel." data-zh="LVGL 严格留在桥接层之下。应用只需用纯 JS 声明界面与硬件意图，C 运行时负责批量同步到屏幕。">LVGL stays strictly behind the bridge. Your app declares UI and hardware intent in plain JS while the C runtime batches mutations onto the panel.</p>
+          <p class="lead" data-en="The recommended Lume renderer excludes LVGL from the firmware image; the default LVGL build remains a fallback while four wire operations are completed. Your app uses the same plain JS API with either backend." data-zh="推荐的 Lume 自研渲染器使固件不再链接 LVGL；四类 wire op 补齐前，默认 LVGL 构建仍保留作回退。两种后端使用相同的纯 JS API。">The recommended Lume renderer excludes LVGL from the firmware image; the default LVGL build remains a fallback while four wire operations are completed. Your app uses the same plain JS API with either backend.</p>
         </div>
         <div class="arch-flow">
           <div class="arch-node reveal">
@@ -322,7 +322,7 @@
           <span class="arch-arrow" aria-hidden="true">→</span>
           <div class="arch-node reveal">
             <span class="arch-step">03 / RENDERER</span>
-            <strong>Native bridge + LVGL</strong>
+            <strong>Native bridge + Lume renderer / LVGL fallback</strong>
             <small>batched op queue · flex layout · dirty-rect draw</small>
           </div>
           <span class="arch-arrow" aria-hidden="true">→</span>

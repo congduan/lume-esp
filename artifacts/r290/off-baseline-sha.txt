@@ -1,0 +1,2 @@
+pre-change firmware/build/lume.bin (observed before ON build, 3,052,304 B):
+3473df482d0ec76c55e7a67cfccfc7a3ab6b81c8b8f85f6b194ce297853e4dd2

@@ -114,6 +114,7 @@ const checks = [
 // guard: only those known r128 files may differ from the r127 baseline.
 const R128_FIRMWARE_FILES = [
   ...require('./lib/r274_allowed.js'),
+  ...require('./lib/r290_allow.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
