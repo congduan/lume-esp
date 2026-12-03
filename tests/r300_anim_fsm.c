@@ -113,5 +113,19 @@ int main(void)
     lume_render_anim_reset(&tbl);
     assert(tbl.active_count == 0u);
     puts("PASS static capacity bound and reset");
+
+    /* Opt-in numeric targets can retarget from the current interpolated value
+     * without changing the explicit-animation completion token contract. */
+    assert(lume_render_anim_start(&tbl, 9, LUME_ATTR_X, 0, 20, 20,
+                                  LUME_EASE_LINEAR, 0u, 6000000LL, 1u));
+    assert(lume_render_anim_sample(&tbl, 9, LUME_ATTR_X, 6010000LL, &sampled));
+    assert(sampled == 10);
+    assert(lume_render_anim_start(&tbl, 9, LUME_ATTR_X, sampled, 30, 20,
+                                  LUME_EASE_LINEAR, 0u, 6010000LL, 1u));
+    nup = lume_render_anim_step(&tbl, 6020000LL, ups, 8, toks, 8, &ntok);
+    assert(nup == 1 && ups[0].value == 20 && ntok == 0);
+    nup = lume_render_anim_step(&tbl, 6030000LL, ups, 8, toks, 8, &ntok);
+    assert(nup == 1 && ups[0].value == 30 && ntok == 0);
+    puts("PASS opt-in numeric interpolation retargets without completion tokens");
     return 0;
 }

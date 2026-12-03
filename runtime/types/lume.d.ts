@@ -588,13 +588,20 @@ declare function signal<T>(initial: T): (() => T) & { set(value: T): void };
 declare namespace lume.anim {
   type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
   type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity';
-  /** Starts from the current LVGL value unless from is supplied. Returns a completion token. */
+  /** Starts from the current rendered value unless from is supplied. Returns a completion token. */
   function to(node: lume.ui.Node, options: {
     attr: Attr; from?: number; to: number; durationMs: number;
     easing?: Easing; onComplete?: () => void;
   }): number;
   /** Cancels one node/attribute animation; its onComplete will not run. */
   function cancel(node: lume.ui.Node, attr: Attr): void;
+}
+
+/** ON renderer only. Explicit opt-in; every app reset restores 0 ms. */
+declare namespace lume.render {
+  /** Interpolate subsequent numeric x/y/width/height/opacity targets over ms.
+   * 0 disables interpolation; 1..1000 enables 16 ms render pacing. */
+  function interpolation(ms: number): void;
 }
 
 declare namespace lume.theme {

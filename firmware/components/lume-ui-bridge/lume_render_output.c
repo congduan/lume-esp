@@ -136,6 +136,7 @@ static lume_scroll_sink_fn s_scroll;
 static lume_anim_sink_fn s_anim_sink;
 static lume_render_anim_table_t s_anims;
 static bool s_anim_applying;
+static uint16_t s_interp_ms; /* app opt-in; RESET restores zero */
 static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t, int32_t, int32_t, int32_t);
 static lume_render_blend_flush_fn s_blend_flush;
@@ -799,6 +800,8 @@ static void order_move_tail(uint16_t id)
         s_pool->order[s_pool->order_count++] = (uint8_t)id;
 }
 
+static int32_t anim_current_value(uint16_t id, uint8_t attr);
+
 static void apply_attr(const lume_ui_msg_t *m)
 {
     uint16_t id = m->node_id;
@@ -806,9 +809,21 @@ static void apply_attr(const lume_ui_msg_t *m)
     out_node_t *o = &s_pool->nodes[id];
     lume_layout_node_t *n = &o->node;
     int32_t v = m->value;
-    if (!s_anim_applying && (m->attr == LUME_ATTR_X || m->attr == LUME_ATTR_Y ||
-        m->attr == LUME_ATTR_WIDTH || m->attr == LUME_ATTR_HEIGHT ||
-        m->attr == LUME_ATTR_OPACITY))
+    bool continuous = m->attr == LUME_ATTR_X || m->attr == LUME_ATTR_Y ||
+                      m->attr == LUME_ATTR_WIDTH || m->attr == LUME_ATTR_HEIGHT ||
+                      m->attr == LUME_ATTR_OPACITY;
+    if (!s_anim_applying && continuous && s_interp_ms > 0 &&
+        !s_commit_suppress.active && s_frame_valid) {
+        int64_t now_us = esp_timer_get_time();
+        int32_t from = anim_current_value(id, m->attr);
+        (void)lume_render_anim_sample(&s_anims, id, m->attr, now_us, &from);
+        if (from != v && lume_render_anim_start(&s_anims, id, m->attr,
+                from, v, s_interp_ms, LUME_EASE_LINEAR, 0u, now_us, 1u)) {
+            if (m->attr == LUME_ATTR_OPACITY) o->opacity_render = 1u;
+            return;
+        }
+    }
+    if (!s_anim_applying && continuous)
         lume_render_anim_cancel(&s_anims, id, m->attr);
     switch (m->attr) {
         case LUME_ATTR_TEXT:
@@ -1202,6 +1217,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
     switch (m->op) {
         case LUME_OP_RESET:
             lume_render_anim_reset(&s_anims);
+            s_interp_ms = 0;
             lume_render_suppress_begin(&s_commit_suppress, esp_timer_get_time());
             for (int i = 1; i < LUME_MAX_NODES; i++) {
                 canvas_release((uint16_t)i);  /* canvas + retained sprites */
@@ -1226,6 +1242,19 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
         case LUME_OP_ANIMATE: apply_animate(m); break;
         case LUME_OP_ANIMATE_CANCEL:
             (void)lume_render_anim_cancel(&s_anims, m->node_id, m->attr);
+            break;
+        case LUME_OP_INTERP_CONFIG:
+            if (m->value >= 0 && m->value <= 1000) {
+                s_interp_ms = (uint16_t)m->value;
+                if (s_interp_ms == 0) {
+                    for (int i = 0; i < LUME_RENDER_ANIM_MAX; i++) {
+                        lume_render_anim_slot_t *slot = &s_anims.slots[i];
+                        if (slot->active && slot->is_interp)
+                            (void)lume_render_anim_cancel(&s_anims,
+                                slot->node_id, slot->attr);
+                    }
+                }
+            }
             break;
         case LUME_OP_REMOVE: apply_remove(m->node_id); break;
         case LUME_OP_SET_PRESS:
@@ -2412,7 +2441,7 @@ void lume_render_output_commit(void)
     if (!s_dirty) return;
     if (!s_force_commit && s_last_commit_us != 0 &&
         (now_us - s_last_commit_us) <
-          (int64_t)(lume_render_anim_has_active(&s_anims)
+          (int64_t)((s_interp_ms > 0 || lume_render_anim_has_active(&s_anims))
                     ? CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS
                     : CONFIG_LUME_REFRESH_PERIOD_MS) * 1000LL) {
         return;
@@ -2538,7 +2567,9 @@ uint32_t lume_render_output_next_wait_ms(void)
 #endif
     if (!s_dirty) return UINT32_MAX;
     if (s_force_commit || s_last_commit_us == 0) return 0;
-    int64_t period_us = (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+    int64_t period_us = (int64_t)(s_interp_ms > 0
+                                ? CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS
+                                : CONFIG_LUME_REFRESH_PERIOD_MS) * 1000LL;
     int64_t elapsed = esp_timer_get_time() - s_last_commit_us;
     if (elapsed >= period_us) return 0;
     int64_t rem_ms = (period_us - elapsed + 999LL) / 1000LL;

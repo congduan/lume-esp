@@ -81,6 +81,8 @@ _Static_assert(LUME_OP_CANVAS_LAYER_FREEZE == 20 &&
                LUME_CANVAS_LAYER_OP_INVALIDATE == 2 &&
                LUME_CANVAS_STATIC_BUDGET == 480u * 480u * 2u,
                "r298 canvas static layer wire ids (appended at tail)");
+_Static_assert(LUME_OP_INTERP_CONFIG == 21,
+               "r300 opt-in render interpolation wire id");
 
 /* r43b: the "LUMB" frame variant and the 16-byte "LQBC" payload header must
  * stay in lockstep with tools/lume/protocol.js and lume_frame.c. */

@@ -183,6 +183,7 @@ typedef enum {
      * carries sub-rect from/to/duration_ms/token = x/y/w/h (0 = full canvas).
      * Appended at the tail so existing wire IDs 0..19 are unchanged. */
     LUME_OP_CANVAS_LAYER_FREEZE,
+    LUME_OP_INTERP_CONFIG, /* ON only: value=0..1000 ms, 0 disables */
 } lume_op_t;
 
 /* r298 retained static canvas layer sub-ops (LUME_OP_CANVAS_LAYER_FREEZE). */

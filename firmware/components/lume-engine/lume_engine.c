@@ -1450,6 +1450,27 @@ static JSValue js_set_attr(JSContext *ctx, JSValueConst this_val,
     return JS_UNDEFINED;
 }
 
+#if CONFIG_LUME_RENDER_ENGINE
+static bool s_fast_js_tick;
+static JSValue js_render_interpolation(JSContext *ctx, JSValueConst this_val,
+                                       int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    int32_t ms = 0;
+    if (argc < 1 || JS_ToInt32(ctx, &ms, argv[0]) < 0) return JS_EXCEPTION;
+    if (ms < 0 || ms > 1000)
+        return JS_ThrowRangeError(ctx, "lume: interpolation must be 0..1000 ms");
+    lume_ui_msg_t m;
+    msg_init(&m);
+    m.op = LUME_OP_INTERP_CONFIG;
+    m.value = ms;
+    if (lume_ui_bridge_post(&m) != 0)
+        return JS_ThrowInternalError(ctx, "lume: ui queue full");
+    s_fast_js_tick = ms > 0;
+    return JS_UNDEFINED;
+}
+#endif
+
 static uint32_t s_next_anim_token;
 static JSValue js_animate(JSContext *ctx, JSValueConst this_val,
                           int argc, JSValueConst *argv)
@@ -3392,6 +3413,12 @@ static void register_bindings(JSContext *ctx)
     JS_SetPropertyStr(ctx, lume, "image", image);
     JS_SetPropertyStr(ctx, lume, "setAttr",
                       JS_NewCFunction(ctx, js_set_attr, "setAttr", 3));
+#if CONFIG_LUME_RENDER_ENGINE
+    JSValue render = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, render, "interpolation",
+                      JS_NewCFunction(ctx, js_render_interpolation, "interpolation", 1));
+    JS_SetPropertyStr(ctx, lume, "render", render);
+#endif
     JS_SetPropertyStr(ctx, lume, "nativeAnimate",
                       JS_NewCFunction(ctx, js_animate, "nativeAnimate", 6));
     JS_SetPropertyStr(ctx, lume, "nativeAnimateCancel",
@@ -4551,6 +4578,9 @@ static void engine_task(void *arg)
          * see docs/KNOWN-SIMPLIFICATIONS.md. */
         memset(s_node_live, 0, sizeof(s_node_live));
         memset(s_node_dead, 0, sizeof(s_node_dead));
+#if CONFIG_LUME_RENDER_ENGINE
+        s_fast_js_tick = false;
+#endif
         clear_removals();                       /* drop stale removal latch */
         lume_perf_switch_mark(LUME_SW_POST_BINDINGS);
         ESP_LOGI(TAG, "runtime up; eval app '%s' (%u bytes)",
@@ -4675,7 +4705,7 @@ static void engine_task(void *arg)
  * A FIFO ensures the LVGL task drains it only once the first frame is fully
  * applied. token = app-eval-done emulated timestamp (first-frame latency);
  * on the LVGL side it is also the transition reveal trigger. */
-#if CONFIG_LUME_SWITCH_PROFILE || !CONFIG_LUME_APP_TRANSITION_DISABLE
+#if CONFIG_LUME_RENDER_ENGINE || CONFIG_LUME_SWITCH_PROFILE || !CONFIG_LUME_APP_TRANSITION_DISABLE
         {
             lume_ui_msg_t ff;
             msg_init(&ff);
@@ -4747,7 +4777,11 @@ static void engine_task(void *arg)
             lume_engine_evt_t evt;
             /* Bounded wait instead of portMAX_DELAY (r4 P2): the timeout is
              * the poll tick for latched removal notifications. */
-            if (xQueueReceive(s_evt_queue, &evt, pdMS_TO_TICKS(20)) == pdTRUE) {
+            TickType_t event_wait = pdMS_TO_TICKS(20);
+#if CONFIG_LUME_RENDER_ENGINE
+            if (s_fast_js_tick) event_wait = pdMS_TO_TICKS(5);
+#endif
+            if (xQueueReceive(s_evt_queue, &evt, event_wait) == pdTRUE) {
                 if (evt.type == LUME_EVT_RELOAD) {
                     ESP_LOGI(TAG, "engine recv RELOAD -> recycle runtime");
                     reload = true;
