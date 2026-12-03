@@ -1,0 +1,7 @@
+app,noc_baseline_steady_p50_us,noc_current_steady_p50_us,no_contention_speedup,contention_baseline_steady_p50_us,contention_current_steady_p50_us,contention_speedup,delta_speedup_contention_minus_noc
+counter,6389,3891,1.642,4048,3891,1.04,-0.602
+dashboard,8622,5712,1.509,8547,7335,1.165,-0.344
+invaders,10572,9823,1.076,9717,9753,0.996,-0.08
+launcher_grid,6389,3891,1.642,4048,3891,1.04,-0.602
+speedometer,8862,10284,0.862,8862,8493,1.043,0.181
+watchface,9988,10866,0.919,9989,10862,0.92,0.001

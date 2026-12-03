@@ -1,0 +1,30 @@
+EMU_RC=0 label=tier3 config=current app=counter frame_us_n=11
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2832) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 84824167 + core1 65103767 insns in 27.2s wall = 5.5 Minsn/s; emulated 8.000s (1920000000 cycles); 283392 exceptions, 27969 interrupts
+EMU_RC=0 label=tier3 config=current app=dashboard frame_us_n=18
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (3188) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 106561518 + core1 118790780 insns in 41.1s wall = 5.5 Minsn/s; emulated 8.000s (1920000000 cycles); 468112 exceptions, 33113 interrupts
+EMU_RC=0 label=tier3 config=current app=invaders frame_us_n=79
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2949) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 180101677 + core1 248087156 insns in 81.1s wall = 5.3 Minsn/s; emulated 8.000s (1920000000 cycles); 714729 exceptions, 45069 interrupts
+EMU_RC=0 label=tier3 config=current app=launcher_grid frame_us_n=11
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (3245) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 104202264 + core1 120247973 insns in 41.3s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 457947 exceptions, 28517 interrupts
+EMU_RC=0 label=tier3 config=current app=speedometer frame_us_n=154
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2861) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 245242790 + core1 91827254 insns in 60.6s wall = 5.6 Minsn/s; emulated 8.000s (1920000000 cycles); 414892 exceptions, 46459 interrupts
+EMU_RC=0 label=tier3 config=current app=watchface frame_us_n=16
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (3077) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 218553941 + core1 120744805 insns in 61.1s wall = 5.6 Minsn/s; emulated 8.000s (1920000000 cycles); 395371 exceptions, 29982 interrupts

@@ -1,0 +1,4 @@
+2.500 serial-file /home/ubuntu/lume/artifacts/r299/tier3-contention/emu/current/invaders/app.frame.part-aa
+2.510 serial-file /home/ubuntu/lume/artifacts/r299/tier3-contention/emu/current/invaders/app.frame.part-ab
+2.520 serial-file /home/ubuntu/lume/artifacts/r299/tier3-contention/emu/current/invaders/app.frame.part-ac
+2.530 serial-file /home/ubuntu/lume/artifacts/r299/tier3-contention/emu/current/invaders/app.frame.part-ad

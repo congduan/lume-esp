@@ -1,0 +1,8 @@
+=== steady-state SRAM ring speedup (baseline_p50 / current_p50, >1 = ring faster) ===
+counter        no-contention=1.642x  contention=1.040x  delta=-0.602
+dashboard      no-contention=1.509x  contention=1.165x  delta=-0.344
+invaders       no-contention=1.076x  contention=0.996x  delta=-0.080
+launcher_grid  no-contention=1.642x  contention=1.040x  delta=-0.602
+speedometer    no-contention=0.862x  contention=1.043x  delta=+0.181
+watchface      no-contention=0.919x  contention=0.920x  delta=+0.001
+wrote tier3-contention.csv (24 rows) and tier3-mode-compare.csv (6 rows)

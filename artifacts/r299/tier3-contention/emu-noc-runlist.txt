@@ -1,0 +1,49 @@
+EMU_RC=0 label=noc config=baseline app=counter frame_us_n=11
+I (2119) lume-engine: app eval ok; entering event loop
+I (2827) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 83889001 + core1 65093773 insns in 28.0s wall = 5.3 Minsn/s; emulated 8.000s (1920000000 cycles); 283468 exceptions, 28022 interrupts
+EMU_RC=0 label=noc config=baseline app=dashboard frame_us_n=19
+I (2119) lume-engine: app eval ok; entering event loop
+I (3182) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 108612732 + core1 118795308 insns in 41.7s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 468897 exceptions, 33345 interrupts
+EMU_RC=0 label=noc config=baseline app=invaders frame_us_n=79
+I (2119) lume-engine: app eval ok; entering event loop
+I (2944) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 182464223 + core1 250739643 insns in 81.8s wall = 5.3 Minsn/s; emulated 8.000s (1920000000 cycles); 727006 exceptions, 45684 interrupts
+EMU_RC=0 label=noc config=baseline app=launcher_grid frame_us_n=10
+I (2119) lume-engine: app eval ok; entering event loop
+I (3237) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 99948870 + core1 120253198 insns in 39.9s wall = 5.5 Minsn/s; emulated 8.000s (1920000000 cycles); 457196 exceptions, 28391 interrupts
+EMU_RC=0 label=noc config=baseline app=speedometer frame_us_n=154
+I (2119) lume-engine: app eval ok; entering event loop
+I (2856) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 235980265 + core1 91434146 insns in 60.5s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 413873 exceptions, 46341 interrupts
+EMU_RC=0 label=noc config=baseline app=watchface frame_us_n=16
+I (2119) lume-engine: app eval ok; entering event loop
+I (3072) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 217699797 + core1 120734233 insns in 60.1s wall = 5.6 Minsn/s; emulated 8.000s (1920000000 cycles); 395422 exceptions, 30009 interrupts
+EMU_RC=0 label=noc config=current app=counter frame_us_n=11
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2832) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 84825701 + core1 65105297 insns in 27.8s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 283530 exceptions, 27971 interrupts
+EMU_RC=0 label=noc config=current app=dashboard frame_us_n=18
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (3187) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 106524676 + core1 118809769 insns in 44.5s wall = 5.1 Minsn/s; emulated 8.000s (1920000000 cycles); 468245 exceptions, 33092 interrupts
+EMU_RC=0 label=noc config=current app=invaders frame_us_n=79
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2949) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 176025241 + core1 246698174 insns in 78.4s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 709803 exceptions, 44557 interrupts
+EMU_RC=0 label=noc config=current app=launcher_grid frame_us_n=11
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (3245) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 104207305 + core1 120250318 insns in 40.7s wall = 5.5 Minsn/s; emulated 8.000s (1920000000 cycles); 458133 exceptions, 28529 interrupts
+EMU_RC=0 label=noc config=current app=speedometer frame_us_n=150
+I (1833) lume-render-out: SRAM raster stripe ring=20 lines (19200 B internal)
+I (2122) lume-engine: app eval ok; entering event loop
+I (2861) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 243670530 + core1 91930419 insns in 60.9s wall = 5.5 Minsn/s; emulated 8.000s (1920000000 cycles); 412664 exceptions, 45992 interrupts

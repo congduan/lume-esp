@@ -1,0 +1,24 @@
+EMU_RC=0 label=tier3 config=baseline app=counter frame_us_n=11
+I (2122) lume-engine: app eval ok; entering event loop
+I (2827) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 83944397 + core1 65125886 insns in 29.4s wall = 5.1 Minsn/s; emulated 8.000s (1920000000 cycles); 284002 exceptions, 28051 interrupts
+EMU_RC=0 label=tier3 config=baseline app=dashboard frame_us_n=19
+I (2122) lume-engine: app eval ok; entering event loop
+I (3183) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 108657370 + core1 118824240 insns in 42.8s wall = 5.3 Minsn/s; emulated 8.000s (1920000000 cycles); 469341 exceptions, 33372 interrupts
+EMU_RC=0 label=tier3 config=baseline app=invaders frame_us_n=79
+I (2122) lume-engine: app eval ok; entering event loop
+I (2944) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 177661726 + core1 248314719 insns in 83.5s wall = 5.1 Minsn/s; emulated 8.000s (1920000000 cycles); 718325 exceptions, 45137 interrupts
+EMU_RC=0 label=tier3 config=baseline app=launcher_grid frame_us_n=10
+I (2122) lume-engine: app eval ok; entering event loop
+I (3237) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 100000744 + core1 120284231 insns in 40.4s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 457562 exceptions, 28417 interrupts
+EMU_RC=0 label=tier3 config=baseline app=speedometer frame_us_n=154
+I (2122) lume-engine: app eval ok; entering event loop
+I (2857) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 236035197 + core1 91466305 insns in 60.4s wall = 5.4 Minsn/s; emulated 8.000s (1920000000 cycles); 414325 exceptions, 46364 interrupts
+EMU_RC=0 label=tier3 config=baseline app=watchface frame_us_n=16
+I (2122) lume-engine: app eval ok; entering event loop
+I (3072) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 217762951 + core1 120765264 insns in 60.0s wall = 5.6 Minsn/s; emulated 8.000s (1920000000 cycles); 395808 exceptions, 30047 interrupts
