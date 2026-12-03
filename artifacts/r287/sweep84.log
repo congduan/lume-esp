@@ -1,0 +1,13 @@
+Found 84 executable apps (excluding container dirs without app.js)
+[10/84] clock_round        exact= 98.48% mae= 0.86 off=0 on=0 err= (102s)
+[12/84] aurora_clock       exact= 31.37% mae= 6.63 off=1 on=1 err=incomplete(reload=1,demo=1,ok=1) (123s)
+[20/84] files              exact= 96.26% mae= 1.00 off=0 on=0 err= (214s)
+[30/84] games_breakout     exact= 99.15% mae= 0.54 off=0 on=0 err= (363s)
+[40/84] ipod_music         exact= 92.12% mae= 3.08 off=0 on=0 err= (438s)
+[50/84] minigolf           exact= 97.51% mae= 1.53 off=0 on=0 err= (555s)
+[60/84] raycast            exact=  8.40% mae=28.86 off=0 on=0 err= (724s)
+[63/84] settings           exact= 97.23% mae= 0.44 off=1 on=1 err=incomplete(reload=1,demo=1,ok=1) (795s)
+[70/84] speedometer        exact= 97.88% mae= 1.40 off=0 on=0 err= (937s)
+[80/84] web_config         exact= 99.30% mae= 0.03 off=0 on=0 err= (1040s)
+[84/84] ws_echo            exact= 98.03% mae= 1.36 off=0 on=0 err= (1067s)
+DONE 84 apps in 1066.8s -> /home/ubuntu/lume/artifacts/r287/pixel-ab-84.csv

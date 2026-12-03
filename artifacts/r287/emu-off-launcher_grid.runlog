@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/examples/launcher_grid: source 46310 bytes; payload 46310 bytes; frame 46322 bytes (source)
+I (1739) lume-engine: engine task up (pinned core 1), PSRAM free=5431788 bytes
+I (1786) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1919) lume-engine: app eval ok; entering event loop
+I (2808) lume-engine: engine recv RELOAD -> recycle runtime
+I (3044) lume-engine: runtime up; eval app '<embedded-demo>' (46310 bytes)
+I (3265) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 191620064 + core1 107485600 insns in 12.6s wall = 23.8 Minsn/s; emulated 8.000s (1920000000 cycles); 547927 exceptions, 28257 interrupts
+TFT: /home/ubuntu/lume/artifacts/r287/emu-off/launcher_grid/tft.png
+serial: /home/ubuntu/lume/artifacts/r287/emu-off/launcher_grid/serial.log

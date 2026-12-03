@@ -1,0 +1,694 @@
+Activating ESP-IDF 5.5
+Setting IDF_PATH to '/opt/esp/esp-idf'.
+* Checking python version ... 3.12.3
+* Checking python dependencies ... OK
+* Deactivating the current ESP-IDF environment (if any) ... OK
+* Establishing a new ESP-IDF environment ... OK
+* Identifying shell ... bash
+* Detecting outdated tools in system ... OK - no outdated tools found
+* Shell completion ... Autocompletion code generated
+make: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[1]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Built target partition_table_bin
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Built target sections.ld.in
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Built target custom_bundle
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Built target memory.ld
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Built target _project_elf_src
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  0%] Performing build step for 'bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[3]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  0%] Built target __idf_esp_https_ota
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[4]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  0%] Built target __idf_esp_http_server
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  1%] Built target _project_elf_src
+[  9%] Built target __idf_log
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  0%] Built target __idf_esp_http_client
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 19%] Built target __idf_esp_rom
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[ 21%] Built target __idf_esp_common
+[  1%] Built target __idf_tcp_transport
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  1%] Built target __idf_esp_adc
+[ 30%] Built target __idf_esp_hw_support
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 32%] Built target __idf_esp_system
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  2%] Built target __idf_esp-tls
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 40%] Built target __idf_efuse
+[  2%] Built target __idf_http_parser
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_driver
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 59%] Built target __idf_bootloader_support
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_esp_driver_twai
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 60%] Built target __idf_esp_bootloader_format
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_esp_driver_ledc
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 62%] Built target __idf_spi_flash
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_esp_driver_i2c
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 68%] Built target __idf_hal
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_esp_driver_sdm
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 69%] Built target __idf_micro-ecc
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  3%] Built target __idf_esp_driver_tsens
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  4%] Built target __idf_esp_driver_rmt
+[ 92%] Built target __idf_soc
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  4%] Built target __idf_esp_driver_sdspi
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 94%] Built target __idf_xtensa
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  4%] Built target __idf_esp_driver_sdmmc
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 96%] Built target __idf_main
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  5%] Built target __idf_sdmmc
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target bootloader.elf
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[100%] Built target gen_project_binary
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  5%] Built target __idf_esp_driver_i2s
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  6%] Built target __idf_esp_driver_mcpwm
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+Bootloader binary size 0x5710 bytes. 0x28f0 bytes (32%) free.
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  6%] Built target __idf_esp_driver_pcnt
+[100%] Built target bootloader_check_size
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[5]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[5]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target app
+make[4]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+[  6%] Built target __idf_esp_gdbstub
+make[3]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram/bootloader'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  6%] No install step for 'bootloader'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  6%] Completed 'bootloader'
+[  6%] Built target __idf_esp_driver_spi
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  6%] Built target __idf_esp_wifi
+[  6%] Built target bootloader
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[  6%] Built target __idf_esp_coex
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 10%] Built target __idf_wpa_supplicant
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 11%] Built target __idf_esp_netif
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 16%] Built target __idf_lwip
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 16%] Built target __idf_vfs
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 16%] Built target __idf_esp_vfs_console
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 16%] Built target __idf_esp_driver_usb_serial_jtag
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 16%] Built target __idf_esp_phy
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 17%] Built target __idf_nvs_flash
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 17%] Built target __idf_esp_event
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 17%] Built target __idf_esp_driver_uart
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 18%] Built target __idf_esp_psram
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 18%] Built target __idf_esp_ringbuf
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 18%] Built target __idf_esp_driver_gptimer
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 19%] Built target __idf_esp_timer
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 19%] Built target __idf_cxx
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 19%] Built target __idf_pthread
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 20%] Built target __idf_newlib
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 21%] Built target __idf_freertos
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 24%] Built target __idf_esp_hw_support
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 24%] Built target __idf_esp_security
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 26%] Built target __idf_soc
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 27%] Built target __idf_heap
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 28%] Built target __idf_log
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 31%] Built target __idf_hal
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 32%] Built target __idf_esp_rom
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 32%] Built target __idf_esp_common
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 34%] Built target __idf_esp_system
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 35%] Built target __idf_spi_flash
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 35%] Built target __idf_esp_mm
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 36%] Built target __idf_bootloader_support
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 36%] Built target __idf_efuse
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 36%] Built target __idf_esp_partition
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 36%] Built target __idf_app_update
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 37%] Built target __idf_esp_bootloader_format
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 37%] Built target __idf_esp_app_format
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 38%] Built target mbedtls
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 39%] Built target mbedx509
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 45%] Built target mbedcrypto
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 45%] Built target p256m
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 45%] Built target everest
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 45%] Built target __idf_mbedtls
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 45%] Built target __idf_esp_pm
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 46%] Built target __idf_esp_driver_gpio
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 47%] Built target __idf_xtensa
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 47%] Building C object esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render.c.obj
+[ 47%] Built target __idf_app_trace
+[ 47%] Building C object esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_text.c.obj
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 55%] Built target __idf_bt
+[ 56%] Building C object esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_layout.c.obj
+[ 56%] Building C object esp-idf/lume-render/CMakeFiles/__idf_lume-render.dir/lume_render_hit.c.obj
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 57%] Built target __idf_unity
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 59%] Built target __idf_console
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 59%] Built target __idf_esp_driver_cam
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 60%] Built target __idf_esp_driver_touch_sens
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 61%] Built target __idf_esp_eth
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 62%] Built target __idf_esp_hid
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 63%] Built target __idf_esp_https_server
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 63%] Built target __idf_esp_lcd
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 63%] Built target __idf_protobuf-c
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 64%] Built target __idf_espcoredump
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Built target __idf_wear_levelling
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Linking C static library liblume-render.a
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Built target __idf_json
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Built target __idf_mqtt
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Built target __idf_lume-render
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 65%] Built target __idf_nvs_sec_provider
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_perfmon
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_rt
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_spiffs
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_touch_element
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_usb
+[ 66%] Built target __idf_lume-perf
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_lume-raycast
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_lume-gpio
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_lume-adc
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_lume-board-hal
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_joltwallet__littlefs
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_espressif__esp_websocket_client
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 66%] Built target __idf_lume-ble
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 91%] Built target __idf_lvgl
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 91%] Built target __idf_lume-svg
+[ 91%] Built target __idf_cmock
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 92%] Built target __idf_fatfs
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 93%] Built target __idf_protocomm
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 93%] Built target __idf_quickjs-ng
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 94%] Built target __idf_lume-net
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 95%] Built target __idf_esp_local_ctrl
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 96%] Built target __idf_wifi_provisioning
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 96%] Built target __idf_lume-crypto
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 96%] Built target __idf_lume-compress
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 97%] Built target __idf_lume-engine
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 97%] Built target __idf_lume-power
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target __idf_mp3_decoder
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target __idf_lume-audio
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target __idf_lume-storage
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target __idf_lume-imu
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[ 98%] Built target __idf_lume-pmic
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target __idf_lume-board
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Building C object esp-idf/lume-ui-bridge/CMakeFiles/__idf_lume-ui-bridge.dir/lume_render_output.c.obj
+[100%] Linking C static library liblume-ui-bridge.a
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target __idf_lume-ui-bridge
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target __idf_lume-hotreload
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target __idf_main
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Generating esp-idf/esp_system/ld/sections.ld
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target __ldgen_output_sections.ld
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Linking CXX executable lume.elf
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target lume.elf
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Generating binary image from built executable
+esptool.py v4.13.0
+Creating esp32s3 image...
+Merged 3 ELF sections
+Successfully created esp32s3 image.
+Generated /home/ubuntu/lume/firmware/build-on-psram/lume.bin
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target gen_project_binary
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+lume.bin binary size 0x2f4d50 bytes. Smallest app partition is 0x640000 bytes. 0x34b2b0 bytes (53%) free.
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target app_check_size
+make[2]: Entering directory '/home/ubuntu/lume/firmware/build-on-psram'
+make[2]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+[100%] Built target app
+make[1]: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+make: Leaving directory '/home/ubuntu/lume/firmware/build-on-psram'
+Executing action: size
+Running make in directory /home/ubuntu/lume/firmware/build-on-psram
+Executing "make -j 4 all"...
+[  0%] Built target custom_bundle
+[  0%] Built target sections.ld.in
+[  0%] Built target memory.ld
+[  0%] Built target partition_table_bin
+[  0%] Built target _project_elf_src
+[  0%] Performing build step for 'bootloader'
+[  0%] Built target __idf_esp_https_ota
+[  0%] Built target __idf_esp_http_server
+[  8%] Built target __idf_log
+[  9%] Built target _project_elf_src
+[  0%] Built target __idf_esp_http_client
+[ 19%] Built target __idf_esp_rom
+[  1%] Built target __idf_tcp_transport
+[ 21%] Built target __idf_esp_common
+[  1%] Built target __idf_esp_adc
+[ 30%] Built target __idf_esp_hw_support
+[  2%] Built target __idf_esp-tls
+[ 32%] Built target __idf_esp_system
+[  2%] Built target __idf_http_parser
+[ 40%] Built target __idf_efuse
+[ 59%] Built target __idf_bootloader_support
+[  3%] Built target __idf_driver
+[ 60%] Built target __idf_esp_bootloader_format
+[  3%] Built target __idf_esp_driver_twai
+[ 62%] Built target __idf_spi_flash
+[  3%] Built target __idf_esp_driver_ledc
+[ 68%] Built target __idf_hal
+[  3%] Built target __idf_esp_driver_i2c
+[ 69%] Built target __idf_micro-ecc
+[  3%] Built target __idf_esp_driver_sdm
+[  3%] Built target __idf_esp_driver_tsens
+[ 92%] Built target __idf_soc
+[  4%] Built target __idf_esp_driver_rmt
+[ 94%] Built target __idf_xtensa
+[ 96%] Built target __idf_main
+[  4%] Built target __idf_esp_driver_sdspi
+[ 98%] Built target bootloader.elf
+[  4%] Built target __idf_esp_driver_sdmmc
+[100%] Built target gen_project_binary
+[  5%] Built target __idf_sdmmc
+[  5%] Built target __idf_esp_driver_i2s
+Bootloader binary size 0x5710 bytes. 0x28f0 bytes (32%) free.
+[  6%] Built target __idf_esp_driver_mcpwm
+[100%] Built target bootloader_check_size
+[  6%] Built target __idf_esp_driver_pcnt
+[100%] Built target app
+[  6%] Built target __idf_esp_gdbstub
+[  6%] No install step for 'bootloader'
+[  6%] Completed 'bootloader'
+[  6%] Built target __idf_esp_driver_spi
+[  6%] Built target bootloader
+[  6%] Built target __idf_esp_wifi
+[  6%] Built target __idf_esp_coex
+[ 10%] Built target __idf_wpa_supplicant
+[ 11%] Built target __idf_esp_netif
+[ 16%] Built target __idf_lwip
+[ 16%] Built target __idf_vfs
+[ 16%] Built target __idf_esp_vfs_console
+[ 16%] Built target __idf_esp_driver_usb_serial_jtag
+[ 16%] Built target __idf_esp_phy
+[ 17%] Built target __idf_nvs_flash
+[ 17%] Built target __idf_esp_event
+[ 17%] Built target __idf_esp_driver_uart
+[ 18%] Built target __idf_esp_psram
+[ 18%] Built target __idf_esp_ringbuf
+[ 18%] Built target __idf_esp_driver_gptimer
+[ 19%] Built target __idf_esp_timer
+[ 19%] Built target __idf_cxx
+[ 19%] Built target __idf_pthread
+[ 20%] Built target __idf_newlib
+[ 21%] Built target __idf_freertos
+[ 24%] Built target __idf_esp_hw_support
+[ 24%] Built target __idf_esp_security
+[ 26%] Built target __idf_soc
+[ 27%] Built target __idf_heap
+[ 28%] Built target __idf_log
+[ 31%] Built target __idf_hal
+[ 32%] Built target __idf_esp_rom
+[ 32%] Built target __idf_esp_common
+[ 34%] Built target __idf_esp_system
+[ 35%] Built target __idf_spi_flash
+[ 35%] Built target __idf_esp_mm
+[ 36%] Built target __idf_bootloader_support
+[ 36%] Built target __idf_efuse
+[ 36%] Built target __idf_esp_partition
+[ 36%] Built target __idf_app_update
+[ 37%] Built target __idf_esp_bootloader_format
+[ 37%] Built target __idf_esp_app_format
+[ 38%] Built target mbedtls
+[ 39%] Built target mbedx509
+[ 45%] Built target mbedcrypto
+[ 45%] Built target p256m
+[ 45%] Built target everest
+[ 45%] Built target __idf_mbedtls
+[ 45%] Built target __idf_esp_pm
+[ 46%] Built target __idf_esp_driver_gpio
+[ 47%] Built target __idf_xtensa
+[ 48%] Built target __idf_lume-render
+[ 50%] Built target __idf_unity
+[ 50%] Built target __idf_app_trace
+[ 52%] Built target __idf_console
+[ 53%] Built target __idf_esp_driver_touch_sens
+[ 53%] Built target __idf_esp_driver_cam
+[ 60%] Built target __idf_bt
+[ 61%] Built target __idf_esp_eth
+[ 62%] Built target __idf_esp_https_server
+[ 62%] Built target __idf_esp_lcd
+[ 62%] Built target __idf_protobuf-c
+[ 63%] Built target __idf_wear_levelling
+[ 64%] Built target __idf_espcoredump
+[ 64%] Built target __idf_json
+[ 64%] Built target __idf_nvs_sec_provider
+[ 64%] Built target __idf_mqtt
+[ 65%] Built target __idf_perfmon
+[ 65%] Built target __idf_rt
+[ 65%] Built target __idf_spiffs
+[ 65%] Built target __idf_touch_element
+[ 65%] Built target __idf_usb
+[ 65%] Built target __idf_lume-perf
+[ 65%] Built target __idf_lume-raycast
+[ 65%] Built target __idf_lume-gpio
+[ 65%] Built target __idf_lume-adc
+[ 65%] Built target __idf_lume-board-hal
+[ 65%] Built target __idf_joltwallet__littlefs
+[ 65%] Built target __idf_espressif__esp_websocket_client
+[ 65%] Built target __idf_lume-ble
+[ 65%] Built target __idf_lume-svg
+[ 65%] Built target __idf_cmock
+[ 66%] Built target __idf_esp_hid
+[ 67%] Built target __idf_protocomm
+[ 68%] Built target __idf_fatfs
+[ 68%] Built target __idf_quickjs-ng
+[ 69%] Built target __idf_lume-net
+[ 70%] Built target __idf_esp_local_ctrl
+[ 71%] Built target __idf_lume-compress
+[ 71%] Built target __idf_lume-crypto
+[ 71%] Built target __idf_wifi_provisioning
+[ 96%] Built target __idf_lvgl
+[ 97%] Built target __idf_lume-engine
+[ 97%] Built target __idf_lume-power
+[ 98%] Built target __idf_mp3_decoder
+[ 98%] Built target __idf_lume-audio
+[ 98%] Built target __idf_lume-storage
+[ 98%] Built target __idf_lume-imu
+[ 98%] Built target __idf_lume-pmic
+[100%] Built target __idf_lume-board
+[100%] Built target __idf_lume-ui-bridge
+[100%] Built target __idf_lume-hotreload
+[100%] Built target __idf_main
+[100%] Built target __ldgen_output_sections.ld
+[100%] Built target lume.elf
+[100%] Built target gen_project_binary
+lume.bin binary size 0x2f4d50 bytes. Smallest app partition is 0x640000 bytes. 0x34b2b0 bytes (53%) free.
+[100%] Built target app_check_size
+[100%] Built target app
+Running make in directory /home/ubuntu/lume/firmware/build-on-psram
+Executing "make -j 4 size"...
+                           Memory Type Usage Summary                            
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory            ┃              ┃          ┃                ┃               ┃
+┃ Type/Section      ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code        │      2058252 │          │                │               │
+│    .text          │      2058252 │          │                │               │
+│ Flash Data        │       900372 │          │                │               │
+│    .rodata        │       900116 │          │                │               │
+│    .appdesc       │          256 │          │                │               │
+│ DIRAM             │       212119 │    62.07 │         129641 │        341760 │
+│    .text          │       101523 │    29.71 │                │               │
+│    .bss           │        87344 │    25.56 │                │               │
+│    .data          │        23252 │      6.8 │                │               │
+│ IRAM              │        16384 │    100.0 │              0 │         16384 │
+│    .text          │        15356 │    93.73 │                │               │
+│    .vectors       │         1028 │     6.27 │                │               │
+│ RTC FAST          │           72 │     0.88 │           8120 │          8192 │
+│    .text          │           44 │     0.54 │                │               │
+│    .rtc_reserved  │           24 │     0.29 │                │               │
+│    .force_fast    │            4 │     0.05 │                │               │
+│ RTC SLOW          │           32 │     0.39 │           8160 │          8192 │
+│    .force_slow    │           32 │     0.39 │                │               │
+└───────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 3099863 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical 
+reference manual due to reserved memory and application configuration. The total
+flash size available for the application is not included by default, as it 
+cannot be reliably determined due to the presence of other data like the 
+bootloader, partition table, and application partition size.
+Built target size

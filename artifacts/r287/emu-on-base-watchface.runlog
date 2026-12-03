@@ -1,0 +1,8 @@
+bundle /home/ubuntu/lume/examples/watchface: source 13542 bytes; payload 13542 bytes; frame 13554 bytes (source)
+I (1735) lume-engine: engine task up (pinned core 1), PSRAM free=4780476 bytes
+I (1782) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1915) lume-engine: app eval ok; entering event loop
+I (2724) lume-engine: engine recv RELOAD -> recycle runtime
+I (3097) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (3297) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 247622286 + core1 110235967 insns in 9.4s wall = 38.0 Minsn/s; emulated 8.000s (1920000000 cycles); 459902 exceptions, 29589 interrupts

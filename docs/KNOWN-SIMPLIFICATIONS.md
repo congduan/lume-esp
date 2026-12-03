@@ -3120,3 +3120,66 @@ simplifications. Evidence and raw logs: `docs/r286-report.md`, `artifacts/r286/`
   raster colour-key rule (source 0x0000 skipped). Alpha planes and the
   single-buffer/double-buffer publication timing of the LVGL canvas path are
   not reproduced.
+
+# r287 K5 follow-up — M1 scoreboard, counter convergence, and 84-app pixel audit
+
+This round fixes the primary option-on fidelity and performance bugs identified
+in `counter`, `dashboard`, `controls_demo`, and `launcher_grid` (parent child
+ordering on `LUME_ATTR_PARENT`, `LUME_ATTR_RADIUS`, button text vertical
+centering via `font->line_height`, text background/inset, arc `int16_t` angles
+and `BG_COLOR` redirect, `TRANSLATE_X/Y_PCT` basis-point scaling, recursive
+`REMOVE`, opaque RGB565 `LUME_DRAW_IMAGE` canvas copy, span-based 32-bit
+rounded-rect/rect fills, and 33 ms refresh pacing with immediate
+`LUME_OP_FIRSTFRAME` commit). Default OFF remains byte-identical (`2,055,728`
+Flash Code / `247,191` DIRAM / `16,384` IRAM). Evidence: `docs/r287-report.md`,
+`artifacts/r287/`.
+
+Remaining unimplemented LVGL semantics observed across the 84-app OFF vs ON
+audit (zero unexplained regressions; all 15 apps `<90%` exact are accounted
+for):
+
+- **No parent-box overflow clipping.** LVGL clips children to their parent
+  bounding box by default (`LV_OBJ_FLAG_OVERFLOW_VISIBLE` off). `lume-render`
+  does not yet clip child draw commands to ancestor rects. Observed impact:
+  `keyboard_demo` (81.32%) and `wordle` (82.99%), where `shell.Keyboard` row
+  `View`s take LVGL's 130x130 default box and LVGL clips overflowing keys/rows
+  while `lume-render` draws all 3 rows; and `controls_demo` `Progress` fill
+  overflowing its 12 px track when `theme.spacing` padding applies.
+- **No border stroke, node opacity, or LVGL default button drop shadow.**
+  `LUME_ATTR_BORDER_WIDTH` insets layout in K3, but `LUME_ATTR_BORDER_COLOR`
+  border strokes, `LUME_ATTR_OPACITY` group alpha, and LVGL's default dark-theme
+  2 px drop shadow under `lv_button` are not rasterised (accounts for ~0.80% on
+  `counter`, tab borders on `dashboard`, `EDIT` border on `launcher_grid`, and
+  partial diffs on `ipod_music`/`crypto_check`).
+- **Hard-edged rounded corners and 1-LSB RGB565 text AA blend rounding.**
+  `lume_raster_fill_rounded_rect` uses an exact integer circle span test without
+  1 px corner feathering (~0.07% on `counter`), and `lume_raster_blend` blends
+  directly in 5/6/5 channels vs LVGL's 8-bit RGB888->RGB565 rounding (~0.75% on
+  `counter`, max channel delta <= 9/255).
+- **Deferred wire ops still account for 7 of 15 `<90%` apps.**
+  `LUME_OP_IMAGE_SOURCE` (`luna` 66.63%, `abc123` 77.07%),
+  `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` (`scroller` 25.37%, `minesweeper` 42.95%,
+  `sokoban` 80.84%), `LUME_OP_CANVAS_PATH_DEFINE/DRAW` (`lcd_dual` 87.84%), and
+  `LUME_OP_RAYCAST_RENDER` (`raycast` 8.40%; barrier semaphore is now signaled
+  in option-on so the engine does not deadlock, and ignored heap payloads are
+  freed to avoid PSRAM leaks).
+- **Full-frame 33 ms paced commit (M3 dirty-repaint p50/p95 deferred).**
+  Option-on now paces commits to `CONFIG_LUME_REFRESH_PERIOD_MS` (33 ms, with
+  immediate flush on `LUME_OP_FIRSTFRAME`), eliminating the mid-boot Queue A
+  overflow seen on `launcher_grid` and lifting Core 0 speedups to 1.60x-1.81x
+  on the 4 M1 benchmarks (1.71x median across 82 passing apps). However, each
+  commit still clears and flushes the full 480x480 frame rather than only the
+  draw-list dirty band, so high-frequency small-region animated apps (e.g.
+  `controls_demo` 5 Hz bar, 1.01x) and heavy 20 Hz Canvas loops remain bounded
+  by full-frame QSPI flush cost; M3 dirty-repaint p50/p95 stays deferred.
+- **Pre-existing non-renderer observations in the 84-app emu sweep (both OFF and ON).**
+  `archive_view` hits `LoadProhibited read 0x06060400` in `JS_CallInternal` on
+  Core 1 and reboots in both OFF and ON; `aurora_clock` and `settings` exceed
+  the 8 s emu eval window on Core 1 in both OFF and ON; `skycombat`, `plasma`,
+  and `dashboard_round` saturate Queue A with 20 Hz canvas draws in both OFF and
+  ON (leaving LVGL OFF behind its `<home>` transition snapshot); `games_2048`
+  (86.59%) differs only in RNG starting tile placement.
+- **On-device acceptance remains deferred.** All r287 metrics come from
+  `esp32sim` (8 s emulated time) and host test harnesses; real panel visuals,
+  touch feel, QSPI timing, sleep current, audio, and radio remain deferred to
+  board bring-up.

@@ -1,0 +1,8 @@
+bundle /home/ubuntu/lume/examples/counter: source 2249 bytes; payload 2249 bytes; frame 2261 bytes (source)
+I (1735) lume-engine: engine task up (pinned core 1), PSRAM free=4780476 bytes
+I (1782) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1915) lume-engine: app eval ok; entering event loop
+I (2692) lume-engine: engine recv RELOAD -> recycle runtime
+I (3067) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (3097) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 90571732 + core1 60826490 insns in 4.4s wall = 34.2 Minsn/s; emulated 8.000s (1920000000 cycles); 347539 exceptions, 29783 interrupts
