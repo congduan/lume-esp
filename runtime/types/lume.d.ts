@@ -587,8 +587,11 @@ declare function signal<T>(initial: T): (() => T) & { set(value: T): void };
 
 declare namespace lume.anim {
   type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
-  type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity';
-  /** Starts from the current rendered value unless from is supplied. Returns a completion token. */
+  /** `'bg'` animates a 24-bit `0xRRGGBB` integer; other attrs are pixel/opacity numbers. */
+  type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg';
+  /** Starts from the current rendered value unless from is supplied. Returns a completion token.
+   * For `attr: 'bg'`, from/to are integer `0xRRGGBB` colours (0..0xFFFFFF); R/G/B are
+   * interpolated independently with the same easing/rounding as numeric attrs. */
   function to(node: lume.ui.Node, options: {
     attr: Attr; from?: number; to: number; durationMs: number;
     easing?: Easing; onComplete?: () => void;

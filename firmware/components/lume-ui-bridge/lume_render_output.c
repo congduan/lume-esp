@@ -71,6 +71,7 @@ typedef struct {
 typedef struct {
     lume_layout_node_t node;
     uint16_t bg, fg, radius;
+    uint32_t bg_hex; /* r302: last exact 0xRRGGBB, used as bg anim from-value */
     uint8_t has_bg, present, parent;
     uint8_t arc_value, arc_width;
     int16_t arc_start, arc_end;
@@ -859,7 +860,8 @@ static void apply_attr(const lume_ui_msg_t *m)
             break;
         }
         case LUME_ATTR_BG_COLOR: {
-            uint16_t c = rgb565((uint32_t)v);
+            o->bg_hex = (uint32_t)v & 0xFFFFFFu;
+            uint16_t c = rgb565(o->bg_hex);
             if (n->kind == LUME_LAYOUT_NODE_ARC) {
                 if (o->arc_color == c) break;
                 o->arc_color = c;
@@ -1069,6 +1071,7 @@ static int32_t anim_current_value(uint16_t id, uint8_t attr)
             return n->h_mode == LUME_SIZE_PX ? n->h_val :
                    s_pool->prev_rect[id].h;
         case LUME_ATTR_OPACITY: return o->opacity;
+        case LUME_ATTR_BG_COLOR: return (int32_t)o->bg_hex;
         default: return 0;
     }
 }
@@ -1080,7 +1083,7 @@ static void apply_animate(const lume_ui_msg_t *m)
         m->duration_ms == 0 || m->easing > LUME_EASE_IN_OUT ||
         (m->attr != LUME_ATTR_X && m->attr != LUME_ATTR_Y &&
          m->attr != LUME_ATTR_WIDTH && m->attr != LUME_ATTR_HEIGHT &&
-         m->attr != LUME_ATTR_OPACITY)) return;
+         m->attr != LUME_ATTR_OPACITY && m->attr != LUME_ATTR_BG_COLOR)) return;
     int64_t now_us = esp_timer_get_time();
     int32_t from = m->from;
     if (!m->has_from && !lume_render_anim_sample(&s_anims, id, m->attr,

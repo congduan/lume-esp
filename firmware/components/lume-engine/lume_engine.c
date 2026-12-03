@@ -1487,10 +1487,14 @@ static JSValue js_animate(JSContext *ctx, JSValueConst this_val,
     if (id <= 0 || id >= LUME_MAX_NODES ||
         (attr != LUME_ATTR_X && attr != LUME_ATTR_Y &&
          attr != LUME_ATTR_WIDTH && attr != LUME_ATTR_HEIGHT &&
-         attr != LUME_ATTR_OPACITY) || duration <= 0 || duration > 60000 ||
+         attr != LUME_ATTR_OPACITY && attr != LUME_ATTR_BG_COLOR) ||
+        duration <= 0 || duration > 60000 ||
         easing < LUME_EASE_LINEAR || easing > LUME_EASE_IN_OUT ||
         ((attr == LUME_ATTR_OPACITY) &&
-         (to < 0 || to > 255 || (has_from && (from < 0 || from > 255)))))
+         (to < 0 || to > 255 || (has_from && (from < 0 || from > 255)))) ||
+        ((attr == LUME_ATTR_BG_COLOR) &&
+         (to < 0 || to > 0xFFFFFF ||
+          (has_from && (from < 0 || from > 0xFFFFFF)))))
         return JS_ThrowRangeError(ctx, "lume: invalid animation arguments");
     if (s_node_dead[id]) return JS_NewUint32(ctx, 0);
     lume_ui_msg_t m;
@@ -1514,7 +1518,7 @@ static JSValue js_animate_cancel(JSContext *ctx, JSValueConst this_val,
     if (id <= 0 || id >= LUME_MAX_NODES ||
         (attr != LUME_ATTR_X && attr != LUME_ATTR_Y &&
          attr != LUME_ATTR_WIDTH && attr != LUME_ATTR_HEIGHT &&
-         attr != LUME_ATTR_OPACITY))
+         attr != LUME_ATTR_OPACITY && attr != LUME_ATTR_BG_COLOR))
         return JS_ThrowRangeError(ctx, "lume: invalid animation cancel");
     if (s_node_dead[id]) return JS_UNDEFINED;
     lume_ui_msg_t m;

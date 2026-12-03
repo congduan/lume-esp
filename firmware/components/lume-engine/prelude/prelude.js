@@ -532,7 +532,7 @@ var __animCallbacks = {};  /* token -> JS callback, engine task only */
 var __animActive = {};     /* node/attr -> token */
 var __animKey = {};        /* token -> node/attr */
 function __animAttr(name) {
-  var attrs = {x: ATTR_X, y: ATTR_Y, width: ATTR_WIDTH, height: ATTR_HEIGHT, opacity: ATTR_OPACITY};
+  var attrs = {x: ATTR_X, y: ATTR_Y, width: ATTR_WIDTH, height: ATTR_HEIGHT, opacity: ATTR_OPACITY, bg: ATTR_BG_COLOR};
   if (!Object.prototype.hasOwnProperty.call(attrs, name)) throw new Error('lume: nonnumeric or unsupported animation attr ' + name);
   return attrs[name];
 }
@@ -546,11 +546,19 @@ function __animForget(key) {
   var old = __animActive[key];
   if (old !== undefined) { delete __animCallbacks[old]; delete __animKey[old]; delete __animActive[key]; }
 }
+function __animColor(v) {
+  return typeof v === 'number' && isFinite(v) && Math.floor(v) === v &&
+         v >= 0 && v < 0x1000000;
+}
 function __animTo(id, attr, from, to, duration, easing, callback) {
   if (typeof to !== 'number' || !isFinite(to) || Math.floor(to) !== to ||
       typeof duration !== 'number' || !isFinite(duration) || Math.floor(duration) !== duration || duration < 1 || duration > 60000)
     throw new Error('lume: animation needs integer to and durationMs 1..60000');
   if (attr === ATTR_OPACITY && (to < 0 || to > 255)) throw new Error('lume: opacity must be 0..1');
+  /* r302: bg is an exact 24-bit integer, not 0..1 scaled like opacity. */
+  if (attr === ATTR_BG_COLOR &&
+      (!__animColor(to) || (from !== null && !__animColor(from))))
+    throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
   var key = id + ':' + attr;
   var token = lume.nativeAnimate(id, attr, from, to, duration, __animEasing(easing));
   __animForget(key);

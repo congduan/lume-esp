@@ -98,6 +98,43 @@ static inline int32_t lume_render_anim_eval(int32_t from, int32_t to,
     return from + (int32_t)delta;
 }
 
+/* r302: 24-bit colour attributes still occupy one int32 slot (0xRRGGBB), but
+ * interpolate R/G/B independently. Reusing the Q16 easing above with the same
+ * round-at-half rule makes a linear midpoint bit-exact with mmBlendHex's
+ * (s*a + d*(256-a) + 128) >> 8; a packed-value lerp would bleed carries between
+ * channels (0xFF0000 -> 0 at t=0.5 gives 0x7F8000 instead of 0x800000).
+ * Local wire constant mirrors LUME_ATTR_BG_COLOR so this header stays
+ * dependency-free; tests/r300_anim_fsm.c asserts the two agree. */
+#define LUME_RENDER_ANIM_ATTR_BG_COLOR 1u
+
+static inline int32_t lume_render_anim_eval_color(int32_t from, int32_t to,
+                                                  int64_t elapsed_us,
+                                                  int64_t duration_us,
+                                                  uint8_t easing)
+{
+    if (duration_us <= 0 || elapsed_us >= duration_us) return to;
+    if (elapsed_us <= 0 || from == to) return from;
+    int32_t t_q16 = (int32_t)((elapsed_us * 65536LL) / duration_us);
+    int32_t e = lume_render_anim_ease_q16(t_q16, easing);
+    uint32_t w = (uint32_t)e, inv = 65536u - w;
+    uint32_t f = (uint32_t)from & 0xFFFFFFu;
+    uint32_t d = (uint32_t)to & 0xFFFFFFu;
+    uint32_t r = (((f >> 16) & 255u) * inv + ((d >> 16) & 255u) * w + 32768u) >> 16;
+    uint32_t g = (((f >> 8) & 255u) * inv + ((d >> 8) & 255u) * w + 32768u) >> 16;
+    uint32_t b = ((f & 255u) * inv + (d & 255u) * w + 32768u) >> 16;
+    return (int32_t)((r << 16) | (g << 8) | b);
+}
+
+static inline int32_t lume_render_anim_eval_attr(int32_t from, int32_t to,
+                                                 int64_t elapsed_us,
+                                                 int64_t duration_us,
+                                                 uint8_t attr, uint8_t easing)
+{
+    if (attr == LUME_RENDER_ANIM_ATTR_BG_COLOR)
+        return lume_render_anim_eval_color(from, to, elapsed_us, duration_us, easing);
+    return lume_render_anim_eval(from, to, elapsed_us, duration_us, easing);
+}
+
 static inline int lume_render_anim_find(const lume_render_anim_table_t *tbl,
                                         uint16_t node_id, uint8_t attr)
 {
@@ -122,9 +159,9 @@ static inline bool lume_render_anim_sample(const lume_render_anim_table_t *tbl,
     if (idx < 0) return false;
     const lume_render_anim_slot_t *s = &tbl->slots[idx];
     if (out_val) {
-        *out_val = lume_render_anim_eval(s->from, s->to,
-                                         now_us - s->start_us,
-                                         s->duration_us, s->easing);
+        *out_val = lume_render_anim_eval_attr(s->from, s->to,
+                                              now_us - s->start_us,
+                                              s->duration_us, s->attr, s->easing);
     }
     return true;
 }
@@ -211,8 +248,8 @@ static inline size_t lume_render_anim_step(lume_render_anim_table_t *tbl,
         lume_render_anim_slot_t *s = &tbl->slots[i];
         if (!s->active) continue;
         int64_t elapsed = now_us - s->start_us;
-        int32_t val = lume_render_anim_eval(s->from, s->to, elapsed,
-                                            s->duration_us, s->easing);
+        int32_t val = lume_render_anim_eval_attr(s->from, s->to, elapsed,
+                                                 s->duration_us, s->attr, s->easing);
         if (out_updates && u_count < max_updates) {
             out_updates[u_count].node_id = s->node_id;
             out_updates[u_count].attr = s->attr;

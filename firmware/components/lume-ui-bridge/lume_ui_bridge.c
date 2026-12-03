@@ -297,7 +297,7 @@ static void apply_flex_align(lv_obj_t *obj, uint16_t id)
 
 /* One stable slot per node/attribute gives lv_anim a unique var identity.
  * Slots are touched only by the LVGL task; no per-frame engine work. */
-#define ANIM_ATTRS 5
+#define ANIM_ATTRS 6 /* r302: +LUME_ATTR_BG_COLOR */
 static uint8_t s_anim_slots[LUME_MAX_NODES][ANIM_ATTRS];
 static uint32_t s_anim_tokens[LUME_MAX_NODES][ANIM_ATTRS];
 static int anim_index(uint8_t attr)
@@ -308,6 +308,7 @@ static int anim_index(uint8_t attr)
         case LUME_ATTR_WIDTH: return 2;
         case LUME_ATTR_HEIGHT: return 3;
         case LUME_ATTR_OPACITY: return 4;
+        case LUME_ATTR_BG_COLOR: return 5; /* r302 */
         default: return -1;
     }
 }
@@ -324,6 +325,10 @@ static void anim_exec(void *var, int32_t value)
         case 2: lv_obj_set_width(obj, value); break;
         case 3: lv_obj_set_height(obj, value); break;
         case 4: lv_obj_set_style_opa(obj, (lv_opa_t)value, 0); break;
+        case 5: /* r302: 24-bit bg colour, same wire value as LUME_ATTR_BG_COLOR */
+            lv_obj_set_style_bg_color(obj, lv_color_hex((uint32_t)value & 0xFFFFFFu), 0);
+            lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
+            break;
     }
 }
 static void anim_completed(lv_anim_t *a)
@@ -357,6 +362,9 @@ static void apply_animate(const lume_ui_msg_t *m)
             case LUME_ATTR_WIDTH: from = lv_obj_get_width(obj); break;
             case LUME_ATTR_HEIGHT: from = lv_obj_get_height(obj); break;
             case LUME_ATTR_OPACITY: from = lv_obj_get_style_opa(obj, 0); break;
+            case LUME_ATTR_BG_COLOR: /* r302: current rendered style colour */
+                from = (int32_t)(lv_color_to_u32(lv_obj_get_style_bg_color(obj, 0)) & 0xFFFFFFu);
+                break;
         }
     }
     if (m->attr == LUME_ATTR_WIDTH) s_explicit_width[m->node_id] = 1;
@@ -568,7 +576,7 @@ static void apply_create(const lume_ui_msg_t *m)
      * target still fire first, so per-app gestures are unaffected. */
     lv_obj_add_flag(obj, LV_OBJ_FLAG_EVENT_BUBBLE);
     s_nodes[m->node_id] = obj;
-    for (int i = 0; i < ANIM_ATTRS; i++) cancel_anim(m->node_id, (uint8_t)(i == 0 ? LUME_ATTR_X : i == 1 ? LUME_ATTR_Y : i == 2 ? LUME_ATTR_WIDTH : i == 3 ? LUME_ATTR_HEIGHT : LUME_ATTR_OPACITY));
+    for (int i = 0; i < ANIM_ATTRS; i++) cancel_anim(m->node_id, (uint8_t)(i == 0 ? LUME_ATTR_X : i == 1 ? LUME_ATTR_Y : i == 2 ? LUME_ATTR_WIDTH : i == 3 ? LUME_ATTR_HEIGHT : i == 4 ? LUME_ATTR_OPACITY : LUME_ATTR_BG_COLOR));
     s_kinds[m->node_id] = m->kind;
     s_flow[m->node_id] = LUME_FLEX_ROW;
     s_main[m->node_id] = LUME_FLEX_START;
