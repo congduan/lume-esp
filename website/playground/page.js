@@ -80,7 +80,8 @@
     ['ai_chat','AI','AI Chat','AI 对话','Three-prompt chat client; browser shows a labelled demo reply','三条预设提问的对话客户端；浏览器显示标注的演示回复','square'],
     ['web_config','WC','Web Config','网页配置','LAN web form to set card mode and start letter','局域网网页表单设置卡片模式与起始字母','square'],
     ['ws_echo','WS','WebSocket Echo','WebSocket 回显','WebSocket echo via the scoped browser stub','浏览器桩上的 WebSocket 回显演示','square'],
-    ['fluid_sph','FS','SPH Fluid','SPH 流体','Real SPH pressure and viscosity solver','真实 SPH 压力与粘滞求解','square']
+    ['fluid_sph','FS','SPH Fluid','SPH 流体','Real SPH pressure and viscosity solver','真实 SPH 压力与粘滞求解','square'],
+    ['mobile_motion','MM','Mobile Motion','手机动效','Momentum list, edge drawer, press ripple and page slide','动量列表、侧边抽屉、按压涟漪与页面滑动','square']
   ];
   // r169: LUME_SOURCES is the authoritative catalog; `examples` holds display
   // metadata only (7-tuple: id, icon, en, zh, descEn, descZh, shape). Both the
