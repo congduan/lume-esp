@@ -47,6 +47,21 @@ typedef struct {
     uint16_t w, h;
 } out_sprite_t;
 
+/* r298: opt-in retained static canvas sub-layer (LUME_OP_CANVAS_LAYER_FREEZE).
+ * Allocated in PSRAM only when an app explicitly freezes a canvas region; apps
+ * that do not call the API pay 0 B PSRAM and 0 CPU overhead. */
+#define OUT_STATIC_ROW_MERGE_GAP 16
+typedef struct {
+    uint16_t *px;                           /* PSRAM snapshot of [x..x+w, y..y+h) */
+    int32_t x, y, w, h;                     /* frozen region in canvas coordinates */
+    lume_damage_bands_t live_dyn;           /* superset of dynamic pixels on canvas now */
+    lume_damage_bands_t dirty_since_commit; /* superset of changed pixels since commit */
+    lume_damage_bands_t commit_bands;       /* staged bands for render_prepare_scene() */
+    uint8_t valid;
+    uint8_t restored;
+    uint8_t has_commit_bands;
+} out_static_layer_t;
+
 typedef struct {
     lume_layout_node_t node;
     uint16_t bg, fg, radius;
@@ -60,6 +75,8 @@ typedef struct {
     char text[LUME_TEXT_LIMIT + 1];
     uint16_t *canvas;
     int32_t canvas_w, canvas_h;
+    /* r298: opt-in retained static sub-layer (NULL when unused). */
+    out_static_layer_t *static_layer;
     /* r297: owned IMAGE_SOURCE payload. For RGB565A8 the A8 plane follows the
      * w*h colour words. Freed on replace / remove / reset. */
     uint16_t *image;
@@ -91,6 +108,7 @@ typedef struct {
     int16_t prev_z[LUME_MAX_NODES];
     uint8_t prev_visible[LUME_MAX_NODES];
     uint8_t node_dirty[LUME_MAX_NODES];
+    uint8_t cmd_direct_canvas[OUT_CMDS];
     uint8_t order[LUME_MAX_NODES];
     int32_t index[LUME_MAX_NODES];
     uint8_t order_count;
@@ -118,10 +136,11 @@ static lume_transition_t s_trans;
 static uint16_t *s_snap_buf;
 #endif
 static bool s_dirty, s_hit_dirty, s_force_commit;
-static bool s_frame_valid, s_full_dirty, s_layout_dirty;
+static bool s_frame_valid, s_frame_synced, s_frame_has_static, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
-static size_t s_canvas_bytes, s_sprite_bytes, s_heap_before, s_heap_after;
+static size_t s_canvas_bytes, s_sprite_bytes, s_static_bytes, s_heap_before, s_heap_after;
+static void render_sync_frame_if_needed(void);
 
 #if CONFIG_LUME_PERF_PROFILE
 /* r294: per-frame CPU raster/copy vs GDMA overlap telemetry.
@@ -337,6 +356,7 @@ void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
 bool lume_render_output_copy_frame(void *dst, size_t bytes)
 {
     if (!dst || !s_pool || bytes < sizeof(s_pool->frame)) return false;
+    render_sync_frame_if_needed();
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
     if (s_trans.state == LUME_TRANS_HOLD_SNAP && s_snap_buf != NULL) {
         memcpy(dst, s_snap_buf, sizeof(s_pool->frame));
@@ -481,9 +501,93 @@ static uint16_t rgb565(uint32_t rgb)
                       ((rgb & 0xFFu) >> 3));
 }
 
+static void static_layer_release(uint16_t id)
+{
+    if (id == 0 || id >= LUME_MAX_NODES) return;
+    out_node_t *o = &s_pool->nodes[id];
+    out_static_layer_t *sl = o->static_layer;
+    if (!sl) return;
+    if (sl->px) {
+        size_t bytes = (size_t)sl->w * (size_t)sl->h * sizeof(uint16_t);
+        s_static_bytes = (s_static_bytes >= bytes) ? (s_static_bytes - bytes) : 0u;
+        heap_caps_free(sl->px);
+    }
+    heap_caps_free(sl);
+    o->static_layer = NULL;
+}
+
+/* Merge adjacent same-Y dynamic sprite spans separated by <= OUT_STATIC_ROW_MERGE_GAP
+ * so multi-sprite rows (e.g. 5x11 invader formation) stay well under
+ * LUME_DAMAGE_MAX_BANDS (32) instead of degrading to a full bounding box.
+ * Merging only widens the tracked set (strict superset -> zero ghosting). */
+static void static_bands_add_coalesced(lume_damage_bands_t *b,
+                                       int32_t x0, int32_t y0,
+                                       int32_t x1, int32_t y1,
+                                       int32_t max_w, int32_t max_h)
+{
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > max_w) x1 = max_w;
+    if (y1 > max_h) y1 = max_h;
+    if (x0 >= x1 || y0 >= y1) return;
+    for (int i = 0; i < b->count; i++) {
+        const lume_render_dirty_t *r = &b->rects[i];
+        if (!r->valid) continue;
+        if (r->y0 == y0 && r->y1 == y1 &&
+            x0 <= r->x1 + OUT_STATIC_ROW_MERGE_GAP &&
+            x1 >= r->x0 - OUT_STATIC_ROW_MERGE_GAP) {
+            if (r->x0 < x0) x0 = r->x0;
+            if (r->x1 > x1) x1 = r->x1;
+        }
+    }
+    lume_damage_bands_add(b, x0, y0, x1, y1, max_w, max_h);
+}
+
+static void static_layer_record_dyn(out_node_t *o,
+                                    int32_t x0, int32_t y0,
+                                    int32_t x1, int32_t y1)
+{
+    if (!o || !o->static_layer || !o->static_layer->valid) return;
+    out_static_layer_t *sl = o->static_layer;
+    static_bands_add_coalesced(&sl->live_dyn, x0, y0, x1, y1,
+                               o->canvas_w, o->canvas_h);
+    static_bands_add_coalesced(&sl->dirty_since_commit, x0, y0, x1, y1,
+                               o->canvas_w, o->canvas_h);
+}
+
+static void static_layer_restore(out_node_t *o)
+{
+    if (!o || !o->canvas || !o->static_layer || !o->static_layer->valid) return;
+    out_static_layer_t *sl = o->static_layer;
+    const int32_t sx1 = sl->x + sl->w;
+    const int32_t sy1 = sl->y + sl->h;
+    for (int i = 0; i < sl->live_dyn.count; i++) {
+        const lume_render_dirty_t *r = &sl->live_dyn.rects[i];
+        if (!r->valid) continue;
+        int32_t ix0 = r->x0 > sl->x ? r->x0 : sl->x;
+        int32_t iy0 = r->y0 > sl->y ? r->y0 : sl->y;
+        int32_t ix1 = r->x1 < sx1 ? r->x1 : sx1;
+        int32_t iy1 = r->y1 < sy1 ? r->y1 : sy1;
+        if (ix0 >= ix1 || iy0 >= iy1) continue;
+        size_t row_bytes = (size_t)(ix1 - ix0) * sizeof(uint16_t);
+        for (int32_t yy = iy0; yy < iy1; yy++) {
+            memcpy(o->canvas + (size_t)yy * (size_t)o->canvas_w + ix0,
+                   sl->px + (size_t)(yy - sl->y) * (size_t)sl->w + (ix0 - sl->x),
+                   row_bytes);
+        }
+    }
+    if (sl->live_dyn.count > 0) {
+        lume_damage_bands_union(&sl->dirty_since_commit, &sl->live_dyn,
+                                o->canvas_w, o->canvas_h);
+        lume_damage_bands_reset(&sl->live_dyn);
+    }
+    sl->restored = 1u;
+}
+
 static void canvas_release(uint16_t id)
 {
     if (id == 0 || id >= LUME_MAX_NODES) return;
+    static_layer_release(id);
     if (s_pool->nodes[id].canvas) {
         heap_caps_free(s_pool->nodes[id].canvas);
         s_pool->nodes[id].canvas = NULL;
@@ -543,6 +647,7 @@ void lume_render_output_init(void)
              (unsigned)s_heap_after, OUT_FRAME_W, OUT_FRAME_H);
     s_dirty = true;
     s_frame_valid = false;
+    s_frame_synced = false;
     s_full_dirty = true;
     s_layout_dirty = true;
     lume_damage_reset(&s_pending_damage);
@@ -572,6 +677,7 @@ static void transition_start_cover(void)
             ESP_LOGW(TAG, "transition: snapshot failed (PSRAM alloc %u) -> black fallback",
                      (unsigned)OUT_FRAME_BYTES);
         } else {
+            render_sync_frame_if_needed();
             if (s_trans.state == LUME_TRANS_REVEAL) {
                 /* Interrupted mid-crossfade: capture the blended pixels on screen. */
                 lume_render_blend_rgb565(s_snap_buf, s_pool->frame,
@@ -976,6 +1082,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             memset(&s_ptr, 0, sizeof(s_ptr));
             lume_damage_reset(&s_pending_damage);
             s_frame_valid = false;
+            s_frame_synced = false;
             s_full_dirty = true;
             s_layout_dirty = true;
             s_dirty = s_hit_dirty = true;
@@ -1009,28 +1116,50 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             switch (m->attr) {
                 case LUME_DRAW_CLEAR:
                     lume_raster_fill_rect(&surf, 0, 0, o->canvas_w, o->canvas_h);
+                    if (o->static_layer) {
+                        o->static_layer->valid = 0u;
+                        o->static_layer->restored = 0u;
+                        o->static_layer->has_commit_bands = 0u;
+                    }
                     break;
                 case LUME_DRAW_RECT:
                     lume_raster_fill_rect(&surf, x, y, a, b);
+                    if (a > 0 && b > 0) static_layer_record_dyn(o, x, y, x + a, y + b);
                     break;
-                case LUME_DRAW_LINE:
+                case LUME_DRAW_LINE: {
                     lume_raster_line(&surf, x, y, a, b, m->draw_width);
+                    int32_t ext = ((m->draw_width > 0 ? m->draw_width - 1 : 0) >> 1) + 2;
+                    int32_t lx0 = (x < a ? x : a) - ext, ly0 = (y < b ? y : b) - ext;
+                    int32_t lx1 = (x > a ? x : a) + ext + 1, ly1 = (y > b ? y : b) + ext + 1;
+                    static_layer_record_dyn(o, lx0, ly0, lx1, ly1);
                     break;
-                case LUME_DRAW_CIRCLE:
+                }
+                case LUME_DRAW_CIRCLE: {
                     lume_raster_ring(&surf, x, y, a, m->draw_width);
+                    int32_t ext = a + ((m->draw_width > 0 ? m->draw_width - 1 : 0) >> 1) + 2;
+                    static_layer_record_dyn(o, x - ext, y - ext, x + ext + 1, y + ext + 1);
                     break;
-                case LUME_DRAW_ARC:
+                }
+                case LUME_DRAW_ARC: {
                     lume_raster_arc(&surf, x, y, (int32_t)m->image_w, a, b, m->draw_width);
+                    int32_t ext = (int32_t)m->image_w + ((m->draw_width > 0 ? m->draw_width - 1 : 0) >> 1) + 2;
+                    static_layer_record_dyn(o, x - ext, y - ext, x + ext + 1, y + ext + 1);
                     break;
+                }
                 case LUME_DRAW_FILL_CIRCLE:
                     lume_raster_fill_circle(&surf, x, y, a);
+                    static_layer_record_dyn(o, x - a - 2, y - a - 2, x + a + 3, y + a + 3);
                     break;
                 case LUME_DRAW_FILL_ELLIPSE:
                     lume_raster_fill_ellipse(&surf, x, y, a, b);
+                    static_layer_record_dyn(o, x - a - 2, y - b - 2, x + a + 3, y + b + 3);
                     break;
-                case LUME_DRAW_ELLIPSE:
+                case LUME_DRAW_ELLIPSE: {
                     lume_raster_ellipse_ring(&surf, x, y, a, b, m->draw_width);
+                    int32_t hw = ((m->draw_width > 0 ? m->draw_width - 1 : 0) >> 1) + 2;
+                    static_layer_record_dyn(o, x - a - hw, y - b - hw, x + a + hw + 1, y + b + hw + 1);
                     break;
+                }
                 case LUME_DRAW_TEXT: {
                     lume_draw_cmd_t cmd = {0};
                     cmd.kind = LUME_RKIND_TEXT;
@@ -1040,6 +1169,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
                     cmd.color = c;
                     lume_render_draw_text(o->canvas, o->canvas_w, o->canvas_h,
                                           (uint32_t)o->canvas_w, &cmd);
+                    static_layer_record_dyn(o, x, y, o->canvas_w, y + 32);
                     break;
                 }
                 default: break;
@@ -1056,6 +1186,14 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             for (uint16_t i = 0; i < m->image_w; i++, line++) {
                 lume_raster_set_color(&surf, rgb565(line->color));
                 lume_raster_line(&surf, line->x1, line->y1, line->x2, line->y2, line->width);
+                if (o->static_layer && o->static_layer->valid) {
+                    int32_t ext = ((line->width > 0 ? line->width - 1 : 0) >> 1) + 2;
+                    int32_t lx0 = (line->x1 < line->x2 ? line->x1 : line->x2) - ext;
+                    int32_t ly0 = (line->y1 < line->y2 ? line->y1 : line->y2) - ext;
+                    int32_t lx1 = (line->x1 > line->x2 ? line->x1 : line->x2) + ext + 1;
+                    int32_t ly1 = (line->y1 > line->y2 ? line->y1 : line->y2) + ext + 1;
+                    static_layer_record_dyn(o, lx0, ly0, lx1, ly1);
+                }
             }
             break;
         }
@@ -1063,15 +1201,39 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             uint16_t id = m->node_id;
             if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present) break;
             out_node_t *o = &s_pool->nodes[id];
+            out_static_layer_t *sl = o->static_layer;
             if (!m->kind) {
+                if (sl) {
+                    lume_damage_bands_reset(&sl->dirty_since_commit);
+                    lume_damage_bands_reset(&sl->commit_bands);
+                    sl->has_commit_bands = 0u;
+                    sl->restored = 0u;
+                }
                 s_pool->node_dirty[id] = 1;
+                s_dirty = true;
             } else if (o->canvas) {
-                int32_t x = m->from, y = m->to;
-                int32_t rw = (int32_t)m->duration_ms, rh = (int32_t)m->token;
-                lume_damage_add(&s_pool->canvas_dirty[id], x, y, x + rw, y + rh,
-                                o->canvas_w, o->canvas_h);
+                if (sl && sl->valid && sl->restored) {
+                    /* r298: stage exact tracked dynamic dirty bands once per
+                     * frame; subsequent partial invalidates from the same
+                     * onDraw see empty dirty_since_commit and avoid split commits. */
+                    if (sl->dirty_since_commit.count > 0) {
+                        lume_damage_bands_union(&sl->commit_bands,
+                                                &sl->dirty_since_commit,
+                                                o->canvas_w, o->canvas_h);
+                        lume_damage_bands_reset(&sl->dirty_since_commit);
+                        sl->has_commit_bands = 1u;
+                        s_dirty = true;
+                    }
+                } else {
+                    int32_t x = m->from, y = m->to;
+                    int32_t rw = (int32_t)m->duration_ms, rh = (int32_t)m->token;
+                    lume_damage_add(&s_pool->canvas_dirty[id], x, y, x + rw, y + rh,
+                                    o->canvas_w, o->canvas_h);
+                    s_dirty = true;
+                }
+            } else {
+                s_dirty = true;
             }
-            s_dirty = true;
             break;
         }
         /* r297: owned RGB565 / RGB565A8 image payload. The prelude always
@@ -1135,7 +1297,82 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
                                        .h = o->canvas_h, .stride = (uint32_t)o->canvas_w};
             lume_raster_blit(&surf, sp->px, sp->w, sp->h,
                              m->from, m->to, (int32_t)m->token);
+            static_layer_record_dyn(o, m->from, m->to,
+                                    m->from + (int32_t)sp->w,
+                                    m->to + (int32_t)sp->h);
             /* Like CANVAS_DRAW, publication comes from the app's INVALIDATE. */
+            break;
+        }
+        case LUME_OP_CANVAS_LAYER_FREEZE: {
+            uint16_t id = m->node_id;
+            out_node_t *o = (id > 0 && id < LUME_MAX_NODES && s_pool->nodes[id].present)
+                            ? &s_pool->nodes[id] : NULL;
+            if (!o || !o->canvas) break;
+            if (m->attr == LUME_CANVAS_LAYER_OP_FREEZE) {
+                int32_t rx = 0, ry = 0, rw = o->canvas_w, rh = o->canvas_h;
+                if (m->duration_ms > 0u && m->token > 0u) {
+                    rx = m->from < 0 ? 0 : m->from;
+                    ry = m->to < 0 ? 0 : m->to;
+                    int32_t rx1 = m->from + (int32_t)m->duration_ms;
+                    int32_t ry1 = m->to + (int32_t)m->token;
+                    if (rx1 > o->canvas_w) rx1 = o->canvas_w;
+                    if (ry1 > o->canvas_h) ry1 = o->canvas_h;
+                    rw = rx1 - rx;
+                    rh = ry1 - ry;
+                }
+                if (rw <= 0 || rh <= 0) break;
+                size_t bytes = (size_t)rw * (size_t)rh * sizeof(uint16_t);
+                out_static_layer_t *sl = o->static_layer;
+                if (!sl || !sl->px || sl->w != rw || sl->h != rh) {
+                    static_layer_release(id);
+                    if (bytes > LUME_CANVAS_STATIC_BUDGET - s_static_bytes) {
+                        ESP_LOGW(TAG, "static layer id=%u %dx%d (%u B) over budget (%u/%u)",
+                                 (unsigned)id, (int)rw, (int)rh, (unsigned)bytes,
+                                 (unsigned)s_static_bytes, (unsigned)LUME_CANVAS_STATIC_BUDGET);
+                        break;
+                    }
+                    sl = (out_static_layer_t *)heap_caps_malloc(sizeof(*sl), MALLOC_CAP_SPIRAM);
+                    if (!sl) break;
+                    memset(sl, 0, sizeof(*sl));
+                    sl->px = (uint16_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+                    if (!sl->px) {
+                        heap_caps_free(sl);
+                        ESP_LOGW(TAG, "static layer id=%u PSRAM alloc failed (%u B)",
+                                 (unsigned)id, (unsigned)bytes);
+                        break;
+                    }
+                    sl->w = rw;
+                    sl->h = rh;
+                    s_static_bytes += bytes;
+                    o->static_layer = sl;
+                }
+                sl->x = rx;
+                sl->y = ry;
+                if (rx == 0 && rw == o->canvas_w) {
+                    memcpy(sl->px, o->canvas + (size_t)ry * (size_t)o->canvas_w, bytes);
+                } else {
+                    size_t row_bytes = (size_t)rw * sizeof(uint16_t);
+                    for (int32_t yy = 0; yy < rh; yy++) {
+                        memcpy(sl->px + (size_t)yy * (size_t)rw,
+                               o->canvas + (size_t)(ry + yy) * (size_t)o->canvas_w + rx,
+                               row_bytes);
+                    }
+                }
+                lume_damage_bands_reset(&sl->live_dyn);
+                lume_damage_bands_reset(&sl->dirty_since_commit);
+                lume_damage_bands_reset(&sl->commit_bands);
+                sl->valid = 1u;
+                sl->restored = 0u;
+                sl->has_commit_bands = 0u;
+                ESP_LOGI(TAG, "static layer id=%u frozen (%d,%d %dx%d, %u B PSRAM)",
+                         (unsigned)id, (int)rx, (int)ry, (int)rw, (int)rh, (unsigned)bytes);
+            } else if (m->attr == LUME_CANVAS_LAYER_OP_RESTORE) {
+                static_layer_restore(o);
+            } else if (m->attr == LUME_CANVAS_LAYER_OP_INVALIDATE) {
+                static_layer_release(id);
+                s_pool->node_dirty[id] = 1;
+                s_dirty = true;
+            }
             break;
         }
         case LUME_OP_FIRSTFRAME:
@@ -1259,7 +1496,16 @@ static void expand(const lume_damage_bands_t *bands)
                     c.kind = LUME_DRAW_IMAGE;
                     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
                     c.pixels = o->canvas; c.src_w = o->canvas_w; c.src_h = o->canvas_h;
-                    lume_render_push(&s_list, c);
+                    size_t idx = s_list.count;
+                    if (lume_render_push(&s_list, c) == 0 && idx < OUT_CMDS) {
+                        /* r298: direct-canvas slice flush is opt-in for canvases
+                         * that froze a static sub-layer (zero change for other apps). */
+                        s_pool->cmd_direct_canvas[idx] =
+                            (o->static_layer && o->static_layer->valid &&
+                             r->x == 0 && r->y == 0 &&
+                             o->canvas_w == OUT_FRAME_W && o->canvas_h == OUT_FRAME_H)
+                            ? 1u : 0u;
+                    }
                 }
                 break;
             case LUME_LAYOUT_NODE_IMAGE:
@@ -1344,6 +1590,7 @@ static int render_prepare_scene(void)
 
     bool full_frame = (!s_frame_valid || s_full_dirty);
     s_full_dirty = false;
+    s_frame_has_static = false;
 
     lume_damage_bands_t *frame_bands = &s_pool->frame_bands;
     lume_damage_bands_t *tmp_bands = &s_pool->tmp_bands;
@@ -1382,7 +1629,12 @@ static int render_prepare_scene(void)
                            (vis && ((int16_t)i != s_pool->prev_z[id] ||
                                     memcmp(&s_pool->prev_rect[id], r, sizeof(*r)) != 0 ||
                                     s_pool->node_dirty[id] != 0));
-            bool has_canvas_dirty = (!changed && vis && s_pool->canvas_dirty[id].count > 0);
+            bool has_static_commit = (!changed && vis && o->static_layer &&
+                                      o->static_layer->valid &&
+                                      o->static_layer->has_commit_bands &&
+                                      o->static_layer->commit_bands.count > 0);
+            bool has_canvas_dirty = (!changed && vis &&
+                                     (s_pool->canvas_dirty[id].count > 0 || has_static_commit));
             if ((changed || has_canvas_dirty) && !occs_built && i + 1 < t->count) {
                 occs_built = true;
                 for (size_t j = 1; j < t->count; j++) {
@@ -1443,19 +1695,39 @@ static int render_prepare_scene(void)
                     }
                 }
             } else if (has_canvas_dirty) {
-                lume_damage_t cd_screen;
-                lume_damage_reset(&cd_screen);
-                const lume_damage_t *cd = &s_pool->canvas_dirty[id];
-                for (int c = 0; c < cd->count; c++) {
-                    const lume_render_dirty_t *cr = &cd->rects[c];
-                    if (cr->valid) {
-                        lume_damage_add(&cd_screen, r->x + cr->x0, r->y + cr->y0,
-                                        r->x + cr->x1, r->y + cr->y1,
-                                        OUT_FRAME_W, OUT_FRAME_H);
+                lume_damage_bands_reset(tmp_bands);
+                if (s_pool->canvas_dirty[id].count > 0) {
+                    lume_damage_t cd_screen;
+                    lume_damage_reset(&cd_screen);
+                    const lume_damage_t *cd = &s_pool->canvas_dirty[id];
+                    for (int c = 0; c < cd->count; c++) {
+                        const lume_render_dirty_t *cr = &cd->rects[c];
+                        if (cr->valid) {
+                            lume_damage_add(&cd_screen, r->x + cr->x0, r->y + cr->y0,
+                                            r->x + cr->x1, r->y + cr->y1,
+                                            OUT_FRAME_W, OUT_FRAME_H);
+                        }
+                    }
+                    lume_damage_align2(&cd_screen, OUT_FRAME_W, OUT_FRAME_H);
+                    lume_damage_to_bands(&cd_screen, tmp_bands, OUT_FRAME_W, OUT_FRAME_H);
+                }
+                if (has_static_commit) {
+                    s_frame_has_static = true;
+                    const lume_damage_bands_t *cb = &o->static_layer->commit_bands;
+                    for (int c = 0; c < cb->count; c++) {
+                        const lume_render_dirty_t *cr = &cb->rects[c];
+                        if (!cr->valid) continue;
+                        lume_render_dirty_t sr = {
+                            r->x + cr->x0, r->y + cr->y0,
+                            r->x + cr->x1, r->y + cr->y1, 1
+                        };
+                        sr = align2_rect(&sr);
+                        if (sr.valid) {
+                            lume_damage_bands_add(tmp_bands, sr.x0, sr.y0, sr.x1, sr.y1,
+                                                  OUT_FRAME_W, OUT_FRAME_H);
+                        }
                     }
                 }
-                lume_damage_align2(&cd_screen, OUT_FRAME_W, OUT_FRAME_H);
-                lume_damage_to_bands(&cd_screen, tmp_bands, OUT_FRAME_W, OUT_FRAME_H);
                 for (int k = 0; k < occ_count && tmp_bands->count > 0; k++) {
                     if (occs[k].z > (int16_t)i) {
                         lume_damage_bands_subtract(tmp_bands,
@@ -1473,6 +1745,15 @@ static int render_prepare_scene(void)
         s_pool->prev_bbox[id] = curr_bb;
         s_pool->node_dirty[id] = 0;
         lume_damage_reset(&s_pool->canvas_dirty[id]);
+        if (o->static_layer) {
+            if (full_frame || o->static_layer->has_commit_bands) {
+                lume_damage_bands_reset(&o->static_layer->commit_bands);
+                o->static_layer->has_commit_bands = 0u;
+            }
+            if (full_frame) {
+                lume_damage_bands_reset(&o->static_layer->dirty_since_commit);
+            }
+        }
     }
     for (int id = 1; id < LUME_MAX_NODES; id++) {
         if (!seen[id]) {
@@ -1490,6 +1771,7 @@ static int render_prepare_scene(void)
         }
     }
     s_frame_valid = true;
+    if (full_frame) s_frame_synced = true;
     if (frame_bands->count == 0) return 0;
 
     /* Compact vertically/horizontally adjacent equal-edge bands so already
@@ -1500,8 +1782,74 @@ static int render_prepare_scene(void)
     s_list.count = 0;
     s_list.dirty = (lume_render_dirty_t){0};
     lume_damage_reset(&s_list.damage);
+    memset(s_pool->cmd_direct_canvas, 0, sizeof(s_pool->cmd_direct_canvas));
     expand(frame_bands);
     return frame_bands->count;
+}
+
+static void render_sync_frame_if_needed(void)
+{
+    if (!s_pool || !s_frame_valid || s_frame_synced) return;
+    lume_render_dirty_t full = {0, 0, OUT_FRAME_W, OUT_FRAME_H, 1};
+    s_list.count = 0;
+    s_list.dirty = (lume_render_dirty_t){0};
+    lume_damage_reset(&s_list.damage);
+    memset(s_pool->cmd_direct_canvas, 0, sizeof(s_pool->cmd_direct_canvas));
+    expand(NULL);
+    uint16_t bg = rgb565(OUT_BG_COLOR);
+    if (!lume_render_list_covers_opaque(&s_list, &full)) {
+        lume_raster_fill_span(s_pool->frame, 0, OUT_FRAME_PX, bg);
+    }
+    lume_render_execute(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H, OUT_FRAME_W);
+    s_frame_synced = true;
+}
+
+static bool cmd_intersects_clip(const lume_draw_cmd_t *c, const lume_render_dirty_t *clip)
+{
+    switch (c->kind) {
+        case LUME_RKIND_RECT:
+        case LUME_DRAW_ROUNDED_RECT:
+            if (c->w <= 0 || c->h <= 0) return false;
+            return c->x < clip->x1 && (int64_t)c->x + c->w > clip->x0 &&
+                   c->y < clip->y1 && (int64_t)c->y + c->h > clip->y0;
+        case LUME_RKIND_TEXT:
+            if (!c->utf8) return false;
+            if (c->w <= 0 || c->h <= 0) return true;
+            return c->x < clip->x1 && (int64_t)c->x + c->w > clip->x0 &&
+                   c->y < clip->y1 && (int64_t)c->y + c->h > clip->y0;
+        case LUME_DRAW_IMAGE: {
+            if (!c->pixels) return false;
+            int32_t iw = c->src_w > 0 ? c->src_w : c->w;
+            int32_t ih = c->src_h > 0 ? c->src_h : c->h;
+            if (iw <= 0 || ih <= 0) return false;
+            return c->x < clip->x1 && (int64_t)c->x + iw > clip->x0 &&
+                   c->y < clip->y1 && (int64_t)c->y + ih > clip->y0;
+        }
+        case LUME_RKIND_ARC: {
+            if (c->w <= 0 || c->h <= 0) return false;
+            int64_t reach = (int64_t)c->w + (int64_t)c->h + 2;
+            return (int64_t)c->x - reach < clip->x1 && (int64_t)c->x + reach + 1 > clip->x0 &&
+                   (int64_t)c->y - reach < clip->y1 && (int64_t)c->y + reach + 1 > clip->y0;
+        }
+        default:
+            return true;
+    }
+}
+
+static const lume_draw_cmd_t *find_direct_canvas_cmd(const lume_render_dirty_t *clip)
+{
+    for (size_t i = s_list.count; i > 0; i--) {
+        const lume_draw_cmd_t *c = &s_list.items[i - 1];
+        if (!cmd_intersects_clip(c, clip)) continue;
+        if (s_pool->cmd_direct_canvas[i - 1] &&
+            c->kind == LUME_DRAW_IMAGE && c->pixels && !c->alpha_pixels &&
+            c->x == 0 && c->y == 0 &&
+            c->src_w >= clip->x1 && c->src_h >= clip->y1) {
+            return c;
+        }
+        return NULL;
+    }
+    return NULL;
 }
 
 static void render_raster_clip(const lume_render_dirty_t *clip, uint16_t bg)
@@ -1552,7 +1900,40 @@ static void raster_and_flush_band(const lume_render_dirty_t *r, uint16_t bg)
         if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, r->x0, r->y0, r->x1, r->y1);
         return;
     }
+    const lume_draw_cmd_t *direct = find_direct_canvas_cmd(r);
     int32_t band_rows = compute_dma_band_rows(rw);
+    if (direct != NULL) {
+        /* r298: stream directly from the opt-in static-layer canvas into the
+         * async DMA swap buffer, skipping the redundant PSRAM->PSRAM copy into
+         * s_pool->frame. s_frame_synced=false ensures capture/transition syncs
+         * s_pool->frame lazily before reading it. */
+        s_frame_synced = false;
+        if (rh <= band_rows) {
+            s_slice_flush(direct->pixels, direct->src_w,
+                          r->x0, r->y0, r->x1, r->y1,
+                          r->y0, r->y1, true);
+            return;
+        }
+        int32_t rem = rh % band_rows;
+        int32_t y = r->y0;
+        bool first = true;
+        if (rem > 0) {
+            s_slice_flush(direct->pixels, direct->src_w,
+                          r->x0, y, r->x1, y + rem,
+                          r->y0, r->y1, true);
+            y += rem;
+            first = false;
+        }
+        for (; y < r->y1; y += band_rows) {
+            int32_t y1 = y + band_rows;
+            if (y1 > r->y1) y1 = r->y1;
+            s_slice_flush(direct->pixels, direct->src_w,
+                          r->x0, y, r->x1, y1,
+                          r->y0, r->y1, first);
+            first = false;
+        }
+        return;
+    }
     if (rh <= band_rows) {
         render_raster_clip(r, bg);
         s_slice_flush(s_pool->frame, OUT_FRAME_W,
@@ -1725,12 +2106,42 @@ void lume_render_output_commit(void)
     uint32_t dirty_px = 0;
 #endif
     uint16_t bg = rgb565(OUT_BG_COLOR);
-    for (int k = 0; k < band_count; k++) {
-        const lume_render_dirty_t *r = &s_pool->frame_bands.rects[k];
-        raster_and_flush_band(r, bg);
+    if (s_frame_has_static && band_count > 1) {
+        /* r298: pairwise-disjoint bands from static-layer tracking flush
+         * smallest-first so the largest bands stay in the async GDMA tail
+         * after commit() returns (zero pixel-order effect, opt-in only). */
+        uint8_t idx[LUME_DAMAGE_MAX_BANDS];
+        uint32_t area[LUME_DAMAGE_MAX_BANDS];
+        for (int k = 0; k < band_count; k++) {
+            const lume_render_dirty_t *r = &s_pool->frame_bands.rects[k];
+            idx[k] = (uint8_t)k;
+            area[k] = (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+        }
+        for (int i = 1; i < band_count; i++) {
+            uint8_t ki = idx[i];
+            uint32_t ai = area[ki];
+            int j = i - 1;
+            while (j >= 0 && area[idx[j]] > ai) {
+                idx[j + 1] = idx[j];
+                j--;
+            }
+            idx[j + 1] = ki;
+        }
+        for (int k = 0; k < band_count; k++) {
+            const lume_render_dirty_t *r = &s_pool->frame_bands.rects[idx[k]];
+            raster_and_flush_band(r, bg);
 #if CONFIG_LUME_PERF_PROFILE
-        dirty_px += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+            dirty_px += area[idx[k]];
 #endif
+        }
+    } else {
+        for (int k = 0; k < band_count; k++) {
+            const lume_render_dirty_t *r = &s_pool->frame_bands.rects[k];
+            raster_and_flush_band(r, bg);
+#if CONFIG_LUME_PERF_PROFILE
+            dirty_px += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+#endif
+        }
     }
 #if CONFIG_LUME_PERF_PROFILE
     m3_end(lume_perf_now(), dirty_px, 0, false);

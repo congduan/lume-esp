@@ -1226,6 +1226,46 @@ static JSValue js_canvas_sprite_draw(JSContext *ctx, JSValueConst this_val,
     if (lume_ui_bridge_post(&m) != 0) return JS_ThrowInternalError(ctx, "lume: ui queue full");
     return JS_UNDEFINED;
 }
+#if CONFIG_LUME_RENDER_ENGINE
+/* r298: opt-in retained static canvas sub-layer wire op (ON render path only;
+ * omitted from OFF builds to preserve byte-for-byte OFF identity).
+ * lume.canvasLayerFreeze(id, op[, x, y, w, h])
+ *   op: 0 = FREEZE, 1 = RESTORE, 2 = INVALIDATE */
+static JSValue js_canvas_layer_freeze(JSContext *ctx, JSValueConst this_val,
+                                      int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    int32_t id, op;
+    if (argc < 2 || JS_ToInt32(ctx, &id, argv[0]) < 0 ||
+        JS_ToInt32(ctx, &op, argv[1]) < 0)
+        return JS_ThrowTypeError(ctx, "lume: canvasLayerFreeze needs id and op");
+    if (id < 1 || id >= LUME_MAX_NODES)
+        return JS_ThrowRangeError(ctx, "lume: invalid canvas id");
+    if (op < 0 || op > LUME_CANVAS_LAYER_OP_INVALIDATE)
+        return JS_ThrowRangeError(ctx, "lume: invalid canvas layer op");
+    if (s_node_dead[id]) return JS_UNDEFINED;
+    lume_ui_msg_t m; msg_init(&m);
+    m.op = LUME_OP_CANVAS_LAYER_FREEZE;
+    m.node_id = (uint16_t)id;
+    m.attr = (uint8_t)op;
+    if (op == LUME_CANVAS_LAYER_OP_FREEZE && argc >= 6) {
+        int32_t x, y, w, h;
+        if (JS_ToInt32(ctx, &x, argv[2]) < 0 || JS_ToInt32(ctx, &y, argv[3]) < 0 ||
+            JS_ToInt32(ctx, &w, argv[4]) < 0 || JS_ToInt32(ctx, &h, argv[5]) < 0)
+            return JS_EXCEPTION;
+        if (x < 0 || y < 0 || w <= 0 || h <= 0 ||
+            x > LUME_LCD_H_RES || y > LUME_LCD_V_RES ||
+            w > LUME_LCD_H_RES || h > LUME_LCD_V_RES)
+            return JS_ThrowRangeError(ctx, "lume: invalid static layer rect");
+        m.from = x; m.to = y;
+        m.duration_ms = (uint32_t)w; m.token = (uint32_t)h;
+    }
+    if (lume_ui_bridge_post(&m) != 0)
+        return JS_ThrowInternalError(ctx, "lume: ui queue full");
+    return JS_UNDEFINED;
+}
+#endif
+
 static JSValue js_canvas_invalidate(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
 {
     (void)this_val;
@@ -3340,6 +3380,10 @@ static void register_bindings(JSContext *ctx)
                       JS_NewCFunction(ctx, js_canvas_sprite_define, "canvasSpriteDefine", 5));
     JS_SetPropertyStr(ctx, lume, "canvasSpriteDraw",
                       JS_NewCFunction(ctx, js_canvas_sprite_draw, "canvasSpriteDraw", 5));
+#if CONFIG_LUME_RENDER_ENGINE
+    JS_SetPropertyStr(ctx, lume, "canvasLayerFreeze",
+                      JS_NewCFunction(ctx, js_canvas_layer_freeze, "canvasLayerFreeze", 6));
+#endif
     JS_SetPropertyStr(ctx, lume, "canvasInvalidate", JS_NewCFunction(ctx, js_canvas_invalidate, "canvasInvalidate", 1));
     JSValue image = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, image, "sizeOf", JS_NewCFunction(ctx, js_image_size_of, "sizeOf", 1));
@@ -4521,6 +4565,31 @@ static void engine_task(void *arg)
          * also handles LUMB bytecode frames). */
         bool ok = eval_cached_script(ctx, lume_prelude_js, "<lume-prelude>",
                                      LUME_CACHE_PRELUDE);
+#if CONFIG_LUME_RENDER_ENGINE
+        if (ok) {
+            static const char k_static_layer_shim[] =
+                "(function(){"
+                "if(typeof Canvas!=='function'||typeof lume.canvasLayerFreeze!=='function')return;"
+                "var oc=Canvas;"
+                "Canvas=function(p){"
+                "if(!p||typeof p.onDraw!=='function')return oc(p);"
+                "var od=p.onDraw,cp={};for(var k in p)cp[k]=p[k];"
+                "cp.onDraw=function(c){"
+                "if(!c.freezeStatic){"
+                "c.freezeStatic=function(x,y,w,h){"
+                "c.fillRect(0,0,0,0);"
+                "if(w!==undefined&&h!==undefined)lume.canvasLayerFreeze(c.nodeId,0,x|0,y|0,w|0,h|0);"
+                "else lume.canvasLayerFreeze(c.nodeId,0);};"
+                "c.restoreStatic=function(){lume.canvasLayerFreeze(c.nodeId,1);};"
+                "c.invalidateStatic=function(){lume.canvasLayerFreeze(c.nodeId,2);};"
+                "}"
+                "return od(c);};"
+                "return oc(cp);};"
+                "})();";
+            ok = eval_buf(ctx, k_static_layer_shim, sizeof(k_static_layer_shim) - 1,
+                          "<lume-static-layer>");
+        }
+#endif
         lume_perf_switch_mark(LUME_SW_POST_PRELUDE);
         if (ok) {
             if (app_src == lume_home_js) {

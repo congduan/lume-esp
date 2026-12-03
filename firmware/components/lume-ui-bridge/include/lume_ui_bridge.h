@@ -178,7 +178,20 @@ typedef enum {
      * token = flip flag). Appended at the tail so existing IDs are unchanged. */
     LUME_OP_CANVAS_SPRITE_DEFINE,
     LUME_OP_CANVAS_SPRITE_DRAW,
+    /* r298 retained static canvas sub-layer (opt-in, Option B): attr selects
+     * lume_canvas_layer_op_t (FREEZE / RESTORE / INVALIDATE); FREEZE optionally
+     * carries sub-rect from/to/duration_ms/token = x/y/w/h (0 = full canvas).
+     * Appended at the tail so existing wire IDs 0..19 are unchanged. */
+    LUME_OP_CANVAS_LAYER_FREEZE,
 } lume_op_t;
+
+/* r298 retained static canvas layer sub-ops (LUME_OP_CANVAS_LAYER_FREEZE). */
+typedef enum {
+    LUME_CANVAS_LAYER_OP_FREEZE = 0,     /* snapshot static region into PSRAM */
+    LUME_CANVAS_LAYER_OP_RESTORE = 1,    /* restore prev dynamic dirty regions */
+    LUME_CANVAS_LAYER_OP_INVALIDATE = 2, /* drop/free cached static layer */
+} lume_canvas_layer_op_t;
+#define LUME_CANVAS_STATIC_BUDGET (480u * 480u * 2u) /* PSRAM cap for static layers */
 
 #define LUME_CANVAS_BATCH_MAX 32
 typedef struct { int16_t x1, y1, x2, y2; uint32_t color; uint8_t width; uint8_t reserved[3]; } lume_canvas_line_t;

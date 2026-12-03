@@ -123,6 +123,12 @@ function __A_ctx(c) {
   w.ellipse = function (x, y, rx, ry, col, wd) { return c.ellipse(__A_SX(x), __A_SY(y), __A_SX(rx), __A_SY(ry), col, wd); };
   w.arc = function (x, y, r, fr, to, wd, col) { return c.arc(__A_SX(x), __A_SY(y), __A_SX(r), fr, to, wd, col); };
   w.text = function (x, y, str, col, sz) { return c.text(__A_SX(x), __A_SY(y), str, col, sz); };
+  if (c.freezeStatic) w.freezeStatic = function (x, y, ww, hh) {
+    if (ww !== undefined && hh !== undefined) return c.freezeStatic(__A_SX(x), __A_SY(y), __A_SX(ww), __A_SY(hh));
+    return c.freezeStatic();
+  };
+  if (c.restoreStatic) w.restoreStatic = function () { return c.restoreStatic(); };
+  if (c.invalidateStatic) w.invalidateStatic = function () { return c.invalidateStatic(); };
   c.__r227Ctx = w;
   return w;
 }
@@ -194,14 +200,26 @@ var canvas=__A_Canvas({parent:root,width:IW,height:IH,style:{position:'absolute'
   }
   var cb=box(s.cannonX,CANNON_Y,CANNON_PX,CANNON_H);
   var ub=s.ufo?box(s.ufo.x,s.ufo.y,32,10):null;
-  var valid=[];for(var i=0;i<areas.length;i++){var a=areas[i];if(!a)continue;
-    drawStatic(ctx,a);
-    for(var j=0;j<s.members.length;j++){var m=s.members[j];if(!m.alive)continue;var mb=invaderBox(m,s.fx,s.fy);if(!intersects(mb,a))continue;var key=(m.type==='small'?'small':m.type==='medium'?'med':'large')+(s.frame?'A':'B');drawSprite(ctx,key,mb.x,mb.y,a);}
-    if(intersects(cb,a))drawSprite(ctx,'cannon',cb.x,cb.y,a);
-    if(s.bullet){var bb=box(s.bullet.x,s.bullet.y,4,8);if(intersects(bb,a))drawRect(ctx,PAL.A,bb,a);}
-    for(j=0;j<s.enemyBullets.length;j++){var ebr=box(s.enemyBullets[j].x,s.enemyBullets[j].y,4,8);if(intersects(ebr,a))drawRect(ctx,PAL.B,ebr,a);}
-    if(s.ufo&&ub&&intersects(ub,a))drawSprite(ctx,'ufo',s.ufo.x,s.ufo.y,a);
-    valid.push(a);
+  var valid=[];
+  if(ctx.freezeStatic&&ctx.restoreStatic){
+    if(!painted){drawStatic(ctx,box(0,0,IW,IH));ctx.freezeStatic(40,80,400,368);}
+    else{ctx.restoreStatic();}
+    for(var j=0;j<s.members.length;j++){var m=s.members[j];if(!m.alive)continue;var mb=invaderBox(m,s.fx,s.fy);var key=(m.type==='small'?'small':m.type==='medium'?'med':'large')+(s.frame?'A':'B');drawSprite(ctx,key,mb.x,mb.y,null);}
+    drawSprite(ctx,'cannon',cb.x,cb.y,null);
+    if(s.bullet){ctx.fillColor(PAL.A);ctx.fillRect(s.bullet.x,s.bullet.y,4,8);}
+    if(s.enemyBullets.length){ctx.fillColor(PAL.B);for(j=0;j<s.enemyBullets.length;j++){var eb=s.enemyBullets[j];ctx.fillRect(eb.x,eb.y,4,8);}}
+    if(s.ufo&&ub)drawSprite(ctx,'ufo',s.ufo.x,s.ufo.y,null);
+    for(var i=0;i<areas.length;i++){if(areas[i])valid.push(areas[i]);}
+  }else{
+    for(var i=0;i<areas.length;i++){var a=areas[i];if(!a)continue;
+      drawStatic(ctx,a);
+      for(var j=0;j<s.members.length;j++){var m=s.members[j];if(!m.alive)continue;var mb=invaderBox(m,s.fx,s.fy);if(!intersects(mb,a))continue;var key=(m.type==='small'?'small':m.type==='medium'?'med':'large')+(s.frame?'A':'B');drawSprite(ctx,key,mb.x,mb.y,a);}
+      if(intersects(cb,a))drawSprite(ctx,'cannon',cb.x,cb.y,a);
+      if(s.bullet){var bb=box(s.bullet.x,s.bullet.y,4,8);if(intersects(bb,a))drawRect(ctx,PAL.A,bb,a);}
+      for(j=0;j<s.enemyBullets.length;j++){var ebr=box(s.enemyBullets[j].x,s.enemyBullets[j].y,4,8);if(intersects(ebr,a))drawRect(ctx,PAL.B,ebr,a);}
+      if(s.ufo&&ub&&intersects(ub,a))drawSprite(ctx,'ufo',s.ufo.x,s.ufo.y,a);
+      valid.push(a);
+    }
   }
   dirtyPixels=0;for(i=0;i<valid.length;i++)dirtyPixels+=valid[i].w*valid[i].h;dirtyMax=Math.max(dirtyMax,dirtyPixels);
   prevFx=s.fx;prevFy=s.fy;prevCannonX=s.cannonX;prevAlive=s.members.map(function(m){return m.alive;});

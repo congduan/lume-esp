@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "sdkconfig.h"
 #include "lume_ui_bridge.h"
 
 /* Neutral point record: lume-board adapts its lume_touch_raw_point_t to this so
