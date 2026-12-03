@@ -3362,4 +3362,47 @@ Accepted limitations and deferred hardware acceptance:
   timing and visual metrics remain deferred to board bring-up.
   Evidence: `docs/r294-report.md`, `artifacts/r294/`.
 
+# r296 S1 — `lume-render` extracted as standalone open-source library and integrated via git submodule
+
+The pure-algorithm rendering engine (`lume_render.c`, `lume_render_text.c`,
+`lume_render_font.c`, `lume_render_fonts.c`, `lume_render_layout.c`,
+`lume_render_hit.c`, headers, header-only `lume_raster.h`, font generator
+`gen_fonts.py`, and freestanding C11 harnesses) has been extracted into the
+standalone MIT repository `https://github.com/congduan/lume-render` and
+integrated back into Lume as a git submodule at
+`firmware/components/lume-render/lume-render-ext`:
+
+- `firmware/components/lume-render/CMakeLists.txt` is now a thin ESP-IDF
+  component wrapper preserving `CONFIG_LUME_RENDER_ENGINE` (default `n`) and
+  all Kconfig knobs in `firmware/components/lume-render/Kconfig`.
+- `firmware/components/lume-ui-bridge/include/lume_raster.h` is reduced to a
+  forwarding header pointing at
+  `../../lume-render/lume-render-ext/include/lume/lume_raster.h` so both the
+  default OFF/LVGL bridge and host harnesses resolve the single canonical
+  header without changing include paths.
+- Lume-specific wire orchestration (`lume_render_output.c`,
+  `lume_ui_bridge_render.c`) and board-specific transport
+  (`lume_display_render.c`, `lume_touch_render.c`) remain in `lume-esp`.
+- Verified dual builds: OFF is byte-identical to baseline (`2,055,728` Flash
+  Code / `855,204` Flash Data / `247,191` DIRAM / `16,384` IRAM / `3,052,187`
+  total image / `3,052,304 B` bin); ON has `0 B` delta vs r294 ON
+  (`1,781,096` Flash Code / `611,012` Flash Data / `146,023` DIRAM / `16,384`
+  IRAM / `2,533,139` total image, 0 LVGL symbols) and `100.0000%` bit-exact
+  pixel match across all four anchor apps (`counter`, `dashboard`, `watchface`,
+  `launcher_grid`).
+
+Accepted limitations and workflow notes:
+
+- **Submodule checkout required**: contributors building firmware or running C
+  host harnesses must clone with `git clone --recurse-submodules` or run
+  `git submodule update --init` (CI workflows `firmware.yml`, `tests.yml`, and
+  `emu.yml` enable `submodules: recursive`).
+- **ESP32-S3 reference port in `lume-render` (`platform/esp32/`)**: distilled
+  from `lume_display_render.c` as a standalone example port; Lume itself keeps
+  using its full board-profile-driven `lume_display_render.c` (with capture,
+  M3 perf hooks, blend-swap, and TE sync). On-device validation of both ports
+  remains deferred to board bring-up.
+  Evidence: `docs/r296-report.md`, `artifacts/r296/`.
+
+
 

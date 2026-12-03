@@ -10,7 +10,7 @@
 
 > **目标**：把最现代的前端技术（声明式组件、signals 响应式、flex 布局、canvas、动画、热重载、TypeScript 工具链）带到 ESP32 —— 用**尽可能少**的设备资源（QuickJS 字节码、原生脏矩形渲染、PSRAM 托管的堆），换来**尽可能好**的嵌入式开发体验（改动几秒可见，应用开发者的机器上零 C 工具链）。
 
-**渲染器选择：** `CONFIG_LUME_RENDER_ENGINE=y` 启用推荐的 Lume 自研渲染器，固件不链接 LVGL——在 `esp32sim` 与 `idf.py size` 口径下，Core 0 指令数较 LVGL 缩减 **1.67–2.66×**（[r294](docs/r294-report.md) / [r290](docs/r290-report.md)），总镜像缩减 **-17.3%**、内部 DIRAM 缩减 **-41.1%**（[r290](docs/r290-report.md)；真机验收待完成）。四类延后 wire op 补齐之前，默认构建仍采用 LVGL，保留回退与对照能力。兼容边界见 [r290 战报](docs/r290-report.md)。
+**渲染器选择：** `CONFIG_LUME_RENDER_ENGINE=y` 启用推荐的 Lume 自研渲染器（已抽离为独立 MIT 开源库 [lume-render](https://github.com/congduan/lume-render)，通过 git submodule 挂载在 `firmware/components/lume-render/lume-render-ext`），固件不链接 LVGL——在 `esp32sim` 与 `idf.py size` 口径下，Core 0 指令数较 LVGL 缩减 **1.67–2.66×**（[r294](docs/r294-report.md) / [r290](docs/r290-report.md)），总镜像缩减 **-17.3%**、内部 DIRAM 缩减 **-41.1%**（[r290](docs/r290-report.md)；真机验收待完成）。四类延后 wire op 补齐之前，默认构建仍采用 LVGL，保留回退与对照能力。兼容边界见 [r290 战报](docs/r290-report.md)。
 
 🌐 **[在线文档站](https://congduan.github.io/lume-esp/)** —— API 参考、示例画廊、FAQ（中英双语）
 
@@ -106,7 +106,7 @@ Lume 换掉了这整套循环：
 └────────────────────────────────────────────────────┘
 ```
 
-渲染器不会漏进应用代码。推荐使用 Lume 自研渲染器；延后 wire op 补齐前，LVGL 仍是默认回退后端。
+渲染器不会漏进应用代码。推荐使用 Lume 自研渲染器（独立开源库 [congduan/lume-render](https://github.com/congduan/lume-render)，以 git submodule + `firmware/components/lume-render/` 薄封装接入）；延后 wire op 补齐前，LVGL 仍是默认回退后端。编译固件或运行 C host 测试前请使用 `git clone --recurse-submodules`（或执行 `git submodule update --init`）。
 
 ## 性能表现
 

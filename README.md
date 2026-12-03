@@ -10,7 +10,7 @@
 
 > **Mission**: bring the most modern frontend technology (declarative components, signals reactivity, flex layout, canvas, animations, hot reload, TypeScript tooling) to ESP32 — using the *least* possible device resources (QuickJS bytecode, dirty-rect native rendering, PSRAM-managed heaps) — to deliver the *best* embedded development experience (seconds to see a change, zero C toolchain on the app developer's machine).
 
-**Renderer choice:** `CONFIG_LUME_RENDER_ENGINE=y` selects the recommended Lume renderer and excludes LVGL from the firmware image — cutting Core 0 instructions by **1.67–2.66×** ([r294](docs/r294-report.md) / [r290](docs/r290-report.md)) and total firmware size by **-17.3%** / DIRAM by **-41.1%** ([r290](docs/r290-report.md); emulator/build measurements, on-device acceptance deferred). The default build still selects LVGL while four deferred wire operations are completed; it remains the comparison and fallback configuration. See [r290 report](docs/r290-report.md) for compatibility limits.
+**Renderer choice:** `CONFIG_LUME_RENDER_ENGINE=y` selects the recommended Lume renderer (extracted as the standalone MIT library [lume-render](https://github.com/congduan/lume-render), integrated via git submodule under `firmware/components/lume-render/lume-render-ext`) and excludes LVGL from the firmware image — cutting Core 0 instructions by **1.67–2.66×** ([r294](docs/r294-report.md) / [r290](docs/r290-report.md)) and total firmware size by **-17.3%** / DIRAM by **-41.1%** ([r290](docs/r290-report.md); emulator/build measurements, on-device acceptance deferred). The default build still selects LVGL while four deferred wire operations are completed; it remains the comparison and fallback configuration. See [r290 report](docs/r290-report.md) for compatibility limits.
 
 🌐 **[Live documentation site](https://congduan.github.io/lume-esp/)** — API reference, examples gallery, FAQ (bilingual EN/中文)
 
@@ -162,8 +162,7 @@ Lume replaces that loop:
 └────────────────────────────────────────────────────┘
 ```
 
-The renderer never leaks into app code. The Lume renderer is recommended; LVGL
-remains the default fallback until the remaining wire operations are complete.
+The renderer never leaks into app code. The Lume renderer ([congduan/lume-render](https://github.com/congduan/lume-render), linked as a git submodule wrapped by `firmware/components/lume-render/`) is recommended; LVGL remains the default fallback until the remaining wire operations are complete. Clone with `git clone --recurse-submodules` (or run `git submodule update --init`) before building firmware or C host harnesses.
 
 ## Performance
 

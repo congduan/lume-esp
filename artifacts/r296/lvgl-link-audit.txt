@@ -1,0 +1,9 @@
+lume-board type=LIBRARY sources=5 lvgl_reqs=0
+lume-engine type=LIBRARY sources=12 lvgl_reqs=0
+lume-ui-bridge type=LIBRARY sources=2 lvgl_reqs=0
+lume-render type=LIBRARY sources=6 lvgl_reqs=0
+lvgl type=CONFIG_ONLY sources=0 lvgl_reqs=0
+lume-image-codecs type=LIBRARY sources=2 lvgl_reqs=0
+link_map_liblvgl_occurrences= 0
+global_lv_symbols= 0
+sdkconfig_LV_USE_entries= 0
