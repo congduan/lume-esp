@@ -905,6 +905,33 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .arch-node small { display: block; margin-top: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 .arch-arrow { display: grid; place-items: center; color: var(--accent); opacity: .72; font: 700 17px/1 var(--mono); padding-inline: 2px; }
 
+.perf-metrics { margin-top: 32px; }
+.perf-card { display: flex; flex-direction: column; }
+.perf-card .arch-step { margin-bottom: 10px; }
+.perf-value {
+  display: block;
+  margin-bottom: 8px;
+  font: 800 clamp(1.85rem, 2.6vw, 2.35rem)/1.08 var(--mono);
+  letter-spacing: -.04em;
+  color: var(--accent);
+}
+.perf-card h3 { margin-bottom: var(--space-2); }
+.perf-card p { flex: 1; }
+.perf-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font: 600 11.5px/1.4 var(--mono);
+  color: var(--subtle);
+}
+.perf-source a { color: var(--accent); }
+.perf-source a:hover { text-decoration: underline; }
+.perf-footnote { margin: 16px 0 0; }
+
 /* Roadmap & Semantic Status Pills */
 
 .milestones { border-top: 1px solid var(--line); }

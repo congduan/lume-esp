@@ -148,7 +148,7 @@
         <div class="section-head">
           <span class="eyebrow">SCREENSHOTS / 480×480 AMOLED</span>
           <h2 data-en="Real firmware, rendered by esp32sim." data-zh="真实固件画面，由 esp32sim 渲染。">Real firmware, rendered by esp32sim.</h2>
-          <p class="lead" data-en="Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and LVGL pipeline compiled for the ESP32-S3 board." data-zh="真实固件由 esp32sim 渲染——并非概念效果图。每张画面都跑在与 ESP32-S3 开发板相同的 QuickJS-NG 引擎与 LVGL 渲染管线上。">Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and LVGL pipeline compiled for the ESP32-S3 board.</p>
+          <p class="lead" data-en="Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and real firmware render pipeline compiled for the ESP32-S3 board." data-zh="真实固件由 esp32sim 渲染——并非概念效果图。每张画面都跑在与 ESP32-S3 开发板相同的 QuickJS-NG 引擎与真实固件渲染管线上。">Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and real firmware render pipeline compiled for the ESP32-S3 board.</p>
         </div>
         <span class="shots-honest-badge" data-en="esp32sim firmware output · not mockups" data-zh="esp32sim 真固件输出 · 非效果图">esp32sim firmware output · not mockups</span>
       </div>
@@ -343,6 +343,47 @@
             <strong>ESP32-S3 AMOLED</strong>
             <small>CO5300 QSPI · touch · PMIC · IMU · audio</small>
           </div>
+        </div>
+        <div class="perf-metrics" id="performance" aria-label="Native renderer measured performance">
+          <div class="feature-grid">
+            <article class="feature card perf-card reveal">
+              <span class="arch-step" data-en="INSTRUCTIONS / CORE 0" data-zh="指令数 / CORE 0">INSTRUCTIONS / CORE 0</span>
+              <strong class="perf-value" data-en="1.7–2.7×" data-zh="1.7–2.7×">1.7–2.7×</strong>
+              <h3 data-en="Fewer Core 0 instructions" data-zh="Core 0 指令缩减">Fewer Core 0 instructions</h3>
+              <p data-en="1.67–2.28× with 60 FPS snapshot crossfade and 1.94–2.66× without transition vs LVGL across 10 apps in esp32sim." data-zh="esp32sim 10 应用基准较 LVGL 缩减 1.67–2.28×（含 60 FPS 快照过渡）或 1.94–2.66×（无过渡基线）。">1.67–2.28× with 60 FPS snapshot crossfade and 1.94–2.66× without transition vs LVGL across 10 apps in esp32sim.</p>
+              <div class="perf-source">
+                <span data-en="Source:" data-zh="出处：">Source:</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">docs/r294-report.md</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md" target="_blank" rel="noopener">r290</a>
+              </div>
+            </article>
+            <article class="feature card perf-card reveal">
+              <span class="arch-step" data-en="FRAME LATENCY / M3" data-zh="帧时延 / M3">FRAME LATENCY / M3</span>
+              <strong class="perf-value" data-en="up to −90%" data-zh="最高 −90%">up to −90%</strong>
+              <h3 data-en="Lower frame latency" data-zh="帧时延降幅">Lower frame latency</h3>
+              <p data-en="Steady-state p95 down up to 90.8% vs LVGL; 83–92% full-screen CPU/GDMA overlap under 40 MHz QSPI pacing." data-zh="稳态 p95 较 LVGL 最高降低 90.8%；40 MHz QSPI 线速建模下全屏 CPU/GDMA 重叠率达 83–92%。">Steady-state p95 down up to 90.8% vs LVGL; 83–92% full-screen CPU/GDMA overlap under 40 MHz QSPI pacing.</p>
+              <div class="perf-source">
+                <span data-en="Source:" data-zh="出处：">Source:</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r289-report.md" target="_blank" rel="noopener">docs/r289-report.md</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">r294</a>
+              </div>
+            </article>
+            <article class="feature card perf-card reveal">
+              <span class="arch-step" data-en="FOOTPRINT / IDF SIZE" data-zh="体积 / IDF SIZE">FOOTPRINT / IDF SIZE</span>
+              <strong class="perf-value" data-en="−17%" data-zh="−17%">−17%</strong>
+              <h3 data-en="Smaller firmware image" data-zh="固件镜像瘦身">Smaller firmware image</h3>
+              <p data-en="Excluding LVGL cuts total image by 528 KB (−17.3%), Flash Code by 284 KB (−13.8%), and internal DIRAM by 101 KB (−41.1%)." data-zh="脱离 LVGL 链接后总镜像净减 528 KB（−17.3%）、Flash Code 减 284 KB（−13.8%）、内部 DIRAM 减 101 KB（−41.1%）。">Excluding LVGL cuts total image by 528 KB (−17.3%), Flash Code by 284 KB (−13.8%), and internal DIRAM by 101 KB (−41.1%).</p>
+              <div class="perf-source">
+                <span data-en="Source:" data-zh="出处：">Source:</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md" target="_blank" rel="noopener">docs/r290-report.md</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">r294</a>
+              </div>
+            </article>
+          </div>
+          <p class="fine perf-footnote"><span data-en="Measured for CONFIG_LUME_RENDER_ENGINE=y vs default LVGL in esp32sim (8 s window) and idf.py size; 84-app audit reached ≥95% exact pixels on 65 apps with all 15 &lt;90% cases attributed (r287). On-device acceptance remains pending." data-zh="以上数据为 CONFIG_LUME_RENDER_ENGINE=y 对照默认 LVGL 在 esp32sim（8 秒窗口）与 idf.py size 口径下测得；84 应用像素审计 65 个 ≥95% 精确一致且 15 个 &lt;90% 全部归因（r287）。真机验收待完成。">Measured for CONFIG_LUME_RENDER_ENGINE=y vs default LVGL in esp32sim (8 s window) and idf.py size; 84-app audit reached ≥95% exact pixels on 65 apps with all 15 &lt;90% cases attributed (r287). On-device acceptance remains pending.</span></p>
         </div>
       </div>
     </section>
