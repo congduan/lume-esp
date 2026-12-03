@@ -58,5 +58,99 @@ int main(void)
            ms,ms>0?20000.0/ms:0.0);
     assert(lume_render_push(&list,a)==-1);
     puts("PASS fixed-capacity overflow rejected");
+
+    /* K6: clipped execution bit-for-bit equivalence across rect, rounded rect,
+     * arc (incl. inner-hole cull), text, and image blit. */
+    {
+        static uint16_t img[32 * 24];
+        for (int i = 0; i < 32 * 24; i++) img[i] = (uint16_t)(0x1000u + (i * 37u));
+        lume_draw_cmd_t scene[8];
+        lume_draw_list_t slist;
+        lume_render_init(&slist, scene, 8);
+        assert(lume_render_push(&slist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_RECT, .x=0, .y=0, .w=W, .h=H, .color=0x0841}) == 0);
+        assert(lume_render_push(&slist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_ROUNDED_RECT, .x=4, .y=6, .w=56, .h=52, .radius=10, .color=0x1925}) == 0);
+        assert(lume_render_push(&slist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_IMAGE, .x=16, .y=18, .w=32, .h=24, .pixels=img, .src_w=32, .src_h=24}) == 0);
+        assert(lume_render_push(&slist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_ARC, .x=32, .y=32, .w=26, .h=5, .from_deg=135, .to_deg=45, .color=0x3693}) == 0);
+        assert(lume_render_push(&slist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_TEXT, .x=8, .y=22, .w=48, .h=20, .color=0xFFFF,
+            .utf8="LUME", .font=&lume_font_14, .text_mode=LUME_TEXT_CLIP,
+            .text_align=LUME_TEXT_CENTER}) == 0);
+
+        for (int i = 0; i < S * H; i++) ref[i] = got[i] = 0x5A5A;
+        lume_render_execute(&slist, ref, W, H, S);
+
+        /* Render the identical draw list in disjoint 16x16 tiles. */
+        for (int ty = 0; ty < H; ty += 16) {
+            for (int tx = 0; tx < W; tx += 16) {
+                lume_render_dirty_t tile = {tx, ty, tx + 16, ty + 16, 1};
+                lume_render_execute_clipped(&slist, got, W, H, S, &tile);
+                assert(!slist.dirty.valid ||
+                       (slist.dirty.x0 >= tx && slist.dirty.y0 >= ty &&
+                        slist.dirty.x1 <= tx + 16 && slist.dirty.y1 <= ty + 16));
+            }
+        }
+        assert(memcmp(got, ref, sizeof(got)) == 0);
+
+        /* Inner-hole arc cull: clip strictly inside r_in-2 must skip arc. */
+        lume_draw_cmd_t only_arc[1] = {{
+            .kind=LUME_DRAW_ARC, .x=32, .y=32, .w=26, .h=5,
+            .from_deg=135, .to_deg=45, .color=0xF800
+        }};
+        lume_draw_list_t alist;
+        lume_render_init(&alist, only_arc, 1);
+        alist.count = 1;
+        lume_render_dirty_t hole = {24, 24, 40, 40, 1};
+        lume_render_execute_clipped(&alist, got, W, H, S, &hole);
+        assert(!alist.dirty.valid);
+        assert(memcmp(got, ref, sizeof(got)) == 0);
+        puts("PASS clipped tiled render bit-identical to full-frame, arc inner-hole cull exact");
+    }
+
+    /* K6 host M3-style microbenchmark: speedometer-like 480x480 scene,
+     * full-frame execute vs 120x90 dirty-rect clipped execute. */
+    {
+        static uint16_t fb_full[480 * 480], fb_dirty[480 * 480], dial[432 * 344];
+        memset(dial, 0x12, sizeof(dial));
+        lume_draw_cmd_t cmds480[16];
+        lume_draw_list_t dlist;
+        lume_render_init(&dlist, cmds480, 16);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_RECT, .x=0, .y=0, .w=480, .h=480, .color=0x08A4}) == 0);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_IMAGE, .x=24, .y=64, .w=432, .h=344,
+            .pixels=dial, .src_w=432, .src_h=344}) == 0);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5,
+            .from_deg=135, .to_deg=270, .color=0x3693}) == 0);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5,
+            .from_deg=270, .to_deg=345, .color=0xFD80}) == 0);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5,
+            .from_deg=345, .to_deg=45, .color=0xFB4F}) == 0);
+        assert(lume_render_push(&dlist, (lume_draw_cmd_t){
+            .kind=LUME_DRAW_TEXT, .x=180, .y=20, .w=120, .h=24, .color=0xFFFF,
+            .utf8="SPEED", .font=&lume_font_20, .text_mode=LUME_TEXT_CLIP,
+            .text_align=LUME_TEXT_CENTER}) == 0);
+        lume_render_dirty_t needle = {180, 190, 300, 280, 1};
+        lume_render_execute(&dlist, fb_full, 480, 480, 480);
+        memcpy(fb_dirty, fb_full, sizeof(fb_full));
+        lume_render_execute_clipped(&dlist, fb_dirty, 480, 480, 480, &needle);
+        assert(memcmp(fb_dirty, fb_full, sizeof(fb_full)) == 0);
+
+        clock_t t0 = clock();
+        for (int n = 0; n < 40; n++) lume_render_execute(&dlist, fb_full, 480, 480, 480);
+        double full_ms = 1000.0 * (clock() - t0) / CLOCKS_PER_SEC / 40.0;
+        clock_t t1 = clock();
+        for (int n = 0; n < 400; n++)
+            lume_render_execute_clipped(&dlist, fb_dirty, 480, 480, 480, &needle);
+        double dirty_ms = 1000.0 * (clock() - t1) / CLOCKS_PER_SEC / 400.0;
+        printf("BENCH host 480x480 speedometer-like: full=%.3f ms/frame, dirty(120x90)=%.4f ms/frame (%.1fx faster)\n",
+               full_ms, dirty_ms, dirty_ms > 0 ? full_ms / dirty_ms : 0.0);
+    }
     return 0;
 }

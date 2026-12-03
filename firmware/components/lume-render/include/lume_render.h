@@ -34,6 +34,11 @@ void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t c
 int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd);
 void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
                          int32_t width, int32_t height, uint32_t stride);
+/* K6: execute only commands intersecting `clip` (NULL or !valid = full frame),
+ * clipping all raster writes to [clip->x0, clip->x1) x [clip->y0, clip->y1). */
+void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
+                                 int32_t width, int32_t height, uint32_t stride,
+                                 const lume_render_dirty_t *clip);
 /* K2 text blitter, used directly for canvas text (K5 option-on path). */
 void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
                            uint32_t stride, const lume_draw_cmd_t *cmd);
