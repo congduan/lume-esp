@@ -1,9 +1,9 @@
-/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all 80 apps.
+/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all 81 apps.
  *
  * Host-only core (no browser dependency, <2s):
  *   1. Self-verifies all 4 rules on synthetic bad/good fixtures so no rule can
  *      silently become decorative.
- *   2. Runs every playground app bundle (39 round at native 466x466, 41 square
+ *   2. Runs every playground app bundle (39 round at native 466x466, 42 square
  *      at native 480x480) through the real firmware prelude (prelude_runner.js)
  *      and audits the resulting live node tree against DESIGN-TOKENS.md section 0:
  *        - touch-target : Button / pressable View / tap-gesture View >= 48x48
@@ -125,7 +125,7 @@ function findAccepted(finding) {
   return null;
 }
 
-// ---- parse 80-app catalog from website/playground/page.js ----
+// ---- parse 81-app catalog from website/playground/page.js ----
 const pageSrc = fs.readFileSync(path.join(ROOT, 'website/playground/page.js'), 'utf8');
 const catalogBlock = pageSrc.match(/const examples = \[([\s\S]*?)\n  \];/);
 assert(catalogBlock, 'cannot parse playground examples catalog');
@@ -135,11 +135,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 80 apps (39 round + 41 square)', () => {
+check('catalog has 81 apps (39 round + 42 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 80 && roundCount === 39 && squareCount === 41,
-    `expected 80 (39+41), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 81 && roundCount === 39 && squareCount === 42,
+    `expected 81 (39+42), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -416,7 +416,7 @@ check('self-check catches all 4 violation types and passes compliant fixture', (
   assert(good.length === 0, `compliant fixture produced unexpected findings: ${JSON.stringify(good)}`);
 });
 
-// ---- load all 80 playground bundles and audit ----
+// ---- load all 81 playground bundles and audit ----
 const sandbox = { window: { LUME_APPS: {} } };
 const bundleDir = path.join(ROOT, 'website/playground/apps');
 for (const f of fs.readdirSync(bundleDir)) {
@@ -438,7 +438,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited all 80 apps via real prelude', () => assert(audited === 80, `got ${audited}`));
+check('audited all 81 apps via real prelude', () => assert(audited === 81, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);

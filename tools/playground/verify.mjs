@@ -180,6 +180,52 @@ try {
     if (errors.length) throw Error(errors.join('\n'));
     console.log(`  editor source ${source.length} chars, ${canvases} canvas node(s)`);
   });
+  await check('mobile_motion loads from picker and editor and runs all 4 motion scenes', async () => {
+    await page.locator('#examples-tab').click();
+    await page.locator('[data-app="mobile_motion"]').click();
+    await page.locator('#device').getByText('MOBILE MOTION', { exact: true }).waitFor();
+    const canvases = await page.locator('#device canvas').count();
+    if (canvases < 1) throw Error(`mobile_motion rendered ${canvases} canvases`);
+    const box = await page.locator('#device canvas').first().boundingBox();
+    if (!box) throw Error('missing mobile_motion canvas');
+    // Scene 0 (LIST): vertical drag -> scroll offset changes
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.7);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.25, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(80);
+    // Scene 1 (DRAW): switch tab and drag right to open drawer
+    await page.locator('#device').getByText('DRAW', { exact: true }).click();
+    await page.locator('#device').getByText('DRAW ', { exact: false }).first().waitFor();
+    await page.mouse.move(box.x + 20, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(160);
+    // Scene 2 (TAP): switch tab and tap tactile button
+    await page.locator('#device').getByText('TAP', { exact: true }).click();
+    await page.locator('#device').getByText('TAP s=', { exact: false }).first().waitFor();
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.42);
+    await page.waitForTimeout(80);
+    // Scene 3 (PAGE): switch tab and drag left to switch to Page 2
+    await page.locator('#device').getByText('PAGE', { exact: true }).click();
+    await page.locator('#device').getByText('PAGE 1/2', { exact: true }).waitFor();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.5, { steps: 6 });
+    await page.mouse.up();
+    await page.locator('#device').getByText('PAGE 2/2', { exact: true }).waitFor({ timeout: 3000 });
+    // Also verify editor source picker loads mobile_motion cleanly
+    await page.locator('#editor-tab').click();
+    await page.locator('#source-picker').selectOption('mobile_motion');
+    const source = await page.locator('#source-code').inputValue();
+    if (!source.includes('MOBILE MOTION')) throw Error('editor did not load LUME_SOURCES.mobile_motion');
+    await page.locator('#run').click();
+    await page.locator('#device').getByText('MOBILE MOTION', { exact: true }).waitFor();
+    if (await page.locator('#error').isVisible()) throw Error(await page.locator('#error').textContent());
+    if (errors.length) throw Error(errors.join('\n'));
+    console.log(`  mobile_motion 4 scenes interactive + editor source ${source.length} chars`);
+  });
   await check('guided lessons load preset source, show a bilingual task card, and compile every preset', async () => {
     await page.locator('#editor-tab').click();
     // Preset markers are taken from each lesson's own source; screen render
