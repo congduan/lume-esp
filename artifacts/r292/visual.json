@@ -1,0 +1,123 @@
+{
+  "app": "examples/mobile_motion",
+  "frames": [
+    {
+      "file": "frame-01.png",
+      "url": "http://localhost:38913/",
+      "timestamp": "2026-12-03T06:55:37.519Z",
+      "elapsedMs": 1350,
+      "canvasDrawCalls": 52,
+      "renderCalls": 142,
+      "nonEmptyRatio": 1,
+      "top5": [
+        {
+          "color": "#16202E",
+          "pixels": 46308
+        },
+        {
+          "color": "#0D1420",
+          "pixels": 15856
+        },
+        {
+          "color": "#40D8B0",
+          "pixels": 1338
+        },
+        {
+          "color": "#FFD78E",
+          "pixels": 773
+        },
+        {
+          "color": "#5B9DF7",
+          "pixels": 722
+        }
+      ],
+      "themeColor": null,
+      "assertions": {
+        "nonEmpty": true,
+        "drawCalls": true,
+        "drawBudget": true,
+        "simulator": true
+      },
+      "error": null
+    },
+    {
+      "file": "frame-02.png",
+      "url": "http://localhost:38913/",
+      "timestamp": "2026-12-03T06:55:39.306Z",
+      "elapsedMs": 3137,
+      "canvasDrawCalls": 52,
+      "renderCalls": 142,
+      "nonEmptyRatio": 1,
+      "top5": [
+        {
+          "color": "#16202E",
+          "pixels": 46308
+        },
+        {
+          "color": "#0D1420",
+          "pixels": 15856
+        },
+        {
+          "color": "#40D8B0",
+          "pixels": 1338
+        },
+        {
+          "color": "#FFD78E",
+          "pixels": 773
+        },
+        {
+          "color": "#5B9DF7",
+          "pixels": 722
+        }
+      ],
+      "themeColor": null,
+      "assertions": {
+        "nonEmpty": true,
+        "drawCalls": true,
+        "drawBudget": true,
+        "simulator": true
+      },
+      "error": null
+    },
+    {
+      "file": "frame-03.png",
+      "url": "http://localhost:38913/",
+      "timestamp": "2026-12-03T06:55:42.313Z",
+      "elapsedMs": 6144,
+      "canvasDrawCalls": 52,
+      "renderCalls": 142,
+      "nonEmptyRatio": 1,
+      "top5": [
+        {
+          "color": "#16202E",
+          "pixels": 46308
+        },
+        {
+          "color": "#0D1420",
+          "pixels": 15856
+        },
+        {
+          "color": "#40D8B0",
+          "pixels": 1338
+        },
+        {
+          "color": "#FFD78E",
+          "pixels": 773
+        },
+        {
+          "color": "#5B9DF7",
+          "pixels": 722
+        }
+      ],
+      "themeColor": null,
+      "assertions": {
+        "nonEmpty": true,
+        "drawCalls": true,
+        "drawBudget": true,
+        "simulator": true
+      },
+      "error": null
+    }
+  ],
+  "ok": true
+}

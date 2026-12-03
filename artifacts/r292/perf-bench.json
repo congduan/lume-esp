@@ -1,0 +1,42 @@
+{
+  "list_scroll": {
+    "activeFrames": 27,
+    "hostJsAvgMs": 0.383,
+    "hostJsP95Ms": 1.109,
+    "hostJsMaxMs": 1.517,
+    "drawOpsPerFrame": 27.7,
+    "dirtyRectsPerFrame": 1,
+    "avgDirtyCanvasRatio": 1,
+    "avgDirtyScreenRatio": 0.302
+  },
+  "drawer_slide": {
+    "activeFrames": 25,
+    "hostJsAvgMs": 0.124,
+    "hostJsP95Ms": 0.167,
+    "hostJsMaxMs": 0.227,
+    "drawOpsPerFrame": 16.2,
+    "dirtyRectsPerFrame": 1,
+    "avgDirtyCanvasRatio": 0.75,
+    "avgDirtyScreenRatio": 0.226
+  },
+  "press_ripple": {
+    "activeFrames": 16,
+    "hostJsAvgMs": 0.11,
+    "hostJsP95Ms": 0.187,
+    "hostJsMaxMs": 0.187,
+    "drawOpsPerFrame": 9.9,
+    "dirtyRectsPerFrame": 2,
+    "avgDirtyCanvasRatio": 0.54,
+    "avgDirtyScreenRatio": 0.163
+  },
+  "page_switch": {
+    "activeFrames": 42,
+    "hostJsAvgMs": 0.14,
+    "hostJsP95Ms": 0.215,
+    "hostJsMaxMs": 0.865,
+    "drawOpsPerFrame": 15.9,
+    "dirtyRectsPerFrame": 2,
+    "avgDirtyCanvasRatio": 0.854,
+    "avgDirtyScreenRatio": 0.258
+  }
+}
