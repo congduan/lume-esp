@@ -25,7 +25,10 @@ static lume_press_sink_fn s_press_sink;
 static lume_scroll_sink_fn s_scroll_sink;
 static lume_gesture_sink_fn s_gesture_sink;
 
-void lume_ui_bridge_set_transition_sink(lume_transition_sink_fn fn) { (void)fn; }
+void lume_ui_bridge_set_transition_sink(lume_transition_sink_fn fn)
+{
+    lume_render_output_set_transition_sink(fn);
+}
 void lume_ui_bridge_set_anim_sink(lume_anim_sink_fn fn) { (void)fn; }
 void lume_ui_bridge_set_press_sink(lume_press_sink_fn fn)
 {

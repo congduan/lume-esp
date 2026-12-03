@@ -280,6 +280,10 @@ esp_err_t lume_display_init(void **out_disp)
     s_render_buf_idx = 0; s_render_dma_inflight = false;
     s_cap_lock = xSemaphoreCreateMutex();
     if (!s_cap_lock) ESP_LOGE(TAG, "capture lock alloc failed (captures disabled)");
+    extern void lume_display_flush_rgb565_blend(const uint16_t *, const uint16_t *,
+                                                int32_t, int32_t, int32_t, int32_t,
+                                                int32_t, int32_t);
+    lume_render_output_set_blend_flush(lume_display_flush_rgb565_blend);
     *out_disp = s_io;
     ESP_LOGI(TAG, "CO5300 QSPI + Lume display up (%dx%d RGB565, 2x%u B SRAM DMA)",
              LCD_H_RES, LCD_V_RES, (unsigned)bytes);
@@ -374,4 +378,101 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
 void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
 {
     lume_display_flush_rgb565_rect(px, w, 0, 0, w, h);
+}
+
+/* r291: band-pipelined crossfade flush. Blends base_px (new frame) and
+ * overlay_px (captured snapshot, or NULL for solid black fallback) at alpha
+ * (0..256) directly into the async ping-pong SRAM DMA band buffer without
+ * mutating base_px or allocating a second full-screen PSRAM buffer. */
+void lume_display_flush_rgb565_blend(const uint16_t *base_px,
+                                     const uint16_t *overlay_px,
+                                     int32_t stride,
+                                     int32_t x0, int32_t y0,
+                                     int32_t x1, int32_t y1,
+                                     int32_t alpha)
+{
+    if (alpha <= 0) {
+        lume_display_flush_rgb565_rect(base_px, stride, x0, y0, x1, y1);
+        return;
+    }
+    if (alpha >= 256 && overlay_px != NULL) {
+        lume_display_flush_rgb565_rect(overlay_px, stride, x0, y0, x1, y1);
+        return;
+    }
+    if (s_io == NULL || base_px == NULL || stride <= 0 ||
+        s_render_buf[0] == NULL || s_render_buf[1] == NULL || s_render_buf_px <= 0) {
+        return;
+    }
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > LCD_H_RES) x1 = LCD_H_RES;
+    if (y1 > LCD_V_RES) y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    x0 &= ~1;
+    y0 &= ~1;
+    x1 = (x1 + 1) & ~1;
+    y1 = (y1 + 1) & ~1;
+    if (x1 > LCD_H_RES) x1 = LCD_H_RES;
+    if (y1 > LCD_V_RES) y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const int32_t rw = x1 - x0;
+    int32_t band_rows = s_render_buf_px / rw;
+    if (band_rows > LCD_V_RES) band_rows = LCD_V_RES;
+    band_rows &= ~1;
+    if (band_rows < 2) band_rows = 2;
+
+    for (int32_t y = y0; y < y1; y += band_rows) {
+        int32_t rows = y1 - y < band_rows ? y1 - y : band_rows;
+        int32_t px1 = x0 + LUME_LCD_COLUMN_OFFSET;
+        int32_t px2 = x1 - 1 + LUME_LCD_COLUMN_OFFSET;
+        int32_t py1 = y;
+        int32_t py2 = y + rows - 1;
+        size_t count = (size_t)rw * (size_t)rows;
+        uint16_t *buf = s_render_buf[s_render_buf_idx];
+        if (x0 == 0 && rw == stride) {
+            size_t ofs = (size_t)y * (size_t)stride;
+            lume_render_output_blend_swap(buf, base_px + ofs,
+                                          overlay_px ? overlay_px + ofs : NULL,
+                                          count, alpha);
+        } else {
+            for (int32_t r = 0; r < rows; r++) {
+                size_t ofs = (size_t)(y + r) * (size_t)stride + (size_t)x0;
+                lume_render_output_blend_swap(buf + (size_t)r * (size_t)rw,
+                                              base_px + ofs,
+                                              overlay_px ? overlay_px + ofs : NULL,
+                                              (size_t)rw, alpha);
+            }
+        }
+        const uint8_t col[4] = {(uint8_t)(px1 >> 8), (uint8_t)px1,
+                                (uint8_t)(px2 >> 8), (uint8_t)px2};
+        const uint8_t row[4] = {(uint8_t)(py1 >> 8), (uint8_t)py1,
+                                (uint8_t)(py2 >> 8), (uint8_t)py2};
+        esp_err_t err = esp_lcd_panel_io_tx_param(
+            s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
+        if (err == ESP_OK) {
+            err = esp_lcd_panel_io_tx_param(
+                s_io, qspi_cmd(LCD_CMD_RASET, QSPI_OP_WRITE_CMD), row, sizeof(row));
+        }
+        if (err == ESP_OK) {
+            s_render_dma_inflight = true;
+            err = esp_lcd_panel_io_tx_color(
+                s_io, qspi_cmd(LCD_CMD_RAMWR, QSPI_OP_WRITE_COLOR),
+                buf, count * (LCD_BPP / 8));
+            if (err == ESP_OK) {
+                s_render_buf_idx ^= 1u;
+            } else {
+                s_render_dma_inflight = false;
+            }
+        }
+#if CONFIG_LUME_PERF_PROFILE
+        lume_perf_flush_count(3);
+#endif
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "render QSPI blend flush failed at y=%d: %s",
+                     (int)y, esp_err_to_name(err));
+            return;
+        }
+    }
 }

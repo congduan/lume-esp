@@ -33,5 +33,17 @@ void lume_render_output_set_sinks(lume_press_sink_fn press,
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),
                                void (*flush)(const uint16_t *, int32_t,
                                              int32_t, int32_t, int32_t, int32_t));
+typedef void (*lume_render_blend_flush_fn)(const uint16_t *base_px,
+                                           const uint16_t *overlay_px,
+                                           int32_t stride,
+                                           int32_t x0, int32_t y0,
+                                           int32_t x1, int32_t y1,
+                                           int32_t alpha);
+void lume_render_output_set_transition_sink(lume_transition_sink_fn fn);
+void lume_render_output_set_blend_flush(lume_render_blend_flush_fn fn);
+/* Forwarded to lume_render_blend_swap_rgb565 so lume-board needs no extra include. */
+void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
+                                   const uint16_t *overlay, size_t count,
+                                   int32_t alpha);
 /* Called on the render task for an RGB565 screenshot, including PAUS windows. */
 bool lume_render_output_copy_frame(void *dst, size_t bytes);

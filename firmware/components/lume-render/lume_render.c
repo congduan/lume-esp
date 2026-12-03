@@ -366,3 +366,315 @@ void lume_render_execute(lume_draw_list_t *list, uint16_t *pixels,
 {
     lume_render_execute_clipped(list, pixels, width, height, stride, NULL);
 }
+
+/* ---------------- r291: RGB565 alpha/256 blend + crossfade FSM ---------------- */
+
+static inline uint16_t blend_bswap16(uint16_t v)
+{
+    return (uint16_t)((v << 8) | (v >> 8));
+}
+
+static inline void copy_swap_words(uint16_t *dst, const uint16_t *src, size_t count)
+{
+    size_t i = 0;
+    if ((((uintptr_t)dst | (uintptr_t)src) & 3u) == 0) {
+        uint32_t *d32 = (uint32_t *)dst;
+        const uint32_t *s32 = (const uint32_t *)src;
+        size_t pairs = count >> 1;
+        for (size_t p = 0; p < pairs; p++) {
+            uint32_t v = s32[p];
+            d32[p] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+        }
+        i = pairs << 1;
+    }
+    for (; i < count; i++) dst[i] = blend_bswap16(src[i]);
+}
+
+/* Bit-exact match to lume_raster_blend():
+ *   out_c = (src_c * a + dst_c * (256 - a) + 128) >> 8
+ * R (5-bit) and B (5-bit) are packed at bits [20:16] and [4:0] (11-bit gap)
+ * so both channels multiply and round without carry interference in 32 bits. */
+static inline uint16_t blend_rgb565_px(uint16_t src, uint16_t dst, uint32_t a)
+{
+    if (src == dst) return dst;
+    uint32_t ia = 256u - a;
+    uint32_t s_rb = ((uint32_t)(src & 0xF800u) << 5) | (src & 0x001Fu);
+    uint32_t d_rb = ((uint32_t)(dst & 0xF800u) << 5) | (dst & 0x001Fu);
+    uint32_t rb = s_rb * a + d_rb * ia + 0x00800080u;
+    uint32_t g = ((uint32_t)(src & 0x07E0u) * a +
+                  (uint32_t)(dst & 0x07E0u) * ia + (128u << 5)) >> 8;
+    return (uint16_t)(((rb >> 13) & 0xF800u) | (g & 0x07E0u) | ((rb >> 8) & 0x001Fu));
+}
+
+/* Specialised black overlay (src == 0x0000): out_c = (dst_c * ia + 128) >> 8. */
+static inline uint16_t blend_rgb565_black_px(uint16_t dst, uint32_t ia)
+{
+    if (dst == 0u) return 0u;
+    uint32_t d_rb = ((uint32_t)(dst & 0xF800u) << 5) | (dst & 0x001Fu);
+    uint32_t rb = d_rb * ia + 0x00800080u;
+    uint32_t g = ((uint32_t)(dst & 0x07E0u) * ia + (128u << 5)) >> 8;
+    return (uint16_t)(((rb >> 13) & 0xF800u) | (g & 0x07E0u) | ((rb >> 8) & 0x001Fu));
+}
+
+static __attribute__((noinline)) uint32_t blend_pair_slow(
+    uint32_t bv, uint32_t sv, uint32_t a)
+{
+    if (bv == sv) return bv;
+    uint16_t p0 = blend_rgb565_px((uint16_t)sv, (uint16_t)bv, a);
+    uint16_t p1 = blend_rgb565_px((uint16_t)(sv >> 16), (uint16_t)(bv >> 16), a);
+    return ((uint32_t)p1 << 16) | p0;
+}
+
+static __attribute__((noinline)) uint32_t blend_black_pair_slow(
+    uint32_t bv, uint32_t ia)
+{
+    uint16_t p0 = blend_rgb565_black_px((uint16_t)bv, ia);
+    uint16_t p1 = blend_rgb565_black_px((uint16_t)(bv >> 16), ia);
+    return ((uint32_t)p1 << 16) | p0;
+}
+
+static __attribute__((noinline)) uint32_t blend_swap_pair_slow(
+    uint32_t bv, uint32_t sv, uint32_t a)
+{
+    if (bv == sv) {
+        return ((bv & 0x00FF00FFu) << 8) | ((bv >> 8) & 0x00FF00FFu);
+    }
+    uint16_t p0 = blend_rgb565_px((uint16_t)sv, (uint16_t)bv, a);
+    uint16_t p1 = blend_rgb565_px((uint16_t)(sv >> 16), (uint16_t)(bv >> 16), a);
+    return ((uint32_t)blend_bswap16(p1) << 16) | blend_bswap16(p0);
+}
+
+static __attribute__((noinline)) uint32_t blend_swap_black_pair_slow(
+    uint32_t bv, uint32_t ia)
+{
+    uint16_t p0 = blend_rgb565_black_px((uint16_t)bv, ia);
+    uint16_t p1 = blend_rgb565_black_px((uint16_t)(bv >> 16), ia);
+    return ((uint32_t)blend_bswap16(p1) << 16) | blend_bswap16(p0);
+}
+
+void lume_render_blend_rgb565(uint16_t *dst, const uint16_t *base,
+                              const uint16_t *overlay, size_t count,
+                              int32_t alpha)
+{
+    if (!dst || !base || count == 0) return;
+    if (alpha <= 0) {
+        if (dst != base) memcpy(dst, base, count * sizeof(uint16_t));
+        return;
+    }
+    if (alpha >= 256) {
+        if (overlay) {
+            if (dst != overlay) memcpy(dst, overlay, count * sizeof(uint16_t));
+        } else {
+            memset(dst, 0, count * sizeof(uint16_t));
+        }
+        return;
+    }
+    uint32_t a = (uint32_t)alpha;
+    size_t i = 0;
+    if (!overlay) {
+        uint32_t ia = 256u - a;
+        if ((((uintptr_t)dst | (uintptr_t)base) & 3u) == 0 && count >= 2) {
+            uint32_t *d32 = (uint32_t *)dst;
+            const uint32_t *b32 = (const uint32_t *)base;
+            size_t pairs = count >> 1;
+            uint32_t prev_bv = 0u, prev_out = 0u;
+            for (size_t p = 0; p < pairs; p++) {
+                uint32_t bv = b32[p];
+                if (bv != prev_bv) {
+                    prev_bv = bv;
+                    prev_out = blend_black_pair_slow(bv, ia);
+                }
+                d32[p] = prev_out;
+            }
+            i = pairs << 1;
+        }
+        for (; i < count; i++) dst[i] = blend_rgb565_black_px(base[i], ia);
+        return;
+    }
+    if ((((uintptr_t)dst | (uintptr_t)base | (uintptr_t)overlay) & 3u) == 0 && count >= 2) {
+        uint32_t *d32 = (uint32_t *)dst;
+        const uint32_t *b32 = (const uint32_t *)base;
+        const uint32_t *s32 = (const uint32_t *)overlay;
+        size_t pairs = count >> 1;
+        uint32_t prev_bv = ~b32[0], prev_sv = s32[0], prev_out = 0u;
+        for (size_t p = 0; p < pairs; p++) {
+            uint32_t bv = b32[p];
+            uint32_t sv = s32[p];
+            if (bv != prev_bv || sv != prev_sv) {
+                prev_bv = bv;
+                prev_sv = sv;
+                prev_out = blend_pair_slow(bv, sv, a);
+            }
+            d32[p] = prev_out;
+        }
+        i = pairs << 1;
+    }
+    for (; i < count; i++) dst[i] = blend_rgb565_px(overlay[i], base[i], a);
+}
+
+void lume_render_blend_swap_rgb565(uint16_t *dst_swapped, const uint16_t *base,
+                                   const uint16_t *overlay, size_t count,
+                                   int32_t alpha)
+{
+    if (!dst_swapped || !base || count == 0) return;
+    if (alpha <= 0) {
+        copy_swap_words(dst_swapped, base, count);
+        return;
+    }
+    if (alpha >= 256) {
+        if (overlay) copy_swap_words(dst_swapped, overlay, count);
+        else memset(dst_swapped, 0, count * sizeof(uint16_t));
+        return;
+    }
+    uint32_t a = (uint32_t)alpha;
+    size_t i = 0;
+    if (!overlay) {
+        uint32_t ia = 256u - a;
+        if ((((uintptr_t)dst_swapped | (uintptr_t)base) & 3u) == 0 && count >= 2) {
+            uint32_t *o32 = (uint32_t *)dst_swapped;
+            const uint32_t *b32 = (const uint32_t *)base;
+            size_t pairs = count >> 1;
+            uint32_t prev_bv = 0u, prev_out = 0u;
+            for (size_t p = 0; p < pairs; p++) {
+                uint32_t bv = b32[p];
+                if (bv != prev_bv) {
+                    prev_bv = bv;
+                    prev_out = blend_swap_black_pair_slow(bv, ia);
+                }
+                o32[p] = prev_out;
+            }
+            i = pairs << 1;
+        }
+        for (; i < count; i++) {
+            dst_swapped[i] = blend_bswap16(blend_rgb565_black_px(base[i], ia));
+        }
+        return;
+    }
+    if ((((uintptr_t)dst_swapped | (uintptr_t)base | (uintptr_t)overlay) & 3u) == 0 && count >= 2) {
+        uint32_t *o32 = (uint32_t *)dst_swapped;
+        const uint32_t *b32 = (const uint32_t *)base;
+        const uint32_t *s32 = (const uint32_t *)overlay;
+        size_t pairs = count >> 1;
+        uint32_t prev_bv = ~b32[0], prev_sv = s32[0], prev_out = 0u;
+        for (size_t p = 0; p < pairs; p++) {
+            uint32_t bv = b32[p];
+            uint32_t sv = s32[p];
+            if (bv != prev_bv || sv != prev_sv) {
+                prev_bv = bv;
+                prev_sv = sv;
+                prev_out = blend_swap_pair_slow(bv, sv, a);
+            }
+            o32[p] = prev_out;
+        }
+        i = pairs << 1;
+    }
+    for (; i < count; i++) {
+        dst_swapped[i] = blend_bswap16(blend_rgb565_px(overlay[i], base[i], a));
+    }
+}
+
+void lume_trans_init(lume_transition_t *t, int32_t duration_ms, int32_t fallback_ms)
+{
+    if (!t) return;
+    memset(t, 0, sizeof(*t));
+    t->duration_us = duration_ms > 0 ? (int64_t)duration_ms * 1000LL : 0;
+    t->fallback_dur_us = fallback_ms > 0 ? (int64_t)fallback_ms * 1000LL : 500000LL;
+}
+
+int lume_trans_on_cover(lume_transition_t *t, int64_t now_us, int has_snapshot)
+{
+    if (!t) return 1;
+    if (has_snapshot) {
+        t->state = LUME_TRANS_HOLD_SNAP;
+        t->has_snapshot = 1;
+        t->alpha = 256;
+        t->from_alpha = 256;
+        t->start_us = now_us;
+        t->fallback_us = now_us + t->fallback_dur_us;
+        t->frames = 0;
+        return 1;
+    }
+    if (t->state == LUME_TRANS_HOLD_SNAP || t->state == LUME_TRANS_HOLD_BLACK) {
+        t->state = LUME_TRANS_HOLD_BLACK;
+        t->has_snapshot = 0;
+        t->alpha = 256;
+        t->fallback_us = now_us + t->fallback_dur_us;
+        return 1;
+    }
+    int32_t cur = (t->state == LUME_TRANS_IDLE) ? 0 : t->alpha;
+    if (cur < 0) cur = 0;
+    if (cur > 256) cur = 256;
+    t->has_snapshot = 0;
+    if (cur >= 256 || t->duration_us <= 0) {
+        t->state = LUME_TRANS_HOLD_BLACK;
+        t->alpha = 256;
+        t->fallback_us = now_us + t->fallback_dur_us;
+        return 1;
+    }
+    t->state = LUME_TRANS_COVER_BLACK;
+    t->from_alpha = cur;
+    t->alpha = cur;
+    t->start_us = now_us;
+    t->frames = 0;
+    return 0;
+}
+
+int lume_trans_on_firstframe(lume_transition_t *t, int64_t now_us)
+{
+    if (!t || t->state == LUME_TRANS_IDLE) return 0;
+    t->from_alpha = t->alpha > 0 ? t->alpha : 256;
+    t->state = LUME_TRANS_REVEAL;
+    t->start_us = now_us;
+    t->frames = 0;
+    return 1;
+}
+
+lume_trans_step_t lume_trans_step(lume_transition_t *t, int64_t now_us,
+                                  int *out_fallback_fired)
+{
+    if (out_fallback_fired) *out_fallback_fired = 0;
+    if (!t || t->state == LUME_TRANS_IDLE) return LUME_TRANS_STEP_NONE;
+    if (t->state == LUME_TRANS_HOLD_SNAP || t->state == LUME_TRANS_HOLD_BLACK) {
+        if (now_us < t->fallback_us) return LUME_TRANS_STEP_HOLD_WAIT;
+        if (out_fallback_fired) *out_fallback_fired = 1;
+        lume_trans_on_firstframe(t, now_us);
+    }
+    if (t->state == LUME_TRANS_COVER_BLACK) {
+        int64_t elapsed = now_us - t->start_us;
+        if (elapsed < 0) elapsed = 0;
+        if (t->duration_us <= 0 || elapsed >= t->duration_us) {
+            t->alpha = 256;
+            t->state = LUME_TRANS_HOLD_BLACK;
+            t->fallback_us = now_us + t->fallback_dur_us;
+            return LUME_TRANS_STEP_COVER_DONE;
+        }
+        int32_t a = t->from_alpha +
+                    (int32_t)(((int64_t)(256 - t->from_alpha) * elapsed) / t->duration_us);
+        if (a < 0) a = 0;
+        if (a > 255) a = 255;
+        t->alpha = a;
+        t->frames++;
+        return LUME_TRANS_STEP_BLEND_FRAME;
+    }
+    if (t->state == LUME_TRANS_REVEAL) {
+        int64_t elapsed = now_us - t->start_us;
+        if (elapsed < 0) elapsed = 0;
+        if (t->duration_us <= 0 || elapsed >= t->duration_us) {
+            t->alpha = 0;
+            t->state = LUME_TRANS_IDLE;
+            return LUME_TRANS_STEP_REVEAL_DONE;
+        }
+        int32_t a = t->from_alpha -
+                    (int32_t)(((int64_t)t->from_alpha * elapsed) / t->duration_us);
+        if (a <= 0) {
+            t->alpha = 0;
+            t->state = LUME_TRANS_IDLE;
+            return LUME_TRANS_STEP_REVEAL_DONE;
+        }
+        if (a > 255) a = 255;
+        t->alpha = a;
+        t->frames++;
+        return LUME_TRANS_STEP_BLEND_FRAME;
+    }
+    return LUME_TRANS_STEP_NONE;
+}

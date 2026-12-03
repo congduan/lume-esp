@@ -28,9 +28,16 @@
 #define OUT_FRAME_W     LUME_LCD_H_RES
 #define OUT_FRAME_H     LUME_LCD_V_RES
 #define OUT_FRAME_PX    (OUT_FRAME_W * OUT_FRAME_H)
+#define OUT_FRAME_BYTES ((size_t)OUT_FRAME_PX * sizeof(uint16_t))
 #define OUT_BG_COLOR    0x0B1E3Fu   /* same screen background as the LVGL path */
 #define OUT_WHITE       0xFFFFu
 #define OUT_CANVAS_CAP  ((size_t)OUT_FRAME_W * OUT_FRAME_H * 2u)
+#ifndef CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS
+#define CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS 16
+#endif
+#ifndef LUME_SNAPSHOT_FORCE_FAIL
+#define LUME_SNAPSHOT_FORCE_FAIL 0
+#endif
 
 typedef struct {
     lume_layout_node_t node;
@@ -78,6 +85,12 @@ static lume_gesture_sink_fn s_gesture;
 static lume_scroll_sink_fn s_scroll;
 static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t, int32_t, int32_t, int32_t);
+static lume_render_blend_flush_fn s_blend_flush;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+static lume_transition_sink_fn s_transition_sink;
+static lume_transition_t s_trans;
+static uint16_t *s_snap_buf;
+#endif
 static bool s_dirty, s_hit_dirty, s_force_commit;
 static bool s_frame_valid, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
@@ -87,9 +100,34 @@ static int64_t s_m3_last_us;
 #endif
 static size_t s_canvas_bytes, s_heap_before, s_heap_after;
 
+void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
+                                   const uint16_t *overlay, size_t count,
+                                   int32_t alpha)
+{
+    lume_render_blend_swap_rgb565(dst_swapped, base, overlay, count, alpha);
+}
+
 bool lume_render_output_copy_frame(void *dst, size_t bytes)
 {
-    if (!dst || !s_pool || !s_frame_valid || bytes < sizeof(s_pool->frame)) return false;
+    if (!dst || !s_pool || bytes < sizeof(s_pool->frame)) return false;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    if (s_trans.state == LUME_TRANS_HOLD_SNAP && s_snap_buf != NULL) {
+        memcpy(dst, s_snap_buf, sizeof(s_pool->frame));
+        return true;
+    }
+    if (s_trans.state == LUME_TRANS_HOLD_BLACK) {
+        memset(dst, 0, sizeof(s_pool->frame));
+        return true;
+    }
+    if ((s_trans.state == LUME_TRANS_REVEAL || s_trans.state == LUME_TRANS_COVER_BLACK) &&
+        s_frame_valid) {
+        lume_render_blend_rgb565((uint16_t *)dst, s_pool->frame,
+                                 s_trans.has_snapshot ? s_snap_buf : NULL,
+                                 OUT_FRAME_PX, s_trans.alpha);
+        return true;
+    }
+#endif
+    if (!s_frame_valid) return false;
     memcpy(dst, s_pool->frame, sizeof(s_pool->frame));
     return true;
 }
@@ -182,7 +220,67 @@ void lume_render_output_init(void)
     s_full_dirty = true;
     s_layout_dirty = true;
     lume_damage_reset(&s_pending_damage);
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    lume_trans_init(&s_trans, CONFIG_LUME_APP_TRANSITION_MS, 500);
+#endif
 }
+
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+/* r291: native snapshot crossfade. Captures the currently visible front buffer
+ * into a single per-switch PSRAM buffer (480x480x2 = 460,800 B) and immediately
+ * signals COVERED so the engine can tear down and boot the new app with zero
+ * black flash. On allocation failure or invalid frame, degrades automatically
+ * to the r46 black fade-in/fade-out path. */
+static void transition_start_cover(void)
+{
+    int has_snap = 0;
+    if (!s_frame_valid && s_trans.state != LUME_TRANS_HOLD_SNAP) {
+        ESP_LOGW(TAG, "transition: snapshot failed (no rendered frame) -> black fallback");
+    } else if (LUME_SNAPSHOT_FORCE_FAIL) {
+        ESP_LOGW(TAG, "transition: snapshot failed (forced test hook) -> black fallback");
+    } else {
+        if (s_snap_buf == NULL) {
+            s_snap_buf = (uint16_t *)heap_caps_malloc(OUT_FRAME_BYTES, MALLOC_CAP_SPIRAM);
+        }
+        if (s_snap_buf == NULL) {
+            ESP_LOGW(TAG, "transition: snapshot failed (PSRAM alloc %u) -> black fallback",
+                     (unsigned)OUT_FRAME_BYTES);
+        } else {
+            if (s_trans.state == LUME_TRANS_REVEAL) {
+                /* Interrupted mid-crossfade: capture the blended pixels on screen. */
+                lume_render_blend_rgb565(s_snap_buf, s_pool->frame,
+                                         s_trans.has_snapshot ? s_snap_buf : NULL,
+                                         OUT_FRAME_PX, s_trans.alpha);
+            } else if (s_trans.state == LUME_TRANS_COVER_BLACK) {
+                lume_render_blend_rgb565(s_snap_buf, s_pool->frame, NULL,
+                                         OUT_FRAME_PX, s_trans.alpha);
+            } else if (s_trans.state == LUME_TRANS_HOLD_BLACK) {
+                memset(s_snap_buf, 0, OUT_FRAME_BYTES);
+            } else if (s_trans.state != LUME_TRANS_HOLD_SNAP) {
+                memcpy(s_snap_buf, s_pool->frame, OUT_FRAME_BYTES);
+            }
+            has_snap = 1;
+            ESP_LOGI(TAG, "transition: snapshot taken %ux%u (%u bytes)",
+                     (unsigned)OUT_FRAME_W, (unsigned)OUT_FRAME_H,
+                     (unsigned)OUT_FRAME_BYTES);
+        }
+    }
+    if (!has_snap && s_snap_buf != NULL) {
+        heap_caps_free(s_snap_buf);
+        s_snap_buf = NULL;
+    }
+    int covered_now = lume_trans_on_cover(&s_trans, esp_timer_get_time(), has_snap);
+    ESP_LOGI(TAG, "transition: overlay created (%dx%d) %s",
+             OUT_FRAME_W, OUT_FRAME_H, has_snap ? "snapshot" : "black");
+    if (covered_now) {
+        if (s_transition_sink) s_transition_sink();
+        ESP_LOGI(TAG, "transition: covered (%s)",
+                 has_snap ? "snapshot ready" : "fade-in done");
+    } else {
+        s_force_commit = true;
+    }
+}
+#endif
 
 /* ---------------- wire record -> retained node model ---------------- */
 
@@ -575,9 +673,20 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
             break;
         }
         case LUME_OP_FIRSTFRAME:
+            lume_perf_switch_firstframe((int64_t)m->token);
             s_dirty = true;
             s_force_commit = true;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+            if (lume_trans_on_firstframe(&s_trans, esp_timer_get_time())) {
+                s_full_dirty = true;
+            }
+#endif
             break;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+        case LUME_OP_TRANSITION_COVER:
+            transition_start_cover();
+            break;
+#endif
         default: break;
     }
 }
@@ -711,22 +820,10 @@ static void add_subtree(int32_t parent_idx, uint16_t parent_id)
     }
 }
 
-void lume_render_output_commit(void)
+/* Solve layout if needed, collect multi-rect damage, and rasterise damaged
+ * rects into s_pool->frame. Returns the CO5300-aligned damage set. */
+static lume_damage_t render_update_scene(void)
 {
-    if (s_pool == NULL) return;
-    if (!s_dirty) return;
-    int64_t now_us = esp_timer_get_time();
-    if (!s_force_commit && s_last_commit_us != 0 &&
-        (now_us - s_last_commit_us) < (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL) {
-        return;
-    }
-    s_dirty = false;
-    s_force_commit = false;
-    s_last_commit_us = now_us;
-#if CONFIG_LUME_PERF_PROFILE
-    int64_t t_start = now_us;
-#endif
-
     lume_layout_tree_t *t = &s_tree;
     if (!s_frame_valid || s_layout_dirty || s_hit_dirty) {
         lume_layout_node_t root;
@@ -826,11 +923,11 @@ void lume_render_output_commit(void)
         }
     }
     s_frame_valid = true;
-    if (frame_damage.count == 0) return;
+    if (frame_damage.count == 0) return frame_damage;
 
     /* Align every damage rect to CO5300 2-pixel window boundaries and re-coalesce. */
     lume_damage_align2(&frame_damage, OUT_FRAME_W, OUT_FRAME_H);
-    if (frame_damage.count == 0) return;
+    if (frame_damage.count == 0) return frame_damage;
 
     s_list.count = 0;
     s_list.dirty = (lume_render_dirty_t){0};
@@ -854,6 +951,106 @@ void lume_render_output_commit(void)
         lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
                                     OUT_FRAME_W, clip);
     }
+    return frame_damage;
+}
+
+void lume_render_output_commit(void)
+{
+    if (s_pool == NULL) return;
+    int64_t now_us = esp_timer_get_time();
+
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    if (lume_trans_is_active(&s_trans)) {
+        if (s_trans.state == LUME_TRANS_HOLD_SNAP ||
+            s_trans.state == LUME_TRANS_HOLD_BLACK) {
+            if (now_us < s_trans.fallback_us) return;
+            ESP_LOGW(TAG, "transition: 500ms first-frame fallback -> reveal");
+            lume_trans_on_firstframe(&s_trans, now_us);
+            s_dirty = true;
+            s_full_dirty = true;
+            s_force_commit = true;
+        }
+        int64_t period_us = (int64_t)CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS * 1000LL;
+        if (!s_force_commit && s_last_commit_us != 0 &&
+            (now_us - s_last_commit_us) < period_us) {
+            return;
+        }
+        s_force_commit = false;
+        s_last_commit_us = now_us;
+#if CONFIG_LUME_PERF_PROFILE
+        int64_t t_start = now_us;
+#endif
+        if (s_dirty || !s_frame_valid || s_full_dirty) {
+            s_dirty = false;
+            (void)render_update_scene();
+        }
+        int fb_fired = 0;
+        lume_trans_step_t step = lume_trans_step(&s_trans, esp_timer_get_time(), &fb_fired);
+#if CONFIG_LUME_PERF_PROFILE
+        int64_t t_pre_flush = lume_perf_now();
+        int32_t log_alpha = s_trans.alpha;
+#endif
+        if (step == LUME_TRANS_STEP_BLEND_FRAME) {
+            if (s_blend_flush) {
+                s_blend_flush(s_pool->frame, s_trans.has_snapshot ? s_snap_buf : NULL,
+                              OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H, s_trans.alpha);
+            } else if (s_flush) {
+                s_flush(s_pool->frame, OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H);
+            }
+        } else if (step == LUME_TRANS_STEP_COVER_DONE) {
+            if (s_blend_flush) {
+                s_blend_flush(s_pool->frame, NULL, OUT_FRAME_W,
+                              0, 0, OUT_FRAME_W, OUT_FRAME_H, 256);
+            }
+            if (s_transition_sink) s_transition_sink();
+            ESP_LOGI(TAG, "transition: covered (fade-in done)");
+        } else if (step == LUME_TRANS_STEP_REVEAL_DONE) {
+            if (s_flush) {
+                s_flush(s_pool->frame, OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H);
+            }
+            ESP_LOGI(TAG, "transition: revealed (overlay removed, frames=%u, mode=%s)",
+                     (unsigned)s_trans.frames, s_trans.has_snapshot ? "snapshot" : "black");
+            if (s_snap_buf != NULL) {
+                heap_caps_free(s_snap_buf);
+                s_snap_buf = NULL;
+                ESP_LOGI(TAG, "transition: snapshot buffer released");
+            }
+            s_trans.has_snapshot = 0;
+        }
+#if CONFIG_LUME_PERF_PROFILE
+        if (step == LUME_TRANS_STEP_BLEND_FRAME ||
+            step == LUME_TRANS_STEP_COVER_DONE ||
+            step == LUME_TRANS_STEP_REVEAL_DONE) {
+            int64_t t_end = lume_perf_now();
+            uint32_t frame_us = (uint32_t)(t_end - t_start);
+            uint32_t flush_us = (uint32_t)(t_end - t_pre_flush);
+            uint32_t dt_us = s_m3_last_us ? (uint32_t)(t_end - s_m3_last_us) : 0;
+            s_m3_last_us = t_end;
+            lume_perf_add(LUME_PERF_RENDER, t_pre_flush - t_start);
+            lume_perf_add(LUME_PERF_FLUSH, flush_us);
+            lume_perf_frame();
+            ESP_LOGI("lume-perf", "M3 frame_us=%u flush_us=%u px=%u dt_us=%u trans_alpha=%d",
+                     (unsigned)frame_us, (unsigned)flush_us,
+                     (unsigned)OUT_FRAME_PX, (unsigned)dt_us, (int)log_alpha);
+        }
+#endif
+        return;
+    }
+#endif
+
+    if (!s_dirty) return;
+    if (!s_force_commit && s_last_commit_us != 0 &&
+        (now_us - s_last_commit_us) < (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL) {
+        return;
+    }
+    s_dirty = false;
+    s_force_commit = false;
+    s_last_commit_us = now_us;
+#if CONFIG_LUME_PERF_PROFILE
+    int64_t t_start = now_us;
+#endif
+    lume_damage_t frame_damage = render_update_scene();
+    if (frame_damage.count == 0) return;
 #if CONFIG_LUME_PERF_PROFILE
     int64_t t_pre_flush = lume_perf_now();
     uint32_t dirty_px = 0;
@@ -889,7 +1086,24 @@ void lume_render_output_invalidate_all(void)
 
 uint32_t lume_render_output_next_wait_ms(void)
 {
-    if (s_pool == NULL || !s_dirty) return UINT32_MAX;
+    if (s_pool == NULL) return UINT32_MAX;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    if (lume_trans_is_animating(&s_trans)) {
+        if (s_force_commit || s_last_commit_us == 0) return 0;
+        int64_t period_us = (int64_t)CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS * 1000LL;
+        int64_t elapsed = esp_timer_get_time() - s_last_commit_us;
+        if (elapsed >= period_us) return 0;
+        int64_t rem_ms = (period_us - elapsed + 999LL) / 1000LL;
+        return rem_ms > 0 ? (uint32_t)rem_ms : 1u;
+    }
+    if (s_trans.state == LUME_TRANS_HOLD_SNAP || s_trans.state == LUME_TRANS_HOLD_BLACK) {
+        int64_t rem_us = s_trans.fallback_us - esp_timer_get_time();
+        if (rem_us <= 0) return 0;
+        int64_t rem_ms = (rem_us + 999LL) / 1000LL;
+        return rem_ms > 0 ? (uint32_t)rem_ms : 1u;
+    }
+#endif
+    if (!s_dirty) return UINT32_MAX;
     if (s_force_commit || s_last_commit_us == 0) return 0;
     int64_t period_us = (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
     int64_t elapsed = esp_timer_get_time() - s_last_commit_us;
@@ -903,6 +1117,13 @@ uint32_t lume_render_output_next_wait_ms(void)
 void lume_render_output_tick(void)
 {
     if (s_pool == NULL || s_read_point == NULL) return;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    if (lume_trans_is_active(&s_trans)) {
+        /* Swallow touch during app-switch transition (same semantics as r46/r252). */
+        memset(&s_ptr, 0, sizeof(s_ptr));
+        return;
+    }
+#endif
     lume_render_point_t p = {0};
     if (s_read_point(&p) != 0) return;
     int kind = -1, cancelled = 0;
@@ -931,6 +1152,20 @@ void lume_render_output_set_sinks(lume_press_sink_fn press,
     s_press = press;
     s_gesture = gesture;
     s_scroll = scroll;
+}
+
+void lume_render_output_set_transition_sink(lume_transition_sink_fn fn)
+{
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+    s_transition_sink = fn;
+#else
+    (void)fn;
+#endif
+}
+
+void lume_render_output_set_blend_flush(lume_render_blend_flush_fn fn)
+{
+    s_blend_flush = fn;
 }
 
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),

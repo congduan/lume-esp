@@ -7,3 +7,14 @@ config LUME_RENDER_ENGINE
         Default stays n to preserve the byte-identical LVGL fallback baseline
         while 4 deferred wire ops (IMAGE_SOURCE, RAYCAST_RENDER,
         CANVAS_SPRITE, CANVAS_PATH) are pending wiring in lume-render.
+
+config LUME_RENDER_TRANSITION_PERIOD_MS
+    int "App-switch transition frame period (ms, 16=60FPS, 33=30FPS)"
+    depends on LUME_RENDER_ENGINE && !LUME_APP_TRANSITION_DISABLE
+    range 8 33
+    default 16
+    help
+        Frame pacing interval in milliseconds during app-switch crossfade
+        transitions under the native Lume renderer. Default 16 ms (~60 FPS)
+        delivers ~12-13 blended frames across the default 200 ms transition
+        window instead of ~6 frames at the 33 ms steady-state cadence.

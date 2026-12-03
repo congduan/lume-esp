@@ -70,4 +70,58 @@ void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
 void lume_render_measure(const lume_font_t *font, const char *utf8,
                          int32_t max_width, lume_text_mode_t mode,
                          int32_t *width, int32_t *height);
+
+/* r291: RGB565 alpha/256 compositing (bit-exact to lume_raster_blend) and
+ * freestanding app-switch crossfade state machine. Compiled only when
+ * CONFIG_LUME_RENDER_ENGINE=y (zero impact on OFF/LVGL builds). */
+void lume_render_blend_rgb565(uint16_t *dst, const uint16_t *base,
+                              const uint16_t *overlay, size_t count,
+                              int32_t alpha);
+void lume_render_blend_swap_rgb565(uint16_t *dst_swapped, const uint16_t *base,
+                                   const uint16_t *overlay, size_t count,
+                                   int32_t alpha);
+
+typedef enum {
+    LUME_TRANS_IDLE = 0,
+    LUME_TRANS_COVER_BLACK, /* snapshot unavailable: fading black 0 -> 256 */
+    LUME_TRANS_HOLD_SNAP,   /* snapshot captured: holding at 256 until FIRSTFRAME */
+    LUME_TRANS_HOLD_BLACK,  /* black cover complete: holding at 256 until FIRSTFRAME */
+    LUME_TRANS_REVEAL,      /* crossfade reveal: overlay alpha from_alpha -> 0 */
+} lume_trans_state_t;
+
+typedef enum {
+    LUME_TRANS_STEP_NONE = 0,    /* idle */
+    LUME_TRANS_STEP_HOLD_WAIT,   /* holding cover while waiting for FIRSTFRAME */
+    LUME_TRANS_STEP_BLEND_FRAME, /* emit blended frame at t->alpha */
+    LUME_TRANS_STEP_COVER_DONE,  /* black fade reached 256 -> signal COVERED */
+    LUME_TRANS_STEP_REVEAL_DONE, /* reveal reached 0 -> emit clean frame & release */
+} lume_trans_step_t;
+
+typedef struct {
+    lume_trans_state_t state;
+    int32_t alpha;
+    int32_t from_alpha;
+    int64_t start_us;
+    int64_t fallback_us;
+    int64_t duration_us;
+    int64_t fallback_dur_us;
+    uint32_t frames;
+    uint8_t has_snapshot;
+} lume_transition_t;
+
+void lume_trans_init(lume_transition_t *t, int32_t duration_ms, int32_t fallback_ms);
+/* Returns 1 when the engine should be signalled COVERED immediately. */
+int lume_trans_on_cover(lume_transition_t *t, int64_t now_us, int has_snapshot);
+/* Returns 1 when a reveal started (0 if idle / cold boot). */
+int lume_trans_on_firstframe(lume_transition_t *t, int64_t now_us);
+lume_trans_step_t lume_trans_step(lume_transition_t *t, int64_t now_us,
+                                  int *out_fallback_fired);
+static inline int lume_trans_is_active(const lume_transition_t *t)
+{
+    return t && t->state != LUME_TRANS_IDLE;
+}
+static inline int lume_trans_is_animating(const lume_transition_t *t)
+{
+    return t && (t->state == LUME_TRANS_REVEAL || t->state == LUME_TRANS_COVER_BLACK);
+}
 #endif
