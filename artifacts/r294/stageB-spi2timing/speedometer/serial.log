@@ -1,0 +1,393 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Dec  3 2026 17:17:04
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00640000
+I (8) boot:  3 storage          Unknown data     01 83 00750000 00100000
+I (8) boot: End of partition table
+I (8) esp_image: segment 0: paddr=00010020 vaddr=3c1c0020 size=955a4h (611748) map
+I (49) esp_image: segment 1: paddr=000a55cc vaddr=3fca0d00 size=05a84h ( 23172) load
+I (51) esp_image: segment 2: paddr=000ab058 vaddr=40374000 size=04fc0h ( 20416) load
+I (53) esp_image: segment 3: paddr=000b0020 vaddr=42000020 size=1b3e54h (1785428) map
+I (173) esp_image: segment 4: paddr=00263e7c vaddr=40378fc0 size=17ca8h ( 97448) load
+I (182) esp_image: segment 5: paddr=0027bb2c vaddr=50000000 size=00020h (    32) load
+I (182) esp_image: segment 6: paddr=0027bb54 vaddr=600fe000 size=00030h (    48) load
+I (187) boot: Loaded app from partition at offset 0x10000
+I (187) boot: Disabling RNG early entropy source...
+I (187) octal_psram: vendor id    : 0x0d (AP)
+I (187) octal_psram: dev id       : 0x01 (generation 2)
+I (187) octal_psram: density      : 0x03 (64 Mbit)
+I (187) octal_psram: good-die     : 0x01 (Pass)
+I (187) octal_psram: Latency      : 0x01 (Fixed)
+I (187) octal_psram: VCC          : 0x00 (1.8V)
+I (187) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (188) octal_psram: BurstType    : 0x00 ( Wrap)
+I (188) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (188) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (188) octal_psram: DriveStrength: 0x00 (1/1)
+I (188) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (188) esp_psram: Found 8MB PSRAM device
+I (188) esp_psram: Speed: 80MHz
+I (194) mmu_psram: Read only data copied and mapped to SPIRAM
+I (208) mmu_psram: Instructions copied and mapped to SPIRAM
+I (208) cpu_start: Multicore app
+I (236) esp_psram: SPI SRAM memory test OK
+I (244) cpu_start: Pro cpu start user code
+I (244) cpu_start: cpu freq: 240000000 Hz
+I (244) app_init: Application information:
+I (244) app_init: Project name:     lume
+I (244) app_init: App version:      v0.5.0-96-g7ade8ce-dirty
+I (244) app_init: Compile time:     Dec  3 2026 17:18:25
+I (244) app_init: ELF file SHA256:  3e364843d...
+I (244) app_init: ESP-IDF:          v5.5.5
+I (244) efuse_init: Min chip rev:     v0.0
+I (244) efuse_init: Max chip rev:     v0.99 
+I (244) efuse_init: Chip rev:         v0.0
+I (244) heap_init: Initializing. RAM available for dynamic allocation:
+I (244) heap_init: At 3FCAD458 len 0003C2B8 (240 KiB): RAM
+I (244) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (245) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (245) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (245) esp_psram: Adding pool of 5760K of PSRAM memory to heap allocator
+I (245) esp_psram: Adding pool of 42K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (245) spi_flash: detected chip: generic
+I (245) spi_flash: flash io: qio
+I (245) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (245) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (245) main_task: Started on CPU0
+I (245) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (245) main_task: Calling app_main()
+I (245) lume: Lume runtime booting...
+I (245) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (256) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1616) lume-display: CO5300 QSPI + Lume display up (480x480 RGB565, 3x19200 B SRAM DMA ring)
+I (1690) lume-touch: checkcode ABCD1234
+I (1692) lume-touch: resolution 480 x 480
+I (1694) lume-touch: chip type 0x0000 project id 0x0000
+I (1694) lume-touch: CST9220 raw touch ready (addr 0x5a)
+I (1695) lume-render-out: PSRAM pool=623756 B (heap 5937388 -> 5298408), frame=480x480 RGB565
+I (1695) lume-ui-bridge: init: queue=384 msgs, on-demand event-driven render loop
+I (1696) lume-board: board init done: CO5300 QSPI + CST9220 + Lume renderer pipeline up
+I (1696) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1696) lume-engine: engine task up (pinned core 1), PSRAM free=5298408 bytes
+I (1696) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1696) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1698) esp_littlefs: mount failed,  (-84). formatting...
+I (1700) lume-ota: WiFi OTA token: 6396764c4125ac0a07cc1fed50291038  (use: lume deploy --host <ip> --token 6396764c4125ac0a07cc1fed50291038)
+I (1700) lume-fs: LittleFS mounted at /lume_fs
+I (1702) main_task: Returned from app_main()
+I (1707) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1716) lume-perf: fps=0 flush=24 tx=26 psram_largest=5111808 psram_free=5139064 psram_min_free=5134980 dma_largest=73728 dma_min_free=106708 lvgl_stack_words=6636 engine_stack_words=0 js_heap=0 js_heap_hwm=0
+I (1718) lume-perf: render n=0 avg_us=0 max_us=0
+I (1718) lume-perf: flush n=0 avg_us=0 max_us=0
+I (1719) lume-perf: drain n=1 avg_us=21076 max_us=21076
+I (1719) lume-perf: eval n=0 avg_us=0 max_us=0
+I (1720) lume-perf: gc n=0 avg_us=0 max_us=0
+I (1728) lume-perf: M3 frame_us=21069 flush_us=23325 raster_us=7448 overlap_us=7114 dma_n=24 px=230400 dt_us=0
+I (1729) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1729) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1730) pp: pp rom version: e7ae62f
+I (1731) net80211: net80211 rom version: e7ae62f
+I (1732) wifi:wifi driver task: 3fcdaf8c, prio:23, stack:6656, core=0
+I (1733) wifi:wifi firmware version: b9f67df
+I (1734) wifi:wifi certification version: v7.0
+I (1734) wifi:config NVS flash: enabled
+I (1734) wifi:config nano formatting: disabled
+I (1735) wifi:Init data frame dynamic rx buffer num: 32
+I (1735) wifi:Init static rx mgmt buffer num: 5
+I (1736) wifi:Init management short buffer num: 32
+I (1736) wifi:Init dynamic tx buffer num: 32
+I (1737) wifi:Init static tx FG buffer num: 2
+I (1737) wifi:Init static rx buffer size: 1600
+I (1738) wifi:Init static rx buffer num: 10
+I (1738) wifi:Init dynamic rx buffer num: 32
+I (1739) wifi_init: rx ba win: 6
+I (1739) wifi_init: accept mbox: 6
+I (1739) wifi_init: tcpip mbox: 32
+I (1739) wifi_init: udp mbox: 6
+I (1740) wifi_init: tcp mbox: 6
+I (1740) wifi_init: tcp tx win: 5760
+I (1740) wifi_init: tcp rx win: 5760
+I (1740) wifi_init: tcp mss: 1440
+I (1741) wifi:Set ps type: 0, coexist: 0
+
+I (1741) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1742) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+I (1745) phy: error: pll_cal exceeds 2ms!!!
+I (1748) phy: error: pll_cal exceeds 2ms!!!
+I (1751) phy: error: pll_cal exceeds 2ms!!!
+I (1757) phy: error: pll_cal exceeds 2ms!!!
+I (1761) phy: error: pll_cal exceeds 2ms!!!
+I (1765) phy: error: pll_cal exceeds 2ms!!!
+I (1766) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+I (1768) wifi:mode : sta (44:1b:f6:75:dc:e0)
+I (1769) wifi:enable tsf
+I (1769) lume-net: WiFi station up (WPA2-PSK only; handlers on sys_evt/core0, engine task core1; WiFi IRAM opts disabled)
+I (1770) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1873) lume-engine: script cache '<lume-prelude>': compiled 118918 bytes total (118902 body), qjs 0.18.0, src hash 0x34f01d3d
+I (1896) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1898) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (1901) lume-perf: M3 frame_us=592 flush_us=1714 raster_us=531 overlap_us=272 dma_n=2 px=16900 dt_us=183919
+I (1903) lume-engine: app eval ok; entering event loop
+I (1904) lume-perf: alloc.net=359408 alloc.live=129
+I (1932) lume-perf: M3 frame_us=22571 flush_us=23311 raster_us=10234 overlap_us=8380 dma_n=24 px=230400 dt_us=25803
+[script] t=2.500s serial-file (3917 bytes)
+I (2666) lume-engine: engine recv RELOAD -> recycle runtime
+I (2668) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2669) lume-render-out: transition: overlay created (480x480) snapshot
+I (2670) lume-render-out: transition: covered (snapshot ready)
+I (2679) lume-engine: runtime up; eval app '<embedded-demo>' (3905 bytes)
+I (2723) lume-perf: fps=3 flush=26 tx=30 psram_largest=3932160 psram_free=4005452 psram_min_free=4000456 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3728 engine_stack_words=12640 js_heap=268993 js_heap_hwm=268993
+I (2725) lume-perf: render n=3 avg_us=6071 max_us=10234
+I (2725) lume-perf: flush n=3 avg_us=16116 max_us=23325
+I (2726) lume-perf: drain n=80 avg_us=473 max_us=22580
+I (2727) lume-perf: eval n=0 avg_us=0 max_us=0
+I (2727) lume-perf: gc n=3 avg_us=1676 max_us=3646
+I (2728) lume-engine: eval '<lume-app>' 34613 us (source)
+RELOAD OK 3905
+I (2730) lume-engine: app eval ok; entering event loop
+I (2732) lume-perf: alloc.net=386208 alloc.live=135
+I (2790) lume-perf: M3 frame_us=56633 flush_us=23356 raster_us=55257 overlap_us=19505 dma_n=24 px=230400 dt_us=861248 trans_alpha=255
+I (2813) lume-perf: M3 frame_us=23306 flush_us=23329 raster_us=11097 overlap_us=11097 dma_n=24 px=230400 dt_us=23325 trans_alpha=184
+I (2841) lume-perf: M3 frame_us=23313 flush_us=23326 raster_us=11086 overlap_us=11086 dma_n=24 px=230400 dt_us=23328 trans_alpha=154
+I (2867) lume-perf: M3 frame_us=22627 flush_us=23312 raster_us=12865 overlap_us=11030 dma_n=24 px=230400 dt_us=30329 trans_alpha=113
+I (2890) lume-perf: M3 frame_us=23310 flush_us=23329 raster_us=11248 overlap_us=11248 dma_n=24 px=230400 dt_us=23326 trans_alpha=85
+I (2913) lume-perf: M3 frame_us=23312 flush_us=23328 raster_us=11240 overlap_us=11240 dma_n=24 px=230400 dt_us=23328 trans_alpha=56
+I (2941) lume-perf: M3 frame_us=23318 flush_us=23327 raster_us=11215 overlap_us=11215 dma_n=24 px=230400 dt_us=23334 trans_alpha=26
+I (2964) lume-render-out: transition: revealed (overlay removed, frames=7, mode=snapshot)
+I (2965) lume-render-out: transition: snapshot buffer released
+I (2967) lume-perf: M3 frame_us=24026 flush_us=23313 raster_us=9006 overlap_us=7117 dma_n=24 px=230400 dt_us=31474 trans_alpha=0
+I (2994) lume-perf: M3 frame_us=888 flush_us=1258 raster_us=815 overlap_us=268 dma_n=2 px=12288 dt_us=9875
+I (3014) lume-perf: M3 frame_us=934 flush_us=1257 raster_us=867 overlap_us=270 dma_n=2 px=12288 dt_us=33370
+I (3055) lume-perf: M3 frame_us=1894 flush_us=2512 raster_us=1287 overlap_us=897 dma_n=5 px=23936 dt_us=33960
+I (3095) lume-perf: M3 frame_us=862 flush_us=1257 raster_us=788 overlap_us=270 dma_n=2 px=12288 dt_us=31968
+I (3115) lume-perf: M3 frame_us=1613 flush_us=1684 raster_us=1533 overlap_us=698 dma_n=3 px=16248 dt_us=33751
+I (3156) lume-perf: M3 frame_us=1137 flush_us=1787 raster_us=1013 overlap_us=630 dma_n=3 px=17284 dt_us=32524
+I (3176) lume-perf: M3 frame_us=915 flush_us=1257 raster_us=844 overlap_us=270 dma_n=2 px=12288 dt_us=32778
+I (3216) lume-perf: M3 frame_us=936 flush_us=1257 raster_us=866 overlap_us=270 dma_n=2 px=12288 dt_us=33029
+I (3257) lume-perf: M3 frame_us=1967 flush_us=2096 raster_us=1823 overlap_us=1012 dma_n=5 px=19784 dt_us=35023
+I (3277) lume-perf: M3 frame_us=941 flush_us=1257 raster_us=866 overlap_us=270 dma_n=2 px=12288 dt_us=31974
+I (3317) lume-perf: M3 frame_us=936 flush_us=1257 raster_us=867 overlap_us=269 dma_n=2 px=12288 dt_us=33003
+I (3358) lume-perf: M3 frame_us=1278 flush_us=1754 raster_us=1147 overlap_us=756 dma_n=4 px=16816 dt_us=34334
+I (3378) lume-perf: M3 frame_us=919 flush_us=1258 raster_us=848 overlap_us=270 dma_n=2 px=12288 dt_us=32641
+I (3418) lume-perf: M3 frame_us=1610 flush_us=1684 raster_us=1531 overlap_us=708 dma_n=3 px=16248 dt_us=33699
+I (3459) lume-perf: M3 frame_us=1330 flush_us=1781 raster_us=1189 overlap_us=724 dma_n=4 px=17088 dt_us=33388
+I (3499) lume-perf: M3 frame_us=926 flush_us=1257 raster_us=852 overlap_us=269 dma_n=2 px=12288 dt_us=39596
+I (3527) lume-perf: M3 frame_us=911 flush_us=1257 raster_us=840 overlap_us=270 dma_n=2 px=12288 dt_us=39985
+I (3560) lume-perf: M3 frame_us=1595 flush_us=1615 raster_us=1514 overlap_us=637 dma_n=3 px=15560 dt_us=34008
+I (3602) lume-perf: M3 frame_us=934 flush_us=1257 raster_us=862 overlap_us=269 dma_n=2 px=12288 dt_us=32347
+I (3636) lume-perf: M3 frame_us=909 flush_us=1193 raster_us=840 overlap_us=225 dma_n=2 px=11648 dt_us=42039
+I (3669) lume-perf: M3 frame_us=926 flush_us=1256 raster_us=855 overlap_us=269 dma_n=2 px=12288 dt_us=33621
+I (3702) lume-perf: M3 frame_us=784 flush_us=411 raster_us=734 overlap_us=0 dma_n=1 px=3960 dt_us=33182
+I (3729) lume-perf: fps=30 flush=251 tx=345 psram_largest=3932160 psram_free=4470544 psram_min_free=3992900 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3728 engine_stack_words=10728 js_heap=274349 js_heap_hwm=274349
+I (3732) lume-perf: render n=30 avg_us=5193 max_us=55257
+I (3732) lume-perf: flush n=30 avg_us=7274 max_us=23356
+I (3733) lume-perf: drain n=151 avg_us=2055 max_us=56641
+I (3733) lume-perf: eval n=1 avg_us=34613 max_us=34613
+I (3734) lume-perf: gc n=0 avg_us=0 max_us=0
+I (3736) lume-perf: M3 frame_us=880 flush_us=1153 raster_us=809 overlap_us=173 dma_n=2 px=11232 dt_us=34173
+I (3744) lume-perf: alloc.net=386208 alloc.live=135
+I (3824) lume-perf: M3 frame_us=781 flush_us=410 raster_us=730 overlap_us=0 dma_n=1 px=3960 dt_us=75526
+I (3845) lume-perf: M3 frame_us=881 flush_us=1151 raster_us=810 overlap_us=174 dma_n=2 px=11232 dt_us=33398
+I (3936) lume-perf: M3 frame_us=878 flush_us=1152 raster_us=810 overlap_us=174 dma_n=2 px=11232 dt_us=95060
+I (3970) lume-perf: M3 frame_us=1632 flush_us=1683 raster_us=1550 overlap_us=709 dma_n=3 px=16248 dt_us=34376
+I (4037) lume-perf: M3 frame_us=900 flush_us=1172 raster_us=828 overlap_us=198 dma_n=2 px=11440 dt_us=66642
+I (4103) lume-perf: M3 frame_us=909 flush_us=1258 raster_us=838 overlap_us=269 dma_n=2 px=12288 dt_us=53626
+I (4127) lume-perf: M3 frame_us=785 flush_us=410 raster_us=734 overlap_us=0 dma_n=1 px=3960 dt_us=33200
+I (4168) lume-perf: M3 frame_us=877 flush_us=1150 raster_us=805 overlap_us=177 dma_n=2 px=11220 dt_us=33092
+I (4202) lume-perf: M3 frame_us=923 flush_us=1256 raster_us=855 overlap_us=269 dma_n=2 px=12288 dt_us=33046
+I (4239) lume-perf: M3 frame_us=1575 flush_us=1594 raster_us=1494 overlap_us=590 dma_n=3 px=15360 dt_us=49688
+I (4272) lume-perf: M3 frame_us=922 flush_us=1257 raster_us=846 overlap_us=270 dma_n=2 px=12288 dt_us=32996
+I (4329) lume-perf: M3 frame_us=930 flush_us=1258 raster_us=859 overlap_us=270 dma_n=2 px=12288 dt_us=40009
+I (4350) lume-perf: M3 frame_us=911 flush_us=1165 raster_us=842 overlap_us=186 dma_n=2 px=11368 dt_us=33295
+I (4390) lume-perf: M3 frame_us=1552 flush_us=1682 raster_us=1470 overlap_us=648 dma_n=3 px=16248 dt_us=33641
+I (4430) lume-perf: M3 frame_us=920 flush_us=1256 raster_us=845 overlap_us=269 dma_n=2 px=12288 dt_us=34054
+I (4451) lume-perf: M3 frame_us=918 flush_us=1160 raster_us=849 overlap_us=189 dma_n=2 px=11328 dt_us=33312
+I (4491) lume-perf: M3 frame_us=863 flush_us=1257 raster_us=795 overlap_us=270 dma_n=2 px=12288 dt_us=32945
+I (4531) lume-perf: M3 frame_us=927 flush_us=1256 raster_us=856 overlap_us=269 dma_n=2 px=12288 dt_us=34750
+I (4552) lume-perf: M3 frame_us=1583 flush_us=1577 raster_us=1503 overlap_us=573 dma_n=3 px=15184 dt_us=33970
+I (4592) lume-perf: M3 frame_us=939 flush_us=1257 raster_us=868 overlap_us=270 dma_n=2 px=12288 dt_us=32356
+I (4632) lume-perf: M3 frame_us=942 flush_us=1257 raster_us=875 overlap_us=270 dma_n=2 px=12288 dt_us=33003
+I (4653) lume-perf: M3 frame_us=1297 flush_us=1702 raster_us=1166 overlap_us=692 dma_n=4 px=16288 dt_us=33355
+I (4693) lume-perf: M3 frame_us=1598 flush_us=1682 raster_us=1513 overlap_us=669 dma_n=3 px=16248 dt_us=33301
+I (4713) lume-perf: M3 frame_us=931 flush_us=1256 raster_us=859 overlap_us=269 dma_n=2 px=12288 dt_us=32333
+I (4733) lume-perf: fps=25 flush=53 tx=115 psram_largest=3932160 psram_free=4470544 psram_min_free=3992900 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3728 engine_stack_words=10728 js_heap=274573 js_heap_hwm=274573
+I (4735) lume-perf: render n=25 avg_us=976 max_us=1550
+I (4736) lume-perf: flush n=25 avg_us=1256 max_us=1702
+I (4736) lume-perf: drain n=145 avg_us=611 max_us=8596
+I (4737) lume-perf: eval n=0 avg_us=0 max_us=0
+I (4737) lume-perf: gc n=0 avg_us=0 max_us=0
+I (4747) lume-perf: M3 frame_us=1261 flush_us=1660 raster_us=1129 overlap_us=668 dma_n=4 px=15872 dt_us=34944
+I (4756) lume-perf: alloc.net=386208 alloc.live=135
+I (4781) lume-perf: M3 frame_us=926 flush_us=1257 raster_us=854 overlap_us=269 dma_n=2 px=12288 dt_us=33051
+I (4814) lume-perf: M3 frame_us=1597 flush_us=1683 raster_us=1516 overlap_us=678 dma_n=3 px=16248 dt_us=33671
+I (4848) lume-perf: M3 frame_us=1140 flush_us=1609 raster_us=1015 overlap_us=613 dma_n=3 px=15672 dt_us=32543
+I (4879) lume-perf: M3 frame_us=937 flush_us=1257 raster_us=866 overlap_us=270 dma_n=2 px=12288 dt_us=32798
+I (4916) lume-perf: M3 frame_us=920 flush_us=1257 raster_us=851 overlap_us=269 dma_n=2 px=12288 dt_us=32988
+I (4949) lume-perf: M3 frame_us=1239 flush_us=1635 raster_us=1107 overlap_us=534 dma_n=4 px=15620 dt_us=33645
+I (4982) lume-perf: M3 frame_us=1571 flush_us=1682 raster_us=1486 overlap_us=669 dma_n=3 px=16248 dt_us=34000
+I (5015) lume-perf: M3 frame_us=921 flush_us=1256 raster_us=850 overlap_us=269 dma_n=2 px=12288 dt_us=32350
+I (5048) lume-perf: M3 frame_us=1211 flush_us=1659 raster_us=1117 overlap_us=510 dma_n=4 px=15720 dt_us=34034
+I (5079) lume-perf: M3 frame_us=910 flush_us=1257 raster_us=838 overlap_us=270 dma_n=2 px=12288 dt_us=32955
+I (5113) lume-perf: M3 frame_us=1578 flush_us=1684 raster_us=1497 overlap_us=675 dma_n=3 px=16248 dt_us=33668
+I (5150) lume-perf: M3 frame_us=1098 flush_us=1618 raster_us=976 overlap_us=363 dma_n=3 px=15592 dt_us=33616
+I (5183) lume-perf: M3 frame_us=929 flush_us=1257 raster_us=855 overlap_us=270 dma_n=2 px=12288 dt_us=36420
+I (5217) lume-perf: M3 frame_us=931 flush_us=1256 raster_us=863 overlap_us=269 dma_n=2 px=12288 dt_us=33317
+I (5250) lume-perf: M3 frame_us=1084 flush_us=1600 raster_us=968 overlap_us=413 dma_n=3 px=15432 dt_us=33153
+I (5283) lume-perf: M3 frame_us=753 flush_us=410 raster_us=699 overlap_us=0 dma_n=1 px=3960 dt_us=32669
+I (5317) lume-perf: M3 frame_us=929 flush_us=1258 raster_us=857 overlap_us=270 dma_n=2 px=12288 dt_us=33176
+I (5350) lume-perf: M3 frame_us=1067 flush_us=1568 raster_us=951 overlap_us=552 dma_n=3 px=15092 dt_us=33146
+I (5383) lume-perf: M3 frame_us=866 flush_us=1257 raster_us=795 overlap_us=270 dma_n=2 px=12288 dt_us=33791
+I (5416) lume-perf: M3 frame_us=872 flush_us=1257 raster_us=804 overlap_us=269 dma_n=2 px=12288 dt_us=33006
+I (5449) lume-perf: M3 frame_us=1724 flush_us=1948 raster_us=1553 overlap_us=921 dma_n=4 px=18768 dt_us=33860
+I (5482) lume-perf: M3 frame_us=873 flush_us=1258 raster_us=801 overlap_us=269 dma_n=2 px=12288 dt_us=33141
+I (5516) lume-perf: M3 frame_us=863 flush_us=1257 raster_us=794 overlap_us=270 dma_n=2 px=12288 dt_us=32990
+I (5549) lume-perf: M3 frame_us=1074 flush_us=1553 raster_us=974 overlap_us=537 dma_n=4 px=14664 dt_us=33387
+I (5582) lume-perf: M3 frame_us=863 flush_us=1256 raster_us=795 overlap_us=269 dma_n=2 px=12288 dt_us=33613
+I (5616) lume-perf: M3 frame_us=1541 flush_us=1683 raster_us=1460 overlap_us=677 dma_n=3 px=16248 dt_us=33678
+I (5651) lume-perf: M3 frame_us=1209 flush_us=1726 raster_us=1107 overlap_us=705 dma_n=4 px=16392 dt_us=34998
+I (5685) lume-perf: M3 frame_us=919 flush_us=1258 raster_us=850 overlap_us=270 dma_n=2 px=12288 dt_us=33380
+I (5718) lume-perf: M3 frame_us=925 flush_us=1257 raster_us=855 overlap_us=269 dma_n=2 px=12288 dt_us=33006
+I (5745) lume-perf: fps=30 flush=79 tx=187 psram_largest=3932160 psram_free=4470544 psram_min_free=3992900 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3728 engine_stack_words=10728 js_heap=274573 js_heap_hwm=274573
+I (5747) lume-perf: render n=30 avg_us=1002 max_us=1553
+I (5748) lume-perf: flush n=30 avg_us=1419 max_us=1948
+I (5748) lume-perf: drain n=173 avg_us=419 max_us=7548
+I (5749) lume-perf: eval n=0 avg_us=0 max_us=0
+I (5749) lume-perf: gc n=0 avg_us=0 max_us=0
+I (5758) lume-perf: M3 frame_us=1297 flush_us=1889 raster_us=1201 overlap_us=871 dma_n=4 px=18024 dt_us=40102
+I (5768) lume-perf: alloc.net=386208 alloc.live=135
+I (5791) lume-perf: M3 frame_us=1619 flush_us=1683 raster_us=1533 overlap_us=698 dma_n=3 px=16248 dt_us=33593
+I (5825) lume-perf: M3 frame_us=937 flush_us=1257 raster_us=864 overlap_us=270 dma_n=2 px=12288 dt_us=32323
+I (5858) lume-perf: M3 frame_us=1441 flush_us=2047 raster_us=1211 overlap_us=812 dma_n=4 px=19608 dt_us=33818
+I (5891) lume-perf: M3 frame_us=885 flush_us=1258 raster_us=810 overlap_us=269 dma_n=2 px=12288 dt_us=33124
+I (5925) lume-perf: M3 frame_us=883 flush_us=1257 raster_us=815 overlap_us=270 dma_n=2 px=12288 dt_us=32998
+I (5960) lume-perf: M3 frame_us=2259 flush_us=2585 raster_us=1886 overlap_us=1214 dma_n=5 px=24688 dt_us=36540
+I (5994) lume-perf: M3 frame_us=821 flush_us=1256 raster_us=748 overlap_us=265 dma_n=2 px=12288 dt_us=32399
+I (6027) lume-perf: M3 frame_us=888 flush_us=1257 raster_us=817 overlap_us=269 dma_n=2 px=12288 dt_us=33072
+I (6061) lume-perf: M3 frame_us=1742 flush_us=2289 raster_us=1242 overlap_us=791 dma_n=4 px=22032 dt_us=35690
+I (6095) lume-perf: M3 frame_us=891 flush_us=1258 raster_us=816 overlap_us=270 dma_n=2 px=12288 dt_us=32308
+I (6128) lume-perf: M3 frame_us=874 flush_us=1257 raster_us=805 overlap_us=269 dma_n=2 px=12288 dt_us=32988
+I (6163) lume-perf: M3 frame_us=2494 flush_us=2806 raster_us=1909 overlap_us=1256 dma_n=6 px=26760 dt_us=36889
+I (6197) lume-perf: M3 frame_us=869 flush_us=1256 raster_us=795 overlap_us=269 dma_n=2 px=12288 dt_us=31786
+I (6230) lume-perf: M3 frame_us=871 flush_us=1257 raster_us=800 overlap_us=270 dma_n=2 px=12288 dt_us=33324
+I (6264) lume-perf: M3 frame_us=1768 flush_us=2424 raster_us=1236 overlap_us=910 dma_n=5 px=23244 dt_us=35411
+I (6298) lume-perf: M3 frame_us=859 flush_us=1258 raster_us=782 overlap_us=270 dma_n=2 px=12288 dt_us=32255
+I (6331) lume-perf: M3 frame_us=856 flush_us=1257 raster_us=787 overlap_us=269 dma_n=2 px=12288 dt_us=33311
+I (6366) lume-perf: M3 frame_us=2491 flush_us=2878 raster_us=1967 overlap_us=1401 dma_n=6 px=27488 dt_us=36136
+I (6397) lume-perf: M3 frame_us=866 flush_us=1258 raster_us=793 overlap_us=270 dma_n=2 px=12288 dt_us=31561
+I (6434) lume-perf: M3 frame_us=877 flush_us=1257 raster_us=808 overlap_us=270 dma_n=2 px=12288 dt_us=33324
+I (6467) lume-perf: M3 frame_us=1356 flush_us=2397 raster_us=1271 overlap_us=862 dma_n=4 px=23288 dt_us=34616
+I (6500) lume-perf: M3 frame_us=824 flush_us=1257 raster_us=743 overlap_us=262 dma_n=2 px=12288 dt_us=33017
+I (6533) lume-perf: M3 frame_us=880 flush_us=1257 raster_us=811 overlap_us=270 dma_n=2 px=12288 dt_us=33370
+I (6566) lume-perf: M3 frame_us=1331 flush_us=2335 raster_us=1244 overlap_us=798 dma_n=4 px=22672 dt_us=34009
+I (6599) lume-perf: M3 frame_us=1565 flush_us=1683 raster_us=1479 overlap_us=699 dma_n=3 px=16248 dt_us=33677
+I (6633) lume-perf: M3 frame_us=878 flush_us=1258 raster_us=806 overlap_us=269 dma_n=2 px=12288 dt_us=32318
+I (6666) lume-perf: M3 frame_us=1191 flush_us=2226 raster_us=1122 overlap_us=666 dma_n=3 px=21712 dt_us=33974
+I (6699) lume-perf: M3 frame_us=877 flush_us=1257 raster_us=804 overlap_us=269 dma_n=2 px=12288 dt_us=33019
+I (6732) lume-perf: M3 frame_us=867 flush_us=1257 raster_us=799 overlap_us=270 dma_n=2 px=12288 dt_us=32990
+I (6757) lume-perf: fps=30 flush=87 tx=191 psram_largest=3932160 psram_free=4470544 psram_min_free=3992900 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3728 engine_stack_words=10728 js_heap=274573 js_heap_hwm=274573
+I (6759) lume-perf: render n=30 avg_us=1056 max_us=1967
+I (6760) lume-perf: flush n=30 avg_us=1662 max_us=2878
+I (6760) lume-perf: drain n=183 avg_us=557 max_us=9980
+I (6761) lume-perf: eval n=0 avg_us=0 max_us=0
+I (6761) lume-perf: gc n=0 avg_us=0 max_us=0
+I (6770) lume-perf: M3 frame_us=1183 flush_us=2103 raster_us=1113 overlap_us=733 dma_n=3 px=20480 dt_us=38254
+I (6780) lume-perf: alloc.net=386208 alloc.live=135
+I (6804) lume-perf: M3 frame_us=890 flush_us=1258 raster_us=816 overlap_us=269 dma_n=2 px=12288 dt_us=32770
+I (6837) lume-perf: M3 frame_us=1504 flush_us=1683 raster_us=1423 overlap_us=691 dma_n=3 px=16248 dt_us=33619
+I (6870) lume-perf: M3 frame_us=1147 flush_us=1943 raster_us=1074 overlap_us=754 dma_n=3 px=18888 dt_us=32645
+I (6903) lume-perf: M3 frame_us=856 flush_us=1258 raster_us=784 overlap_us=270 dma_n=2 px=12288 dt_us=33701
+I (6937) lume-perf: M3 frame_us=859 flush_us=1258 raster_us=789 overlap_us=270 dma_n=2 px=12288 dt_us=33003
+I (6970) lume-perf: M3 frame_us=1084 flush_us=1766 raster_us=1010 overlap_us=741 dma_n=3 px=17112 dt_us=33233
+I (7003) lume-perf: M3 frame_us=806 flush_us=1257 raster_us=737 overlap_us=266 dma_n=2 px=12288 dt_us=33714
+I (7036) lume-perf: M3 frame_us=873 flush_us=1258 raster_us=804 overlap_us=270 dma_n=2 px=12288 dt_us=33067
+I (7069) lume-perf: M3 frame_us=1069 flush_us=1608 raster_us=983 overlap_us=601 dma_n=3 px=15504 dt_us=33204
+I (7103) lume-perf: M3 frame_us=1552 flush_us=1683 raster_us=1470 overlap_us=696 dma_n=3 px=16248 dt_us=34475
+I (7137) lume-perf: M3 frame_us=862 flush_us=1257 raster_us=790 overlap_us=270 dma_n=2 px=12288 dt_us=32310
+I (7170) lume-perf: M3 frame_us=1158 flush_us=1792 raster_us=1084 overlap_us=756 dma_n=3 px=17380 dt_us=35016
+I (7204) lume-perf: M3 frame_us=820 flush_us=1258 raster_us=751 overlap_us=266 dma_n=2 px=12288 dt_us=32942
+I (7237) lume-perf: M3 frame_us=818 flush_us=1257 raster_us=747 overlap_us=265 dma_n=2 px=12288 dt_us=32998
+I (7273) lume-perf: M3 frame_us=1174 flush_us=1969 raster_us=1103 overlap_us=708 dma_n=3 px=19152 dt_us=36423
+I (7306) lume-perf: M3 frame_us=810 flush_us=1257 raster_us=738 overlap_us=266 dma_n=2 px=12288 dt_us=33569
+I (7339) lume-perf: M3 frame_us=820 flush_us=1257 raster_us=750 overlap_us=266 dma_n=2 px=12288 dt_us=33010
+I (7375) lume-perf: M3 frame_us=1255 flush_us=2129 raster_us=1184 overlap_us=745 dma_n=3 px=20736 dt_us=35583
+I (7409) lume-perf: M3 frame_us=883 flush_us=1258 raster_us=811 overlap_us=270 dma_n=2 px=12288 dt_us=33489
+I (7443) lume-perf: M3 frame_us=1567 flush_us=1683 raster_us=1485 overlap_us=691 dma_n=3 px=16248 dt_us=34675
+I (7477) lume-perf: M3 frame_us=1327 flush_us=2264 raster_us=1239 overlap_us=748 dma_n=4 px=21960 dt_us=33789
+I (7510) lume-perf: M3 frame_us=823 flush_us=1258 raster_us=743 overlap_us=265 dma_n=2 px=12288 dt_us=33149
+I (7543) lume-perf: M3 frame_us=822 flush_us=1257 raster_us=754 overlap_us=270 dma_n=2 px=12288 dt_us=33317
+I (7588) lume-perf: M3 frame_us=1215 flush_us=2341 raster_us=1128 overlap_us=750 dma_n=4 px=22728 dt_us=35063
+I (7612) lume-perf: M3 frame_us=809 flush_us=1256 raster_us=735 overlap_us=265 dma_n=2 px=12288 dt_us=32606
+I (7645) lume-perf: M3 frame_us=807 flush_us=1258 raster_us=738 overlap_us=266 dma_n=2 px=12288 dt_us=33316
+I (7680) lume-perf: M3 frame_us=1265 flush_us=2419 raster_us=1176 overlap_us=839 dma_n=4 px=23508 dt_us=35424
+I (7714) lume-perf: M3 frame_us=809 flush_us=1257 raster_us=736 overlap_us=265 dma_n=2 px=12288 dt_us=32578
+I (7747) lume-perf: M3 frame_us=821 flush_us=1257 raster_us=751 overlap_us=270 dma_n=2 px=12288 dt_us=33012
+I (7769) lume-perf: fps=30 flush=76 tx=162 psram_largest=3932160 psram_free=4470544 psram_min_free=3992900 dma_largest=32768 dma_min_free=65964 lvgl_stack_words=3536 engine_stack_words=10728 js_heap=274573 js_heap_hwm=274573
+I (7771) lume-perf: render n=30 avg_us=948 max_us=1485
+I (7772) lume-perf: flush n=30 avg_us=1558 max_us=2419
+I (7772) lume-perf: drain n=172 avg_us=473 max_us=9222
+I (7773) lume-perf: eval n=0 avg_us=0 max_us=0
+I (7773) lume-perf: gc n=0 avg_us=0 max_us=0
+I (7786) lume-perf: M3 frame_us=1814 flush_us=2431 raster_us=1250 overlap_us=895 dma_n=5 px=23308 dt_us=40317
+I (7792) lume-perf: alloc.net=386208 alloc.live=135
+I (7819) lume-perf: M3 frame_us=1458 flush_us=1684 raster_us=1370 overlap_us=695 dma_n=3 px=16248 dt_us=33320
+I (7853) lume-perf: M3 frame_us=826 flush_us=1256 raster_us=754 overlap_us=269 dma_n=2 px=12288 dt_us=32368
+I (7886) lume-perf: M3 frame_us=1838 flush_us=2420 raster_us=1243 overlap_us=843 dma_n=5 px=23208 dt_us=34012
+I (7919) lume-perf: M3 frame_us=803 flush_us=1257 raster_us=728 overlap_us=266 dma_n=2 px=12288 dt_us=31965
+I (7952) lume-perf: M3 frame_us=802 flush_us=1256 raster_us=734 overlap_us=265 dma_n=2 px=12288 dt_us=32999
+I (7985) lume-perf: M3 frame_us=1815 flush_us=2355 raster_us=1222 overlap_us=776 dma_n=5 px=22548 dt_us=34118
+I (8018) lume-perf: M3 frame_us=809 flush_us=1257 raster_us=734 overlap_us=266 dma_n=2 px=12288 dt_us=32571
+I (8051) lume-perf: M3 frame_us=814 flush_us=1257 raster_us=745 overlap_us=266 dma_n=2 px=12288 dt_us=33323
+I (8085) lume-perf: M3 frame_us=1648 flush_us=2263 raster_us=1136 overlap_us=752 dma_n=4 px=21768 dt_us=34122
+I (8118) lume-perf: M3 frame_us=810 flush_us=1257 raster_us=736 overlap_us=266 dma_n=2 px=12288 dt_us=32875
+I (8151) lume-perf: M3 frame_us=801 flush_us=1257 raster_us=731 overlap_us=266 dma_n=2 px=12288 dt_us=32996
+
+[emu] stop: Halted — core0 250463370 + core1 94971907 insns in 18.7s wall = 18.5 Minsn/s; emulated 8.000s (1920000000 cycles); 417118 exceptions, 44922 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int2          2  sources [59]
+  core0 int3       2414  sources [79]
+  core0 int5       7801  sources [57]
+  core0 int9        387  sources [42]
+  core0 int12      1755  sources []
+  core0 int13     24240  sources [96]
+  core1 int0        406  sources [80]
+  core1 int1       7917  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 40011 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 25386 built (0 cache flushes) core0, 43048 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /home/ubuntu/lume/artifacts/r294/stageB-spi2timing/speedometer/tft.png

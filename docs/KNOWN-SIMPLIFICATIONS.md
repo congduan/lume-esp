@@ -3327,3 +3327,39 @@ Accepted limitations and deferred hardware acceptance:
   CST9220 touch-swallow feel, and real-board PSRAM peaks remain deferred to
   board bring-up. Evidence: `docs/r291-report.md`, `artifacts/r291/`.
 
+# r294 K6 fourth cut — interleaved raster || GDMA pipeline, 3-slot async SPI2 ring queue, and TE V-blank foundation
+
+Under `CONFIG_LUME_RENDER_ENGINE=y` (default OFF/LVGL path byte-for-byte
+unchanged at `3,052,304 B`), r294 eliminates whole-frame raster/flush
+serialisation and `esp_lcd_panel_io_spi` polling drain bubbles:
+- `lume_render_output.c` interleaves per-band and per-slice rasterisation with
+  immediate async DMA submission using remainder-first slicing for tall bands
+  (minimising the un-overlapped prologue and maximising the async epilogue).
+- `lume_display_render.c` drives ESP32-S3 GP-SPI2 directly via a 3-slot async
+  SRAM DMA ring queue (`3 x 19,200 B`, automatic 2-slot fallback when <64 KiB
+  DMA headroom remains) using native 8-bit cmd + 24-bit addr + 4-line QIO data
+  descriptors, issuing `CASET`/`RASET`/`RAMWR (0x2C)` once per contiguous window
+  and `RAMWRC (0x3C)` on continuation slices.
+- `lume_render_text.c:glyph_blit` clamps glyph loops to `[0, surf->w/h)` in O(1)
+  so glyphs straddling horizontal slice boundaries never scan clipped rows.
+- `CONFIG_LUME_LCD_TE_SYNC` (default `n`) adds an opt-in CO5300 TE rising-edge
+  GPIO ISR + timeout-bounded semaphore foundation (`lume_display_te_wait()`).
+
+Accepted limitations and deferred hardware acceptance:
+
+- **Waveshare 2.16 has no wired TE GPIO**: schematic/BSP audit confirms GPIO 13
+  on the 2.16 board is `PCF85063 RTC_INT` (not `LCD_TE`) and CO5300 TE is not
+  routed to an ESP32-S3 pin (`LUME_PIN_LCD_TE = -1`); `CONFIG_LUME_LCD_TE_SYNC`
+  is therefore a compile-time no-op on 2.16 and targets TE-wired boards
+  (Waveshare 1.8 V2 GPIO 13; 1.75C GPIO 13 pending hardware check). On 2.16,
+  partial dirty-band updates (`~0.1-1.3 ms` wire time) naturally minimise tear
+  without hardware TE, while full-frame writes (`~23.3 ms` at 40 MHz) exceed
+  one 16.7 ms scan period.
+- **No on-device acceptance**: `--spi2-timing` models 40 MHz QSPI wire cycles
+  but does not model real CO5300 `0x3C` (`RAMWRC`) electrical setup/hold timing,
+  SPI2/PSRAM bus arbitration under WiFi/BLE load, real 60 Hz panel scan phase,
+  or visual tear elimination under `CONFIG_LUME_LCD_TE_SYNC=y`. All hardware
+  timing and visual metrics remain deferred to board bring-up.
+  Evidence: `docs/r294-report.md`, `artifacts/r294/`.
+
+
