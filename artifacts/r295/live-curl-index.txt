@@ -1,0 +1,12 @@
+151:          <p class="lead" data-en="Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and real firmware render pipeline compiled for the ESP32-S3 board." data-zh="真实固件由 esp32sim 渲染——并非概念效果图。每张画面都跑在与 ESP32-S3 开发板相同的 QuickJS-NG 引擎与真实固件渲染管线上。">Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and real firmware render pipeline compiled for the ESP32-S3 board.</p>
+347:        <div class="perf-metrics" id="performance" aria-label="Native renderer measured performance">
+351:              <strong class="perf-value" data-en="1.7–2.7×" data-zh="1.7–2.7×">1.7–2.7×</strong>
+356:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">docs/r294-report.md</a>
+358:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md" target="_blank" rel="noopener">r290</a>
+363:              <strong class="perf-value" data-en="up to −90%" data-zh="最高 −90%">up to −90%</strong>
+368:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r289-report.md" target="_blank" rel="noopener">docs/r289-report.md</a>
+370:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">r294</a>
+375:              <strong class="perf-value" data-en="−17%" data-zh="−17%">−17%</strong>
+380:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md" target="_blank" rel="noopener">docs/r290-report.md</a>
+382:                <a href="https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md" target="_blank" rel="noopener">r294</a>
+OK: stale LVGL pipeline wording gone

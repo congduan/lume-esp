@@ -1,0 +1,80 @@
+{
+  "verifiedAt": "2026-12-03T10:52:17.002Z",
+  "status": {
+    "index": 200,
+    "compare": 200,
+    "faq": 200,
+    "playground": 200
+  },
+  "pageErrors": [],
+  "liveIndexEn": {
+    "cards": [
+      {
+        "eyebrow": "INSTRUCTIONS / CORE 0",
+        "value": "1.7–2.7×",
+        "title": "Fewer Core 0 instructions",
+        "desc": "1.67–2.28× with 60 FPS snapshot crossfade and 1.94–2.66× without transition vs LVGL across 10 apps in esp32sim.",
+        "links": [
+          "https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md",
+          "https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md"
+        ]
+      },
+      {
+        "eyebrow": "FRAME LATENCY / M3",
+        "value": "up to −90%",
+        "title": "Lower frame latency",
+        "desc": "Steady-state p95 down up to 90.8% vs LVGL; 83–92% full-screen CPU/GDMA overlap under 40 MHz QSPI pacing.",
+        "links": [
+          "https://github.com/congduan/lume-esp/blob/main/docs/r289-report.md",
+          "https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md"
+        ]
+      },
+      {
+        "eyebrow": "FOOTPRINT / IDF SIZE",
+        "value": "−17%",
+        "title": "Smaller firmware image",
+        "desc": "Excluding LVGL cuts total image by 528 KB (−17.3%), Flash Code by 284 KB (−13.8%), and internal DIRAM by 101 KB (−41.1%).",
+        "links": [
+          "https://github.com/congduan/lume-esp/blob/main/docs/r290-report.md",
+          "https://github.com/congduan/lume-esp/blob/main/docs/r294-report.md"
+        ]
+      }
+    ],
+    "galleryLead": "Real firmware, rendered by esp32sim — not mockups. Every frame runs the same QuickJS-NG engine and real firmware render pipeline compiled for the ESP32-S3 board.",
+    "archLead": "The recommended Lume renderer excludes LVGL from the firmware image; the default LVGL build remains a fallback while four wire operations are completed. Your app uses the same plain JS API with either backend.",
+    "footnote": "Measured for CONFIG_LUME_RENDER_ENGINE=y vs default LVGL in esp32sim (8 s window) and idf.py size; 84-app audit reached ≥95% exact pixels on 65 apps with all 15 <90% cases attributed (r287). On-device acceptance remains pending."
+  },
+  "liveIndexZh": {
+    "cards": [
+      {
+        "value": "1.7–2.7×",
+        "title": "Core 0 指令缩减",
+        "linksCount": 2
+      },
+      {
+        "value": "最高 −90%",
+        "title": "帧时延降幅",
+        "linksCount": 2
+      },
+      {
+        "value": "−17%",
+        "title": "固件镜像瘦身",
+        "linksCount": 2
+      }
+    ],
+    "galleryLead": "真实固件由 esp32sim 渲染——并非概念效果图。每张画面都跑在与 ESP32-S3 开发板相同的 QuickJS-NG 引擎与真实固件渲染管线上。"
+  },
+  "liveCompare": {
+    "row1Lume": "有。signals 把状态绑定到 View、Text 和 Button；类 CSS flex 布局；可选原生渲染器（推荐 Lume 自研渲染器，保留 LVGL 回退）对应用隐藏。[15] [17]",
+    "acceptance": "验收边界：本表是文档级事实对照，不是跑分。Lume 的真机指标仍按 docs/board-acceptance.md 台账待测；表中任何一行都不代表已通过真机验收。 [19]"
+  },
+  "liveFaq": [
+    "资源限制是什么？",
+    "Lume 使用什么渲染器？",
+    "哪些能力已通过真机测试？",
+    "是否支持 WiFi OTA 或主机模拟器？",
+    "重启后时间为什么不对？",
+    "不接开发板能测试 WiFi 吗？"
+  ],
+  "livePlaygroundFw": "通过 esp32sim WebAssembly 模拟器在浏览器里运行未经修改的 Lume 真固件：与真机相同的 QuickJS-NG 引擎与真实固件渲染管线。此处没有热更新——真机热更新请用 lume dev。"
+}
