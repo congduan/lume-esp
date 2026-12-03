@@ -295,6 +295,7 @@ static void lvgl_task(void *arg)
         }
         (void)lume_display_capture_tick();
 #if CONFIG_LUME_PERF_PROFILE
+        lume_render_m3_poll();
         lume_perf_log_second();
 #endif
         uint32_t render_ms = lume_render_output_next_wait_ms();

@@ -22,6 +22,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include <stdatomic.h>
 #include <string.h>
 
 #define OUT_CMDS        384
@@ -95,6 +96,9 @@ static lume_scroll_sink_fn s_scroll;
 static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t, int32_t, int32_t, int32_t);
 static lume_render_blend_flush_fn s_blend_flush;
+static int32_t s_dma_buf_px;
+static lume_render_slice_flush_fn s_slice_flush;
+static lume_render_blend_slice_fn s_blend_slice_flush;
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
 static lume_transition_sink_fn s_transition_sink;
 static lume_transition_t s_trans;
@@ -104,10 +108,211 @@ static bool s_dirty, s_hit_dirty, s_force_commit;
 static bool s_frame_valid, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
-#if CONFIG_LUME_PERF_PROFILE
-static int64_t s_m3_last_us;
-#endif
 static size_t s_canvas_bytes, s_heap_before, s_heap_after;
+
+#if CONFIG_LUME_PERF_PROFILE
+/* r294: per-frame CPU raster/copy vs GDMA overlap telemetry.
+ * Producer (render task) records CPU active spans and DMA submit timestamps;
+ * SPI DMA ISR records exact hardware completion timestamps into an SPSC ring.
+ * A frame whose final async DMA is still in flight at commit() return is held
+ * in s_m3_pending and emitted without blocking once the ISR completes it. */
+#define M3_DMA_RING_CAP   128u
+#define M3_DMA_RING_MASK  (M3_DMA_RING_CAP - 1u)
+#define M3_MAX_CPU_SPANS  128u
+
+typedef struct {
+    int64_t t0;
+    int64_t t1;
+} m3_span_t;
+
+typedef struct {
+    bool valid;
+    bool is_trans;
+    bool has_prev_dma;
+    int32_t trans_alpha;
+    uint32_t px;
+    int64_t t_start;
+    int64_t t_end;
+    unsigned dma_start;
+    unsigned dma_end;
+    unsigned prev_dma_seq;
+    unsigned cpu_count;
+    uint32_t cpu_extra_us;
+    m3_span_t cpu_spans[M3_MAX_CPU_SPANS];
+} m3_frame_rec_t;
+
+static m3_span_t s_m3_dma_ring[M3_DMA_RING_CAP];
+static atomic_uint s_m3_dma_tail;
+static atomic_uint s_m3_dma_head;
+static m3_frame_rec_t s_m3_curr;
+static m3_frame_rec_t s_m3_pending;
+static int64_t s_m3_last_end_us;
+
+static uint32_t m3_intersect_span(const m3_frame_rec_t *rec, int64_t d0, int64_t d1)
+{
+    if (d1 <= d0) return 0;
+    uint32_t ov = 0;
+    for (unsigned i = 0; i < rec->cpu_count; i++) {
+        int64_t c0 = rec->cpu_spans[i].t0;
+        int64_t c1 = rec->cpu_spans[i].t1;
+        int64_t lo = c0 > d0 ? c0 : d0;
+        int64_t hi = c1 < d1 ? c1 : d1;
+        if (hi > lo) ov += (uint32_t)(hi - lo);
+    }
+    return ov;
+}
+
+static void m3_emit(m3_frame_rec_t *rec, int64_t fallback_done_us)
+{
+    if (!rec->valid) return;
+    unsigned head = atomic_load_explicit(&s_m3_dma_head, memory_order_acquire);
+    uint32_t raster_us = rec->cpu_extra_us;
+    for (unsigned i = 0; i < rec->cpu_count; i++) {
+        int64_t dt = rec->cpu_spans[i].t1 - rec->cpu_spans[i].t0;
+        if (dt > 0) raster_us += (uint32_t)dt;
+    }
+
+    uint32_t dma_us = 0;
+    uint32_t overlap_us = 0;
+    unsigned dma_n = rec->dma_end - rec->dma_start;
+    if (dma_n > M3_DMA_RING_CAP) dma_n = M3_DMA_RING_CAP;
+    int64_t prev_e1 = 0;
+
+    if (rec->has_prev_dma && (rec->dma_end - rec->prev_dma_seq) <= M3_DMA_RING_CAP) {
+        m3_span_t ps = s_m3_dma_ring[rec->prev_dma_seq & M3_DMA_RING_MASK];
+        int64_t pd1 = ((int)(head - rec->prev_dma_seq) > 0) ? ps.t1 : fallback_done_us;
+        if (pd1 > rec->t_start && pd1 > ps.t0) {
+            int64_t pd0 = ps.t0 > rec->t_start ? ps.t0 : rec->t_start;
+            overlap_us += m3_intersect_span(rec, pd0, pd1);
+            prev_e1 = pd1;
+        }
+    }
+
+    for (unsigned i = 0; i < dma_n; i++) {
+        unsigned seq = rec->dma_start + i;
+        m3_span_t ds = s_m3_dma_ring[seq & M3_DMA_RING_MASK];
+        int64_t d0 = ds.t0;
+        int64_t d1 = ((int)(head - seq) > 0) ? ds.t1 : fallback_done_us;
+        if (d1 < d0) d1 = d0;
+        if (prev_e1 > d0) d0 = prev_e1;
+        if (d1 > d0) {
+            dma_us += (uint32_t)(d1 - d0);
+            overlap_us += m3_intersect_span(rec, d0, d1);
+            prev_e1 = d1;
+        }
+    }
+
+    uint32_t frame_us = rec->t_end > rec->t_start ? (uint32_t)(rec->t_end - rec->t_start) : 0;
+    uint32_t dt_us = s_m3_last_end_us && rec->t_end > s_m3_last_end_us
+                     ? (uint32_t)(rec->t_end - s_m3_last_end_us) : 0;
+    s_m3_last_end_us = rec->t_end;
+
+    lume_perf_add(LUME_PERF_RENDER, raster_us);
+    lume_perf_add(LUME_PERF_FLUSH, dma_us);
+    lume_perf_frame();
+
+    if (rec->is_trans) {
+        ESP_LOGI("lume-perf",
+                 "M3 frame_us=%u flush_us=%u raster_us=%u overlap_us=%u dma_n=%u px=%u dt_us=%u trans_alpha=%d",
+                 (unsigned)frame_us, (unsigned)dma_us, (unsigned)raster_us,
+                 (unsigned)overlap_us, (unsigned)dma_n, (unsigned)rec->px,
+                 (unsigned)dt_us, (int)rec->trans_alpha);
+    } else {
+        ESP_LOGI("lume-perf",
+                 "M3 frame_us=%u flush_us=%u raster_us=%u overlap_us=%u dma_n=%u px=%u dt_us=%u",
+                 (unsigned)frame_us, (unsigned)dma_us, (unsigned)raster_us,
+                 (unsigned)overlap_us, (unsigned)dma_n, (unsigned)rec->px,
+                 (unsigned)dt_us);
+    }
+    rec->valid = false;
+}
+
+void lume_render_m3_poll(void)
+{
+    if (!s_m3_pending.valid) return;
+    unsigned head = atomic_load_explicit(&s_m3_dma_head, memory_order_acquire);
+    if ((int)(head - s_m3_pending.dma_end) >= 0) {
+        m3_emit(&s_m3_pending, s_m3_pending.t_end);
+    }
+}
+
+static void m3_begin(int64_t t_start_us)
+{
+    lume_render_m3_poll();
+    unsigned tail = atomic_load_explicit(&s_m3_dma_tail, memory_order_relaxed);
+    unsigned head = atomic_load_explicit(&s_m3_dma_head, memory_order_acquire);
+    s_m3_curr.valid = true;
+    s_m3_curr.is_trans = false;
+    s_m3_curr.trans_alpha = 0;
+    s_m3_curr.px = 0;
+    s_m3_curr.t_start = t_start_us;
+    s_m3_curr.t_end = t_start_us;
+    s_m3_curr.dma_start = tail;
+    s_m3_curr.dma_end = tail;
+    s_m3_curr.has_prev_dma = (tail != 0u && (int)(tail - head) > 0);
+    s_m3_curr.prev_dma_seq = tail - 1u;
+    s_m3_curr.cpu_count = 0;
+    s_m3_curr.cpu_extra_us = 0;
+}
+
+static void m3_cancel(void)
+{
+    s_m3_curr.valid = false;
+}
+
+void lume_render_m3_cpu_span(int64_t t0_us, int64_t t1_us)
+{
+    if (!s_m3_curr.valid || t1_us <= t0_us) return;
+    if (s_m3_curr.cpu_count < M3_MAX_CPU_SPANS) {
+        s_m3_curr.cpu_spans[s_m3_curr.cpu_count].t0 = t0_us;
+        s_m3_curr.cpu_spans[s_m3_curr.cpu_count].t1 = t1_us;
+        s_m3_curr.cpu_count++;
+    } else {
+        s_m3_curr.cpu_extra_us += (uint32_t)(t1_us - t0_us);
+    }
+}
+
+void lume_render_m3_dma_submit(int64_t t0_us)
+{
+    lume_render_m3_poll();
+    unsigned seq = atomic_load_explicit(&s_m3_dma_tail, memory_order_relaxed);
+    s_m3_dma_ring[seq & M3_DMA_RING_MASK].t0 = t0_us;
+    s_m3_dma_ring[seq & M3_DMA_RING_MASK].t1 = 0;
+    atomic_store_explicit(&s_m3_dma_tail, seq + 1u, memory_order_release);
+}
+
+void lume_render_m3_dma_done_isr(int64_t t1_us)
+{
+    unsigned h = atomic_load_explicit(&s_m3_dma_head, memory_order_relaxed);
+    unsigned t = atomic_load_explicit(&s_m3_dma_tail, memory_order_acquire);
+    if (h != t) {
+        s_m3_dma_ring[h & M3_DMA_RING_MASK].t1 = t1_us;
+        atomic_store_explicit(&s_m3_dma_head, h + 1u, memory_order_release);
+    }
+}
+
+static void m3_end(int64_t t_end_us, uint32_t px, int32_t trans_alpha, bool is_trans)
+{
+    if (!s_m3_curr.valid) return;
+    lume_render_m3_poll();
+    if (s_m3_pending.valid) {
+        m3_emit(&s_m3_pending, t_end_us);
+    }
+    s_m3_curr.t_end = t_end_us;
+    s_m3_curr.px = px;
+    s_m3_curr.trans_alpha = trans_alpha;
+    s_m3_curr.is_trans = is_trans;
+    s_m3_curr.dma_end = atomic_load_explicit(&s_m3_dma_tail, memory_order_relaxed);
+
+    unsigned head = atomic_load_explicit(&s_m3_dma_head, memory_order_acquire);
+    if ((int)(head - s_m3_curr.dma_end) >= 0) {
+        m3_emit(&s_m3_curr, t_end_us);
+    } else {
+        s_m3_pending = s_m3_curr;
+        s_m3_curr.valid = false;
+    }
+}
+#endif /* CONFIG_LUME_PERF_PROFILE */
 
 void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
                                    const uint16_t *overlay, size_t count,
@@ -972,9 +1177,9 @@ static void add_subtree(int32_t parent_idx, uint16_t parent_id)
 }
 
 /* Solve layout if needed, collect Y-X banded non-overlapping damage with
- * higher-z opaque occlusion culling into s_pool->frame_bands, and rasterise
- * each band once into s_pool->frame. Returns band count. */
-static int render_update_scene(void)
+ * higher-z opaque occlusion culling into s_pool->frame_bands, and expand the
+ * draw list. Returns band count (0 when nothing needs raster/flush). */
+static int render_prepare_scene(void)
 {
     lume_layout_tree_t *t = &s_tree;
     if (!s_frame_valid || s_layout_dirty || s_hit_dirty) {
@@ -1172,27 +1377,87 @@ static int render_update_scene(void)
     s_list.dirty = (lume_render_dirty_t){0};
     lume_damage_reset(&s_list.damage);
     expand(frame_bands);
+    return frame_bands->count;
+}
 
-    /* Clear (when not opaquely covered) and rasterise each pairwise-disjoint
-     * Y-X band once: zero double-blending and zero redundant overlap work. */
-    uint16_t bg = rgb565(OUT_BG_COLOR);
-    for (int k = 0; k < frame_bands->count; k++) {
-        const lume_render_dirty_t *clip = &frame_bands->rects[k];
-        if (!lume_render_list_covers_opaque(&s_list, clip)) {
-            if (clip->x0 == 0 && clip->x1 == OUT_FRAME_W) {
-                lume_raster_fill_span(s_pool->frame,
-                                      clip->y0 * OUT_FRAME_W, clip->y1 * OUT_FRAME_W, bg);
-            } else {
-                for (int32_t y = clip->y0; y < clip->y1; y++) {
-                    lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W,
-                                          clip->x0, clip->x1, bg);
-                }
+static void render_raster_clip(const lume_render_dirty_t *clip, uint16_t bg)
+{
+    if (!clip || !clip->valid || clip->x0 >= clip->x1 || clip->y0 >= clip->y1) return;
+#if CONFIG_LUME_PERF_PROFILE
+    int64_t t_r0 = lume_perf_now();
+#endif
+    if (!lume_render_list_covers_opaque(&s_list, clip)) {
+        if (clip->x0 == 0 && clip->x1 == OUT_FRAME_W) {
+            lume_raster_fill_span(s_pool->frame,
+                                  clip->y0 * OUT_FRAME_W, clip->y1 * OUT_FRAME_W, bg);
+        } else {
+            for (int32_t y = clip->y0; y < clip->y1; y++) {
+                lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W,
+                                      clip->x0, clip->x1, bg);
             }
         }
-        lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
-                                    OUT_FRAME_W, clip);
     }
-    return frame_bands->count;
+    lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
+                                OUT_FRAME_W, clip);
+#if CONFIG_LUME_PERF_PROFILE
+    lume_render_m3_cpu_span(t_r0, lume_perf_now());
+#endif
+}
+
+static int32_t compute_dma_band_rows(int32_t rw)
+{
+    int32_t cap = s_dma_buf_px > 0 ? s_dma_buf_px : (OUT_FRAME_W * 20);
+    int32_t rows = rw > 0 ? (cap / rw) : 20;
+    if (rows > OUT_FRAME_H) rows = OUT_FRAME_H;
+    rows &= ~1;
+    if (rows < 2) rows = 2;
+    return rows;
+}
+
+/* r294: rasterise and immediately submit one Y-X band slice-by-slice so CPU
+ * rasterisation of slice k+1 overlaps with async QSPI GDMA of slice k.
+ * Tall bands use remainder-first slicing (smaller un-overlapped prologue,
+ * full-buffer async epilogue) and single-window CASET/RASET + RAMWRC (0x3C). */
+static void raster_and_flush_band(const lume_render_dirty_t *r, uint16_t bg)
+{
+    if (!r || !r->valid || r->x0 >= r->x1 || r->y0 >= r->y1) return;
+    int32_t rw = r->x1 - r->x0;
+    int32_t rh = r->y1 - r->y0;
+    if (s_slice_flush == NULL) {
+        render_raster_clip(r, bg);
+        if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, r->x0, r->y0, r->x1, r->y1);
+        return;
+    }
+    int32_t band_rows = compute_dma_band_rows(rw);
+    if (rh <= band_rows) {
+        render_raster_clip(r, bg);
+        s_slice_flush(s_pool->frame, OUT_FRAME_W,
+                      r->x0, r->y0, r->x1, r->y1,
+                      r->y0, r->y1, true);
+        return;
+    }
+    int32_t rem = rh % band_rows;
+    int32_t y = r->y0;
+    bool first = true;
+    if (rem > 0) {
+        lume_render_dirty_t sub = {r->x0, y, r->x1, y + rem, 1};
+        render_raster_clip(&sub, bg);
+        s_slice_flush(s_pool->frame, OUT_FRAME_W,
+                      r->x0, y, r->x1, y + rem,
+                      r->y0, r->y1, true);
+        y += rem;
+        first = false;
+    }
+    for (; y < r->y1; y += band_rows) {
+        int32_t y1 = y + band_rows;
+        if (y1 > r->y1) y1 = r->y1;
+        lume_render_dirty_t sub = {r->x0, y, r->x1, y1, 1};
+        render_raster_clip(&sub, bg);
+        s_slice_flush(s_pool->frame, OUT_FRAME_W,
+                      r->x0, y, r->x1, y1,
+                      r->y0, r->y1, first);
+        first = false;
+    }
 }
 
 void lume_render_output_commit(void)
@@ -1220,23 +1485,64 @@ void lume_render_output_commit(void)
         s_last_commit_us = now_us;
 #if CONFIG_LUME_PERF_PROFILE
         int64_t t_start = now_us;
+        m3_begin(t_start);
 #endif
+        int band_count = 0;
         if (s_dirty || !s_frame_valid || s_full_dirty) {
             s_dirty = false;
-            (void)render_update_scene();
+            band_count = render_prepare_scene();
         }
         int fb_fired = 0;
         lume_trans_step_t step = lume_trans_step(&s_trans, esp_timer_get_time(), &fb_fired);
 #if CONFIG_LUME_PERF_PROFILE
-        int64_t t_pre_flush = lume_perf_now();
+        lume_render_m3_cpu_span(t_start, lume_perf_now());
         int32_t log_alpha = s_trans.alpha;
 #endif
+        uint16_t bg = rgb565(OUT_BG_COLOR);
+        bool streamed = false;
+        if (band_count > 0 &&
+            (step == LUME_TRANS_STEP_BLEND_FRAME || step == LUME_TRANS_STEP_REVEAL_DONE) &&
+            s_blend_slice_flush != NULL && s_slice_flush != NULL) {
+            /* Interleave full-screen 20-row slice raster + blend_swap || GDMA. */
+            const uint16_t *overlay = s_trans.has_snapshot ? s_snap_buf : NULL;
+            int32_t alpha = (step == LUME_TRANS_STEP_BLEND_FRAME) ? s_trans.alpha : 0;
+            int32_t band_rows = compute_dma_band_rows(OUT_FRAME_W);
+            for (int32_t sy = 0; sy < OUT_FRAME_H; sy += band_rows) {
+                int32_t sy1 = sy + band_rows;
+                if (sy1 > OUT_FRAME_H) sy1 = OUT_FRAME_H;
+                for (int k = 0; k < band_count; k++) {
+                    const lume_render_dirty_t *b = &s_pool->frame_bands.rects[k];
+                    if (b->y1 <= sy || b->y0 >= sy1) continue;
+                    lume_render_dirty_t sub = {
+                        b->x0, b->y0 > sy ? b->y0 : sy,
+                        b->x1, b->y1 < sy1 ? b->y1 : sy1, 1
+                    };
+                    render_raster_clip(&sub, bg);
+                }
+                if (alpha > 0) {
+                    s_blend_slice_flush(s_pool->frame, overlay, OUT_FRAME_W,
+                                        0, sy, OUT_FRAME_W, sy1,
+                                        0, OUT_FRAME_H, alpha, sy == 0);
+                } else {
+                    s_slice_flush(s_pool->frame, OUT_FRAME_W,
+                                  0, sy, OUT_FRAME_W, sy1,
+                                  0, OUT_FRAME_H, sy == 0);
+                }
+            }
+            streamed = true;
+        } else if (band_count > 0) {
+            for (int k = 0; k < band_count; k++) {
+                render_raster_clip(&s_pool->frame_bands.rects[k], bg);
+            }
+        }
         if (step == LUME_TRANS_STEP_BLEND_FRAME) {
-            if (s_blend_flush) {
-                s_blend_flush(s_pool->frame, s_trans.has_snapshot ? s_snap_buf : NULL,
-                              OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H, s_trans.alpha);
-            } else if (s_flush) {
-                s_flush(s_pool->frame, OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H);
+            if (!streamed) {
+                if (s_blend_flush) {
+                    s_blend_flush(s_pool->frame, s_trans.has_snapshot ? s_snap_buf : NULL,
+                                  OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H, s_trans.alpha);
+                } else if (s_flush) {
+                    s_flush(s_pool->frame, OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H);
+                }
             }
         } else if (step == LUME_TRANS_STEP_COVER_DONE) {
             if (s_blend_flush) {
@@ -1246,7 +1552,7 @@ void lume_render_output_commit(void)
             if (s_transition_sink) s_transition_sink();
             ESP_LOGI(TAG, "transition: covered (fade-in done)");
         } else if (step == LUME_TRANS_STEP_REVEAL_DONE) {
-            if (s_flush) {
+            if (!streamed && s_flush) {
                 s_flush(s_pool->frame, OUT_FRAME_W, 0, 0, OUT_FRAME_W, OUT_FRAME_H);
             }
             ESP_LOGI(TAG, "transition: revealed (overlay removed, frames=%u, mode=%s)",
@@ -1262,17 +1568,9 @@ void lume_render_output_commit(void)
         if (step == LUME_TRANS_STEP_BLEND_FRAME ||
             step == LUME_TRANS_STEP_COVER_DONE ||
             step == LUME_TRANS_STEP_REVEAL_DONE) {
-            int64_t t_end = lume_perf_now();
-            uint32_t frame_us = (uint32_t)(t_end - t_start);
-            uint32_t flush_us = (uint32_t)(t_end - t_pre_flush);
-            uint32_t dt_us = s_m3_last_us ? (uint32_t)(t_end - s_m3_last_us) : 0;
-            s_m3_last_us = t_end;
-            lume_perf_add(LUME_PERF_RENDER, t_pre_flush - t_start);
-            lume_perf_add(LUME_PERF_FLUSH, flush_us);
-            lume_perf_frame();
-            ESP_LOGI("lume-perf", "M3 frame_us=%u flush_us=%u px=%u dt_us=%u trans_alpha=%d",
-                     (unsigned)frame_us, (unsigned)flush_us,
-                     (unsigned)OUT_FRAME_PX, (unsigned)dt_us, (int)log_alpha);
+            m3_end(lume_perf_now(), (uint32_t)OUT_FRAME_PX, log_alpha, true);
+        } else {
+            m3_cancel();
         }
 #endif
         return;
@@ -1289,32 +1587,29 @@ void lume_render_output_commit(void)
     s_last_commit_us = now_us;
 #if CONFIG_LUME_PERF_PROFILE
     int64_t t_start = now_us;
+    m3_begin(t_start);
 #endif
-    int band_count = render_update_scene();
-    if (band_count == 0) return;
+    int band_count = render_prepare_scene();
+    if (band_count == 0) {
 #if CONFIG_LUME_PERF_PROFILE
-    int64_t t_pre_flush = lume_perf_now();
+        m3_cancel();
+#endif
+        return;
+    }
+#if CONFIG_LUME_PERF_PROFILE
+    lume_render_m3_cpu_span(t_start, lume_perf_now());
     uint32_t dirty_px = 0;
 #endif
+    uint16_t bg = rgb565(OUT_BG_COLOR);
     for (int k = 0; k < band_count; k++) {
         const lume_render_dirty_t *r = &s_pool->frame_bands.rects[k];
-        if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, r->x0, r->y0, r->x1, r->y1);
+        raster_and_flush_band(r, bg);
 #if CONFIG_LUME_PERF_PROFILE
         dirty_px += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
 #endif
     }
 #if CONFIG_LUME_PERF_PROFILE
-    int64_t t_end = lume_perf_now();
-    uint32_t frame_us = (uint32_t)(t_end - t_start);
-    uint32_t flush_us = (uint32_t)(t_end - t_pre_flush);
-    uint32_t dt_us = s_m3_last_us ? (uint32_t)(t_end - s_m3_last_us) : 0;
-    s_m3_last_us = t_end;
-    lume_perf_add(LUME_PERF_RENDER, t_pre_flush - t_start);
-    lume_perf_add(LUME_PERF_FLUSH, flush_us);
-    lume_perf_frame();
-    ESP_LOGI("lume-perf", "M3 frame_us=%u flush_us=%u px=%u dt_us=%u",
-             (unsigned)frame_us, (unsigned)flush_us,
-             (unsigned)dirty_px, (unsigned)dt_us);
+    m3_end(lume_perf_now(), dirty_px, 0, false);
 #endif
 }
 
@@ -1407,6 +1702,15 @@ void lume_render_output_set_transition_sink(lume_transition_sink_fn fn)
 void lume_render_output_set_blend_flush(lume_render_blend_flush_fn fn)
 {
     s_blend_flush = fn;
+}
+
+void lume_render_output_set_slice_io(int32_t dma_buf_px,
+                                     lume_render_slice_flush_fn slice_flush,
+                                     lume_render_blend_slice_fn blend_slice)
+{
+    s_dma_buf_px = dma_buf_px;
+    s_slice_flush = slice_flush;
+    s_blend_slice_flush = blend_slice;
 }
 
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),

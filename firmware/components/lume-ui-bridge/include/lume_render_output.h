@@ -41,9 +41,43 @@ typedef void (*lume_render_blend_flush_fn)(const uint16_t *base_px,
                                            int32_t alpha);
 void lume_render_output_set_transition_sink(lume_transition_sink_fn fn);
 void lume_render_output_set_blend_flush(lume_render_blend_flush_fn fn);
+/* r294: slice-level streaming flush for interleaved raster || GDMA pipeline.
+ * win_y0..win_y1 is the full contiguous band window; is_first_slice emits
+ * CASET+RASET+RAMWR (0x2C), subsequent slices emit RAMWRC (0x3C) only. */
+typedef void (*lume_render_slice_flush_fn)(const uint16_t *px,
+                                           int32_t stride,
+                                           int32_t x0, int32_t y0,
+                                           int32_t x1, int32_t y1,
+                                           int32_t win_y0, int32_t win_y1,
+                                           bool is_first_slice);
+typedef void (*lume_render_blend_slice_fn)(const uint16_t *base_px,
+                                           const uint16_t *overlay_px,
+                                           int32_t stride,
+                                           int32_t x0, int32_t y0,
+                                           int32_t x1, int32_t y1,
+                                           int32_t win_y0, int32_t win_y1,
+                                           int32_t alpha,
+                                           bool is_first_slice);
+void lume_render_output_set_slice_io(int32_t dma_buf_px,
+                                     lume_render_slice_flush_fn slice_flush,
+                                     lume_render_blend_slice_fn blend_slice);
 /* Forwarded to lume_render_blend_swap_rgb565 so lume-board needs no extra include. */
 void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
                                    const uint16_t *overlay, size_t count,
                                    int32_t alpha);
 /* Called on the render task for an RGB565 screenshot, including PAUS windows. */
 bool lume_render_output_copy_frame(void *dst, size_t bytes);
+
+/* r294: per-frame CPU raster/copy vs GDMA transfer overlap probe
+ * (option-on + CONFIG_LUME_PERF_PROFILE only; no-op otherwise). */
+#if CONFIG_LUME_PERF_PROFILE
+void lume_render_m3_cpu_span(int64_t t0_us, int64_t t1_us);
+void lume_render_m3_dma_submit(int64_t t0_us);
+void lume_render_m3_dma_done_isr(int64_t t1_us);
+void lume_render_m3_poll(void);
+#else
+static inline void lume_render_m3_cpu_span(int64_t t0, int64_t t1) { (void)t0; (void)t1; }
+static inline void lume_render_m3_dma_submit(int64_t t0) { (void)t0; }
+static inline void lume_render_m3_dma_done_isr(int64_t t1) { (void)t1; }
+static inline void lume_render_m3_poll(void) {}
+#endif

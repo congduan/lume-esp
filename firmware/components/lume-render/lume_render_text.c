@@ -67,19 +67,26 @@ static void glyph_blit(lume_raster_surf_t *surf, const lume_font_t *primary,
                        int32_t clip_x0, int32_t clip_y0,
                        int32_t clip_x1, int32_t clip_y1)
 {
+    if (clip_x0 < 0) clip_x0 = 0;
+    if (clip_y0 < 0) clip_y0 = 0;
+    if (clip_x1 > surf->w) clip_x1 = surf->w;
+    if (clip_y1 > surf->h) clip_y1 = surf->h;
+    if (clip_x0 >= clip_x1 || clip_y0 >= clip_y1) return;
     const lume_font_t *resolved;
     const lume_glyph_t *g = lume_font_lookup(primary, cp, &resolved);
     if (!g) return;
     int32_t gx = x + g->ofs_x;
     int32_t gy = y + primary->line_height - primary->base_line - g->box_h - g->ofs_y;
-    for (uint32_t row = 0; row < g->box_h; row++) {
-        int32_t py = gy + (int32_t)row;
-        if (py < clip_y0 || py >= clip_y1) continue;
-        for (uint32_t col = 0; col < g->box_w; col++) {
-            int32_t px = gx + (int32_t)col;
-            if (px < clip_x0 || px >= clip_x1) continue;
-            uint8_t alpha = lume_glyph_coverage(resolved, g, row * g->box_w + col);
-            if (alpha) lume_raster_put(surf, px, py, alpha == 255 ? 256 : (alpha * 256 + 127) / 255);
+    int32_t r0 = clip_y0 > gy ? clip_y0 - gy : 0;
+    int32_t r1 = clip_y1 - gy < (int32_t)g->box_h ? clip_y1 - gy : (int32_t)g->box_h;
+    int32_t c0 = clip_x0 > gx ? clip_x0 - gx : 0;
+    int32_t c1 = clip_x1 - gx < (int32_t)g->box_w ? clip_x1 - gx : (int32_t)g->box_w;
+    if (r0 >= r1 || c0 >= c1) return;
+    for (int32_t row = r0; row < r1; row++) {
+        int32_t py = gy + row;
+        for (int32_t col = c0; col < c1; col++) {
+            uint8_t alpha = lume_glyph_coverage(resolved, g, (uint32_t)row * g->box_w + (uint32_t)col);
+            if (alpha) lume_raster_put(surf, gx + col, py, alpha == 255 ? 256 : (alpha * 256 + 127) / 255);
         }
     }
 }
