@@ -8,11 +8,11 @@
  *   4. CST9220 touch -> LVGL indev
  *   5. TF card (SPI/FATFS)                                    (later)
  *
- * LVGL: lv_init -> lv_tick_set_cb(esp_timer) -> lv_display_create ->
+ * OFF LVGL: lv_init -> lv_tick_set_cb(esp_timer) -> lv_display_create ->
  * flush_cb(QSPI DMA) -> lv_timer_handler task. LVGL 9 dropped LV_TICK_CUSTOM,
  * so the 1 ms tick source must be registered at runtime; without it
  * lv_tick_get() stays 0 and no lv_timer (render refresh, ui-bridge drain)
- * ever fires.
+ * ever fires. ON uses the native display/touch/bridge compilation units.
  */
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -22,7 +22,9 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#if !CONFIG_LUME_RENDER_ENGINE
 #include "lvgl.h"
+#endif
 #include "lume_pins.h"
 #include "lume_board.h"
 #include "lume_board_internal.h"
@@ -48,13 +50,22 @@ static int hal_err(esp_err_t err)
 
 static int hal_panel_init(void **out_panel)
 {
+#if CONFIG_LUME_RENDER_ENGINE
+    return hal_err(lume_display_init(out_panel));
+#else
     return hal_err(lume_display_init((lv_display_t **)out_panel));
+#endif
 }
 
 static int hal_touch_init(void *bus, void *panel)
 {
+#if CONFIG_LUME_RENDER_ENGINE
+    return hal_err(lume_touch_init((i2c_master_bus_handle_t)bus,
+                                   panel));
+#else
     return hal_err(lume_touch_init((i2c_master_bus_handle_t)bus,
                                    (lv_display_t *)panel));
+#endif
 }
 
 static int hal_touch_read(int *out_x, int *out_y, int *out_pressed)
@@ -107,12 +118,14 @@ static TaskHandle_t s_lvgl_task;
 
 /* LVGL 9 tick source: monotonic milliseconds from esp_timer (already running
  * this early in boot). Registered in lume_board_init() after lv_init(). */
+#if !CONFIG_LUME_RENDER_ENGINE
 static uint32_t lvgl_tick_get_cb(void)
 {
     return (uint32_t)(esp_timer_get_time() / 1000LL);
 }
+#endif
 
-#if LV_USE_SYSMON
+#if !CONFIG_LUME_RENDER_ENGINE && LV_USE_SYSMON
 /* LV_SYSMON_GET_IDLE. LVGL only implements idle accounting for its OS
  * backends, and this build uses LV_USE_OS 0, so the CPU column is not
  * available: report 0% idle (the log line then always says CPU 100%). The
@@ -163,7 +176,11 @@ static void render_flush(const uint16_t *px, int32_t stride,
 
 static void create_demo_ui(void)
 {
-#if LUME_BOARD_LEGACY_DEMO
+#if CONFIG_LUME_RENDER_ENGINE
+    lume_ui_bridge_init();
+    lume_render_output_set_io(render_read_point, render_flush);
+    lume_ui_bridge_set_wake_cb(lume_lvgl_wake);
+#elif LUME_BOARD_LEGACY_DEMO
     /* Legacy proof that the render + flush pipeline is alive. */
     lv_obj_t *scr = lv_screen_active();
     lv_obj_set_style_bg_color(scr, lv_color_hex(0x0B1E3F), 0);
@@ -196,9 +213,6 @@ static void create_demo_ui(void)
      * drain timer here, on the main task BEFORE lvgl_task starts -> no race
      * with a running lv_timer_handler (LV_USE_OS == LV_OS_NONE). */
     lume_ui_bridge_init();
-#if CONFIG_LUME_RENDER_ENGINE
-    lume_render_output_set_io(render_read_point, render_flush);
-#endif
     /* Queue A posts do not create/resume an LVGL timer, so LVGL's own
      * resume callback cannot see them. Register a wake hook so the LVGL
      * task drains a freshly posted message immediately instead of waiting
@@ -259,9 +273,13 @@ static void lvgl_task(void *arg)
              * signals the waiter. Normal frames stay skipped; without this
              * a SHOT inside the pause window hangs to SHOT_TIMEOUT_MS. */
             bool cap_pending = lume_display_capture_tick();
+#if !CONFIG_LUME_RENDER_ENGINE
             if (lume_render_paused_capture_refresh(&s_render, cap_pending)) {
                 lv_timer_handler();
             }
+#else
+            (void)cap_pending;
+#endif
             /* Notification-aware pause poll so lume_display_wake() can cut
              * the 10 ms pause tick short. */
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
@@ -275,6 +293,7 @@ static void lvgl_task(void *arg)
             lume_render_output_tick();
             next_touch_us = now_us + (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
         }
+        (void)lume_display_capture_tick();
 #if CONFIG_LUME_PERF_PROFILE
         lume_perf_log_second();
 #endif
@@ -445,7 +464,8 @@ esp_err_t lume_board_init(void)
         ESP_LOGW(TAG, "PMIC rail setup skipped/failed (%s); continuing", esp_err_to_name(pmic_err));
     }
 
-    /* 3. LVGL core must be up before any display / indev / widget. */
+    /* 3. Initialise the selected display pipeline. */
+#if !CONFIG_LUME_RENDER_ENGINE
     lv_init();
     /* LVGL 9: the tick source is runtime-registered. Without this call
      * lv_tick_get() stays 0, so every lv_timer (display refresh and the
@@ -463,26 +483,36 @@ esp_err_t lume_board_init(void)
     lv_display_t *disp = NULL;
     ESP_RETURN_ON_ERROR(lume_display_init(&disp), TAG, "CO5300/LVGL display init failed");
     lv_timer_set_period(lv_display_get_refr_timer(disp), CONFIG_LUME_REFRESH_PERIOD_MS);
-#if CONFIG_LUME_RENDER_ENGINE
-    /* K5: the option-on renderer owns the panel. Keep the LVGL display (panel
-     * IO + capture hooks) but park its refresh timer so an empty LVGL screen
-     * can never overwrite a frame committed through lume-render. */
-    lv_timer_pause(lv_display_get_refr_timer(disp));
+#else
+    void *disp = NULL;
+    ESP_RETURN_ON_ERROR(lume_display_init(&disp), TAG, "CO5300 render display init failed");
 #endif
 
     /* 4. Touch -> LVGL indev (M1: LVGL only; M3 also posts to the JS queue). */
+#if CONFIG_LUME_RENDER_ENGINE
+    ESP_RETURN_ON_ERROR(lume_touch_init(bus, disp), TAG, "CST9220 touch init failed");
+#else
     ESP_RETURN_ON_ERROR(lume_touch_init(bus, disp), TAG, "CST9220/LVGL indev init failed");
+#endif
 
     create_demo_ui();
 
     s_pause_ack = xSemaphoreCreateBinary();
     ESP_RETURN_ON_FALSE(s_pause_ack != NULL, ESP_ERR_NO_MEM, TAG, "pause semaphore alloc failed");
 
+#if CONFIG_LUME_RENDER_ENGINE
+    BaseType_t task_ok = xTaskCreate(lvgl_task, "lume-render", 8192, NULL, 5, NULL);
+#else
     BaseType_t task_ok = xTaskCreate(lvgl_task, "lume-lvgl", 8192, NULL, 5, NULL);
+#endif
     if (task_ok != pdPASS) {
         ESP_RETURN_ON_ERROR(ESP_ERR_NO_MEM, TAG, "lvgl task creation failed");
     }
 
+#if CONFIG_LUME_RENDER_ENGINE
+    ESP_LOGI(TAG, "board init done: CO5300 QSPI + CST9220 + Lume renderer pipeline up");
+#else
     ESP_LOGI(TAG, "board init done: CO5300 QSPI + CST9220 + LVGL pipeline up");
+#endif
     return ESP_OK;
 }

@@ -1,5 +1,9 @@
 config LUME_RENDER_ENGINE
-    bool "Build experimental Lume draw-list renderer"
+    bool "Use self-developed Lume renderer (LVGL-free, recommended)"
     default n
     help
-        Compile the isolated renderer prototype. The LVGL backend remains active.
+        Compile the self-developed LVGL-free draw-list renderer and omit the
+        vendored LVGL component from the firmware build (0 B LVGL Flash/RAM).
+        Default stays n to preserve the byte-identical LVGL fallback baseline
+        while 4 deferred wire ops (IMAGE_SOURCE, RAYCAST_RENDER,
+        CANVAS_SPRITE, CANVAS_PATH) are pending wiring in lume-render.

@@ -2,6 +2,8 @@
 /* K5 option-on output layer. Compiled only when CONFIG_LUME_RENDER_ENGINE=y;
  * the default LVGL path never includes or links any of this. */
 #include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
 #include "lume_ui_bridge.h"
 
 /* Neutral point record: lume-board adapts its lume_touch_raw_point_t to this so
@@ -31,3 +33,5 @@ void lume_render_output_set_sinks(lume_press_sink_fn press,
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),
                                void (*flush)(const uint16_t *, int32_t,
                                              int32_t, int32_t, int32_t, int32_t));
+/* Called on the render task for an RGB565 screenshot, including PAUS windows. */
+bool lume_render_output_copy_frame(void *dst, size_t bytes);

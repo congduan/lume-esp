@@ -41,3 +41,10 @@ never includes lvgl headers; it talks to the declarative UI bridge only.
   GO. The app-switch snapshot/crossfade call site is deliberately NOT wired
   here (r252 follow-up); only the API mechanism lands this round, gated by
   `tests/lv_snapshot.c` (freestanding host round-trip at 480x480 RGB565).
+
+## r290 component gate (2026-12-03)
+
+- `CMakeLists.txt` registers a zero-source configuration component when
+  `CONFIG_LUME_RENDER_ENGINE=y`, so no LVGL object or static library contributes
+  to the native renderer firmware. The LVGL source tree and default OFF
+  registration are unchanged. No LVGL C/H source was edited.

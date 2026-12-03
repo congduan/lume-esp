@@ -3,9 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include "esp_heap_caps.h"
+#if CONFIG_LUME_RENDER_ENGINE
+#include "lodepng.h"
+#include "tjpgd.h"
+#define lume_png_free free
+#else
 #include "lvgl.h"
 #include "src/libs/lodepng/lodepng.h"
 #include "src/libs/tjpgd/tjpgd.h"
+#define lume_png_free lv_free
+#endif
 
 typedef struct { const uint8_t *b; size_t n, pos; uint8_t *out; uint16_t w; } jpeg_ctx_t;
 static size_t jpeg_input(JDEC *jd, uint8_t *dst, size_t count)
@@ -61,10 +68,10 @@ int lume_image_decode_ex(const uint8_t *b, size_t n, uint16_t tw, uint16_t th,
         unsigned dw = 0, dh = 0;
         unsigned err = lodepng_decode32(&rgba, &dw, &dh, b, n);
         if (err || dw != *w || dh != *h || !rgba) {
-            lv_free(rgba); heap_caps_free(out); return err == 83 ? -3 : -2;
+            lume_png_free(rgba); heap_caps_free(out); return err == 83 ? -3 : -2;
         }
         uint8_t alpha = lume_image_rgba_to_rgb565a8(rgba, count, out);
-        lv_free(rgba);
+        lume_png_free(rgba);
         *has_alpha = alpha;
     } else {
         uint8_t work[4096];

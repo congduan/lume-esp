@@ -5,7 +5,7 @@
  * production transitions compile and run on the host without a board.
  *
  * Invariants:
- *   - frame_paused is the single bit the LVGL task reads to skip its normal
+ *   - frame_paused is the single bit the render task reads to skip its normal
  *     frame. It is set by a render window (PAUS) OR by a pending panel sleep;
  *     those two owners are tracked separately so ending one never clears the
  *     other.
@@ -15,14 +15,14 @@
  *   - panel_asleep is owned exclusively by lume_display_sleep/wake. The
  *     render-window API never issues panel DCS and never writes panel_asleep.
  *   - redraw_pending is owned by the panel-wake path; ending a render window
- *     does not force a full redraw (no LVGL object state changed while the
+ *     does not force a full redraw (no screen state changed while the
  *     frame pump was parked, and the panel never slept).
  */
 #include <stdbool.h>
 #include <stdatomic.h>
 
 typedef struct {
-    atomic_bool frame_paused;    /* LVGL task skips its normal frame while set */
+    atomic_bool frame_paused;    /* render task skips its normal frame while set */
     atomic_bool redraw_pending;  /* one full invalidate owed after panel wake */
     atomic_bool panel_asleep;    /* panel DCS sleep-in applied */
     atomic_bool render_window;   /* PAUS/RESM render-only window is open */
@@ -57,7 +57,7 @@ static inline bool lume_render_pause_end(lume_render_pause_t *s)
 
 /* --- panel sleep/wake transitions (owned by lume_display_sleep/wake) --- */
 
-/* Park the frame pump before waiting for the LVGL pause acknowledgement. */
+/* Park the frame pump before waiting for the render-task acknowledgement. */
 static inline void lume_render_panel_sleep_begin(lume_render_pause_t *s)
 {
     atomic_store(&s->frame_paused, true);
@@ -86,17 +86,18 @@ static inline void lume_render_panel_wake_done(lume_render_pause_t *s)
     atomic_store(&s->frame_paused, false);
 }
 
-/* Consume the one-shot full-redraw request (normal LVGL frame branch). */
+/* Consume the one-shot full-redraw request (normal frame branch). */
 static inline bool lume_render_take_redraw(lume_render_pause_t *s)
 {
     return atomic_exchange(&s->redraw_pending, false);
 }
 
-/* SHOT deadlock guard: while paused, a capture still needs lv_timer_handler()
+/* LVGL SHOT deadlock guard: while paused, a capture needs lv_timer_handler()
  * to emit LV_EVENT_REFR_READY and signal its waiter. `pending` is the return
  * of lume_display_capture_tick(): true while an armed/copying capture exists.
  * The LVGL task polls this every 10 ms until the capture completes, so a
- * SHOT inside a PAUS window finishes well within SHOT_TIMEOUT_MS. */
+ * SHOT inside a PAUS window finishes well within SHOT_TIMEOUT_MS. The native
+ * renderer copies its retained framebuffer instead and needs no refresh. */
 static inline bool lume_render_paused_capture_refresh(const lume_render_pause_t *s,
                                                       bool pending)
 {

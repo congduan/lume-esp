@@ -4,7 +4,9 @@
 #include <stdbool.h>
 #include "esp_err.h"
 #include "driver/i2c_master.h"
+#if !CONFIG_LUME_RENDER_ENGINE
 #include "lvgl.h"
+#endif
 
 /* Touch controller protocol selector (r45). Board profiles set LUME_TOUCH_CHIP
  * to one of these; the values are chip-level, not board wiring. The two clean-
@@ -13,8 +15,12 @@
 #define LUME_TOUCH_CHIP_CST9220 1
 #define LUME_TOUCH_CHIP_CST816S 2
 
-/* lume_display.c — CO5300 QSPI bring-up + LVGL display registration. */
+/* Selected display unit — CO5300 QSPI bring-up and backend registration. */
+#if CONFIG_LUME_RENDER_ENGINE
+esp_err_t lume_display_init(void **out_disp);
+#else
 esp_err_t lume_display_init(lv_display_t **out_disp);
+#endif
 esp_err_t lume_panel_sleep(void);
 esp_err_t lume_panel_wake(void);
 void lume_display_invalidate_all(void);
@@ -32,9 +38,13 @@ bool lume_display_capture_tick(void);
 /* lume_pmic.c — AXP2101 display/touch power rails (isolated, see TODO there). */
 esp_err_t lume_pmic_display_power_on(i2c_master_bus_handle_t bus);
 
-/* lume_touch.c — touch probe + LVGL indev registration (CST9220 or CST816S,
+/* Selected touch unit — touch probe and backend registration (CST9220 or CST816S,
  * selected by LUME_TOUCH_CHIP). */
+#if CONFIG_LUME_RENDER_ENGINE
+esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp);
+#else
 esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, lv_display_t *disp);
+#endif
 
 #if LUME_HAS_IO_EXPANDER_RESET
 /* r45: 1.8 board — pulse the TCA9554 IO-expander reset bits. Implemented in

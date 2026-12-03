@@ -87,6 +87,13 @@ static int64_t s_m3_last_us;
 #endif
 static size_t s_canvas_bytes, s_heap_before, s_heap_after;
 
+bool lume_render_output_copy_frame(void *dst, size_t bytes)
+{
+    if (!dst || !s_pool || !s_frame_valid || bytes < sizeof(s_pool->frame)) return false;
+    memcpy(dst, s_pool->frame, sizeof(s_pool->frame));
+    return true;
+}
+
 static void dirty_add(lume_render_dirty_t *d, int32_t x0, int32_t y0,
                       int32_t x1, int32_t y1, int32_t max_w, int32_t max_h)
 {

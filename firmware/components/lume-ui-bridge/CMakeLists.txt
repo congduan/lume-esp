@@ -1,11 +1,21 @@
+if(CMAKE_SCRIPT_MODE_FILE)
+    idf_build_get_property(_lume_sdkconfig SDKCONFIG)
+    if(EXISTS "${_lume_sdkconfig}")
+        file(STRINGS "${_lume_sdkconfig}" _lume_renderer_enabled
+             REGEX "^CONFIG_LUME_RENDER_ENGINE=y$")
+        if(_lume_renderer_enabled)
+            set(CONFIG_LUME_RENDER_ENGINE y)
+        endif()
+    endif()
+endif()
 set(LUME_BRIDGE_SRCS "lume_ui_bridge.c")
 set(LUME_BRIDGE_REQUIRES lvgl lume-perf lume-raycast esp_timer)
 # K5: the option-on output layer consumes lume-render. Default OFF keeps the
 # exact pre-K5 source list, requirements and link surface.
 set(LUME_BRIDGE_PRIV_INCLUDES "")
 if(CONFIG_LUME_RENDER_ENGINE)
-    list(APPEND LUME_BRIDGE_SRCS "lume_render_output.c")
-    list(APPEND LUME_BRIDGE_REQUIRES lume-render)
+    set(LUME_BRIDGE_SRCS "lume_ui_bridge_render.c" "lume_render_output.c")
+    set(LUME_BRIDGE_REQUIRES lume-perf lume-raycast esp_timer lume-render)
     # IDF does not propagate lume-render's public include here (its K1 CMake
     # registers the include only inside its own gate); pin it explicitly so
     # the option-on translation unit sees the render headers.
