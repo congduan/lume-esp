@@ -21,6 +21,7 @@
 #include "lume_pins.h"
 #include "lume_render_suppress.h"
 #include "lume_render_anim.h"
+#include "lume_raycast.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -52,6 +53,24 @@ typedef struct {
     uint16_t *px;
     uint16_t w, h;
 } out_sprite_t;
+
+/* r303: retained canvas path segments (ON mirror of the LVGL bridge). DEFINE
+ * takes ownership of the bounded PSRAM segment array; DRAW replays it into the
+ * canvas surface as dynamic drawing (r298 static-layer dirty bands follow). */
+typedef struct {
+    lume_canvas_line_t *lines;
+    uint16_t count;
+} out_path_t;
+
+/* r303 explicit caps for the two newly wired wire-op families. PATH reuses
+ * the shared LUME_CANVAS_PATH_BUDGET; raycast has no wire-level cap, so bound
+ * the destination frame here. Kconfig may override both without touching OFF. */
+#ifndef CONFIG_LUME_RAYCAST_FRAME_MAX_PX
+#define CONFIG_LUME_RAYCAST_FRAME_MAX_PX (480u * 480u)
+#endif
+#ifndef CONFIG_LUME_RAYCAST_QUALITY
+#define CONFIG_LUME_RAYCAST_QUALITY 4
+#endif
 
 /* r298: opt-in retained static canvas sub-layer (LUME_OP_CANVAS_LAYER_FREEZE).
  * Allocated in PSRAM only when an app explicitly freezes a canvas region; apps
@@ -110,6 +129,7 @@ typedef struct {
     lume_render_dirty_t prev_bbox[LUME_MAX_NODES];
     lume_damage_t canvas_dirty[LUME_MAX_NODES];
     out_sprite_t sprites[LUME_MAX_NODES][LUME_CANVAS_SPRITES];
+    out_path_t paths[LUME_MAX_NODES][LUME_CANVAS_PATHS];
     out_occluder_t occs[LUME_MAX_NODES];
     lume_damage_bands_t frame_bands;
     lume_damage_bands_t tmp_bands;
@@ -159,7 +179,8 @@ static lume_render_suppress_t s_commit_suppress;
 static bool s_frame_valid, s_frame_synced, s_frame_has_static, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
-static size_t s_canvas_bytes, s_sprite_bytes, s_static_bytes, s_heap_before, s_heap_after;
+static size_t s_canvas_bytes, s_sprite_bytes, s_static_bytes, s_path_bytes;
+static size_t s_heap_before, s_heap_after;
 static void render_sync_frame_if_needed(void);
 
 #if CONFIG_LUME_PERF_PROFILE
@@ -626,6 +647,16 @@ static void canvas_release(uint16_t id)
             heap_caps_free(sp->px);
             sp->px = NULL;
             sp->w = sp->h = 0;
+        }
+    }
+    /* r303: retained paths follow the same canvas-owned lifetime. */
+    for (uint8_t slot = 0; slot < LUME_CANVAS_PATHS; slot++) {
+        out_path_t *p = &s_pool->paths[id][slot];
+        if (p->lines) {
+            s_path_bytes -= (size_t)p->count * sizeof(lume_canvas_line_t);
+            heap_caps_free(p->lines);
+            p->lines = NULL;
+            p->count = 0;
         }
     }
 }
@@ -1473,6 +1504,93 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             /* Like CANVAS_DRAW, publication comes from the app's INVALIDATE. */
             break;
         }
+        /* r303: retained paths. DEFINE takes ownership under the shared
+         * LUME_CANVAS_PATH_BUDGET; DRAW replays from C into the canvas as a
+         * dynamic draw (never frozen into the static-layer snapshot). */
+        case LUME_OP_CANVAS_PATH_DEFINE: {
+            uint16_t id = m->node_id;
+            lume_canvas_line_t *lines = (lume_canvas_line_t *)m->image_pixels;
+            uint16_t count = m->image_w;
+            uint8_t slot = m->attr;
+            if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present ||
+                !s_pool->nodes[id].canvas || !lines || count == 0 ||
+                count > LUME_CANVAS_PATH_SEG_MAX || slot >= LUME_CANVAS_PATHS) {
+                ESP_LOGE(TAG, "path define id=%u slot=%u count=%u rejected",
+                         (unsigned)id, (unsigned)slot, (unsigned)count);
+                break;   /* drain frees the rejected payload */
+            }
+            out_path_t *p = &s_pool->paths[id][slot];
+            if (p->lines) {
+                s_path_bytes -= (size_t)p->count * sizeof(lume_canvas_line_t);
+                heap_caps_free(p->lines);
+                p->lines = NULL;
+                p->count = 0;
+            }
+            size_t bytes = (size_t)count * sizeof(lume_canvas_line_t);
+            if (bytes > LUME_CANVAS_PATH_BUDGET - s_path_bytes) {
+                ESP_LOGE(TAG, "path budget exceeded (%u + %u > %u), path dropped",
+                         (unsigned)s_path_bytes, (unsigned)bytes,
+                         (unsigned)LUME_CANVAS_PATH_BUDGET);
+                break;   /* drain frees the over-budget payload */
+            }
+            p->lines = lines;
+            p->count = count;
+            s_path_bytes += bytes;
+            return true;   /* ownership transferred to the path pool */
+        }
+        case LUME_OP_CANVAS_PATH_DRAW: {
+            uint16_t id = m->node_id;
+            out_node_t *o = id < LUME_MAX_NODES ? &s_pool->nodes[id] : NULL;
+            if (!o || !o->canvas) break;
+            uint8_t slot = m->attr;
+            if (slot >= LUME_CANVAS_PATHS) break;
+            out_path_t *p = &s_pool->paths[id][slot];
+            if (!p->lines || p->count == 0) break;
+            int32_t dx = m->from, dy = m->to;
+            lume_raster_surf_t surf = {.px = o->canvas, .w = o->canvas_w,
+                                       .h = o->canvas_h, .stride = (uint32_t)o->canvas_w};
+            for (uint16_t i = 0; i < p->count; i++) {
+                const lume_canvas_line_t *line = &p->lines[i];
+                int32_t x1 = line->x1 + dx, y1 = line->y1 + dy;
+                int32_t x2 = line->x2 + dx, y2 = line->y2 + dy;
+                lume_raster_set_color(&surf, rgb565(line->color));
+                lume_raster_line(&surf, x1, y1, x2, y2, line->width);
+                int32_t ext = ((line->width > 0 ? line->width - 1 : 0) >> 1) + 2;
+                static_layer_record_dyn(o,
+                    (x1 < x2 ? x1 : x2) - ext, (y1 < y2 ? y1 : y2) - ext,
+                    (x1 > x2 ? x1 : x2) + ext + 1, (y1 > y2 ? y1 : y2) + ext + 1);
+            }
+            break;   /* publication still comes from the app's INVALIDATE */
+        }
+        /* r303: raycast frame descriptor is engine-owned; the drain frees it
+         * after apply. BARRIER is signaled by the drain before that free, so
+         * the engine never deadlocks (r286 semantics, unchanged). */
+        case LUME_OP_RAYCAST_RENDER: {
+            uint16_t id = m->node_id;
+            out_node_t *o = (id > 0 && id < LUME_MAX_NODES && s_pool->nodes[id].present)
+                            ? &s_pool->nodes[id] : NULL;
+            lume_raycast_frame_t *frame = (lume_raycast_frame_t *)m->image_pixels;
+            if (!o || !o->canvas || !frame || !frame->map) break;
+            if ((size_t)o->canvas_w * (size_t)o->canvas_h >
+                CONFIG_LUME_RAYCAST_FRAME_MAX_PX) {
+                ESP_LOGE(TAG, "raycast frame %dx%d over %u px cap, dropped",
+                         (int)o->canvas_w, (int)o->canvas_h,
+                         (unsigned)CONFIG_LUME_RAYCAST_FRAME_MAX_PX);
+                break;
+            }
+            /* Same output contract as the LVGL path: the pure-C core writes
+             * straight into the canvas surface, map/textures stay borrowed. */
+            frame->pixels = o->canvas;
+            frame->width = o->canvas_w;
+            frame->height = o->canvas_h;
+            frame->stride = o->canvas_w;
+            frame->quality = CONFIG_LUME_RAYCAST_QUALITY;
+            lume_raycast_render(frame);
+            /* Full-surface redraw: keep the r298 zero-ghost invariant even if
+             * an app later freezes a static sub-layer on this canvas. */
+            static_layer_record_dyn(o, 0, 0, o->canvas_w, o->canvas_h);
+            break;
+        }
         case LUME_OP_CANVAS_LAYER_FREEZE: {
             uint16_t id = m->node_id;
             out_node_t *o = (id > 0 && id < LUME_MAX_NODES && s_pool->nodes[id].present)
@@ -1705,7 +1823,7 @@ static void expand(const lume_damage_bands_t *bands)
                     lume_render_push(&s_list, c);
                 }
                 break;
-            default: break; /* raycast deferred (r286) */
+            default: break; /* r303: raycast renders into a CANVAS node */
         }
     }
 }
