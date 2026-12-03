@@ -1,0 +1,3 @@
+app,r289_spi2_p50_us,r289_spi2_p95_us,r289_spi2_flush_p50_us,r289_spi2_px_p50,r293_spi2_n,r293_spi2_p50_us,r293_spi2_p95_us,r293_spi2_flush_p50_us,r293_spi2_px_p50
+dashboard,24068,24318,14641,144000,8,3987,4232,1158,10148
+speedometer,2149,4242,1316,12288,141,2050,3845,1317,12288

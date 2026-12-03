@@ -1,0 +1,2 @@
+TOTAL distinct=164 call_sites=361
+/home/ubuntu/lume/artifacts/r274/lvgl_surface.txt

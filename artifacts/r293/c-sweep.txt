@@ -1,0 +1,164 @@
+PASS rect/rounded/arc pixel-identical to direct raster, stride intact, dirty union clipped
+BENCH 100 rect + 100 arc x100: 69.602 ms, 287.3 ops/ms (host CPU)
+PASS fixed-capacity overflow rejected
+PASS clipped tiled render bit-identical to full-frame, arc inner-hole cull exact
+BENCH host 480x480 speedometer-like: full=0.339 ms/frame, dirty(120x90)=0.0013 ms/frame (259.6x faster)
+PASS lume_damage_t merge/L-nonmerge/overflow-degrade/align2/intersects
+PASS speedometer multi-rect (4 rects, 0/3 arcs rasterized): single-bbox=0.1182 ms vs multi-rect=0.0041 ms (29.0x faster)
+EXIT lume_render rc=0
+CASE empty_and_oob              in=3 raw_px=    0 bands= 0 band_px=    0 saved=   0 exact_once=PASS
+CASE single_rect                in=1 raw_px= 1600 bands= 1 band_px= 1600 saved=   0 exact_once=PASS
+CASE disjoint_two               in=2 raw_px= 1300 bands= 2 band_px= 1300 saved=   0 exact_once=PASS
+CASE touch_horizontal           in=2 raw_px= 2100 bands= 1 band_px= 2100 saved=   0 exact_once=PASS
+CASE touch_vertical             in=2 raw_px= 2800 bands= 1 band_px= 2800 saved=   0 exact_once=PASS
+CASE containment                in=2 raw_px= 7300 bands= 1 band_px= 6400 saved= 900 exact_once=PASS
+CASE diagonal_overlap           in=2 raw_px= 3200 bands= 3 band_px= 2800 saved= 400 exact_once=PASS
+CASE cross_overlap              in=2 raw_px= 3200 bands= 3 band_px= 2800 saved= 400 exact_once=PASS
+CASE t_shape_overlap            in=2 raw_px= 3000 bands= 2 band_px= 2800 saved= 200 exact_once=PASS
+CASE l_shape_hub                in=2 raw_px= 4512 bands= 2 band_px= 3936 saved= 576 exact_once=PASS
+CASE hollow_frame_4rect         in=4 raw_px= 5120 bands= 4 band_px= 4096 saved=1024 exact_once=PASS
+CASE staircase_3rect            in=3 raw_px= 4400 bands= 4 band_px= 3600 saved= 800 exact_once=PASS
+CASE overflow_bbox_fallback     overflow>32 -> degraded to 1 bbox [0,0..260,260) PASS
+PASS dashboard_occlusion: 144000 px -> 9664 px (-93.3%, 5 bands)
+PASS subtract_overflow_conservative_guard
+PASS staggered_y_disjoint_compact: 4 bands -> 2 disjoint rects (960 px)
+PASS speedometer_hub_overlap: r289=34400 px (4 rects) -> r293=28640 px (4 bands, -16.7%), 0/3 arcs, bit-exact
+ALL PASS: lume_damage_band
+EXIT lume_damage_band rc=0
+PASS blend_rgb565 and blend_swap_rgb565 bit-exact to lume_raster_blend across 0..256
+PASS snapshot crossfade monotonic old->new with no black valley
+PASS FSM snapshot path: immediate COVERED, 12 blended frames @16ms, clean REVEAL_DONE
+PASS FSM black fallback path: fade-in -> COVER_DONE -> HOLD_BLACK -> fade-out -> IDLE
+PASS FSM 500ms fallback timeout and back-to-back mid-reveal switch
+BENCH host 480x480 blend_swap (75% shared bg): 0.493 ms/frame
+ALL PASS: lume_render_transition
+EXIT lume_render_transition rc=0
+PASS ASCII and A packed pixels/metrics/kerning match LVGL source
+PASS UTF-8 Chinese/fallback and CJK 2bpp bytes match LVGL source
+PASS measure, newline, wrap and single-line dots
+PASS draw-list Latin glyph blit, alignment, dots pixels and dirty bounds
+PASS CJK 2bpp coverage blits to expected RGB565 pixels
+BENCH text: 10000 glyphs / 7.980 ms = 1253.1 glyphs/ms (host CPU)
+EXIT lume_render_text rc=0
+PASS row_start                    (4 nodes, 2 iters)
+PASS row_center_odd               (3 nodes, 2 iters)
+PASS row_end_margin               (3 nodes, 2 iters)
+PASS row_space_between            (4 nodes, 2 iters)
+PASS row_space_around             (4 nodes, 2 iters)
+PASS row_space_evenly             (3 nodes, 2 iters)
+PASS column_center_border         (3 nodes, 2 iters)
+PASS column_stretch               (3 nodes, 2 iters)
+PASS grow_proportional_rem        (5 nodes, 2 iters)
+PASS grow_min_max_clamp           (4 nodes, 2 iters)
+PASS percent_with_margin          (3 nodes, 2 iters)
+PASS wrap_row_tracks              (6 nodes, 2 iters)
+PASS wrap_column_tracks           (5 nodes, 2 iters)
+PASS wrap_oversized_item          (3 nodes, 2 iters)
+PASS absolute_and_anchor          (4 nodes, 2 iters)
+PASS text_intrinsic_content       (4 nodes, 2 iters)
+PASS percent_content_cycle        (3 nodes, 2 iters)
+PASS container_overflow_small     (4 nodes, 2 iters)
+PASS nested_grow_pct_child        (4 nodes, 3 iters)
+PASS grow_zero_weight             (3 nodes, 2 iters)
+PASS row_stretch_vs_auto          (4 nodes, 2 iters)
+PASS wrap_with_grow               (5 nodes, 2 iters)
+PASS wrap_auto_suppressed         (5 nodes, 2 iters)
+PASS hidden_child_skipped         (4 nodes, 2 iters)
+PASS anchor_outside_sides         (6 nodes, 2 iters)
+PASS non_flex_aligns              (6 nodes, 2 iters)
+PASS column_grow_app_shell        (6 nodes, 3 iters)
+PASS space_around_single          (2 nodes, 2 iters)
+PASS percent_fixed_point_bp       (3 nodes, 2 iters)
+PASS intrinsic_image_drawlist     (3 nodes, 2 iters)
+PASS draw_list_handoff            (rect + CJK text dirty union 32,16..96,48)
+PASS deep_tree_128_iterative      (depth=128, leaf=(127,127,146,146), 2 iters)
+PASS api_error_guards             (NULL, empty, capacity, bad parent)
+
+ALL PASS: 33 checks, 0 FAIL
+EXIT lume_render_layout rc=0
+PASS gesture thresholds match prelude GESTURE constants
+PASS reverse paint order picks deepest child over screen/list
+PASS exact node with press handler is the click target
+PASS DOWN targets cell A and latches scrollable list ancestor
+PASS MOVE under scroll limit reaches the latched node
+PASS UP releases to the latched node without cancel
+PASS top button wins over screen by reverse paint order
+PASS second cell wins at its own bounds
+PASS DOWN on cell B latches vertical scroll candidate
+PASS drag past 10px latch captured by scroll: MOVE suppressed
+PASS later MOVE stays suppressed while scrolled
+PASS UP still releases to latched node with cancelled flag
+PASS DOWN on top button latches it
+PASS MOVE outside target stays with latched button
+PASS UP outside target still releases to latched button
+PASS clipped-out cell cannot be hit; falls through to screen
+PASS resolve stops at deepest gesture owner
+PASS transition overlay is the topmost hit target
+PASS overlay with no handler consumes touch without posting events
+lume_render_hit: 19 checks PASS
+EXIT lume_render_hit rc=0
+PASS parse CST9220 nibble-packed x/y matches indev formula
+PASS no-press status yields no hit (matches frame[0]&0x0F gate)
+PASS bad ACK yields no hit (matches frame[6] gate)
+PASS malformed frame arguments rejected
+PASS 2.16 orientation: x = V_RES - ty, y = tx
+PASS 2.16 upper-edge clamp x=479 (off-by-one preserved)
+PASS 2.16 negative-side clamp to 0
+PASS 1.75c orientation: mirror_x/mirror_y
+PASS 1.8 orientation: identity
+PASS release clears pressed, retains last point
+PASS I2C error is negative and does not fabricate a point
+PASS NULL I/O / map callbacks rejected
+lume_touch_raw: 12 checks PASS
+EXIT lume_touch_raw rc=0
+EXIT bridge_protocol rc=0
+PASS isqrt 8.8 fixed-point contract
+PASS width=1 horizontal line: 1px core, no stray ink, stride padding intact
+PASS width=1 diagonal line: feather band present (was the staircase)
+PASS coverage rises monotonically toward the centreline
+PASS zero-length stroke paints a bounded point
+PASS width=4 envelope: hw=1 core, feather to +2, nothing at +3
+PASS ring: continuous annulus, centre clean, 45-degree sites smooth
+PASS wide ring degenerates to anti-aliased disc
+PASS 50% blend of white over grey is the channel-exact midpoint
+PASS shared joint: opaque core continuous, envelope not doubled
+PASS set_color channel decomposition exact
+PASS arc: wedge band, round end cap, empty gap, AA feather, padding intact
+PASS arc: full 360deg sweep across 0deg is bit-identical to ring
+PASS arc: 0deg wrap normalisation, equivalent geometry, correct gap
+PASS arc: end seam is continuous (no hard step / gap)
+PASS arc: from==to degenerates to a bounded round dot
+PASS arc: width>=2r-1 degenerates to a filled AA sector (no hole)
+PASS arc: bbox clipped to surface, stride padding intact
+PASS arc: r<=0 early return
+ALL CANVAS AA HOST TESTS PASSED
+EXIT canvas_aa rc=0
+PASS diag45 width=4: interpolated flanks, no hard-step run
+PASS sloped edge: >=3 distinct intermediate levels
+PASS ring R100 w6: 8-azimuth radii within 1px
+PASS ring R100 w6: inner/outer transition 1..3px at 8 azimuths
+PASS ring R100 w6: >=3 distinct intermediate levels
+PASS arc 90deg: both end caps AA, ink bounded at hw+1
+PASS arc angle normalisation: negative/over-360 equivalent
+PASS arc full sweep: bit-identical to ring fast path
+PASS width=1 line: centreline continuous
+PASS width>2R ring: hole closed, envelope bounded
+PASS width>2R arc: filled sector, gap preserved
+PASS determinism: line/ring/arc bit-identical
+ALL CANVAS AA QUALITY GATES PASSED
+EXIT canvas_aa_quality rc=0
+PASS opaque 4x4 blit lands exactly at (2,3)
+PASS 0x0000 colour key is transparent
+PASS blit clips at all four surface edges
+PASS flip mirrors the sprite horizontally
+PASS NULL/zero-size blit is a no-op
+PASS fully off-surface blit is a no-op
+canvas_blit: all cases PASS
+EXIT canvas_blit rc=0
+PASS filled circle center, exterior and AA edge
+PASS non-square filled ellipse
+PASS ellipse stroke and hollow center
+PASS width 1 is centred on the ellipse radius
+PASS clipped primitives preserve stride padding
+canvas_prims: all cases PASS
+EXIT canvas_prims rc=0
