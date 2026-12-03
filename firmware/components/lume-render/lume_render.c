@@ -5,10 +5,146 @@
 void lume_render_draw_text(uint16_t *pixels, int32_t width, int32_t height,
                            uint32_t stride, const lume_draw_cmd_t *cmd);
 
+void lume_damage_reset(lume_damage_t *d)
+{
+    if (!d) return;
+    d->count = 0;
+}
+
+void lume_damage_add(lume_damage_t *d, int32_t x0, int32_t y0,
+                     int32_t x1, int32_t y1, int32_t max_w, int32_t max_h)
+{
+    if (!d) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > max_w) x1 = max_w;
+    if (y1 > max_h) y1 = max_h;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    int merged;
+    do {
+        merged = 0;
+        for (int i = 0; i < d->count; i++) {
+            lume_render_dirty_t *r = &d->rects[i];
+            if (r->x0 <= x0 && r->y0 <= y0 && r->x1 >= x1 && r->y1 >= y1) {
+                return; /* already contained */
+            }
+            if (x0 <= r->x0 && y0 <= r->y0 && x1 >= r->x1 && y1 >= r->y1) {
+                d->rects[i] = d->rects[--d->count];
+                i--;
+                continue;
+            }
+            /* Merge touching/overlapping rects only when the bounding-box union
+             * adds minimal empty corner waste (<= 256 px): coalesces moving
+             * sprites (oldBall + ball) and collinear strips while keeping
+             * L-shaped / diagonal needle-box overlaps separate so corners stay
+             * inside the arc inner hole. */
+            if (x0 <= r->x1 && x1 >= r->x0 && y0 <= r->y1 && y1 >= r->y0) {
+                int32_t ux0 = x0 < r->x0 ? x0 : r->x0;
+                int32_t uy0 = y0 < r->y0 ? y0 : r->y0;
+                int32_t ux1 = x1 > r->x1 ? x1 : r->x1;
+                int32_t uy1 = y1 > r->y1 ? y1 : r->y1;
+                int32_t ix0 = x0 > r->x0 ? x0 : r->x0;
+                int32_t iy0 = y0 > r->y0 ? y0 : r->y0;
+                int32_t ix1 = x1 < r->x1 ? x1 : r->x1;
+                int32_t iy1 = y1 < r->y1 ? y1 : r->y1;
+                int64_t area_i = (ix1 > ix0 && iy1 > iy0)
+                                 ? (int64_t)(ix1 - ix0) * (iy1 - iy0) : 0;
+                int64_t area_a = (int64_t)(x1 - x0) * (y1 - y0);
+                int64_t area_b = (int64_t)(r->x1 - r->x0) * (r->y1 - r->y0);
+                int64_t area_u = (int64_t)(ux1 - ux0) * (uy1 - uy0);
+                int64_t waste = area_u - (area_a + area_b - area_i);
+                if (waste <= 256) {
+                    x0 = ux0; y0 = uy0; x1 = ux1; y1 = uy1;
+                    d->rects[i] = d->rects[--d->count];
+                    merged = 1;
+                    break;
+                }
+            }
+        }
+    } while (merged);
+
+    if (d->count < LUME_DAMAGE_MAX_RECTS) {
+        d->rects[d->count++] = (lume_render_dirty_t){x0, y0, x1, y1, 1};
+    } else {
+        /* Chromium-style overflow fallback: degrade to single bounding box. */
+        int32_t bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
+        for (int i = 0; i < d->count; i++) {
+            const lume_render_dirty_t *r = &d->rects[i];
+            if (r->x0 < bx0) bx0 = r->x0;
+            if (r->y0 < by0) by0 = r->y0;
+            if (r->x1 > bx1) bx1 = r->x1;
+            if (r->y1 > by1) by1 = r->y1;
+        }
+        d->rects[0] = (lume_render_dirty_t){bx0, by0, bx1, by1, 1};
+        d->count = 1;
+    }
+}
+
+void lume_damage_union(lume_damage_t *dst, const lume_damage_t *src,
+                       int32_t max_w, int32_t max_h)
+{
+    if (!dst || !src) return;
+    for (int i = 0; i < src->count; i++) {
+        const lume_render_dirty_t *r = &src->rects[i];
+        if (r->valid) lume_damage_add(dst, r->x0, r->y0, r->x1, r->y1, max_w, max_h);
+    }
+}
+
+void lume_damage_align2(lume_damage_t *d, int32_t max_w, int32_t max_h)
+{
+    if (!d || d->count <= 0) return;
+    lume_damage_t out = {0};
+    for (int i = 0; i < d->count; i++) {
+        const lume_render_dirty_t *r = &d->rects[i];
+        if (!r->valid) continue;
+        int32_t x0 = r->x0 & ~1;
+        int32_t y0 = r->y0 & ~1;
+        int32_t x1 = (r->x1 + 1) & ~1;
+        int32_t y1 = (r->y1 + 1) & ~1;
+        if (x1 > max_w) x1 = max_w;
+        if (y1 > max_h) y1 = max_h;
+        lume_damage_add(&out, x0, y0, x1, y1, max_w, max_h);
+    }
+    *d = out;
+}
+
+int lume_damage_intersects(const lume_damage_t *d, int32_t x0, int32_t y0,
+                           int32_t x1, int32_t y1)
+{
+    if (!d || d->count <= 0) return 0;
+    for (int i = 0; i < d->count; i++) {
+        const lume_render_dirty_t *r = &d->rects[i];
+        if (r->valid && x0 < r->x1 && x1 > r->x0 && y0 < r->y1 && y1 > r->y0)
+            return 1;
+    }
+    return 0;
+}
+
+lume_render_dirty_t lume_damage_bounds(const lume_damage_t *d)
+{
+    lume_render_dirty_t b = {0};
+    if (!d) return b;
+    for (int i = 0; i < d->count; i++) {
+        const lume_render_dirty_t *r = &d->rects[i];
+        if (!r->valid) continue;
+        if (!b.valid) {
+            b = *r;
+        } else {
+            if (r->x0 < b.x0) b.x0 = r->x0;
+            if (r->y0 < b.y0) b.y0 = r->y0;
+            if (r->x1 > b.x1) b.x1 = r->x1;
+            if (r->y1 > b.y1) b.y1 = r->y1;
+        }
+    }
+    return b;
+}
+
 void lume_render_init(lume_draw_list_t *list, lume_draw_cmd_t *storage, size_t capacity)
 {
     list->items = storage; list->count = 0; list->capacity = capacity;
     list->dirty = (lume_render_dirty_t){0};
+    list->damage.count = 0;
 }
 
 int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd)
@@ -18,7 +154,7 @@ int lume_render_push(lume_draw_list_t *list, lume_draw_cmd_t cmd)
     return 0;
 }
 
-static void mark_dirty(lume_render_dirty_t *d, int64_t x0, int64_t y0,
+static void mark_dirty(lume_draw_list_t *list, int64_t x0, int64_t y0,
                        int64_t x1, int64_t y1, int32_t w, int32_t h)
 {
     if (x0 < 0) x0 = 0;
@@ -26,6 +162,7 @@ static void mark_dirty(lume_render_dirty_t *d, int64_t x0, int64_t y0,
     if (x1 > w) x1 = w;
     if (y1 > h) y1 = h;
     if (x0 >= x1 || y0 >= y1) return;
+    lume_render_dirty_t *d = &list->dirty;
     if (!d->valid) {
         *d = (lume_render_dirty_t){(int32_t)x0, (int32_t)y0,
                                     (int32_t)x1, (int32_t)y1, 1};
@@ -35,27 +172,63 @@ static void mark_dirty(lume_render_dirty_t *d, int64_t x0, int64_t y0,
         if (x1 > d->x1) d->x1 = (int32_t)x1;
         if (y1 > d->y1) d->y1 = (int32_t)y1;
     }
+    lume_damage_add(&list->damage, (int32_t)x0, (int32_t)y0,
+                    (int32_t)x1, (int32_t)y1, w, h);
 }
 
-void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
-                                 int32_t width, int32_t height, uint32_t stride,
-                                 const lume_render_dirty_t *clip)
+/* Exact tight bounding box of a LUME_DRAW_ARC command (half-open [ax0, ax1) x [ay0, ay1)),
+ * matching lume_raster_arc()'s angular-extreme bounds pixel-for-pixel. */
+static void arc_tight_bbox(const lume_draw_cmd_t *c,
+                           int64_t *ax0, int64_t *ay0, int64_t *ax1, int64_t *ay1)
 {
-    /* Header-only raster also defines these paths; keep strict host builds clean. */
-    (void)lume_raster_line;
-    (void)lume_raster_blit;
-    list->dirty = (lume_render_dirty_t){0};
-    if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
-
-    int32_t cx0 = 0, cy0 = 0, cx1 = width, cy1 = height;
-    if (clip && clip->valid) {
-        if (clip->x0 > cx0) cx0 = clip->x0;
-        if (clip->y0 > cy0) cy0 = clip->y0;
-        if (clip->x1 < cx1) cx1 = clip->x1;
-        if (clip->y1 < cy1) cy1 = clip->y1;
-        if (cx0 >= cx1 || cy0 >= cy1) return;
+    int32_t r = c->w, width = c->h;
+    int32_t hw = (width - 1) >> 1;
+    int32_t r_out = r + hw;
+    int32_t raw = c->to_deg - c->from_deg;
+    if (raw >= 360 || raw <= -360) {
+        int64_t reach = (int64_t)r_out + 2;
+        *ax0 = (int64_t)c->x - reach;
+        *ay0 = (int64_t)c->y - reach;
+        *ax1 = (int64_t)c->x + reach + 1;
+        *ay1 = (int64_t)c->y + reach + 1;
+        return;
     }
+    int32_t dot = (raw == 0);
+    int32_t sweep = raw; if (sweep < 0) sweep += 360;
+    int32_t a = c->from_deg % 360; if (a < 0) a += 360;
+    int32_t ca, sa, cb, sb;
+    lume_arc_sincos(a, &ca, &sa);
+    lume_arc_sincos(a + sweep, &cb, &sb);
+    int32_t pad = hw + 2;
+    if (dot) {
+        int32_t r8 = r << 8;
+        int32_t eax = (int32_t)(((int64_t)r8 * ca) >> LUME_ARC_TRIG_SHIFT);
+        int32_t eay = (int32_t)(((int64_t)r8 * sa) >> LUME_ARC_TRIG_SHIFT);
+        *ax0 = (int64_t)c->x + (eax >> 8) - pad;
+        *ax1 = (int64_t)c->x + (eax >> 8) + pad + 1;
+        *ay0 = (int64_t)c->y + (eay >> 8) - pad;
+        *ay1 = (int64_t)c->y + (eay >> 8) + pad + 1;
+        return;
+    }
+    int32_t r_in = r - hw;
+    int32_t r_in_m1 = r_in > 1 ? r_in - 1 : 0;
+    int32_t R_out = r_out + 1;
+    int32_t cmax = ca > cb ? ca : cb, cmin = ca < cb ? ca : cb;
+    int32_t smax = sa > sb ? sa : sb, smin = sa < sb ? sa : sb;
+    if (lume_arc_has_angle(0,   a, sweep)) cmax = LUME_ARC_TRIG_ONE;
+    if (lume_arc_has_angle(180, a, sweep)) cmin = -LUME_ARC_TRIG_ONE;
+    if (lume_arc_has_angle(90,  a, sweep)) smax = LUME_ARC_TRIG_ONE;
+    if (lume_arc_has_angle(270, a, sweep)) smin = -LUME_ARC_TRIG_ONE;
+    *ax0 = (int64_t)c->x + (((int64_t)(cmin < 0 ? R_out : r_in_m1) * cmin) >> LUME_ARC_TRIG_SHIFT) - pad;
+    *ax1 = (int64_t)c->x + (((int64_t)(cmax > 0 ? R_out : r_in_m1) * cmax) >> LUME_ARC_TRIG_SHIFT) + pad + 1;
+    *ay0 = (int64_t)c->y + (((int64_t)(smin < 0 ? R_out : r_in_m1) * smin) >> LUME_ARC_TRIG_SHIFT) - pad;
+    *ay1 = (int64_t)c->y + (((int64_t)(smax > 0 ? R_out : r_in_m1) * smax) >> LUME_ARC_TRIG_SHIFT) + pad + 1;
+}
 
+static void execute_one_clip(lume_draw_list_t *list, uint16_t *pixels,
+                             int32_t width, int32_t height, uint32_t stride,
+                             int32_t cx0, int32_t cy0, int32_t cx1, int32_t cy1)
+{
     uint16_t *sub_px = pixels + (size_t)cy0 * stride + cx0;
     int32_t sub_w = cx1 - cx0;
     int32_t sub_h = cy1 - cy0;
@@ -68,19 +241,18 @@ void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
             if (c->x >= cx1 || x1 <= cx0 || c->y >= cy1 || y1 <= cy0) continue;
             lume_raster_set_color(&s, c->color);
             lume_raster_fill_rect(&s, c->x - cx0, c->y - cy0, c->w, c->h);
-            mark_dirty(&list->dirty, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
+            mark_dirty(list, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
                        x1 < cx1 ? x1 : cx1, y1 < cy1 ? y1 : cy1, width, height);
         } else if (c->kind == LUME_DRAW_ROUNDED_RECT && c->w > 0 && c->h > 0) {
             int64_t x1 = (int64_t)c->x + c->w, y1 = (int64_t)c->y + c->h;
             if (c->x >= cx1 || x1 <= cx0 || c->y >= cy1 || y1 <= cy0) continue;
             lume_raster_set_color(&s, c->color);
             lume_raster_fill_rounded_rect(&s, c->x - cx0, c->y - cy0, c->w, c->h, c->radius);
-            mark_dirty(&list->dirty, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
+            mark_dirty(list, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
                        x1 < cx1 ? x1 : cx1, y1 < cy1 ? y1 : cy1, width, height);
         } else if (c->kind == LUME_DRAW_ARC && c->w > 0 && c->h > 0) {
-            int64_t reach = (int64_t)c->w + c->h + 1;
-            int64_t ax0 = (int64_t)c->x - reach, ay0 = (int64_t)c->y - reach;
-            int64_t ax1 = (int64_t)c->x + reach + 1, ay1 = (int64_t)c->y + reach + 1;
+            int64_t ax0, ay0, ax1, ay1;
+            arc_tight_bbox(c, &ax0, &ay0, &ax1, &ay1);
             if (ax0 >= cx1 || ax1 <= cx0 || ay0 >= cy1 || ay1 <= cy0) continue;
             /* O(1) inner-hole cull: if every corner of the clip rect lies strictly
              * inside the arc's empty inner hole (r_in - 2), no body or round-cap
@@ -99,7 +271,7 @@ void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
             }
             lume_raster_set_color(&s, c->color);
             lume_raster_arc(&s, c->x - cx0, c->y - cy0, c->w, c->from_deg, c->to_deg, c->h);
-            mark_dirty(&list->dirty, ax0 > cx0 ? ax0 : cx0, ay0 > cy0 ? ay0 : cy0,
+            mark_dirty(list, ax0 > cx0 ? ax0 : cx0, ay0 > cy0 ? ay0 : cy0,
                        ax1 < cx1 ? ax1 : cx1, ay1 < cy1 ? ay1 : cy1, width, height);
         } else if (c->kind == LUME_DRAW_TEXT && c->utf8) {
             if (c->w > 0 && c->h > 0) {
@@ -112,7 +284,7 @@ void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
             lume_render_draw_text(sub_px, sub_w, sub_h, stride, &shifted);
             if (c->w > 0 && c->h > 0) {
                 int64_t x1 = (int64_t)c->x + c->w, y1 = (int64_t)c->y + c->h;
-                mark_dirty(&list->dirty, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
+                mark_dirty(list, c->x > cx0 ? c->x : cx0, c->y > cy0 ? c->y : cy0,
                            x1 < cx1 ? x1 : cx1, y1 < cy1 ? y1 : cy1, width, height);
             }
         } else if (c->kind == LUME_DRAW_IMAGE && c->pixels) {
@@ -135,10 +307,57 @@ void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
                            c->pixels + (size_t)(sy0 + row) * iw + sx0,
                            (size_t)cw * sizeof(uint16_t));
                 }
-                mark_dirty(&list->dirty, (int64_t)cx0 + dx0, (int64_t)cy0 + dy0,
+                mark_dirty(list, (int64_t)cx0 + dx0, (int64_t)cy0 + dy0,
                            (int64_t)cx0 + dx0 + cw, (int64_t)cy0 + dy0 + ch, width, height);
             }
         }
+    }
+}
+
+void lume_render_execute_clipped(lume_draw_list_t *list, uint16_t *pixels,
+                                 int32_t width, int32_t height, uint32_t stride,
+                                 const lume_render_dirty_t *clip)
+{
+    /* Header-only raster also defines these paths; keep strict host builds clean. */
+    (void)lume_raster_line;
+    (void)lume_raster_blit;
+    list->dirty = (lume_render_dirty_t){0};
+    list->damage.count = 0;
+    if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
+
+    int32_t cx0 = 0, cy0 = 0, cx1 = width, cy1 = height;
+    if (clip && clip->valid) {
+        if (clip->x0 > cx0) cx0 = clip->x0;
+        if (clip->y0 > cy0) cy0 = clip->y0;
+        if (clip->x1 < cx1) cx1 = clip->x1;
+        if (clip->y1 < cy1) cy1 = clip->y1;
+        if (cx0 >= cx1 || cy0 >= cy1) return;
+    }
+    execute_one_clip(list, pixels, width, height, stride, cx0, cy0, cx1, cy1);
+}
+
+void lume_render_execute_damage(lume_draw_list_t *list, uint16_t *pixels,
+                                int32_t width, int32_t height, uint32_t stride,
+                                const lume_damage_t *damage)
+{
+    (void)lume_raster_line;
+    (void)lume_raster_blit;
+    list->dirty = (lume_render_dirty_t){0};
+    list->damage.count = 0;
+    if (!pixels || width <= 0 || height <= 0 || stride < (uint32_t)width) return;
+    if (!damage) {
+        execute_one_clip(list, pixels, width, height, stride, 0, 0, width, height);
+        return;
+    }
+    for (int i = 0; i < damage->count; i++) {
+        const lume_render_dirty_t *r = &damage->rects[i];
+        if (!r->valid) continue;
+        int32_t cx0 = r->x0 < 0 ? 0 : r->x0;
+        int32_t cy0 = r->y0 < 0 ? 0 : r->y0;
+        int32_t cx1 = r->x1 > width ? width : r->x1;
+        int32_t cy1 = r->y1 > height ? height : r->y1;
+        if (cx0 >= cx1 || cy0 >= cy1) continue;
+        execute_one_clip(list, pixels, width, height, stride, cx0, cy0, cx1, cy1);
     }
 }
 

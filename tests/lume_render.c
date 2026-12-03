@@ -151,6 +151,113 @@ int main(void)
         double dirty_ms = 1000.0 * (clock() - t1) / CLOCKS_PER_SEC / 400.0;
         printf("BENCH host 480x480 speedometer-like: full=%.3f ms/frame, dirty(120x90)=%.4f ms/frame (%.1fx faster)\n",
                full_ms, dirty_ms, dirty_ms > 0 ? full_ms / dirty_ms : 0.0);
+
+        /* K6 r289: multi-rect damage tracking unit tests (merge, L-shape non-merge,
+         * containment, 8-slot overflow -> bbox degradation, align2, bounds). */
+        {
+            lume_damage_t dmg;
+            lume_damage_reset(&dmg);
+            /* Empty/out-of-bounds ignored */
+            lume_damage_add(&dmg, 10, 10, 10, 20, 480, 480);
+            lume_damage_add(&dmg, -50, -50, -10, -10, 480, 480);
+            assert(dmg.count == 0);
+            /* Containment: inner rect absorbed */
+            lume_damage_add(&dmg, 10, 10, 50, 50, 480, 480);
+            lume_damage_add(&dmg, 20, 20, 40, 40, 480, 480);
+            assert(dmg.count == 1 && dmg.rects[0].x0 == 10 && dmg.rects[0].x1 == 50);
+            /* Outer rect absorbs inner */
+            lume_damage_add(&dmg, 5, 5, 60, 60, 480, 480);
+            assert(dmg.count == 1 && dmg.rects[0].x0 == 5 && dmg.rects[0].x1 == 60);
+            /* Adjacent equal-height strips merge with zero bloat */
+            lume_damage_add(&dmg, 60, 5, 100, 60, 480, 480);
+            assert(dmg.count == 1 && dmg.rects[0].x0 == 5 && dmg.rects[0].x1 == 100);
+            /* Disjoint rects stay separate */
+            lume_damage_add(&dmg, 200, 200, 240, 240, 480, 480);
+            assert(dmg.count == 2);
+            /* L-shaped overlap (hub-like corner overlap with huge union bloat) stays separate */
+            lume_damage_reset(&dmg);
+            lume_damage_add(&dmg, 100, 200, 230, 224, 480, 480); /* horizontal needle */
+            lume_damage_add(&dmg, 206, 100, 230, 224, 480, 480); /* vertical needle sharing 24x24 hub */
+            assert(dmg.count == 2);
+            /* 8-slot overflow degrades cleanly to 1 enclosing bounding box */
+            lume_damage_reset(&dmg);
+            for (int k = 0; k < LUME_DAMAGE_MAX_RECTS; k++) {
+                lume_damage_add(&dmg, k * 40, k * 40, k * 40 + 10, k * 40 + 10, 480, 480);
+            }
+            assert(dmg.count == LUME_DAMAGE_MAX_RECTS);
+            lume_damage_add(&dmg, 400, 400, 420, 420, 480, 480);
+            assert(dmg.count == 1);
+            assert(dmg.rects[0].x0 == 0 && dmg.rects[0].y0 == 0 &&
+                   dmg.rects[0].x1 == 420 && dmg.rects[0].y1 == 420);
+            /* 2-pixel alignment (CO5300 invariant) */
+            lume_damage_reset(&dmg);
+            lume_damage_add(&dmg, 11, 13, 21, 23, 480, 480);
+            lume_damage_add(&dmg, 101, 103, 121, 131, 480, 480);
+            lume_damage_align2(&dmg, 480, 480);
+            assert(dmg.count == 2);
+            for (int k = 0; k < dmg.count; k++) {
+                assert((dmg.rects[k].x0 & 1) == 0 && (dmg.rects[k].y0 & 1) == 0);
+                assert((dmg.rects[k].x1 & 1) == 0 && (dmg.rects[k].y1 & 1) == 0);
+            }
+            assert(lume_damage_intersects(&dmg, 10, 12, 12, 14) == 1);
+            assert(lume_damage_intersects(&dmg, 50, 50, 60, 60) == 0);
+            lume_render_dirty_t b = lume_damage_bounds(&dmg);
+            assert(b.valid && b.x0 == 10 && b.y0 == 12 && b.x1 == 122 && b.y1 == 132);
+            puts("PASS lume_damage_t merge/L-nonmerge/overflow-degrade/align2/intersects");
+        }
+
+        /* K6 r289 speedometer worst-case reproduction: simultaneous update of
+         * needle (prev + curr) + speed readout Text (144..336, 244..308) +
+         * trip readout Text (204..384, 364..388). Must keep disjoint damage
+         * rects, cull ALL 3 x 320px Arcs (inner-hole + tight-sweep bbox), and
+         * produce bit-identical pixels to full-frame execution. */
+        {
+            lume_draw_cmd_t arcs_only[3] = {
+                {.kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5, .from_deg=135, .to_deg=260, .color=0x3693},
+                {.kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5, .from_deg=260, .to_deg=343, .color=0xFD80},
+                {.kind=LUME_DRAW_ARC, .x=240, .y=242, .w=158, .h=5, .from_deg=343, .to_deg=45,  .color=0xFB4F},
+            };
+            lume_draw_list_t al;
+            lume_render_init(&al, arcs_only, 3);
+            al.count = 3;
+
+            lume_damage_t sp_dmg;
+            lume_damage_reset(&sp_dmg);
+            lume_damage_add(&sp_dmg, 148, 126, 252, 254, 480, 480); /* needle prev (r<132) */
+            lume_damage_add(&sp_dmg, 228, 114, 260, 254, 480, 480); /* needle curr (r<132) */
+            lume_damage_add(&sp_dmg, 144, 244, 336, 308, 480, 480); /* speedShown Text */
+            lume_damage_add(&sp_dmg, 204, 364, 384, 388, 480, 480); /* tripKm Text */
+            lume_damage_align2(&sp_dmg, 480, 480);
+            assert(sp_dmg.count >= 2 && sp_dmg.count <= 4);
+
+            /* Verify ALL 3 Arcs are completely culled across all damage rects! */
+            lume_render_execute_damage(&al, fb_dirty, 480, 480, 480, &sp_dmg);
+            assert(!al.dirty.valid && al.damage.count == 0);
+
+            /* Verify bit-exactness of full speedometer scene with multi-rect damage */
+            lume_render_execute(&dlist, fb_full, 480, 480, 480);
+            memcpy(fb_dirty, fb_full, sizeof(fb_full));
+            for (int k = 0; k < sp_dmg.count; k++) {
+                lume_render_dirty_t r = sp_dmg.rects[k];
+                for (int32_t y = r.y0; y < r.y1; y++)
+                    lume_raster_fill_span(fb_dirty + (size_t)y * 480, r.x0, r.x1, 0x0000);
+            }
+            lume_render_execute_damage(&dlist, fb_dirty, 480, 480, 480, &sp_dmg);
+            assert(memcmp(fb_dirty, fb_full, sizeof(fb_full)) == 0);
+
+            /* Compare single-bbox union (r288) vs multi-rect damage (r289) */
+            lume_render_dirty_t single_bbox = lume_damage_bounds(&sp_dmg);
+            clock_t tb0 = clock();
+            for (int n = 0; n < 200; n++)
+                lume_render_execute_clipped(&dlist, fb_dirty, 480, 480, 480, &single_bbox);
+            double single_ms = 1000.0 * (clock() - tb0) / CLOCKS_PER_SEC / 200.0;
+            clock_t tb1 = clock();
+            for (int n = 0; n < 200; n++)
+                lume_render_execute_damage(&dlist, fb_dirty, 480, 480, 480, &sp_dmg);
+            double multi_ms = 1000.0 * (clock() - tb1) / CLOCKS_PER_SEC / 200.0;
+            printf("PASS speedometer multi-rect (%d rects, 0/3 arcs rasterized): single-bbox=%.4f ms vs multi-rect=%.4f ms (%.1fx faster)\n",
+                   sp_dmg.count, single_ms, multi_ms, multi_ms > 0 ? single_ms / multi_ms : 0.0);
+        }
     }
     return 0;
 }
