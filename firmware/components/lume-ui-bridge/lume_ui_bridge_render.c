@@ -10,6 +10,7 @@
 #include "lume_ui_bridge.h"
 #include "lume_render_output.h"
 #include "lume_perf.h"
+#include "lume_wake_edge.h"
 
 _Static_assert(sizeof(lume_ui_msg_t) <= 128, "UI queue record size budget");
 #define UI_QUEUE_LEN 384
@@ -21,6 +22,7 @@ static const char *TAG = "lume-ui-bridge";
 static QueueHandle_t s_ui_queue;
 static bool s_queue_high_water_logged;
 static void (*s_wake_cb)(void);
+static lume_wake_edge_t s_wake_edge;
 static lume_press_sink_fn s_press_sink;
 static lume_scroll_sink_fn s_scroll_sink;
 static lume_gesture_sink_fn s_gesture_sink;
@@ -56,6 +58,7 @@ void lume_ui_bridge_init(void)
     s_ui_queue = xQueueCreate(UI_QUEUE_LEN, sizeof(lume_ui_msg_t));
     if (!s_ui_queue) { ESP_LOGE(TAG, "init: ui queue create failed (OOM)"); abort(); }
     s_queue_high_water_logged = false;
+    lume_wake_edge_init(&s_wake_edge);
     lume_render_output_init();
     ESP_LOGI(TAG, "init: queue=%u msgs, on-demand event-driven render loop", UI_QUEUE_LEN);
 }
@@ -66,6 +69,7 @@ void lume_ui_bridge_drain(void)
     int64_t drain_start = lume_perf_now();
 #endif
     lume_ui_msg_t m;
+    lume_wake_edge_on_drain_begin(&s_wake_edge);
     while (s_ui_queue && xQueueReceive(s_ui_queue, &m, 0) == pdTRUE) {
         if (m.text_len > LUME_TEXT_LIMIT ||
             (!m.text_heap && m.text_len >= LUME_TEXT_MAX)) {
@@ -105,7 +109,7 @@ int lume_ui_bridge_post(const lume_ui_msg_t *msg)
     if (!s_ui_queue) return -1;
     for (int attempt = 0; attempt < LUME_POST_MAX_ATTEMPTS; attempt++) {
         if (xQueueSend(s_ui_queue, msg, pdMS_TO_TICKS(2)) == pdTRUE) {
-            if (s_wake_cb) s_wake_cb();
+            if (s_wake_cb && lume_wake_edge_on_post(&s_wake_edge)) s_wake_cb();
             return 0;
         }
     }
@@ -134,7 +138,7 @@ int lume_ui_bridge_post(const lume_ui_msg_t *msg)
         }
         for (int j = held_n - 1; j >= 0; j--) xQueueSendToFront(s_ui_queue, &held[j], 0);
         if (dropped > 0 && xQueueSend(s_ui_queue, msg, 0) == pdTRUE) {
-            if (s_wake_cb) s_wake_cb();
+            if (s_wake_cb && lume_wake_edge_on_post(&s_wake_edge)) s_wake_cb();
             if (!s_queue_high_water_logged) {
                 s_queue_high_water_logged = true;
                 ESP_LOGW(TAG, "ui queue high-water: dropped %d stale canvas draws (node=%u); backpressure active",

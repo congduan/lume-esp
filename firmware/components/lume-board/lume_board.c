@@ -502,7 +502,8 @@ esp_err_t lume_board_init(void)
     ESP_RETURN_ON_FALSE(s_pause_ack != NULL, ESP_ERR_NO_MEM, TAG, "pause semaphore alloc failed");
 
 #if CONFIG_LUME_RENDER_ENGINE
-    BaseType_t task_ok = xTaskCreate(lvgl_task, "lume-render", 8192, NULL, 5, NULL);
+    BaseType_t task_ok = xTaskCreatePinnedToCore(lvgl_task, "lume-render",
+                                                 8192, NULL, 5, NULL, 0);
 #else
     BaseType_t task_ok = xTaskCreate(lvgl_task, "lume-lvgl", 8192, NULL, 5, NULL);
 #endif
