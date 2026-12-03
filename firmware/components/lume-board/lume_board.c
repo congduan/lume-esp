@@ -213,11 +213,13 @@ static void create_demo_ui(void)
  * becomes due while we sleep must wake the handler now, not at the old
  * deadline. A null handle means the task has not started yet (bridge init on
  * the main task creates the drain timer before lvgl_task runs). */
+#if !CONFIG_LUME_RENDER_ENGINE
 static void lvgl_resume_cb(void *data)
 {
     (void)data;
     if (s_lvgl_task != NULL) xTaskNotifyGive(s_lvgl_task);
 }
+#endif
 
 /* Board-internal cross-task wake hook. Producers that do not create an LVGL
  * timer (panel wake, screen capture, Queue A posts via the registered
@@ -236,7 +238,17 @@ static void lvgl_task(void *arg)
 {
     (void)arg;
     s_lvgl_task = xTaskGetCurrentTaskHandle();
+#if !CONFIG_LUME_RENDER_ENGINE
     lv_timer_handler_set_resume_cb(lvgl_resume_cb, NULL);
+#else
+    /* K6 r289: on-demand event-driven render loop (no LVGL lv_timer_handler
+     * 5 ms polling or duplicate LVGL indev timer). Wakes immediately on
+     * Queue A post (lume_lvgl_wake), commits on demand or at the exact
+     * remaining frame-pacing deadline, and polls CST9220 at 33 ms cadence
+     * (zero render timer ticks on static pages). */
+    int64_t next_touch_us = esp_timer_get_time() +
+                            (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+#endif
     for (;;) {
         if (atomic_load(&s_render.frame_paused)) {
             xSemaphoreGive(s_pause_ack);
@@ -255,6 +267,28 @@ static void lvgl_task(void *arg)
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
             continue;
         }
+#if CONFIG_LUME_RENDER_ENGINE
+        if (lume_render_take_redraw(&s_render)) lume_render_output_invalidate_all();
+        lume_ui_bridge_drain();
+        int64_t now_us = esp_timer_get_time();
+        if (now_us >= next_touch_us) {
+            lume_render_output_tick();
+            next_touch_us = now_us + (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+        }
+#if CONFIG_LUME_PERF_PROFILE
+        lume_perf_log_second();
+#endif
+        uint32_t render_ms = lume_render_output_next_wait_ms();
+        int64_t touch_rem_us = next_touch_us - esp_timer_get_time();
+        uint32_t touch_ms = touch_rem_us > 0
+                            ? (uint32_t)((touch_rem_us + 999LL) / 1000LL) : 1u;
+        uint32_t wait_ms = render_ms < touch_ms ? render_ms : touch_ms;
+        if (wait_ms == 0) {
+            /* Pending frame deadline reached during this tick: loop immediately. */
+            continue;
+        }
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait_ms));
+#else
         if (lume_render_take_redraw(&s_render)) lume_display_invalidate_all();
         (void)lume_display_capture_tick();
         uint32_t wait_ms = lv_timer_handler();
@@ -277,6 +311,7 @@ static void lvgl_task(void *arg)
             wait_ticks = pdMS_TO_TICKS(wait_ms);
         }
         ulTaskNotifyTake(pdTRUE, wait_ticks);
+#endif
     }
 }
 

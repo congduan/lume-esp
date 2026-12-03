@@ -16,7 +16,12 @@ void lume_render_output_init(void);
 void lume_render_output_apply(const lume_ui_msg_t *m);
 /* End of drain: solve layout, expand draw list, rasterise, flush one frame. */
 void lume_render_output_commit(void);
-/* Drain-timer tick: poll raw touch and drive the K4 hit pipeline. */
+/* Mark the entire screen dirty for immediate repaint (e.g. panel wake). */
+void lume_render_output_invalidate_all(void);
+/* On-demand scheduler: UINT32_MAX when idle (no pending dirty), 0 when ready
+ * to commit immediately, or remaining ms until the frame pacing deadline. */
+uint32_t lume_render_output_next_wait_ms(void);
+/* Touch tick: poll raw touch and drive the K4 hit pipeline. */
 void lume_render_output_tick(void);
 void lume_render_output_set_sinks(lume_press_sink_fn press,
                                   lume_gesture_sink_fn gesture,

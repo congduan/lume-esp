@@ -332,13 +332,38 @@ static void rounder_event_cb(lv_event_t *e)
 }
 
 #if CONFIG_LUME_RENDER_ENGINE
-/* K5 option-on full-frame flush. The panel IO, init command table, command
- * encoding, column offset and byte swap are exactly the LVGL path's; only the
- * producer of the RGB565 pixels changes. */
-#define RENDER_FLUSH_LINES 40
-static uint16_t *s_render_line_buf;
-static SemaphoreHandle_t s_render_flush_done;
-static volatile bool s_render_flush_active;
+/* K6 r289: async ping-pong double-buffered QSPI DMA band pipeline.
+ * Reuses the two internal DMA SRAM buffers allocated in lume_display_init()
+ * (LVGL's flush_cb is a no-op and its refr timer is paused in option-on).
+ * CPU copies & byte-swaps band N+1 into s_render_buf[idx] while SPI GDMA
+ * streams band N from s_render_buf[1 - idx]; tx_color returns immediately so
+ * the final band of frame N overlaps with frame N+1 CPU rasterisation. */
+static uint16_t *s_render_buf[2];
+static int32_t s_render_buf_px;
+static uint8_t s_render_buf_idx;
+static volatile bool s_render_dma_inflight;
+
+static inline void copy_swap_rgb565(uint16_t *dst, const uint16_t *src, size_t count)
+{
+    if ((((uintptr_t)dst | (uintptr_t)src) & 3u) == 0) {
+        size_t pairs = count >> 1;
+        uint32_t *d32 = (uint32_t *)dst;
+        const uint32_t *s32 = (const uint32_t *)src;
+        for (size_t i = 0; i < pairs; i++) {
+            uint32_t v = s32[i];
+            d32[i] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+        }
+        if (count & 1u) {
+            uint16_t v = src[count - 1];
+            dst[count - 1] = (uint16_t)((v << 8) | (v >> 8));
+        }
+        return;
+    }
+    for (size_t i = 0; i < count; i++) {
+        uint16_t v = src[i];
+        dst[i] = (uint16_t)((v << 8) | (v >> 8));
+    }
+}
 #endif
 
 /* Fires in SPI ISR context when the last color DMA chunk completes. */
@@ -349,11 +374,8 @@ static bool flush_ready_cb(esp_lcd_panel_io_handle_t io,
     (void)edata;
     (void)user_ctx;
 #if CONFIG_LUME_RENDER_ENGINE
-    if (s_render_flush_active) {
-        s_render_flush_active = false;
-        if (s_render_flush_done != NULL) xSemaphoreGiveFromISR(s_render_flush_done, NULL);
-        return false;
-    }
+    s_render_dma_inflight = false;
+    return false;
 #endif
     if (s_disp != NULL) {
         lv_display_flush_ready(s_disp);
@@ -547,6 +569,13 @@ esp_err_t lume_display_init(lv_display_t **out_disp)
     }
     lv_display_set_buffers(disp, buf1, buf2, (uint32_t)buf_bytes,
                            LV_DISPLAY_RENDER_MODE_PARTIAL);
+#if CONFIG_LUME_RENDER_ENGINE
+    s_render_buf[0] = (uint16_t *)buf1;
+    s_render_buf[1] = (uint16_t *)buf2;
+    s_render_buf_px = (int32_t)LCD_H_RES * (int32_t)lines;
+    s_render_buf_idx = 0;
+    s_render_dma_inflight = false;
+#endif
     lv_display_set_flush_cb(disp, flush_cb);
     /* Vendor BSP registers the same rounder right after display creation
      * (bsp v2.0.1 esp32_s3_touch_amoled_2_16.c:532). */
@@ -575,7 +604,10 @@ esp_err_t lume_display_init(lv_display_t **out_disp)
 void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
                                     int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
-    if (s_io == NULL || px == NULL || stride <= 0) return;
+    if (s_io == NULL || px == NULL || stride <= 0 ||
+        s_render_buf[0] == NULL || s_render_buf[1] == NULL || s_render_buf_px <= 0) {
+        return;
+    }
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 > LCD_H_RES) x1 = LCD_H_RES;
@@ -591,22 +623,8 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
     if (y1 > LCD_V_RES) y1 = LCD_V_RES;
     if (x0 >= x1 || y0 >= y1) return;
 
-    const int32_t buf_px = LCD_H_RES * RENDER_FLUSH_LINES;
-    if (s_render_line_buf == NULL) {
-        const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT;
-        s_render_line_buf = (uint16_t *)heap_caps_malloc(
-            (size_t)buf_px * (LCD_BPP / 8), caps);
-        s_render_flush_done = xSemaphoreCreateBinary();
-        if (s_render_line_buf == NULL || s_render_flush_done == NULL) {
-            ESP_LOGE(TAG, "render flush DMA buffer/sem alloc failed");
-            return;
-        }
-        ESP_LOGI(TAG, "render flush DMA band=%u lines (%u B internal)",
-                 RENDER_FLUSH_LINES, (unsigned)((size_t)buf_px * (LCD_BPP / 8)));
-    }
-
     const int32_t rw = x1 - x0;
-    int32_t band_rows = buf_px / rw;
+    int32_t band_rows = s_render_buf_px / rw;
     if (band_rows > LCD_V_RES) band_rows = LCD_V_RES;
     band_rows &= ~1;
     if (band_rows < 2) band_rows = 2;
@@ -618,20 +636,27 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
         int32_t py1 = y;
         int32_t py2 = y + rows - 1;
         size_t count = (size_t)rw * (size_t)rows;
+        /* Fill the idle ping-pong DMA buffer in a single copy+byteswap pass
+         * WHILE SPI GDMA is still streaming the previous band from the other
+         * buffer. Safe by induction: the previous band's CASET tx_param already
+         * recycled the transaction that used this buffer. */
+        uint16_t *buf = s_render_buf[s_render_buf_idx];
         if (x0 == 0 && rw == stride) {
-            memcpy(s_render_line_buf, px + (size_t)y * stride, count * (LCD_BPP / 8));
+            copy_swap_rgb565(buf, px + (size_t)y * stride, count);
         } else {
             for (int32_t r = 0; r < rows; r++) {
-                memcpy(s_render_line_buf + (size_t)r * rw,
-                       px + (size_t)(y + r) * stride + x0,
-                       (size_t)rw * (LCD_BPP / 8));
+                copy_swap_rgb565(buf + (size_t)r * rw,
+                                 px + (size_t)(y + r) * stride + x0,
+                                 (size_t)rw);
             }
         }
-        lv_draw_sw_rgb565_swap(s_render_line_buf, (uint32_t)count);
         const uint8_t col[4] = {(uint8_t)(px1 >> 8), (uint8_t)px1,
                                 (uint8_t)(px2 >> 8), (uint8_t)px2};
         const uint8_t row[4] = {(uint8_t)(py1 >> 8), (uint8_t)py1,
                                 (uint8_t)(py2 >> 8), (uint8_t)py2};
+        /* esp_lcd_panel_io_tx_param() drains any in-flight previous band via
+         * spi_device_get_trans_result (non-blocking if DMA already finished
+         * during CPU work) before issuing the polling CASET/RASET window. */
         esp_err_t err = esp_lcd_panel_io_tx_param(
             s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
         if (err == ESP_OK) {
@@ -639,15 +664,16 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
                 s_io, qspi_cmd(LCD_CMD_RASET, QSPI_OP_WRITE_CMD), row, sizeof(row));
         }
         if (err == ESP_OK) {
-            s_render_flush_active = true;
+            s_render_dma_inflight = true;
+            /* Queue async QSPI DMA and return immediately without blocking on
+             * xSemaphoreTake: DMA overlaps with next band prep / next frame. */
             err = esp_lcd_panel_io_tx_color(
                 s_io, qspi_cmd(LCD_CMD_RAMWR, QSPI_OP_WRITE_COLOR),
-                s_render_line_buf, count * (LCD_BPP / 8));
+                buf, count * (LCD_BPP / 8));
             if (err == ESP_OK) {
-                if (xSemaphoreTake(s_render_flush_done, pdMS_TO_TICKS(200)) != pdTRUE)
-                    s_render_flush_active = false;
+                s_render_buf_idx ^= 1u;
             } else {
-                s_render_flush_active = false;
+                s_render_dma_inflight = false;
             }
         }
 #if CONFIG_LUME_PERF_PROFILE

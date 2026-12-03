@@ -56,7 +56,7 @@ typedef struct {
     lume_layout_node_t tree_nodes[LUME_MAX_NODES]; /* solver-owned contiguous copy */
     lume_layout_rect_t prev_rect[LUME_MAX_NODES];
     lume_render_dirty_t prev_bbox[LUME_MAX_NODES];
-    lume_render_dirty_t canvas_dirty[LUME_MAX_NODES];
+    lume_damage_t canvas_dirty[LUME_MAX_NODES];
     uint16_t frame[OUT_FRAME_PX];
     int16_t prev_z[LUME_MAX_NODES];
     uint8_t prev_visible[LUME_MAX_NODES];
@@ -80,7 +80,7 @@ static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t, int32_t, int32_t, int32_t);
 static bool s_dirty, s_hit_dirty, s_force_commit;
 static bool s_frame_valid, s_full_dirty, s_layout_dirty;
-static lume_render_dirty_t s_pending_dirty;
+static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
 #if CONFIG_LUME_PERF_PROFILE
 static int64_t s_m3_last_us;
@@ -105,11 +105,10 @@ static void dirty_add(lume_render_dirty_t *d, int32_t x0, int32_t y0,
     }
 }
 
-static void dirty_union(lume_render_dirty_t *dst, const lume_render_dirty_t *src,
-                        int32_t max_w, int32_t max_h)
+static void damage_add_dirty(lume_damage_t *dst, const lume_render_dirty_t *src)
 {
     if (!src || !src->valid) return;
-    dirty_add(dst, src->x0, src->y0, src->x1, src->y1, max_w, max_h);
+    lume_damage_add(dst, src->x0, src->y0, src->x1, src->y1, OUT_FRAME_W, OUT_FRAME_H);
 }
 
 static lume_render_dirty_t node_paint_bbox(const out_node_t *o, const lume_layout_rect_t *r)
@@ -175,7 +174,7 @@ void lume_render_output_init(void)
     s_frame_valid = false;
     s_full_dirty = true;
     s_layout_dirty = true;
-    s_pending_dirty = (lume_render_dirty_t){0};
+    lume_damage_reset(&s_pending_damage);
 }
 
 /* ---------------- wire record -> retained node model ---------------- */
@@ -383,13 +382,13 @@ static void apply_create(const lume_ui_msg_t *m)
     if (id == 0 || id >= LUME_MAX_NODES) return;
     out_node_t *o = &s_pool->nodes[id];
     if (s_pool->prev_visible[id]) {
-        dirty_union(&s_pending_dirty, &s_pool->prev_bbox[id], OUT_FRAME_W, OUT_FRAME_H);
+        damage_add_dirty(&s_pending_damage, &s_pool->prev_bbox[id]);
         s_pool->prev_visible[id] = 0;
         s_pool->prev_z[id] = -1;
     }
     if (o->canvas) canvas_release(id);
     memset(o, 0, sizeof(*o));
-    s_pool->canvas_dirty[id] = (lume_render_dirty_t){0};
+    lume_damage_reset(&s_pool->canvas_dirty[id]);
     s_pool->node_dirty[id] = 1;
     lume_layout_node_init(&o->node);
     o->present = 1;
@@ -430,12 +429,12 @@ static void apply_remove(uint16_t id)
 {
     if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present) return;
     if (s_pool->prev_visible[id]) {
-        dirty_union(&s_pending_dirty, &s_pool->prev_bbox[id], OUT_FRAME_W, OUT_FRAME_H);
+        damage_add_dirty(&s_pending_damage, &s_pool->prev_bbox[id]);
         s_pool->prev_visible[id] = 0;
         s_pool->prev_z[id] = -1;
     }
     s_pool->node_dirty[id] = 0;
-    s_pool->canvas_dirty[id] = (lume_render_dirty_t){0};
+    lume_damage_reset(&s_pool->canvas_dirty[id]);
     s_pool->nodes[id].present = 0;
     for (uint16_t child = 1; child < LUME_MAX_NODES; child++) {
         if (s_pool->nodes[child].present && s_pool->nodes[child].parent == id)
@@ -468,7 +467,7 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
             for (int i = 0; i < LUME_MAX_NODES; i++) s_pool->prev_z[i] = -1;
             s_pool->order_count = 0;
             memset(&s_ptr, 0, sizeof(s_ptr));
-            s_pending_dirty = (lume_render_dirty_t){0};
+            lume_damage_reset(&s_pending_damage);
             s_frame_valid = false;
             s_full_dirty = true;
             s_layout_dirty = true;
@@ -562,8 +561,8 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
             } else if (o->canvas) {
                 int32_t x = m->from, y = m->to;
                 int32_t rw = (int32_t)m->duration_ms, rh = (int32_t)m->token;
-                dirty_add(&s_pool->canvas_dirty[id], x, y, x + rw, y + rh,
-                          o->canvas_w, o->canvas_h);
+                lume_damage_add(&s_pool->canvas_dirty[id], x, y, x + rw, y + rh,
+                                o->canvas_w, o->canvas_h);
             }
             s_dirty = true;
             break;
@@ -588,7 +587,7 @@ static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radiu
         ESP_LOGW(TAG, "draw list full (%u cmds)", OUT_CMDS);
 }
 
-static void expand(const lume_render_dirty_t *clip)
+static void expand(const lume_damage_t *damage)
 {
     const lume_layout_rect_t *rects = s_pool->rects;
     for (size_t i = 0; i < s_tree.count; i++) {
@@ -600,10 +599,9 @@ static void expand(const lume_render_dirty_t *clip)
         if (id == 0) continue; /* synthetic root: frame was cleared already */
         out_node_t *o = &s_pool->nodes[id];
         if (!o->present) continue;
-        if (clip && clip->valid) {
+        if (damage && damage->count > 0) {
             lume_render_dirty_t bb = node_paint_bbox(o, r);
-            if (!bb.valid || bb.x0 >= clip->x1 || bb.x1 <= clip->x0 ||
-                bb.y0 >= clip->y1 || bb.y1 <= clip->y0) {
+            if (!bb.valid || !lume_damage_intersects(damage, bb.x0, bb.y0, bb.x1, bb.y1)) {
                 continue;
             }
         }
@@ -759,12 +757,14 @@ void lume_render_output_commit(void)
         s_hit_dirty = false;
     }
 
-    /* Collect frame dirty bounding box from removed nodes, changed nodes,
+    /* Collect multi-rect frame damage from removed nodes, changed nodes,
      * geometry/z-order diffs, and partial Canvas invalidates. */
-    lume_render_dirty_t frame_dirty = s_pending_dirty;
-    s_pending_dirty = (lume_render_dirty_t){0};
+    lume_damage_t frame_damage = s_pending_damage;
+    lume_damage_reset(&s_pending_damage);
     if (!s_frame_valid || s_full_dirty) {
-        frame_dirty = (lume_render_dirty_t){0, 0, OUT_FRAME_W, OUT_FRAME_H, 1};
+        lume_damage_reset(&frame_damage);
+        lume_damage_add(&frame_damage, 0, 0, OUT_FRAME_W, OUT_FRAME_H,
+                        OUT_FRAME_W, OUT_FRAME_H);
         s_full_dirty = false;
     }
 
@@ -786,68 +786,82 @@ void lume_render_output_commit(void)
                                 s_pool->node_dirty[id] != 0));
         if (changed) {
             if (s_pool->prev_visible[id])
-                dirty_union(&frame_dirty, &s_pool->prev_bbox[id], OUT_FRAME_W, OUT_FRAME_H);
+                damage_add_dirty(&frame_damage, &s_pool->prev_bbox[id]);
             if (vis)
-                dirty_union(&frame_dirty, &curr_bb, OUT_FRAME_W, OUT_FRAME_H);
-        } else if (vis && s_pool->canvas_dirty[id].valid) {
-            const lume_render_dirty_t *cd = &s_pool->canvas_dirty[id];
-            dirty_add(&frame_dirty, r->x + cd->x0, r->y + cd->y0,
-                      r->x + cd->x1, r->y + cd->y1, OUT_FRAME_W, OUT_FRAME_H);
+                damage_add_dirty(&frame_damage, &curr_bb);
+        } else if (vis && s_pool->canvas_dirty[id].count > 0) {
+            const lume_damage_t *cd = &s_pool->canvas_dirty[id];
+            for (int c = 0; c < cd->count; c++) {
+                const lume_render_dirty_t *cr = &cd->rects[c];
+                if (cr->valid) {
+                    lume_damage_add(&frame_damage, r->x + cr->x0, r->y + cr->y0,
+                                    r->x + cr->x1, r->y + cr->y1,
+                                    OUT_FRAME_W, OUT_FRAME_H);
+                }
+            }
         }
         s_pool->prev_visible[id] = vis;
         s_pool->prev_z[id] = vis ? (int16_t)i : -1;
         s_pool->prev_rect[id] = *r;
         s_pool->prev_bbox[id] = curr_bb;
         s_pool->node_dirty[id] = 0;
-        s_pool->canvas_dirty[id].valid = 0;
+        lume_damage_reset(&s_pool->canvas_dirty[id]);
     }
     for (int id = 1; id < LUME_MAX_NODES; id++) {
         if (!seen[id]) {
             if (s_pool->prev_visible[id]) {
-                dirty_union(&frame_dirty, &s_pool->prev_bbox[id], OUT_FRAME_W, OUT_FRAME_H);
+                damage_add_dirty(&frame_damage, &s_pool->prev_bbox[id]);
                 s_pool->prev_visible[id] = 0;
                 s_pool->prev_z[id] = -1;
             }
             s_pool->node_dirty[id] = 0;
-            s_pool->canvas_dirty[id].valid = 0;
+            lume_damage_reset(&s_pool->canvas_dirty[id]);
         }
     }
     s_frame_valid = true;
-    if (!frame_dirty.valid) return;
+    if (frame_damage.count == 0) return;
 
-    /* Align dirty rect to CO5300 2-pixel window boundaries so clear, clipped
-     * rasterisation, and QSPI band flush share one even-aligned rect. */
-    int32_t rx0 = frame_dirty.x0 & ~1;
-    int32_t ry0 = frame_dirty.y0 & ~1;
-    int32_t rx1 = (frame_dirty.x1 + 1) & ~1;
-    int32_t ry1 = (frame_dirty.y1 + 1) & ~1;
-    if (rx1 > OUT_FRAME_W) rx1 = OUT_FRAME_W;
-    if (ry1 > OUT_FRAME_H) ry1 = OUT_FRAME_H;
-    if (rx0 >= rx1 || ry0 >= ry1) return;
-    lume_render_dirty_t clip = {rx0, ry0, rx1, ry1, 1};
+    /* Align every damage rect to CO5300 2-pixel window boundaries and re-coalesce. */
+    lume_damage_align2(&frame_damage, OUT_FRAME_W, OUT_FRAME_H);
+    if (frame_damage.count == 0) return;
 
-    uint16_t bg = rgb565(OUT_BG_COLOR);
-    if (rx0 == 0 && rx1 == OUT_FRAME_W) {
-        lume_raster_fill_span(s_pool->frame, ry0 * OUT_FRAME_W, ry1 * OUT_FRAME_W, bg);
-    } else {
-        for (int32_t y = ry0; y < ry1; y++) {
-            lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W, rx0, rx1, bg);
-        }
-    }
     s_list.count = 0;
     s_list.dirty = (lume_render_dirty_t){0};
-    expand(&clip);
-    lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
-                                OUT_FRAME_W, &clip);
+    lume_damage_reset(&s_list.damage);
+    expand(&frame_damage);
+
+    /* Clear and rasterise per damage rect so overlapping rect corners never
+     * double-blend AA edges while disjoint rects stay tightly culled. */
+    uint16_t bg = rgb565(OUT_BG_COLOR);
+    for (int k = 0; k < frame_damage.count; k++) {
+        const lume_render_dirty_t *clip = &frame_damage.rects[k];
+        if (clip->x0 == 0 && clip->x1 == OUT_FRAME_W) {
+            lume_raster_fill_span(s_pool->frame,
+                                  clip->y0 * OUT_FRAME_W, clip->y1 * OUT_FRAME_W, bg);
+        } else {
+            for (int32_t y = clip->y0; y < clip->y1; y++) {
+                lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W,
+                                      clip->x0, clip->x1, bg);
+            }
+        }
+        lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
+                                    OUT_FRAME_W, clip);
+    }
 #if CONFIG_LUME_PERF_PROFILE
     int64_t t_pre_flush = lume_perf_now();
+    uint32_t dirty_px = 0;
 #endif
-    if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, rx0, ry0, rx1, ry1);
+    for (int k = 0; k < frame_damage.count; k++) {
+        const lume_render_dirty_t *r = &frame_damage.rects[k];
+        if (s_flush) s_flush(s_pool->frame, OUT_FRAME_W, r->x0, r->y0, r->x1, r->y1);
+#if CONFIG_LUME_PERF_PROFILE
+        dirty_px += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+#endif
+    }
 #if CONFIG_LUME_PERF_PROFILE
     int64_t t_end = lume_perf_now();
     uint32_t frame_us = (uint32_t)(t_end - t_start);
     uint32_t flush_us = (uint32_t)(t_end - t_pre_flush);
-    uint32_t dirty_px = (uint32_t)(rx1 - rx0) * (uint32_t)(ry1 - ry0);
     uint32_t dt_us = s_m3_last_us ? (uint32_t)(t_end - s_m3_last_us) : 0;
     s_m3_last_us = t_end;
     lume_perf_add(LUME_PERF_RENDER, t_pre_flush - t_start);
@@ -857,6 +871,24 @@ void lume_render_output_commit(void)
              (unsigned)frame_us, (unsigned)flush_us,
              (unsigned)dirty_px, (unsigned)dt_us);
 #endif
+}
+
+void lume_render_output_invalidate_all(void)
+{
+    s_full_dirty = true;
+    s_dirty = true;
+    s_force_commit = true;
+}
+
+uint32_t lume_render_output_next_wait_ms(void)
+{
+    if (s_pool == NULL || !s_dirty) return UINT32_MAX;
+    if (s_force_commit || s_last_commit_us == 0) return 0;
+    int64_t period_us = (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+    int64_t elapsed = esp_timer_get_time() - s_last_commit_us;
+    if (elapsed >= period_us) return 0;
+    int64_t rem_ms = (period_us - elapsed + 999LL) / 1000LL;
+    return rem_ms > 0 ? (uint32_t)rem_ms : 1u;
 }
 
 /* ---------------- touch / K4 hit pipeline ---------------- */

@@ -1884,15 +1884,14 @@ void lume_ui_bridge_drain(void)
 #endif
 }
 
+#if !CONFIG_LUME_RENDER_ENGINE
 static void drain_timer_cb(lv_timer_t *timer)
 {
     (void)timer;
     /* Runs from lv_timer_handler() on the LVGL task. */
     lume_ui_bridge_drain();
-#if CONFIG_LUME_RENDER_ENGINE
-    lume_render_output_tick();
-#endif
 }
+#endif
 
 /* ------------------------------------------------------------------ */
 /* Cross-thread entry points                                          */
@@ -2023,8 +2022,9 @@ void lume_ui_bridge_init(void)
     memset(s_kinds, 0, sizeof(s_kinds));
 #if CONFIG_LUME_RENDER_ENGINE
     lume_render_output_init();
-#endif
-
+    ESP_LOGI(TAG, "init: queue=%u msgs, on-demand event-driven render loop",
+             UI_QUEUE_LEN);
+#else
     /* Called from board init (main task) before the LVGL task is created:
      * lv_timer_create() has no concurrent lv_timer_handler() to race with.
      * The timer callback is the drain point inside the lv_timer_handler loop. */
@@ -2035,4 +2035,5 @@ void lume_ui_bridge_init(void)
     }
     ESP_LOGI(TAG, "init: queue=%u msgs, drain timer=%ums",
              UI_QUEUE_LEN, DRAIN_PERIOD_MS);
+#endif
 }
