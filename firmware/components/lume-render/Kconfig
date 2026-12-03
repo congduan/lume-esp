@@ -18,3 +18,22 @@ config LUME_RENDER_TRANSITION_PERIOD_MS
         transitions under the native Lume renderer. Default 16 ms (~60 FPS)
         delivers ~12-13 blended frames across the default 200 ms transition
         window instead of ~6 frames at the 33 ms steady-state cadence.
+
+config LUME_LCD_TE_SYNC
+    bool "Experimental CO5300 TE (Tearing Effect) V-blank sync"
+    depends on LUME_RENDER_ENGINE
+    default n
+    help
+        Wait for a rising edge on LUME_PIN_LCD_TE before submitting the first
+        QSPI band of each frame (bounded by LUME_LCD_TE_TIMEOUT_MS). Boards
+        without a routed TE GPIO (LUME_PIN_LCD_TE < 0, e.g. Waveshare 2.16)
+        bypass the wait cleanly. On-device validation is deferred to bring-up.
+
+config LUME_LCD_TE_TIMEOUT_MS
+    int "CO5300 TE V-blank wait timeout (ms)"
+    depends on LUME_LCD_TE_SYNC
+    range 5 100
+    default 25
+    help
+        Upper bound on waiting for a TE rising edge before proceeding anyway
+        so an unwired or sleeping panel never deadlocks the render task.

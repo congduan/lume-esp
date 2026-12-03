@@ -1,4 +1,14 @@
-/* Native CO5300 display transport for CONFIG_LUME_RENDER_ENGINE. */
+/* Native CO5300 display transport for CONFIG_LUME_RENDER_ENGINE.
+ *
+ * K6 r289/r294: direct async SPI2 GDMA band ring queue (up to 3 internal DMA
+ * SRAM buffers, zero polling CASET/RASET drain on the hot path). Each QSPI
+ * band is submitted as async spi_device_queue_trans() descriptors using the
+ * native 8-bit cmd + 24-bit addr + 4-line QIO data phases of ESP32-S3 GP-SPI2:
+ *   - First slice of a window: CASET (0x2A), RASET (0x2B), RAMWR (0x2C) + DMA
+ *   - Continuation slices:     RAMWRC (0x3C) + DMA (zero CASET/RASET bubbles)
+ * CPU rasterises and copy/blend-swaps slice k+1 while GDMA streams older
+ * queued slices; CPU only waits when every ring slot is simultaneously busy.
+ */
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -6,8 +16,6 @@
 #include "driver/spi_master.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
-#include "esp_lcd_panel_io.h"
-#include "esp_lcd_io_spi.h"
 #include "esp_log.h"
 #include "lume_pins.h"
 #include "lume_board.h"
@@ -24,14 +32,8 @@
 #define LCD_V_RES       LUME_LCD_V_RES
 #define LCD_BPP         LUME_LCD_BPP
 #define LCD_SPI_HOST    LUME_LCD_SPI_HOST
-/* CO5300 datasheet: 20 ns minimum write cycle (50 MHz). The requested
- * Default is 40 MHz — the Waveshare BSP / Brookesia / esp_lcd_co5300 macro
- * default, and the only speed with prior art on this panel. The datasheet
- * allows up to 50 MHz (20 ns min write cycle); higher values (e.g. 80) are
- * experimental overclocks selectable via Kconfig, pending board validation. */
 #define LCD_PCLK_HZ     LUME_LCD_PCLK_HZ
-/* The A/B height is selected by Kconfig; 48 falls back to 20 on allocation failure. */
-#define DRAW_BUF_LINES CONFIG_LUME_DRAW_BUF_LINES
+#define DRAW_BUF_LINES  CONFIG_LUME_DRAW_BUF_LINES
 
 #define QSPI_OP_WRITE_CMD   LUME_LCD_QSPI_OP_WRITE_CMD
 #define QSPI_OP_WRITE_COLOR LUME_LCD_QSPI_OP_WRITE_COLOR
@@ -39,12 +41,23 @@
 #define LCD_CMD_CASET   LUME_LCD_CMD_CASET
 #define LCD_CMD_RASET   LUME_LCD_CMD_RASET
 #define LCD_CMD_RAMWR   LUME_LCD_CMD_RAMWR
+#define LCD_CMD_RAMWRC  0x3C
 
-/* Build the 32-bit QSPI command word (esp_lcd_co5300_spi.c:142-160). */
-static inline int qspi_cmd(uint8_t reg, uint8_t opcode)
-{
-    return (int)(((uint32_t)opcode << 24) | ((uint32_t)reg << 8));
-}
+#define RENDER_RING_MAX    3u
+#define RENDER_SPI_Q_DEPTH 12u
+
+/* r294 Task 3: Board TE (Tearing Effect) pin mapping fallback when not yet
+ * declared in the board profile. Waveshare 2.16 does not route CO5300 TE to an
+ * ESP32-S3 GPIO (GPIO 13 is PCF85063 RTC_INT); 1.8 V2 routes TE to GPIO 13;
+ * 1.75C routes TE to GPIO 13 (pending hardware verification). */
+#ifndef LUME_PIN_LCD_TE
+#if CONFIG_LUME_BOARD_WAVESHARE_ESP32_S3_TOUCH_AMOLED_1_8 || \
+    CONFIG_LUME_BOARD_WAVESHARE_ESP32_S3_TOUCH_AMOLED_1_75C
+#define LUME_PIN_LCD_TE 13
+#else
+#define LUME_PIN_LCD_TE (-1)
+#endif
+#endif
 
 typedef struct {
     uint8_t cmd;
@@ -53,15 +66,21 @@ typedef struct {
     uint16_t delay_ms;
 } lume_init_cmd_t;
 
-/* Board profile owns the CO5300 vendor init sequence (Waveshare BSP
- * 1.0.0/2.0.1 esp32_s3_touch_amoled_2_16.c:53-71). CASET/RASET bounds are
- * derived from LUME_LCD_H_RES/V_RES in the profile. */
+/* Board profile owns the CO5300 vendor init sequence. */
 static const lume_init_cmd_t s_init_cmds[] = {
     LUME_LCD_INIT_CMDS
 };
 
+typedef struct {
+    uint16_t *buf;
+    spi_transaction_t caset_tx;
+    spi_transaction_t raset_tx;
+    spi_transaction_t color_tx;
+    uint8_t tx_rem;
+} render_ring_slot_t;
+
 static const char *TAG = "lume-display";
-static esp_lcd_panel_io_handle_t s_io;
+static spi_device_handle_t s_spi_dev;
 static SemaphoreHandle_t s_cap_lock;
 static uint8_t *s_cap_buf;
 static uint16_t s_cap_w, s_cap_h;
@@ -69,16 +88,85 @@ static SemaphoreHandle_t s_cap_done;
 static const uint8_t *s_cap_ready;
 static volatile bool s_cap_req, s_cap_cancel;
 
-/* K6 r289: async ping-pong double-buffered QSPI DMA band pipeline.
- * Reuses the two internal DMA SRAM buffers allocated in lume_display_init()
- * (owned exclusively by the Lume renderer).
- * CPU copies & byte-swaps band N+1 into s_render_buf[idx] while SPI GDMA
- * streams band N from s_render_buf[1 - idx]; tx_color returns immediately so
- * the final band of frame N overlaps with frame N+1 CPU rasterisation. */
-static uint16_t *s_render_buf[2];
+static render_ring_slot_t s_ring[RENDER_RING_MAX];
+static uint8_t s_ring_count;
+static uint8_t s_ring_head;
+static uint8_t s_ring_tail;
+static uint8_t s_ring_used;
 static int32_t s_render_buf_px;
-static uint8_t s_render_buf_idx;
-static volatile bool s_render_dma_inflight;
+
+#if CONFIG_LUME_LCD_TE_SYNC && defined(LUME_PIN_LCD_TE) && (LUME_PIN_LCD_TE >= 0)
+/* r294 Task 3: opt-in CO5300 TE (Tearing Effect) rising-edge GPIO ISR sync.
+ * Disabled by default (CONFIG_LUME_LCD_TE_SYNC=n) and bypassed at compile time
+ * on boards without a wired TE pin (e.g. Waveshare 2.16: LUME_PIN_LCD_TE=-1).
+ * On-device V-blank timing verification is deferred to hardware bring-up. */
+static SemaphoreHandle_t s_te_sem;
+static volatile uint32_t s_te_edges;
+static uint32_t s_te_timeouts;
+
+static void IRAM_ATTR te_isr_handler(void *arg)
+{
+    (void)arg;
+    s_te_edges++;
+    BaseType_t woken = pdFALSE;
+    if (s_te_sem != NULL) {
+        xSemaphoreGiveFromISR(s_te_sem, &woken);
+        if (woken) portYIELD_FROM_ISR();
+    }
+}
+
+static void te_sync_init(void)
+{
+    s_te_sem = xSemaphoreCreateBinary();
+    if (!s_te_sem) {
+        ESP_LOGW(TAG, "TE sync semaphore alloc failed; running unsynced");
+        return;
+    }
+    const gpio_config_t te_cfg = {
+        .pin_bit_mask = 1ULL << LUME_PIN_LCD_TE,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_POSEDGE,
+    };
+    if (gpio_config(&te_cfg) != ESP_OK) {
+        ESP_LOGW(TAG, "TE GPIO%d config failed; running unsynced", LUME_PIN_LCD_TE);
+        vSemaphoreDelete(s_te_sem);
+        s_te_sem = NULL;
+        return;
+    }
+    esp_err_t isr_err = gpio_install_isr_service(0);
+    if (isr_err != ESP_OK && isr_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG, "TE ISR service install failed (%s)", esp_err_to_name(isr_err));
+        vSemaphoreDelete(s_te_sem);
+        s_te_sem = NULL;
+        return;
+    }
+    if (gpio_isr_handler_add((gpio_num_t)LUME_PIN_LCD_TE, te_isr_handler, NULL) != ESP_OK) {
+        ESP_LOGW(TAG, "TE ISR handler add failed on GPIO%d", LUME_PIN_LCD_TE);
+        vSemaphoreDelete(s_te_sem);
+        s_te_sem = NULL;
+        return;
+    }
+    ESP_LOGI(TAG, "CO5300 TE V-blank sync armed on GPIO%d (timeout=%dms)",
+             LUME_PIN_LCD_TE, CONFIG_LUME_LCD_TE_TIMEOUT_MS);
+}
+
+bool lume_display_te_wait(void)
+{
+    if (!s_te_sem) return true;
+    /* Discard stale edge from previous idle period so we wait for next V-blank. */
+    (void)xSemaphoreTake(s_te_sem, 0);
+    if (xSemaphoreTake(s_te_sem, pdMS_TO_TICKS(CONFIG_LUME_LCD_TE_TIMEOUT_MS)) == pdTRUE) {
+        return true;
+    }
+    s_te_timeouts++;
+    return false;
+}
+#else
+static inline void te_sync_init(void) {}
+bool lume_display_te_wait(void) { return true; }
+#endif
 
 static inline void copy_swap_rgb565(uint16_t *dst, const uint16_t *src, size_t count)
 {
@@ -102,17 +190,70 @@ static inline void copy_swap_rgb565(uint16_t *dst, const uint16_t *src, size_t c
     }
 }
 
-static bool flush_ready_cb(esp_lcd_panel_io_handle_t io,
-                           esp_lcd_panel_io_event_data_t *edata, void *user_ctx)
+static void IRAM_ATTR spi_post_trans_cb(spi_transaction_t *t)
 {
-    (void)io; (void)edata; (void)user_ctx;
-    s_render_dma_inflight = false;
-    return false;
+#if CONFIG_LUME_PERF_PROFILE
+    if (t->user != NULL) {
+        lume_render_m3_dma_done_isr(lume_perf_now());
+    }
+#else
+    (void)t;
+#endif
+}
+
+static bool recycle_oldest_slot(TickType_t wait_ticks)
+{
+    if (s_ring_used == 0u) return false;
+    render_ring_slot_t *slot = &s_ring[s_ring_head];
+    while (slot->tx_rem > 0u) {
+        spi_transaction_t *done = NULL;
+        esp_err_t err = spi_device_get_trans_result(s_spi_dev, &done, wait_ticks);
+        if (err != ESP_OK) return false;
+        slot->tx_rem--;
+    }
+    s_ring_head = (uint8_t)((s_ring_head + 1u) % s_ring_count);
+    s_ring_used--;
+    return true;
+}
+
+static void drain_all_slots(void)
+{
+    while (s_ring_used > 0u) {
+        (void)recycle_oldest_slot(portMAX_DELAY);
+    }
+}
+
+static render_ring_slot_t *acquire_ring_slot(void)
+{
+    while (s_ring_used > 0u && recycle_oldest_slot(0)) {}
+    if (s_ring_used >= s_ring_count) {
+        (void)recycle_oldest_slot(portMAX_DELAY);
+    }
+    return &s_ring[s_ring_tail];
+}
+
+static esp_err_t panel_tx_cmd(uint8_t reg, const uint8_t *data, size_t len)
+{
+    if (s_spi_dev == NULL) return ESP_ERR_INVALID_STATE;
+    drain_all_slots();
+    spi_transaction_t t;
+    memset(&t, 0, sizeof(t));
+    t.cmd = QSPI_OP_WRITE_CMD;
+    t.addr = ((uint32_t)reg << 8);
+    if (data != NULL && len > 0u) {
+        t.length = len * 8u;
+        if (len <= 4u) {
+            t.flags = SPI_TRANS_USE_TXDATA;
+            memcpy(t.tx_data, data, len);
+        } else {
+            t.tx_buffer = data;
+        }
+    }
+    return spi_device_polling_transmit(s_spi_dev, &t);
 }
 
 static esp_err_t panel_io_init(void)
 {
-    /* CO5300_PANEL_BUS_QSPI_CONFIG — esp_lcd_co5300.h:91-99 */
     const spi_bus_config_t bus_cfg = {
         .sclk_io_num = LUME_PIN_LCD_SCLK,
         .data0_io_num = LUME_PIN_LCD_DATA0,
@@ -124,35 +265,25 @@ static esp_err_t panel_io_init(void)
     ESP_RETURN_ON_ERROR(spi_bus_initialize(LCD_SPI_HOST, &bus_cfg, SPI_DMA_CH_AUTO),
                         TAG, "spi_bus_initialize(QSPI) failed");
 
-    /* CO5300_PANEL_IO_QSPI_CONFIG — esp_lcd_co5300.h:117-131.
-     * Queue depth / cmd-width / param-width come from the board profile. */
-    const esp_lcd_panel_io_spi_config_t io_cfg = {
-        .cs_gpio_num = LUME_PIN_LCD_CS,
-        .dc_gpio_num = -1,                 /* QSPI: command encoded in the 32-bit word */
-        .spi_mode = LUME_LCD_SPI_MODE,
-        .pclk_hz = LCD_PCLK_HZ,
-        .trans_queue_depth = LUME_LCD_TRANS_QUEUE_DEPTH,
-        .on_color_trans_done = flush_ready_cb,
-        .user_ctx = NULL,
-        .lcd_cmd_bits = LUME_LCD_CMD_BITS,
-        .lcd_param_bits = LUME_LCD_PARAM_BITS,
-        .flags = {
-            .quad_mode = true,
-        },
+    const spi_device_interface_config_t dev_cfg = {
+        .command_bits = 8,
+        .address_bits = 24,
+        .dummy_bits = 0,
+        .mode = LUME_LCD_SPI_MODE,
+        .clock_speed_hz = LCD_PCLK_HZ,
+        .spics_io_num = LUME_PIN_LCD_CS,
+        .flags = SPI_DEVICE_HALFDUPLEX,
+        .queue_size = RENDER_SPI_Q_DEPTH,
+        .post_cb = spi_post_trans_cb,
     };
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_SPI_HOST,
-                                                 &io_cfg, &s_io),
-                        TAG, "esp_lcd_new_panel_io_spi(QSPI) failed");
+    ESP_RETURN_ON_ERROR(spi_bus_add_device(LCD_SPI_HOST, &dev_cfg, &s_spi_dev),
+                        TAG, "spi_bus_add_device(QSPI) failed");
     return ESP_OK;
 }
 
 static esp_err_t panel_init(void)
 {
-    /* Hardware reset — esp_lcd_co5300_spi.c:174-190; timings from profile. */
 #if LUME_HAS_IO_EXPANDER_RESET
-    /* r45: 1.8 V2 — LCD/touch/power resets are on the TCA9554 (0x20), not a
-     * GPIO (BSP_LCD_RST = GPIO_NUM_NC). Pulse all three reset bits once,
-     * before the vendor init commands below. */
     ESP_RETURN_ON_ERROR(lume_io_expander_reset(LUME_IO_EXPANDER_RST_ALL),
                         TAG, "TCA9554 LCD/touch reset failed");
 #else
@@ -169,36 +300,27 @@ static esp_err_t panel_init(void)
 
     for (size_t i = 0; i < sizeof(s_init_cmds) / sizeof(s_init_cmds[0]); i++) {
         const lume_init_cmd_t *c = &s_init_cmds[i];
-        ESP_RETURN_ON_ERROR(esp_lcd_panel_io_tx_param(s_io,
-                                                      qspi_cmd(c->cmd, QSPI_OP_WRITE_CMD),
-                                                      c->data, c->len),
+        ESP_RETURN_ON_ERROR(panel_tx_cmd(c->cmd, c->data, c->len),
                             TAG, "init cmd 0x%02x failed", (unsigned)c->cmd);
         if (c->delay_ms != 0) {
             vTaskDelay(pdMS_TO_TICKS(c->delay_ms));
         }
     }
-    /* The BSP additionally calls esp_lcd_panel_disp_on_off(panel, true), which
-     * just re-sends 0x29; our table already ends with 0x29 + 600ms, so the
-     * display-on step is covered without the redundant transfer. */
     return ESP_OK;
 }
 
 esp_err_t lume_panel_sleep(void)
 {
-    if (s_io == NULL) return ESP_ERR_INVALID_STATE;
-    /* MIPI DCS sleep-in; keep the panel powered so touch stays alive. */
-    esp_err_t err = esp_lcd_panel_io_tx_param(s_io,
-                        qspi_cmd(LUME_LCD_CMD_SLEEP_IN, QSPI_OP_WRITE_CMD), NULL, 0);
+    if (s_spi_dev == NULL) return ESP_ERR_INVALID_STATE;
+    esp_err_t err = panel_tx_cmd(LUME_LCD_CMD_SLEEP_IN, NULL, 0);
     if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(LUME_LCD_SLEEP_IN_SETTLE_MS));
     return err;
 }
 
 esp_err_t lume_panel_wake(void)
 {
-    if (s_io == NULL) return ESP_ERR_INVALID_STATE;
-    /* The vendor init table waits after the same sleep-out command. */
-    esp_err_t err = esp_lcd_panel_io_tx_param(s_io,
-                        qspi_cmd(LUME_LCD_CMD_SLEEP_OUT, QSPI_OP_WRITE_CMD), NULL, 0);
+    if (s_spi_dev == NULL) return ESP_ERR_INVALID_STATE;
+    esp_err_t err = panel_tx_cmd(LUME_LCD_CMD_SLEEP_OUT, NULL, 0);
     if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(LUME_LCD_SLEEP_OUT_SETTLE_MS));
     return err;
 }
@@ -224,7 +346,7 @@ bool lume_display_capture_tick(void)
 
 esp_err_t lume_display_capture(SemaphoreHandle_t done, uint16_t *out_w, uint16_t *out_h)
 {
-    if (!s_io || !done || !s_cap_lock) return ESP_ERR_INVALID_STATE;
+    if (!s_spi_dev || !done || !s_cap_lock) return ESP_ERR_INVALID_STATE;
     xSemaphoreTake(s_cap_lock, portMAX_DELAY);
     if (s_cap_done) { xSemaphoreGive(s_cap_lock); return ESP_ERR_INVALID_STATE; }
     if (!s_cap_buf) {
@@ -263,54 +385,158 @@ esp_err_t lume_display_init(void **out_disp)
     unsigned lines = DRAW_BUF_LINES;
     size_t bytes = (size_t)LCD_H_RES * lines * 2;
     size_t largest = heap_caps_get_largest_free_block(caps);
-    void *buf1 = NULL, *buf2 = NULL;
-    if (largest >= bytes) buf1 = heap_caps_malloc(bytes, caps);
-    if (buf1) buf2 = heap_caps_malloc(bytes, caps);
-    if ((!buf1 || !buf2) && lines != 20) {
-        free(buf1); free(buf2);
+    void *bufs[RENDER_RING_MAX] = {0};
+    uint8_t nbuf = 0;
+
+    if (largest >= bytes) bufs[0] = heap_caps_malloc(bytes, caps);
+    if (bufs[0]) bufs[1] = heap_caps_malloc(bytes, caps);
+    if ((!bufs[0] || !bufs[1]) && lines != 20) {
+        free(bufs[0]); free(bufs[1]);
+        bufs[0] = bufs[1] = NULL;
         ESP_LOGW(TAG, "%u-line DMA buffers unavailable (each=%u, largest-before=%u); retrying 20 lines",
                  lines, (unsigned)bytes, (unsigned)largest);
         lines = 20; bytes = (size_t)LCD_H_RES * lines * 2;
-        buf1 = heap_caps_malloc(bytes, caps);
-        if (buf1) buf2 = heap_caps_malloc(bytes, caps);
+        bufs[0] = heap_caps_malloc(bytes, caps);
+        if (bufs[0]) bufs[1] = heap_caps_malloc(bytes, caps);
     }
-    if (!buf1 || !buf2) { free(buf1); free(buf2); return ESP_ERR_NO_MEM; }
-    s_render_buf[0] = buf1; s_render_buf[1] = buf2;
+    if (!bufs[0] || !bufs[1]) {
+        free(bufs[0]); free(bufs[1]);
+        return ESP_ERR_NO_MEM;
+    }
+    nbuf = 2u;
+    /* Try allocating a 3rd ring buffer while leaving >=64 KiB DMA SRAM headroom
+     * for WiFi/BLE/audio. Falls back cleanly to 2-slot ring if tighter. */
+    if (RENDER_RING_MAX >= 3u &&
+        heap_caps_get_free_size(caps) >= bytes + 65536u) {
+        bufs[2] = heap_caps_malloc(bytes, caps);
+        if (bufs[2]) nbuf = 3u;
+    }
+    memset(s_ring, 0, sizeof(s_ring));
+    for (uint8_t i = 0; i < nbuf; i++) {
+        s_ring[i].buf = (uint16_t *)bufs[i];
+    }
+    s_ring_count = nbuf;
+    s_ring_head = 0u;
+    s_ring_tail = 0u;
+    s_ring_used = 0u;
     s_render_buf_px = LCD_H_RES * (int32_t)lines;
-    s_render_buf_idx = 0; s_render_dma_inflight = false;
+
     s_cap_lock = xSemaphoreCreateMutex();
     if (!s_cap_lock) ESP_LOGE(TAG, "capture lock alloc failed (captures disabled)");
     extern void lume_display_flush_rgb565_blend(const uint16_t *, const uint16_t *,
                                                 int32_t, int32_t, int32_t, int32_t,
                                                 int32_t, int32_t);
+    extern void lume_display_flush_rgb565_slice(const uint16_t *, int32_t,
+                                                int32_t, int32_t, int32_t, int32_t,
+                                                int32_t, int32_t, bool);
+    extern void lume_display_flush_rgb565_blend_slice(const uint16_t *, const uint16_t *,
+                                                      int32_t, int32_t, int32_t, int32_t,
+                                                      int32_t, int32_t, int32_t, int32_t, bool);
     lume_render_output_set_blend_flush(lume_display_flush_rgb565_blend);
-    *out_disp = s_io;
-    ESP_LOGI(TAG, "CO5300 QSPI + Lume display up (%dx%d RGB565, 2x%u B SRAM DMA)",
-             LCD_H_RES, LCD_V_RES, (unsigned)bytes);
+    lume_render_output_set_slice_io(s_render_buf_px,
+                                    lume_display_flush_rgb565_slice,
+                                    lume_display_flush_rgb565_blend_slice);
+    *out_disp = s_spi_dev;
+    te_sync_init();
+    ESP_LOGI(TAG, "CO5300 QSPI + Lume display up (%dx%d RGB565, %ux%u B SRAM DMA ring)",
+             LCD_H_RES, LCD_V_RES, (unsigned)nbuf, (unsigned)bytes);
     return ESP_OK;
 }
 
-void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
-                                    int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+static esp_err_t submit_ring_slot(render_ring_slot_t *slot, size_t count,
+                                  int32_t x0, int32_t x1,
+                                  int32_t win_y0, int32_t win_y1,
+                                  bool is_first_slice)
 {
-    if (s_io == NULL || px == NULL || stride <= 0 ||
-        s_render_buf[0] == NULL || s_render_buf[1] == NULL || s_render_buf_px <= 0) {
+    esp_err_t err = ESP_OK;
+    uint8_t queued = 0u;
+
+    if (is_first_slice) {
+        int32_t px1 = x0 + LUME_LCD_COLUMN_OFFSET;
+        int32_t px2 = x1 - 1 + LUME_LCD_COLUMN_OFFSET;
+        int32_t py1 = win_y0;
+        int32_t py2 = win_y1 - 1;
+
+        memset(&slot->caset_tx, 0, sizeof(slot->caset_tx));
+        slot->caset_tx.cmd = QSPI_OP_WRITE_CMD;
+        slot->caset_tx.addr = ((uint32_t)LCD_CMD_CASET << 8);
+        slot->caset_tx.length = 32u;
+        slot->caset_tx.flags = SPI_TRANS_USE_TXDATA;
+        slot->caset_tx.tx_data[0] = (uint8_t)(px1 >> 8);
+        slot->caset_tx.tx_data[1] = (uint8_t)px1;
+        slot->caset_tx.tx_data[2] = (uint8_t)(px2 >> 8);
+        slot->caset_tx.tx_data[3] = (uint8_t)px2;
+        err = spi_device_queue_trans(s_spi_dev, &slot->caset_tx, portMAX_DELAY);
+        if (err == ESP_OK) queued++;
+
+        if (err == ESP_OK) {
+            memset(&slot->raset_tx, 0, sizeof(slot->raset_tx));
+            slot->raset_tx.cmd = QSPI_OP_WRITE_CMD;
+            slot->raset_tx.addr = ((uint32_t)LCD_CMD_RASET << 8);
+            slot->raset_tx.length = 32u;
+            slot->raset_tx.flags = SPI_TRANS_USE_TXDATA;
+            slot->raset_tx.tx_data[0] = (uint8_t)(py1 >> 8);
+            slot->raset_tx.tx_data[1] = (uint8_t)py1;
+            slot->raset_tx.tx_data[2] = (uint8_t)(py2 >> 8);
+            slot->raset_tx.tx_data[3] = (uint8_t)py2;
+            err = spi_device_queue_trans(s_spi_dev, &slot->raset_tx, portMAX_DELAY);
+            if (err == ESP_OK) queued++;
+        }
+    }
+
+    if (err == ESP_OK) {
+        memset(&slot->color_tx, 0, sizeof(slot->color_tx));
+        slot->color_tx.cmd = QSPI_OP_WRITE_COLOR;
+        slot->color_tx.addr = ((uint32_t)(is_first_slice ? LCD_CMD_RAMWR : LCD_CMD_RAMWRC) << 8);
+        slot->color_tx.length = count * (size_t)LCD_BPP;
+        slot->color_tx.tx_buffer = slot->buf;
+        slot->color_tx.flags = SPI_TRANS_MODE_QIO;
+        slot->color_tx.user = (void *)(uintptr_t)1u;
+#if CONFIG_LUME_PERF_PROFILE
+        lume_render_m3_dma_submit(lume_perf_now());
+#endif
+        err = spi_device_queue_trans(s_spi_dev, &slot->color_tx, portMAX_DELAY);
+        if (err == ESP_OK) queued++;
+    }
+
+    if (queued > 0u) {
+        slot->tx_rem = queued;
+        s_ring_tail = (uint8_t)((s_ring_tail + 1u) % s_ring_count);
+        s_ring_used++;
+#if CONFIG_LUME_PERF_PROFILE
+        lume_perf_flush_count(queued);
+#endif
+    }
+    return err;
+}
+
+void lume_display_flush_rgb565_slice(const uint16_t *px, int32_t stride,
+                                     int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+                                     int32_t win_y0, int32_t win_y1,
+                                     bool is_first_slice)
+{
+    if (s_spi_dev == NULL || px == NULL || stride <= 0 ||
+        s_ring_count == 0u || s_render_buf_px <= 0) {
         return;
     }
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 > LCD_H_RES) x1 = LCD_H_RES;
     if (y1 > LCD_V_RES) y1 = LCD_V_RES;
-    if (x0 >= x1 || y0 >= y1) return;
+    if (win_y0 < 0) win_y0 = 0;
+    if (win_y1 > LCD_V_RES) win_y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1 || win_y0 >= win_y1) return;
 
-    /* CO5300 2-pixel window alignment (same invariant as rounder_event_cb). */
     x0 &= ~1;
     y0 &= ~1;
     x1 = (x1 + 1) & ~1;
     y1 = (y1 + 1) & ~1;
+    win_y0 &= ~1;
+    win_y1 = (win_y1 + 1) & ~1;
     if (x1 > LCD_H_RES) x1 = LCD_H_RES;
     if (y1 > LCD_V_RES) y1 = LCD_V_RES;
-    if (x0 >= x1 || y0 >= y1) return;
+    if (win_y1 > LCD_V_RES) win_y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1 || win_y0 >= win_y1) return;
 
     const int32_t rw = x1 - x0;
     int32_t band_rows = s_render_buf_px / rw;
@@ -318,18 +544,15 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
     band_rows &= ~1;
     if (band_rows < 2) band_rows = 2;
 
+    bool first = is_first_slice;
     for (int32_t y = y0; y < y1; y += band_rows) {
         int32_t rows = y1 - y < band_rows ? y1 - y : band_rows;
-        int32_t px1 = x0 + LUME_LCD_COLUMN_OFFSET;
-        int32_t px2 = x1 - 1 + LUME_LCD_COLUMN_OFFSET;
-        int32_t py1 = y;
-        int32_t py2 = y + rows - 1;
         size_t count = (size_t)rw * (size_t)rows;
-        /* Fill the idle ping-pong DMA buffer in a single copy+byteswap pass
-         * WHILE SPI GDMA is still streaming the previous band from the other
-         * buffer. Safe by induction: the previous band's CASET tx_param already
-         * recycled the transaction that used this buffer. */
-        uint16_t *buf = s_render_buf[s_render_buf_idx];
+        render_ring_slot_t *slot = acquire_ring_slot();
+        uint16_t *buf = slot->buf;
+#if CONFIG_LUME_PERF_PROFILE
+        int64_t t_cp0 = lume_perf_now();
+#endif
         if (x0 == 0 && rw == stride) {
             copy_swap_rgb565(buf, px + (size_t)y * stride, count);
         } else {
@@ -339,35 +562,11 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
                                  (size_t)rw);
             }
         }
-        const uint8_t col[4] = {(uint8_t)(px1 >> 8), (uint8_t)px1,
-                                (uint8_t)(px2 >> 8), (uint8_t)px2};
-        const uint8_t row[4] = {(uint8_t)(py1 >> 8), (uint8_t)py1,
-                                (uint8_t)(py2 >> 8), (uint8_t)py2};
-        /* esp_lcd_panel_io_tx_param() drains any in-flight previous band via
-         * spi_device_get_trans_result (non-blocking if DMA already finished
-         * during CPU work) before issuing the polling CASET/RASET window. */
-        esp_err_t err = esp_lcd_panel_io_tx_param(
-            s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
-        if (err == ESP_OK) {
-            err = esp_lcd_panel_io_tx_param(
-                s_io, qspi_cmd(LCD_CMD_RASET, QSPI_OP_WRITE_CMD), row, sizeof(row));
-        }
-        if (err == ESP_OK) {
-            s_render_dma_inflight = true;
-            /* Queue async QSPI DMA and return immediately without blocking on
-             * xSemaphoreTake: DMA overlaps with next band prep / next frame. */
-            err = esp_lcd_panel_io_tx_color(
-                s_io, qspi_cmd(LCD_CMD_RAMWR, QSPI_OP_WRITE_COLOR),
-                buf, count * (LCD_BPP / 8));
-            if (err == ESP_OK) {
-                s_render_buf_idx ^= 1u;
-            } else {
-                s_render_dma_inflight = false;
-            }
-        }
 #if CONFIG_LUME_PERF_PROFILE
-        lume_perf_flush_count(3);
+        lume_render_m3_cpu_span(t_cp0, lume_perf_now());
 #endif
+        esp_err_t err = submit_ring_slot(slot, count, x0, x1, win_y0, win_y1, first);
+        first = false;
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "render QSPI flush failed at y=%d: %s", (int)y, esp_err_to_name(err));
             return;
@@ -375,47 +574,58 @@ void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
     }
 }
 
+void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
+                                    int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    lume_display_flush_rgb565_slice(px, stride, x0, y0, x1, y1, y0, y1, true);
+}
+
 void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
 {
     lume_display_flush_rgb565_rect(px, w, 0, 0, w, h);
 }
 
-/* r291: band-pipelined crossfade flush. Blends base_px (new frame) and
- * overlay_px (captured snapshot, or NULL for solid black fallback) at alpha
- * (0..256) directly into the async ping-pong SRAM DMA band buffer without
- * mutating base_px or allocating a second full-screen PSRAM buffer. */
-void lume_display_flush_rgb565_blend(const uint16_t *base_px,
-                                     const uint16_t *overlay_px,
-                                     int32_t stride,
-                                     int32_t x0, int32_t y0,
-                                     int32_t x1, int32_t y1,
-                                     int32_t alpha)
+void lume_display_flush_rgb565_blend_slice(const uint16_t *base_px,
+                                           const uint16_t *overlay_px,
+                                           int32_t stride,
+                                           int32_t x0, int32_t y0,
+                                           int32_t x1, int32_t y1,
+                                           int32_t win_y0, int32_t win_y1,
+                                           int32_t alpha,
+                                           bool is_first_slice)
 {
     if (alpha <= 0) {
-        lume_display_flush_rgb565_rect(base_px, stride, x0, y0, x1, y1);
+        lume_display_flush_rgb565_slice(base_px, stride, x0, y0, x1, y1,
+                                        win_y0, win_y1, is_first_slice);
         return;
     }
     if (alpha >= 256 && overlay_px != NULL) {
-        lume_display_flush_rgb565_rect(overlay_px, stride, x0, y0, x1, y1);
+        lume_display_flush_rgb565_slice(overlay_px, stride, x0, y0, x1, y1,
+                                        win_y0, win_y1, is_first_slice);
         return;
     }
-    if (s_io == NULL || base_px == NULL || stride <= 0 ||
-        s_render_buf[0] == NULL || s_render_buf[1] == NULL || s_render_buf_px <= 0) {
+    if (s_spi_dev == NULL || base_px == NULL || stride <= 0 ||
+        s_ring_count == 0u || s_render_buf_px <= 0) {
         return;
     }
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 > LCD_H_RES) x1 = LCD_H_RES;
     if (y1 > LCD_V_RES) y1 = LCD_V_RES;
-    if (x0 >= x1 || y0 >= y1) return;
+    if (win_y0 < 0) win_y0 = 0;
+    if (win_y1 > LCD_V_RES) win_y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1 || win_y0 >= win_y1) return;
 
     x0 &= ~1;
     y0 &= ~1;
     x1 = (x1 + 1) & ~1;
     y1 = (y1 + 1) & ~1;
+    win_y0 &= ~1;
+    win_y1 = (win_y1 + 1) & ~1;
     if (x1 > LCD_H_RES) x1 = LCD_H_RES;
     if (y1 > LCD_V_RES) y1 = LCD_V_RES;
-    if (x0 >= x1 || y0 >= y1) return;
+    if (win_y1 > LCD_V_RES) win_y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1 || win_y0 >= win_y1) return;
 
     const int32_t rw = x1 - x0;
     int32_t band_rows = s_render_buf_px / rw;
@@ -423,14 +633,15 @@ void lume_display_flush_rgb565_blend(const uint16_t *base_px,
     band_rows &= ~1;
     if (band_rows < 2) band_rows = 2;
 
+    bool first = is_first_slice;
     for (int32_t y = y0; y < y1; y += band_rows) {
         int32_t rows = y1 - y < band_rows ? y1 - y : band_rows;
-        int32_t px1 = x0 + LUME_LCD_COLUMN_OFFSET;
-        int32_t px2 = x1 - 1 + LUME_LCD_COLUMN_OFFSET;
-        int32_t py1 = y;
-        int32_t py2 = y + rows - 1;
         size_t count = (size_t)rw * (size_t)rows;
-        uint16_t *buf = s_render_buf[s_render_buf_idx];
+        render_ring_slot_t *slot = acquire_ring_slot();
+        uint16_t *buf = slot->buf;
+#if CONFIG_LUME_PERF_PROFILE
+        int64_t t_cp0 = lume_perf_now();
+#endif
         if (x0 == 0 && rw == stride) {
             size_t ofs = (size_t)y * (size_t)stride;
             lume_render_output_blend_swap(buf, base_px + ofs,
@@ -445,34 +656,26 @@ void lume_display_flush_rgb565_blend(const uint16_t *base_px,
                                               (size_t)rw, alpha);
             }
         }
-        const uint8_t col[4] = {(uint8_t)(px1 >> 8), (uint8_t)px1,
-                                (uint8_t)(px2 >> 8), (uint8_t)px2};
-        const uint8_t row[4] = {(uint8_t)(py1 >> 8), (uint8_t)py1,
-                                (uint8_t)(py2 >> 8), (uint8_t)py2};
-        esp_err_t err = esp_lcd_panel_io_tx_param(
-            s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
-        if (err == ESP_OK) {
-            err = esp_lcd_panel_io_tx_param(
-                s_io, qspi_cmd(LCD_CMD_RASET, QSPI_OP_WRITE_CMD), row, sizeof(row));
-        }
-        if (err == ESP_OK) {
-            s_render_dma_inflight = true;
-            err = esp_lcd_panel_io_tx_color(
-                s_io, qspi_cmd(LCD_CMD_RAMWR, QSPI_OP_WRITE_COLOR),
-                buf, count * (LCD_BPP / 8));
-            if (err == ESP_OK) {
-                s_render_buf_idx ^= 1u;
-            } else {
-                s_render_dma_inflight = false;
-            }
-        }
 #if CONFIG_LUME_PERF_PROFILE
-        lume_perf_flush_count(3);
+        lume_render_m3_cpu_span(t_cp0, lume_perf_now());
 #endif
+        esp_err_t err = submit_ring_slot(slot, count, x0, x1, win_y0, win_y1, first);
+        first = false;
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "render QSPI blend flush failed at y=%d: %s",
                      (int)y, esp_err_to_name(err));
             return;
         }
     }
+}
+
+void lume_display_flush_rgb565_blend(const uint16_t *base_px,
+                                     const uint16_t *overlay_px,
+                                     int32_t stride,
+                                     int32_t x0, int32_t y0,
+                                     int32_t x1, int32_t y1,
+                                     int32_t alpha)
+{
+    lume_display_flush_rgb565_blend_slice(base_px, overlay_px, stride,
+                                          x0, y0, x1, y1, y0, y1, alpha, true);
 }
