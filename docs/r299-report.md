@@ -37,13 +37,34 @@ p50 **1,014µs** / p95 2,515µs（r289 时代 13.7ms → **13.5×**）。
 
 四锚点（counter/dashboard/launcher_grid/watchface）r299 vs r298 ON：**全部 100.0000%（0 diff px）**——`artifacts/r299/bit-exact-4anchors.csv`。引擎中断前的日志亦自述「All four anchor apps verified 100.0000% bit-exact (0 / 230,400 diff px) against r298」，与接管复验一致。
 
+### 2.4 Tier 3 总线竞争口径（r301 补测）
+
+**基线口径实证**：SRAM stripe ring 由 `CONFIG_LUME_RENDER_SRAM_STRIPE_LINES` 控制（默认 20 行；`firmware/components/lume-render/Kconfig:22`，编译门槛 `#if CONFIG_LUME_RENDER_SRAM_STRIPE_LINES > 0` 在 `lume_render_output.c:666`）。基线镜像以 `artifacts/r299/tier3-contention/sdkconfig.baseline`（该值改 0）在独立 build 目录重建，未改固件源码；日志实证：基线**无** `SRAM raster stripe ring=` 行，现行打印 `ring=20 lines (19200 B internal)`。QSPI window merge 在渲染器中无条件启用，两组配置均带，故本对比隔离的是 **SRAM ring 本身**（不是整包 r299 commit）。
+
+- 六 app（counter/dashboard/invaders/launcher_grid/speedometer/watchface，与 r299 Tier 1/2 同型选型）× 8s × 两组配置：`--spi2-timing --approximate-memory 12 --approximate-cache --memory-contention`。
+- 为做「倍率对比」，另跑同六 app × 两组配置的 no-contention 对照（仅去掉 `--memory-contention`）。
+- 指标：M3 `frame_us` 的 p50/p95；倍率 = 基线 p50 / 现行 p50（>1 = ring 更快）。原始日志清单：`artifacts/r299/tier3-contention/emu-{,noc}/<config>/<app>/serial.log`；计算过程：`analyze.py` / `analyze-output.txt`；结果：`tier3-contention.csv`（24 行，含两种模式）、`tier3-mode-compare.csv`。
+
+稳态 p50 倍率（基线/现行）：
+
+| app | 无竞争 | 竞争 | 竞争−无竞争 |
+|---|---:|---:|---:|
+| counter | 1.642× | 1.040× | −0.602 |
+| dashboard | 1.509× | 1.165× | −0.344 |
+| invaders | 1.076× | 0.996× | −0.080 |
+| launcher_grid | 1.642× | 1.040× | −0.602 |
+| speedometer | 0.862× | 1.043× | +0.181 |
+| watchface | 0.919× | 0.920× | +0.001 |
+
+**结论（如实记录，不修饰）**：竞争模式下 SRAM ring 的收益**没有显著大于**无竞争场景——4/6 app 的竞争倍率反而更小，全部落在 0.92–1.17×；简报中预期的「PSRAM 竞争放大 ring 收益」在本 esp32sim 近似模型下**未复现**。无竞争口径下 counter/launcher_grid 出现 1.642× 稳态 p50 优势，但两者稳态样本各仅 1 帧，差异主要来自小脏区 `raster_us`（898→605 µs），不足以支撑硬件结论。`--memory-contention` 确实生效（counter 基线 PSRAM `wait_cycles` 0 → 29,335，见两份 serial.log 的 `approximate memory totals`），但相对总周期占比极小，未转化为显著帧时延差。**真机 PSRAM 总线仲裁下的 SRAM ring 收益仍 deferred，须接板复测。**
+
 ## 3. 诚实边界
 
-- **无真机验收**。esp32sim 三层近似（`--spi2-timing` 时序 / `--approximate-memory+cache` 内存 / `--memory-contention` 竞争）已覆盖传输与竞争，但未建模：CO5300 面板自刷新相位、TE 真实时序、AMOLED 响应、RF 干扰、80MHz 信号完整性。
-- SRAM ring 的真机收益必须在真机 PSRAM 竞争场景下复测（esp32sim 的竞争是近似模型）。
+- **无真机验收**。esp32sim 三层近似已全部实跑：`--spi2-timing`（时序）/ `--approximate-memory 12 --approximate-cache`（内存）/ `--memory-contention`（竞争，r301 补测）。未建模项保留 deferred：CO5300 面板自刷新相位、TE 真实时序、AMOLED 响应、RF 干扰、80MHz 信号完整性。
+- SRAM ring 的真机收益必须在真机 PSRAM 竞争场景下复测（esp32sim 的竞争是近似模型；r301 竞争倍率 0.92–1.17×，见 §2.4）。
 - TE 真实效果（撕裂消除）需物理面板。
 - timeout 路径单测待补（逻辑代码已实现，被中断于验证段）。
-- Tier 3（`--memory-contention` 竞争对比）**未跑**（引擎中止于该步骤前）——登记为下轮补测项：六 app × contention 开/关对比 SRAM ring 收益。
+- Tier 3（`--memory-contention` 竞争对比）已于 r301 补测：六 app × 8s × 基线/现行 + 同口径 no-contention 对照；结果不显著，见 §2.4 与 `artifacts/r299/tier3-contention/`。
 
 ## 4. 真机接板首日 checklist（本刀贡献项）
 
