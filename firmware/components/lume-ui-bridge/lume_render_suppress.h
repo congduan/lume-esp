@@ -34,6 +34,7 @@ static inline void lume_render_suppress_begin(lume_render_suppress_t *s,
     if (!s) return;
     s->active = true;
     s->since_us = now_us;
+    s->suppressed_commits = 0u;
 }
 
 /* Returns true if suppression was active and has now been cleared. */

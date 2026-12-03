@@ -1,0 +1,3 @@
+mode,frames,mean_ms,variance_ms2,p95_ms,lt25ms,ge25ms
+baseline_20ms_tick_33ms_render,143,33.335,0.066,33.488,0,143
+optin_20ms_tick_16ms_render,178,20.145,45.526,33.338,141,37

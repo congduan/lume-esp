@@ -3404,5 +3404,31 @@ Accepted limitations and workflow notes:
   remains deferred to board bring-up.
   Evidence: `docs/r296-report.md`, `artifacts/r296/`.
 
+## r300 — ON animation, interpolation, startup and glyph cache limits
 
+- ON `lume.anim` now animates x/y/width/height/opacity and delivers completion
+  tokens. Opacity raster blending is enabled when a node explicitly starts an
+  opacity animation, or when an app opts into numeric interpolation. Existing
+  static `style.opacity` values remain inert in ON by default; applying them
+  globally changed the four-anchor `launcher_grid` baseline by 3,206 pixels.
+  OFF/LVGL semantics remain unchanged. Static ON opacity needs a separate
+  explicit app opt-in before it can be promoted as a general style property.
+- `mobile_motion` renders its press ripple and button scale into one Canvas.
+  Native `lume.anim` now works for retained node attributes, but this Canvas
+  scene still uses its JS signal/timer motion loop. Migrating that scene while
+  preserving its exact pixels requires separating the moving pieces into
+  retained nodes and new interaction screenshots.
+- `lume.render.interpolation(ms)` is ON-only and defaults to 0 after every
+  app RESET. It interpolates subsequent numeric node attrs and selects 16 ms
+  render pacing. Canvas pixel changes have no numeric target and cannot gain
+  intermediate motion frames from this mechanism. In the r300 20 ms invaders
+  probe, average frame interval improved but the 16.7/33.3 ms alternation
+  increased interval variance. A Canvas-specific motion strategy is pending.
+- The 64-entry decoded glyph LRU uses 16 KiB static RAM and clears on primary
+  font changes. Glyphs larger than 256 pixels take the direct decode path.
+  Aligned-text line width still recomputes for each line; a per-node width
+  cache needs separate layout invalidation work.
+- All display timing, touch feel, power, TE and 60 fps observations are host
+  or esp32sim evidence only. Physical ESP32-S3 AMOLED acceptance remains
+  deferred to board bring-up. See `docs/r300-report.md`.
 

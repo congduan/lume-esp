@@ -109,6 +109,7 @@ const guardOut = execFileSync('git', [
   ':!firmware/components/lume-image-codecs',
   ':!firmware/sdkconfig.r290-on',
   ':!firmware/sdkconfig.r290-on-perf',
+  ':!firmware/sdkconfig.r299-orig-off',
   ':!scripts/r290_c_sweep.sh',
   ':!scripts/r290_scoreboard.py',
   // r181 UI-queue backpressure and r183 SVG raster-result cache.

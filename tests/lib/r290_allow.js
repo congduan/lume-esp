@@ -19,4 +19,11 @@ module.exports = [
   'firmware/sdkconfig.r290-on-perf',
   // r296 S1: standalone lume-render library mounted as a git submodule.
   'firmware/components/lume-render/lume-render-ext',
+  // r299 TE/SRAM work and r300 ON-only render scheduling/animation helpers.
+  'firmware/components/lume-board/Kconfig.projbuild',
+  'firmware/components/lume-board/lume_te_sync.h',
+  'firmware/sdkconfig.r299-orig-off',
+  'firmware/components/lume-ui-bridge/lume_render_anim.h',
+  'firmware/components/lume-ui-bridge/lume_render_suppress.h',
+  'firmware/components/lume-ui-bridge/lume_wake_edge.h',
 ];

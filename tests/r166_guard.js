@@ -17,12 +17,13 @@ const baseB = '94f5d4e'; // ota_consumers pin
 
 function check(name, fn) { fn(); console.log('PASS ' + name); }
 
-check('r166_guard: union has 98 entries and no duplicates', () => {
+check('r166_guard: union has 104 entries and no duplicates', () => {
   // r284 contributed 58; r285 merged 13 r274 renderer paths + 6 K4 paths;
   // r286 adds 3 K5 option-on bridge output paths.
   // r290 adds 14 ON-only renderer/codec files + 2 ON sdkconfig snapshots via r290_allow.js.
   // r296 adds the lume-render-ext submodule gitlink via r290_allow.js.
-  assert.equal(ALLOWED.length, 98);
+  // r299/r300 add six audited ON renderer and TE paths.
+  assert.equal(ALLOWED.length, 104);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 
@@ -31,17 +32,17 @@ check('r166_guard: BASE is not exported (stays per-harness)', () => {
 });
 
 const aChanged = gitChanged(baseA, ['firmware/', 'runtime/']);
-check('r166_guard: gitChanged(baseA, firmware+runtime) returns the real 63-file diff', () => {
+check('r166_guard: gitChanged(baseA, firmware+runtime) returns the real 69-file diff', () => {
   // 73 through r290 - 11 removed embedded lume-render files + 1 lume-render-ext submodule.
-  assert.equal(aChanged.length, 63);
+  assert.equal(aChanged.length, 69);
   assert.ok(aChanged.includes('firmware/components/lume-board/lume_board.c'));
   assert.deepEqual(aChanged.filter(f => !ALLOWED.includes(f)), []);
 });
 
 const bChanged = gitChanged(baseB, ['firmware/', 'runtime/', 'tools/lume/']);
-check('r166_guard: gitChanged(baseB, 3 paths) returns the real 74-file diff', () => {
+check('r166_guard: gitChanged(baseB, 3 paths) returns the real 80-file diff', () => {
   // 84 through r290 - 11 removed embedded lume-render files + 1 lume-render-ext submodule.
-  assert.equal(bChanged.length, 74);
+  assert.equal(bChanged.length, 80);
   assert.ok(bChanged.includes('tools/lume/create.js'));
   assert.ok(bChanged.includes('tools/lume/mcp.js'));
   assert.deepEqual(bChanged.filter(f => !ALLOWED.includes(f)), []);

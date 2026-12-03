@@ -1543,7 +1543,9 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             break;
         }
         case LUME_OP_FIRSTFRAME:
-            lume_render_suppress_end(&s_commit_suppress);
+            if (lume_render_suppress_end(&s_commit_suppress))
+                ESP_LOGI(TAG, "eval commit suppression: skipped=%u",
+                         (unsigned)s_commit_suppress.suppressed_commits);
             lume_perf_switch_firstframe((int64_t)m->token);
             s_dirty = true;
             s_force_commit = true;
