@@ -1,0 +1,9 @@
+lume check examples/mobile_motion
+
+[PASS] bundle   16849 bytes (18 ms)
+[PASS] eval     2x "app eval ok; entering event loop"
+[SKIP] layout   no layout expectations for mobile_motion
+[PASS] perf     fps 12, render avg 11.0 ms, max 17.1 ms, eval avg 37.8 ms
+
+screenshot: artifacts/check/mobile_motion/tft.png
+RESULT: PASS (4 steps, 0 failed; exit 0)

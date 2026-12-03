@@ -1,0 +1,5 @@
+2.500 serial-file artifacts/r301/taskB/anim_probe/emu/app.frame.part-aa
+2.510 serial-file artifacts/r301/taskB/anim_probe/emu/app.frame.part-ab
+2.520 serial-file artifacts/r301/taskB/anim_probe/emu/app.frame.part-ac
+2.530 serial-file artifacts/r301/taskB/anim_probe/emu/app.frame.part-ad
+2.540 serial-file artifacts/r301/taskB/anim_probe/emu/app.frame.part-ae

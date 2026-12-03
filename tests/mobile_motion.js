@@ -105,33 +105,27 @@ vm.runInContext(logicSrc, logicCtx);
   console.log(`PASS Scene 1 DRAWER (threshold snap + velocity flick -> settled in ${ticks} ticks)`);
 }
 
-// 2d. Scene 2 (PRESS): scale dip, ripple expansion, opacity fade, hold release.
+// 2d. Scene 2 (PRESS): native lume.anim intent; no JS Q8 physics/timer.
 {
-  const { mmCreateState, mmSwitchScene, mmPressTrigger, mmPressRelease, mmStep, MM_SCALE_REST_Q8, MM_SCALE_DOWN_Q8 } = logicCtx;
+  const { mmCreateState, mmSwitchScene, mmPressTrigger, mmPressRelease, mmStep, MM_BTN_CX, MM_BTN_W } = logicCtx;
+  let dip = 0, release = 0;
+  logicCtx.runNativePress = function (x, y, hold) { dip++; assert.equal(hold, false); };
+  logicCtx.runNativeRelease = function () { release++; };
   const st = mmSwitchScene(mmCreateState(), 2);
   mmPressTrigger(st, 160, 88, false);
-  assert.equal(st.scaleQ8, MM_SCALE_DOWN_Q8);
-  assert(st.alphaQ8 > 0 && st.rippleActive, 'tap must start ripple + opacity');
-  let maxR = 0, ticks = 0;
-  while (!st.settled && ticks < 80) {
-    mmStep(st);
-    if (st.rippleR > maxR) maxR = st.rippleR;
-    ticks++;
-  }
-  assert(st.settled && st.scaleQ8 === MM_SCALE_REST_Q8 && st.alphaQ8 === 0,
-    `press tap did not settle: scale=${st.scaleQ8} alpha=${st.alphaQ8}`);
-  assert(maxR >= 60, `ripple did not expand: maxR=${maxR}`);
+  assert.equal(dip, 1, 'tap must start the native press animation');
+  assert.equal(st.pressCount, 1);
+  assert.equal(st.settled, true, 'Scene 2 must not run the 16 ms JS physics loop');
+  assert(st.rippleX >= MM_BTN_CX - (MM_BTN_W >> 1) + 12, 'ripple origin must clamp inside button');
+  assert.equal(mmStep(st), false, 'native scene must not request Canvas redraw from JS step');
 
-  // Hold stays dipped until release.
+  // Hold then release both route to native anim (not to Q8 spring state).
+  logicCtx.runNativePress = function (x, y, hold) { dip++; assert.equal(hold, true); };
   mmPressTrigger(st, 150, 85, true);
-  for (let i = 0; i < 15; i++) mmStep(st);
-  assert(!st.settled && st.scaleQ8 === MM_SCALE_DOWN_Q8 && st.alphaQ8 >= 112,
-    'hold should maintain pressed scale and tint');
+  assert.equal(dip, 2);
   mmPressRelease(st);
-  ticks = 0;
-  while (!st.settled && ticks < 80) { mmStep(st); ticks++; }
-  assert(st.settled && st.scaleQ8 === MM_SCALE_REST_Q8, 'hold release did not spring back');
-  console.log(`PASS Scene 2 PRESS (tap ripple maxR=${maxR}px + hold/release settled in ${ticks} ticks)`);
+  assert.equal(release, 1, 'release must trigger the native return animation');
+  console.log('PASS Scene 2 PRESS (native tap/hold/release intent, zero JS tick physics)');
 }
 
 // 2e. Scene 3 (PAGER): drag + 35% threshold + flick + spring snap.
@@ -161,29 +155,26 @@ vm.runInContext(logicSrc, logicCtx);
 // 3. Real prelude integration at both 480x480 and native 466x466 + dirty-rect check.
 for (const size of [480, 466]) {
   const h = runApp(SOURCE, { screen: { w: size, h: size } });
-  const animateOps = h.messages.filter(m => m[0] === 'animate');
-  assert.equal(animateOps.length, 0, 'must use signal+setInterval, not system animate op');
+  const idleAnimateOps = h.messages.filter(m => m[0] === 'animate');
+  assert.equal(idleAnimateOps.length, 0, 'no native animation before Scene 2 is entered');
 
   // Verify idle tick emits 0 new draw ops when settled.
   const beforeIdle = h.messages.length;
   vm.runInContext('tick(); tick(); tick();', h.ctx);
   assert.equal(h.messages.length, beforeIdle, 'idle ticks must not redraw when settled');
 
-  // Exercise Scene 2 (PRESS): verify incremental dirty rect is strictly smaller than full canvas.
-  vm.runInContext('mobileMotion.selectScene(2); mobileMotion.triggerPress(164, 88, false);', h.ctx);
-  const startLen = h.messages.length;
-  vm.runInContext('mobileMotion.step();', h.ctx);
-  const invs = h.messages.slice(startLen).filter(m => m[0] === 'invalidate');
-  assert(invs.length >= 1, 'expected invalidate dirty rects on PRESS step');
-  const fullArea = Math.round(328 * size / 480) * Math.round(212 * size / 480);
-  const dirtyArea = invs.reduce((sum, m) => sum + (m[4] || 0) * (m[5] || 0), 0);
-  assert(dirtyArea < fullArea, `PRESS incremental dirty area ${dirtyArea} must be < full ${fullArea}`);
+  // Exercise Scene 2 (PRESS): native ANIMATE ops replace per-tick Canvas dirty rects.
+  vm.runInContext('mobileMotion.selectScene(2);', h.ctx);
+  const beforePress = h.messages.length;
+  vm.runInContext('mobileMotion.triggerPress(164, 88, false);', h.ctx);
+  const animOps = h.messages.slice(beforePress).filter(m => m[0] === 'animate');
+  assert(animOps.length >= 16, `expected native x/y/width/height/opacity anim ops on PRESS, got ${animOps.length}`);
 
   // Exercise Scene 1 (DRAWER) and Scene 3 (PAGER) without throwing.
   vm.runInContext('mobileMotion.selectScene(1); mobileMotion.toggleDrawer(); for (var i=0;i<20;i++) mobileMotion.step();', h.ctx);
   vm.runInContext('mobileMotion.selectScene(3); mobileMotion.togglePage(); for (var i=0;i<20;i++) mobileMotion.step();', h.ctx);
-  assert.equal(h.messages.filter(m => m[0] === 'animate').length, 0, 'zero system animate ops across all scenes');
-  console.log(`PASS real prelude ${size}x${size} (0 idle draws, PRESS dirty=${dirtyArea}/${fullArea} px)`);
+  assert(h.messages.filter(m => m[0] === 'animate').length >= 16, 'Scene 2 must emit native animate ops');
+  console.log(`PASS real prelude ${size}x${size} (0 idle draws, PRESS native anim ops=${animOps.length})`);
 }
 
 // 4. Playground & website registration consistency.

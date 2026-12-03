@@ -277,19 +277,20 @@ function mmPressTrigger(st, localX, localY, hold) {
   var bx0 = MM_BTN_CX - (MM_BTN_W >> 1), by0 = MM_BTN_CY - (MM_BTN_H >> 1);
   st.rippleX = mmClamp(localX | 0, bx0 + 12, bx0 + MM_BTN_W - 12);
   st.rippleY = mmClamp(localY | 0, by0 + 12, by0 + MM_BTN_H - 12);
-  st.rippleR = 10;
-  st.alphaQ8 = 224;
-  st.rippleActive = true;
-  /* Immediate tactile dip + slight release velocity if quick tap */
-  st.scaleQ8 = MM_SCALE_DOWN_Q8;
-  st.scaleV = hold ? 0 : 4;
-  st.settled = false;
+  /* r301: press/ripple/scale are native lume.anim on View nodes; the Q8
+   * signal+timer state is retired for Scene 2 and kept only for telemetry. */
+  st.rippleR = 0;
+  st.alphaQ8 = 0;
+  st.scaleQ8 = MM_SCALE_REST_Q8;
+  st.scaleV = 0;
+  st.settled = true;
+  runNativePress(st.rippleX, st.rippleY, !!hold);
 }
 function mmPressRelease(st) {
   if (!st.pressHeld) return;
   st.pressHeld = false;
-  st.scaleV = 6;
-  st.settled = false;
+  st.settled = true;
+  runNativeRelease();
 }
 
 /* ---- Scene 3 handlers ---- */
@@ -405,37 +406,11 @@ function mmStep(st) {
   }
 
   if (st.scene === 2) {
-    var targetScale = st.pressHeld ? MM_SCALE_DOWN_Q8 : MM_SCALE_REST_Q8;
-    var sDiff = st.scaleQ8 - targetScale;
-    if (sDiff !== 0 || st.scaleV !== 0) {
-      var sAcc = -mmMulQ8(sDiff, 52); /* crisp tactile spring k=52/256 */
-      st.scaleV = mmMulQ8(st.scaleV + sAcc, 172); /* damp=172/256 */
-      st.scaleQ8 = mmClamp(st.scaleQ8 + st.scaleV, 224, 268);
-      if (mmAbs(st.scaleQ8 - targetScale) <= 1 && mmAbs(st.scaleV) <= 1) {
-        st.scaleQ8 = targetScale;
-        st.scaleV = 0;
-      }
-      changed = true;
-    }
-    if (st.rippleActive) {
-      st.rippleR = mmClamp(st.rippleR + MM_RIPPLE_STEP, 0, MM_RIPPLE_MAX_R);
-      if (st.pressHeld) {
-        /* While held, keep soft press tint alive at 112/255 */
-        if (st.alphaQ8 > 112) st.alphaQ8 = Math.max(112, st.alphaQ8 - MM_RIPPLE_FADE);
-      } else {
-        st.alphaQ8 = st.alphaQ8 > MM_RIPPLE_FADE ? (st.alphaQ8 - MM_RIPPLE_FADE) : 0;
-        if (st.alphaQ8 === 0 && st.rippleR >= MM_RIPPLE_MAX_R) {
-          st.rippleActive = false;
-          st.rippleR = 0;
-        }
-      }
-      changed = true;
-    } else if (!st.pressHeld && st.alphaQ8 > 0) {
-      st.alphaQ8 = st.alphaQ8 > MM_RIPPLE_FADE ? (st.alphaQ8 - MM_RIPPLE_FADE) : 0;
-      changed = true;
-    }
-    st.settled = !st.pressHeld && st.scaleQ8 === MM_SCALE_REST_Q8 && st.scaleV === 0 && !st.rippleActive && st.alphaQ8 === 0;
-    return changed;
+    /* r301: the 16 ms JS physics/timer loop is retired for this scene.
+     * Scale, ripple diffusion and opacity now run on the ON renderer via
+     * lume.anim (ANIMATE op + completion token); no signal write per tick. */
+    st.settled = true;
+    return false;
   }
 
   /* Scene 3: PAGER */
@@ -561,10 +536,6 @@ var sScene = signal(0);
 var sFrame = signal(0);
 var sStatus = signal('LIST y=0');
 var sHint = signal(SCENE_HINTS[0]);
-/* Packed signal for Scene 2 button press interpolation (no system transition):
- * single 31-bit integer packs (scaleQ8:9 | alphaQ8:8 | rippleR:8 | seq:5) so
- * one signal write triggers exactly one Canvas repaint per 16 ms frame. */
-var sPressPack = signal((MM_SCALE_REST_Q8 << 16));
 
 var paintedScene = -1;
 var prevDrawerPx = 0;
@@ -739,69 +710,18 @@ function renderDrawer(ctx, full) {
   return [dirty];
 }
 
-/* ---- Scene 2 renderer: signal-driven button scale + ripple + telemetry -- */
+/* ---- Scene 2 renderer: static card + telemetry; motion is native ------- */
 function renderPress(ctx, full) {
-  /* Subscribe to the single packed press-interpolation signal (1 draw/tick) */
-  var pk = sPressPack();
-  var sc = (pk >> 16) & 511;
-  var al = (pk >> 8) & 255;
-  var rr = pk & 255;
-
-  var bw = mmMulQ8(MM_BTN_W, sc);
-  var bh = mmMulQ8(MM_BTN_H, sc);
-  var bx = MM_BTN_CX - (bw >> 1);
-  var by = MM_BTN_CY - (bh >> 1);
-
-  /* Dirty box = union of previous + current button/ripple bounds (plus
-   * telemetry bar), avoiding repaint of the static outer frame margins. */
-  var padR = rr > 0 ? rr + 6 : 8;
-  var curBox = makeDirty(
-    Math.min(bx - 6, st.rippleX - padR),
-    Math.min(by - 6, st.rippleY - padR),
-    Math.max(bx + bw + 6, st.rippleX + padR) - Math.min(bx - 6, st.rippleX - padR),
-    Math.max(by + bh + 6, st.rippleY + padR) - Math.min(by - 6, st.rippleY - padR)
-  );
+  /* r301: button/ripple/scale live on native View nodes animated by
+   * lume.anim. The Canvas only paints the static card and telemetry frame. */
+  var dirty = fullStage();
+  drawClipRect(ctx, COL_BG1, 0, 0, MM_STAGE_W, MM_STAGE_H, dirty);
+  drawClipRect(ctx, COL_BG2, 16, 12, MM_STAGE_W - 32, 146, dirty);
   var teleBox = makeDirty(24, 166, MM_STAGE_W - 48, 34);
-  var dirty = full ? fullStage() : unionDirty(prevPressBox, curBox);
-  prevPressBox = curBox;
-
-  if (full) {
-    drawClipRect(ctx, COL_BG1, 0, 0, MM_STAGE_W, MM_STAGE_H, dirty);
-    drawClipRect(ctx, COL_BG2, 16, 12, MM_STAGE_W - 32, 146, dirty);
-  } else {
-    drawClipRect(ctx, COL_BG1, dirty.x, dirty.y, dirty.w, dirty.h, dirty);
-    drawClipRect(ctx, COL_BG2, 16, 12, MM_STAGE_W - 32, 146, dirty);
-  }
-
-  /* Tactile button body: integer blend from accent -> accent-deep by press alpha */
-  var bodyCol = mmBlendHex(COL_ACCENT, COL_ACCENT_DEEP, al);
-  var edgeCol = mmBlendHex(COL_TEXT_HI, COL_ACCENT, al);
-  drawClipRect(ctx, bodyCol, bx, by, bw, bh, dirty);
-  drawClipRect(ctx, edgeCol, bx, by, bw, 2, dirty);
-  drawClipRect(ctx, COL_ACCENT_DEEP, bx, by + bh - 3, bw, 3, dirty);
-
-  /* Concentric expanding ripple rings (framed inside card stage) */
-  if (rr > 0 && al > 0) {
-    var ringCol = mmBlendHex(bodyCol, COL_TEXT_HI, al);
-    var safeR = mmClamp(rr, 2, MM_RIPPLE_MAX_R);
-    ctx.circle(st.rippleX, st.rippleY, safeR, ringCol);
-    if (safeR > 10) {
-      var innerCol = mmBlendHex(bodyCol, COL_WARN, al >> 1);
-      ctx.circle(st.rippleX, st.rippleY, safeR - 8, innerCol);
-    }
-  }
-
-  drawSafeText(ctx, MM_BTN_CX - 54, MM_BTN_CY - 8, 'TAP OR HOLD', COL_BG1, dirty);
-
-  /* Live integer telemetry bar */
   drawClipRect(ctx, COL_BG2, teleBox.x, teleBox.y, teleBox.w, teleBox.h, teleBox);
-  var scPct = ((sc * 100) >> 8);
-  var alPct = ((al * 100) / 255) | 0;
-  var tele = 'SC ' + scPct + '%  OP ' + alPct + '%  R=' + rr + '  #' + st.pressCount;
+  var tele = 'TAPS ' + st.pressCount + '  NATIVE ANIM';
   drawSafeText(ctx, 36, 176, tele, COL_TEXT_HI, teleBox);
-
-  if (full) return [fullStage()];
-  return [dirty, teleBox];
+  return [dirty];
 }
 
 /* ---- Scene 3 renderer: follow-finger pager + integer crossfade ---------- */
@@ -879,15 +799,9 @@ function formatStatus() {
   return 'PAGE ' + (st.pageTarget + 1) + '/2';
 }
 
-var pressSeq = 0;
 function publishFrame() {
   sStatus.set(formatStatus());
-  if (st.scene === 2) {
-    pressSeq = (pressSeq + 1) & 31;
-    sPressPack.set((pressSeq << 25) | ((st.scaleQ8 & 511) << 16) | ((st.alphaQ8 & 255) << 8) | (st.rippleR & 255));
-  } else {
-    sFrame.set(sFrame() + 1);
-  }
+  sFrame.set(sFrame() + 1);
 }
 
 /* ---- Native UI tree inside round-466 safe square [76, 404] x [76, 404] -- */
@@ -919,6 +833,83 @@ var stage = __A_Canvas({ parent: root, width: MM_STAGE_W, height: MM_STAGE_H,
     return renderPager(ctx, full);
   } });
 
+/* ---- r301: Scene 2 native animation layer (ON-path ANIMATE op) ----------
+ * Press scale / ripple radius diffusion / opacity now run on retained View
+ * nodes via lume.anim (x/y/width/height/opacity + completion token), not on
+ * the signal+timer Canvas path. The Canvas keeps only the static card frame. */
+var nativeBtn = __A_View({ parent: root, style: { position: 'absolute',
+  x: 134, y: 181, width: 212, height: 78, background: '#40D8B0',
+  borderRadius: 12, opacity: 0, scroll: 'none' } });
+var nativeBtnDeep = __A_View({ parent: root, style: { position: 'absolute',
+  x: 134, y: 181, width: 212, height: 78, background: '#117B69',
+  borderRadius: 12, opacity: 0, scroll: 'none' } });
+var nativeRippleOuter = __A_View({ parent: root, style: { position: 'absolute',
+  x: 230, y: 210, width: 20, height: 20, background: '#F2F7FB',
+  borderRadius: 999, opacity: 0, scroll: 'none' } });
+var nativeRippleInner = __A_View({ parent: root, style: { position: 'absolute',
+  x: 234, y: 214, width: 12, height: 12, background: '#FFD78E',
+  borderRadius: 999, opacity: 0, scroll: 'none' } });
+var nativePressLabel = __A_Text({ parent: root, text: 'TAP OR HOLD',
+  style: { position: 'absolute', x: 186, y: 212, width: 108, height: 24,
+    fontSize: 16, color: '#0D1420', textAlign: 'center', borderRadius: 0, opacity: 0 } });
+var PRESS_NODES = [nativeBtn, nativeBtnDeep, nativeRippleOuter, nativeRippleInner, nativePressLabel];
+
+function pressCancelAll() {
+  var attrs = ['x', 'y', 'width', 'height', 'opacity'];
+  for (var i = 0; i < PRESS_NODES.length; i++) {
+    for (var j = 0; j < attrs.length; j++) lume.anim.cancel(PRESS_NODES[i], attrs[j]);
+  }
+}
+function pressShow(on) {
+  if (!on) pressCancelAll();
+  for (var i = 0; i < PRESS_NODES.length; i++) {
+    lume.anim.to(PRESS_NODES[i], { attr: 'opacity', from: on ? 0 : 1, to: on ? 1 : 0, durationMs: 1 });
+  }
+}
+
+var pressAnimSeq = 0;
+function runNativePress(localX, localY, hold) {
+  pressAnimSeq++;
+  var seq = pressAnimSeq;
+  var rx = MM_STAGE_X + localX, ry = MM_STAGE_Y + localY;
+  lume.log('MM PRESS NATIVE seq=' + seq + ' hold=' + (hold ? 1 : 0));
+  /* Tactile 0.92x dip: native x/y/width/height + opacity */
+  lume.anim.to(nativeBtn, { attr: 'x', from: 134, to: 143, durationMs: 120, easing: 'ease-out' });
+  lume.anim.to(nativeBtn, { attr: 'y', from: 181, to: 184, durationMs: 120, easing: 'ease-out' });
+  lume.anim.to(nativeBtn, { attr: 'width', from: 212, to: 195, durationMs: 120, easing: 'ease-out' });
+  lume.anim.to(nativeBtn, { attr: 'height', from: 78, to: 72, durationMs: 120, easing: 'ease-out' });
+  lume.anim.to(nativeBtn, { attr: 'opacity', from: 1, to: 0.72, durationMs: 120, easing: 'ease-out',
+    onComplete: function () {
+      lume.log('MM ANIM_COMPLETE phase=dip seq=' + seq);
+      if (!hold && seq === pressAnimSeq) runNativeRelease();
+    } });
+  /* Integer RGB blend is not an anim attr: pre-coloured deep layer crossfades
+   * in with native opacity as the closest supported approximation. */
+  lume.anim.to(nativeBtnDeep, { attr: 'opacity', from: 0, to: 0.55, durationMs: 120, easing: 'ease-out' });
+  /* Radius diffusion via native width/height growth + opacity fade */
+  lume.anim.to(nativeRippleOuter, { attr: 'x', from: rx - 10, to: rx - 72, durationMs: 320, easing: 'ease-out' });
+  lume.anim.to(nativeRippleOuter, { attr: 'y', from: ry - 10, to: ry - 72, durationMs: 320, easing: 'ease-out' });
+  lume.anim.to(nativeRippleOuter, { attr: 'width', from: 20, to: 144, durationMs: 320, easing: 'ease-out' });
+  lume.anim.to(nativeRippleOuter, { attr: 'height', from: 20, to: 144, durationMs: 320, easing: 'ease-out' });
+  lume.anim.to(nativeRippleOuter, { attr: 'opacity', from: 0.85, to: 0, durationMs: 320, easing: 'ease-out',
+    onComplete: function () { lume.log('MM ANIM_COMPLETE phase=ripple seq=' + seq); } });
+  lume.anim.to(nativeRippleInner, { attr: 'x', from: rx - 6, to: rx - 40, durationMs: 280, easing: 'ease-out' });
+  lume.anim.to(nativeRippleInner, { attr: 'y', from: ry - 6, to: ry - 40, durationMs: 280, easing: 'ease-out' });
+  lume.anim.to(nativeRippleInner, { attr: 'width', from: 12, to: 80, durationMs: 280, easing: 'ease-out' });
+  lume.anim.to(nativeRippleInner, { attr: 'height', from: 12, to: 80, durationMs: 280, easing: 'ease-out' });
+  lume.anim.to(nativeRippleInner, { attr: 'opacity', from: 0.5, to: 0, durationMs: 280, easing: 'ease-out' });
+}
+function runNativeRelease() {
+  var seq = pressAnimSeq;
+  lume.anim.to(nativeBtn, { attr: 'x', to: 134, durationMs: 220, easing: 'ease-in-out' });
+  lume.anim.to(nativeBtn, { attr: 'y', to: 181, durationMs: 220, easing: 'ease-in-out' });
+  lume.anim.to(nativeBtn, { attr: 'width', to: 212, durationMs: 220, easing: 'ease-in-out' });
+  lume.anim.to(nativeBtn, { attr: 'height', to: 78, durationMs: 220, easing: 'ease-in-out' });
+  lume.anim.to(nativeBtn, { attr: 'opacity', to: 1, durationMs: 220, easing: 'ease-in-out' });
+  lume.anim.to(nativeBtnDeep, { attr: 'opacity', to: 0, durationMs: 220, easing: 'ease-in-out',
+    onComplete: function () { lume.log('MM ANIM_COMPLETE phase=release seq=' + seq); } });
+}
+
 /* 4-scene tab bar (y = 352..402, 76x50 each -> 74x49 at native 466 >= 48x48) */
 var TAB_LABELS = ['LIST', 'DRAW', 'TAP', 'PAGE'];
 function selectScene(idx) {
@@ -926,6 +917,7 @@ function selectScene(idx) {
   mmSwitchScene(st, idx);
   paintedScene = -1;
   prevPressBox = null;
+  pressShow(st.scene === 2);
   sHint.set(SCENE_HINTS[st.scene]);
   sStatus.set(formatStatus());
   if (st.scene !== prev) sScene.set(st.scene);

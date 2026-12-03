@@ -1,0 +1,5 @@
+app,diff_px,total_px,reference,current
+counter,0,230400,artifacts/r300/p2/counter/tft.png,artifacts/r301/taskB/anchors/counter-tft.png
+dashboard,0,230400,artifacts/r300/p2/dashboard/tft.png,artifacts/r301/taskB/anchors/dashboard-tft.png
+watchface,0,230400,artifacts/r300/p2/watchface/tft.png,artifacts/r301/taskB/anchors/watchface-tft.png
+launcher_grid,0,230400,artifacts/r300/p2/launcher_grid/tft.png,artifacts/r301/taskB/anchors/launcher_grid-tft.png

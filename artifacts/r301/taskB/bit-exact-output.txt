@@ -1,0 +1,5 @@
+<string>:11: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+counter size (480, 480) (480, 480) diff_px 0
+dashboard size (480, 480) (480, 480) diff_px 0
+watchface size (480, 480) (480, 480) diff_px 0
+launcher_grid size (480, 480) (480, 480) diff_px 0
