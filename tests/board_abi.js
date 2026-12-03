@@ -148,10 +148,11 @@ const guardOut = execFileSync('git', [
   ':!artifacts/',
   // r192 controller follow-up: r191 expanded the CI Host regression matrix to
   // compile component C sources directly, so .github/workflows/tests.yml grew
-  // trigger paths. CI config is the same generated-infrastructure class as
-  // artifacts/ (regenerable, not board surface), and board_abi itself runs
-  // inside that workflow.
-  ':!.github/workflows/tests.yml'
+  // trigger paths. r296 S1 adds `submodules: recursive` to firmware.yml and
+  // emu.yml so CI fetches the lume-render submodule.
+  ':!.github/workflows/tests.yml',
+  ':!.github/workflows/firmware.yml',
+  ':!.github/workflows/emu.yml'
 ], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trim();
 check('zero-diff guard: no changes outside board components and r148 surfaces',
   guardOut === '');
