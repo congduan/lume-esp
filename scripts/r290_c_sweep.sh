@@ -7,7 +7,7 @@ rdir=firmware/components/lume-render
 bdir=firmware/components/lume-ui-bridge
 common=(-std=c11 -O2 -Wall -Wextra -Werror -I "$rdir/include" -I "$bdir/include")
 render_src=("$rdir/lume_render.c" "$rdir/lume_render_text.c" "$rdir/lume_render_font.c" "$rdir/lume_render_fonts.c")
-for name in lume_render lume_damage_band lume_render_transition lume_render_text lume_render_layout lume_render_hit; do
+for name in lume_render lume_damage_band lume_pipeline_slice lume_render_transition lume_render_text lume_render_layout lume_render_hit; do
   src=("${render_src[@]}")
   if [[ $name == lume_render_layout || $name == lume_render_hit ]]; then
     src+=("$rdir/lume_render_layout.c")
