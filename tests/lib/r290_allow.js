@@ -15,4 +15,6 @@ module.exports = [
   'firmware/components/lume-image-codecs/include/tjpgdcnf.h',
   'firmware/components/lume-image-codecs/lodepng.c',
   'firmware/components/lume-image-codecs/tjpgd.c',
+  'firmware/sdkconfig.r290-on',
+  'firmware/sdkconfig.r290-on-perf',
 ];

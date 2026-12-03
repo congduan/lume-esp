@@ -103,10 +103,14 @@ const guardOut = execFileSync('git', [
   ':!firmware/components/lvgl/lv_conf.h',
   // r251: snapshot gate registration is the same one-line config-gate class.
   ':!firmware/components/lvgl/VENDOR.md',
-  // r290: ON-only zero-source LVGL gate and standalone image codecs do not
-  // change the board HAL layout or the default OFF driver registration.
+  // r290: ON-only zero-source LVGL gate, standalone image codecs and ON
+  // sdkconfig snapshots do not change the board HAL layout or OFF drivers.
   ':!firmware/components/lvgl/CMakeLists.txt',
   ':!firmware/components/lume-image-codecs',
+  ':!firmware/sdkconfig.r290-on',
+  ':!firmware/sdkconfig.r290-on-perf',
+  ':!scripts/r290_c_sweep.sh',
+  ':!scripts/r290_scoreboard.py',
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
   // r274 isolated renderer prototype; the board HAL contract is unchanged.
