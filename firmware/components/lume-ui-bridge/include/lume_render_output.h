@@ -14,8 +14,8 @@ typedef struct {
 } lume_render_point_t;
 
 void lume_render_output_init(void);
-/* Feed one wire record (same lume_ui_msg_t the LVGL drain consumes). */
-void lume_render_output_apply(const lume_ui_msg_t *m);
+/* Feed one wire record; true = image_pixels ownership was taken by this layer. */
+bool lume_render_output_apply(const lume_ui_msg_t *m);
 /* End of drain: solve layout, expand draw list, rasterise, flush one frame. */
 void lume_render_output_commit(void);
 /* Mark the entire screen dirty for immediate repaint (e.g. panel wake). */

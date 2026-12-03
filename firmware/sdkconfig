@@ -2704,6 +2704,8 @@ CONFIG_LUME_REFRESH_PERIOD_MS=33
 CONFIG_LUME_APP_TRANSITION_MS=200
 # end of Lume app-switch transition (r46)
 
+# CONFIG_LUME_RENDER_ENGINE is not set
+
 #
 # ESP WebSocket client
 #

@@ -1,0 +1,8 @@
+PASS IMAGE_SOURCE transfers ownership; drain free is suppressed
+PASS IMAGE_SOURCE replace frees old payload once; RGB565A8 plane offset correct
+PASS rejected IMAGE_SOURCE is freed by the drain leak guard
+PASS sprite DEFINE owns payload; DRAW blits into the canvas surface
+PASS sprite slot redefine frees the previous bitmap once
+PASS over-budget / bad-slot DEFINE is rejected and drained (no leak)
+PASS REMOVE / RESET free retained sprites and images; no double free
+R297_PAYLOAD_HOST allocs=9 frees=8 RESULT=PASS

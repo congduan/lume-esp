@@ -40,6 +40,13 @@
 #define LUME_SNAPSHOT_FORCE_FAIL 0
 #endif
 
+/* r297: retained sprite (ctx.retainImage). One slot per canvas, owned PSRAM
+ * RGB565 bitmap; 0x0000 stays a colour key via lume_raster_blit(). */
+typedef struct {
+    uint16_t *px;
+    uint16_t w, h;
+} out_sprite_t;
+
 typedef struct {
     lume_layout_node_t node;
     uint16_t bg, fg, radius;
@@ -53,6 +60,11 @@ typedef struct {
     char text[LUME_TEXT_LIMIT + 1];
     uint16_t *canvas;
     int32_t canvas_w, canvas_h;
+    /* r297: owned IMAGE_SOURCE payload. For RGB565A8 the A8 plane follows the
+     * w*h colour words. Freed on replace / remove / reset. */
+    uint16_t *image;
+    int32_t image_w, image_h;
+    uint8_t image_alpha;
 } out_node_t;
 
 typedef struct {
@@ -71,6 +83,7 @@ typedef struct {
     lume_layout_rect_t prev_rect[LUME_MAX_NODES];
     lume_render_dirty_t prev_bbox[LUME_MAX_NODES];
     lume_damage_t canvas_dirty[LUME_MAX_NODES];
+    out_sprite_t sprites[LUME_MAX_NODES][LUME_CANVAS_SPRITES];
     out_occluder_t occs[LUME_MAX_NODES];
     lume_damage_bands_t frame_bands;
     lume_damage_bands_t tmp_bands;
@@ -108,7 +121,7 @@ static bool s_dirty, s_hit_dirty, s_force_commit;
 static bool s_frame_valid, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
-static size_t s_canvas_bytes, s_heap_before, s_heap_after;
+static size_t s_canvas_bytes, s_sprite_bytes, s_heap_before, s_heap_after;
 
 #if CONFIG_LUME_PERF_PROFILE
 /* r294: per-frame CPU raster/copy vs GDMA overlap telemetry.
@@ -480,6 +493,30 @@ static void canvas_release(uint16_t id)
                 s_canvas_bytes += (size_t)s_pool->nodes[i].canvas_w *
                                   s_pool->nodes[i].canvas_h * 2u;
     }
+    /* r297: retained sprites belong to the canvas; release them on the same
+     * teardown paths (REMOVE / RESET / CREATE reuse) as the LVGL bridge does. */
+    for (uint8_t slot = 0; slot < LUME_CANVAS_SPRITES; slot++) {
+        out_sprite_t *sp = &s_pool->sprites[id][slot];
+        if (sp->px) {
+            s_sprite_bytes -= (size_t)sp->w * sp->h * 2u;
+            heap_caps_free(sp->px);
+            sp->px = NULL;
+            sp->w = sp->h = 0;
+        }
+    }
+}
+
+/* r297: IMAGE_SOURCE owns its PSRAM payload until replaced / removed / reset. */
+static void image_release(uint16_t id)
+{
+    if (id == 0 || id >= LUME_MAX_NODES) return;
+    out_node_t *o = &s_pool->nodes[id];
+    if (o->image) {
+        heap_caps_free(o->image);
+        o->image = NULL;
+        o->image_w = o->image_h = 0;
+        o->image_alpha = 0;
+    }
 }
 
 void lume_render_output_init(void)
@@ -847,7 +884,8 @@ static void apply_create(const lume_ui_msg_t *m)
         s_pool->prev_visible[id] = 0;
         s_pool->prev_z[id] = -1;
     }
-    if (o->canvas) canvas_release(id);
+    canvas_release(id);   /* also frees retained sprites of this canvas */
+    image_release(id);
     memset(o, 0, sizeof(*o));
     lume_damage_reset(&s_pool->canvas_dirty[id]);
     s_pool->node_dirty[id] = 1;
@@ -896,6 +934,7 @@ static void apply_remove(uint16_t id)
     }
     s_pool->node_dirty[id] = 0;
     lume_damage_reset(&s_pool->canvas_dirty[id]);
+    image_release(id);
     s_pool->nodes[id].present = 0;
     for (uint16_t child = 1; child < LUME_MAX_NODES; child++) {
         if (s_pool->nodes[child].present && s_pool->nodes[child].parent == id)
@@ -915,12 +954,19 @@ static void apply_remove(uint16_t id)
     s_dirty = s_hit_dirty = true;
 }
 
-void lume_render_output_apply(const lume_ui_msg_t *m)
+/* Returns true when m->image_pixels was consumed: ownership moved into the
+ * output layer (which frees it on replace/remove/reset). False means the drain
+ * still owns the payload and must free it exactly as the pre-r297 leak guard
+ * did. Only the consuming cases below return true. */
+bool lume_render_output_apply(const lume_ui_msg_t *m)
 {
-    if (s_pool == NULL || m == NULL) return;
+    if (s_pool == NULL || m == NULL) return false;
     switch (m->op) {
         case LUME_OP_RESET:
-            for (int i = 1; i < LUME_MAX_NODES; i++) canvas_release((uint16_t)i);
+            for (int i = 1; i < LUME_MAX_NODES; i++) {
+                canvas_release((uint16_t)i);  /* canvas + retained sprites */
+                image_release((uint16_t)i);
+            }
             memset(&s_pool->nodes[1], 0, sizeof(out_node_t) * (LUME_MAX_NODES - 1));
             memset(s_pool->prev_visible, 0, sizeof(s_pool->prev_visible));
             memset(s_pool->node_dirty, 0, sizeof(s_pool->node_dirty));
@@ -1028,6 +1074,70 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
             s_dirty = true;
             break;
         }
+        /* r297: owned RGB565 / RGB565A8 image payload. The prelude always
+         * supplies explicit style width/height for Image(), so the layout rect
+         * is the destination; the intrinsic w/h are kept for the blit source. */
+        case LUME_OP_IMAGE_SOURCE: {
+            uint16_t id = m->node_id;
+            if (id == 0 || id >= LUME_MAX_NODES || !m->image_pixels ||
+                !s_pool->nodes[id].present || m->image_w == 0 || m->image_h == 0) break;
+            if ((size_t)m->image_w * m->image_h > OUT_FRAME_PX) break;
+            out_node_t *o = &s_pool->nodes[id];
+            image_release(id);
+            o->image = (uint16_t *)m->image_pixels;
+            o->image_w = m->image_w;
+            o->image_h = m->image_h;
+            o->image_alpha = m->image_alpha ? 1u : 0u;
+            s_pool->node_dirty[id] = 1;
+            s_dirty = s_hit_dirty = true;
+            return true;   /* ownership transferred to the output layer */
+        }
+        case LUME_OP_CANVAS_SPRITE_DEFINE: {
+            uint16_t id = m->node_id;
+            uint16_t *px = (uint16_t *)m->image_pixels;
+            uint16_t w = m->image_w, h = m->image_h;
+            uint8_t slot = m->attr;
+            if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present ||
+                !s_pool->nodes[id].canvas || !px || w == 0 || h == 0 ||
+                slot >= LUME_CANVAS_SPRITES) {
+                ESP_LOGE(TAG, "sprite define id=%u slot=%u %ux%u rejected",
+                         (unsigned)id, (unsigned)slot, (unsigned)w, (unsigned)h);
+                break;   /* drain frees the rejected payload */
+            }
+            out_sprite_t *sp = &s_pool->sprites[id][slot];
+            if (sp->px) {   /* re-defining a slot replaces (and frees) the old one */
+                s_sprite_bytes -= (size_t)sp->w * sp->h * 2u;
+                heap_caps_free(sp->px);
+                sp->px = NULL;
+            }
+            size_t bytes = (size_t)w * h * 2u;
+            if (bytes > LUME_CANVAS_SPRITE_BUDGET - s_sprite_bytes) {
+                ESP_LOGE(TAG, "sprite budget exceeded (%u + %u > %u), sprite dropped",
+                         (unsigned)s_sprite_bytes, (unsigned)bytes,
+                         (unsigned)LUME_CANVAS_SPRITE_BUDGET);
+                break;   /* drain frees the over-budget payload */
+            }
+            sp->px = px;
+            sp->w = w;
+            sp->h = h;
+            s_sprite_bytes += bytes;
+            return true;   /* ownership transferred to the sprite pool */
+        }
+        case LUME_OP_CANVAS_SPRITE_DRAW: {
+            uint16_t id = m->node_id;
+            out_node_t *o = id < LUME_MAX_NODES ? &s_pool->nodes[id] : NULL;
+            if (!o || !o->canvas) break;
+            uint8_t slot = m->attr;
+            if (slot >= LUME_CANVAS_SPRITES) break;
+            out_sprite_t *sp = &s_pool->sprites[id][slot];
+            if (!sp->px) break;
+            lume_raster_surf_t surf = {.px = o->canvas, .w = o->canvas_w,
+                                       .h = o->canvas_h, .stride = (uint32_t)o->canvas_w};
+            lume_raster_blit(&surf, sp->px, sp->w, sp->h,
+                             m->from, m->to, (int32_t)m->token);
+            /* Like CANVAS_DRAW, publication comes from the app's INVALIDATE. */
+            break;
+        }
         case LUME_OP_FIRSTFRAME:
             lume_perf_switch_firstframe((int64_t)m->token);
             s_dirty = true;
@@ -1045,6 +1155,7 @@ void lume_render_output_apply(const lume_ui_msg_t *m)
 #endif
         default: break;
     }
+    return false;   /* payload not consumed: drain keeps the existing free path */
 }
 
 /* ---------------- draw-list expansion ---------------- */
@@ -1151,7 +1262,20 @@ static void expand(const lume_damage_bands_t *bands)
                     lume_render_push(&s_list, c);
                 }
                 break;
-            default: break; /* IMAGE_SOURCE / raycast: deferred in r286 */
+            case LUME_LAYOUT_NODE_IMAGE:
+                if (o->image) {
+                    lume_draw_cmd_t c = {0};
+                    c.kind = LUME_DRAW_IMAGE;
+                    c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+                    c.pixels = o->image; c.src_w = o->image_w; c.src_h = o->image_h;
+                    /* RGB565A8: colour plane then w*h byte A8 plane. */
+                    c.alpha_pixels = o->image_alpha
+                        ? (const uint8_t *)(o->image + (size_t)o->image_w * o->image_h)
+                        : NULL;
+                    lume_render_push(&s_list, c);
+                }
+                break;
+            default: break; /* raycast deferred (r286) */
         }
     }
 }

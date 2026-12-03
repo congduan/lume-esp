@@ -68,21 +68,28 @@ void lume_ui_bridge_drain(void)
             (!m.text_heap && m.text_len >= LUME_TEXT_MAX)) {
             ESP_LOGE(TAG, "drain: invalid text length %u", (unsigned)m.text_len);
             heap_caps_free(m.text_heap);
-            if (m.op == LUME_OP_CANVAS_BATCH) heap_caps_free(m.image_pixels);
+            /* No apply() ran, so every owned payload is still ours to free. */
+            if (m.op == LUME_OP_CANVAS_BATCH || m.op == LUME_OP_IMAGE_SOURCE ||
+                m.op == LUME_OP_CANVAS_PATH_DEFINE || m.op == LUME_OP_CANVAS_SPRITE_DEFINE)
+                heap_caps_free(m.image_pixels);
+            else if (m.op == LUME_OP_RAYCAST_RENDER) free(m.image_pixels);
             continue;
         }
         if (m.text_heap) m.text_heap[m.text_len] = '\0';
         else m.text[m.text_len] = '\0';
+        bool consumed = false;
         if (m.op == LUME_OP_RAYCAST_BARRIER) {
             if (m.image_pixels) xSemaphoreGive((SemaphoreHandle_t)m.image_pixels);
         } else {
-            lume_render_output_apply(&m);
+            consumed = lume_render_output_apply(&m);
         }
         heap_caps_free(m.text_heap);
+        /* r297: a consumed IMAGE_SOURCE / SPRITE_DEFINE payload is owned by the
+         * output layer now; everything else keeps the pre-existing free path. */
         if (m.op == LUME_OP_CANVAS_BATCH || m.op == LUME_OP_IMAGE_SOURCE ||
-            m.op == LUME_OP_CANVAS_PATH_DEFINE || m.op == LUME_OP_CANVAS_SPRITE_DEFINE)
-            heap_caps_free(m.image_pixels);
-        else if (m.op == LUME_OP_RAYCAST_RENDER) free(m.image_pixels);
+            m.op == LUME_OP_CANVAS_PATH_DEFINE || m.op == LUME_OP_CANVAS_SPRITE_DEFINE) {
+            if (!consumed) heap_caps_free(m.image_pixels);
+        } else if (m.op == LUME_OP_RAYCAST_RENDER) free(m.image_pixels);
     }
     lume_render_output_commit();
 #if CONFIG_LUME_PERF_PROFILE
