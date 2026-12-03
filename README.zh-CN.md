@@ -10,7 +10,7 @@
 
 > **目标**：把最现代的前端技术（声明式组件、signals 响应式、flex 布局、canvas、动画、热重载、TypeScript 工具链）带到 ESP32 —— 用**尽可能少**的设备资源（QuickJS 字节码、原生脏矩形渲染、PSRAM 托管的堆），换来**尽可能好**的嵌入式开发体验（改动几秒可见，应用开发者的机器上零 C 工具链）。
 
-**渲染器选择：** `CONFIG_LUME_RENDER_ENGINE=y` 启用推荐的 Lume 自研渲染器，固件不链接 LVGL。四类延后 wire op 补齐之前，默认构建仍采用 LVGL，保留回退与对照能力。实测和兼容边界见 [r290 战报](docs/r290-report.md)。
+**渲染器选择：** `CONFIG_LUME_RENDER_ENGINE=y` 启用推荐的 Lume 自研渲染器，固件不链接 LVGL——在 `esp32sim` 与 `idf.py size` 口径下，Core 0 指令数较 LVGL 缩减 **1.67–2.66×**（[r294](docs/r294-report.md) / [r290](docs/r290-report.md)），总镜像缩减 **-17.3%**、内部 DIRAM 缩减 **-41.1%**（[r290](docs/r290-report.md)；真机验收待完成）。四类延后 wire op 补齐之前，默认构建仍采用 LVGL，保留回退与对照能力。兼容边界见 [r290 战报](docs/r290-report.md)。
 
 🌐 **[在线文档站](https://congduan.github.io/lume-esp/)** —— API 参考、示例画廊、FAQ（中英双语）
 
@@ -108,6 +108,17 @@ Lume 换掉了这整套循环：
 
 渲染器不会漏进应用代码。推荐使用 Lume 自研渲染器；延后 wire op 补齐前，LVGL 仍是默认回退后端。
 
+## 性能表现
+
+以下数据均为推荐的 `CONFIG_LUME_RENDER_ENGINE=y` 构建对照默认 LVGL 回退，在 `esp32sim`（8 秒仿真窗口）与 `idf.py size`（ESP-IDF v5.5.5，Waveshare ESP32-S3-Touch-AMOLED-2.16 配置）口径下测得：
+
+- **Core 0 指令数**：10 应用基准套件较 LVGL 缩减 **1.67–2.66×**（含 60 FPS 快照 crossfade 过渡时为 `1.67–2.28×`，[r294](docs/r294-report.md)；无过渡基线为 `1.94–2.66×`，[r290](docs/r290-report.md)）；引入脏带局部提交后，82 个可运行应用全部领先 LVGL（[r288](docs/r288-report.md)）。
+- **帧时延（M3）**：稳态 p95 较 LVGL 最高降低 **-90.8%**（稳态 p50：`watchface` 347 µs、`mario` 121 µs、`games_breakout` 267 µs；全帧 p95 降幅 -55% 至 -98.7%，[r289](docs/r289-report.md)）；在 40 MHz QSPI 线速建模（`--spi2-timing`）下，`mario`/`breakout`/`watchface`/`speedometer` 稳态 p50 为 `114–926 µs`，全屏 CPU/GDMA 重叠率达 **83–92%**（[r294](docs/r294-report.md)）。
+- **固件体积**：脱离 LVGL 链接后，总镜像净减 **-528 KB（-17.3%）**，Flash Code 减 **-284 KB（-13.8%）**，内部 DIRAM 减 **-101 KB（-41.1%）**（[r290](docs/r290-report.md)；合入 r291–r294 流水线增强后总镜像仍较 OFF 净省 `-519 KB / -17.0%`，[r294](docs/r294-report.md)）。
+- **像素保真与转场**：84 应用全量像素审计中 65 个达到 ≥95% 精确一致，15 个 `<90%` 全部完成归因、零未解释回归（[r287](docs/r287-report.md)）；自研引擎原生快照 crossfade 以 60 FPS 运行（过渡帧 p50 `10.5–13.5 ms`，[r291](docs/r291-report.md)）。
+
+> **验收边界**：以上数据全部来自 `esp32sim` 仿真与 `idf.py size` 构建统计；真机屏幕观感、QSPI 线速时序、触摸手感与功耗仍待接板验收（[docs/board-acceptance.md](docs/board-acceptance.md)）。
+
 ## 十分钟写出第一个 app
 
 没碰过嵌入式？从这里开始。这条路线**不需要板子**：写 TypeScript、验证、在浏览器里看到它跑起来。除特别说明，命令都在仓库根目录执行。
@@ -192,7 +203,7 @@ WiFi 后，同一个 bundle 也能走 TCP：`node tools/lume/lume.js deploy my-a
 
 ### 浏览器中的真实固件
 
-Playground 的 Firmware 标签页通过 [esp32sim](https://mikroverk.github.io/esp32sim/) WebAssembly 模拟器启动未经修改的 Lume 固件，使用与开发板相同的 QuickJS-NG 和 LVGL 渲染链路。已验证启动到桌面；此模式不支持热重载。
+Playground 的 Firmware 标签页通过 [esp32sim](https://mikroverk.github.io/esp32sim/) WebAssembly 模拟器启动未经修改的 Lume 固件，使用与开发板相同的 QuickJS-NG 引擎与真实固件渲染管线。已验证启动到桌面；此模式不支持热重载。
 
 ### 宿主模拟器
 

@@ -141,6 +141,19 @@ still missing in ON; see `docs/r290-report.md` and
 `docs/KNOWN-SIMPLIFICATIONS.md`. Historical backlog measurements below retain
 their original milestone context. Hardware acceptance remains deferred.
 
+**r294/r295 Campaign K closure note:** Campaign K (r274–r294 native renderer
+replacement) is complete in code and emulator/host verification — Core 0
+instructions 1.67–2.28× fewer than LVGL with 60 FPS snapshot crossfade
+(`docs/r294-report.md`) and 1.94–2.66× without transition (`docs/r290-report.md`),
+steady-state M3 p95 down up to -90.8% (`docs/r289-report.md`), 83–92% full-screen
+CPU/GDMA overlap under 40 MHz QSPI pacing (`docs/r294-report.md`), -528 KB
+(-17.3%) total image / -101 KB (-41.1%) DIRAM (`docs/r290-report.md`), 65/84
+apps ≥95% exact pixels with all 15 `<90%` cases attributed (`docs/r287-report.md`),
+and native 60 FPS snapshot crossfade (`docs/r291-report.md`). Public README and
+website wording were updated in r295 (`docs/r295-report.md`). No milestone
+definitions or checkboxes above are modified; on-device visual, QSPI timing,
+TE, and power acceptance remain deferred.
+
 Milestone definitions and checkbox states above are unchanged; this section only
 records what the canvas work left undone, with the on-device numbers that justify
 the order, so the same ground is not re-derived later. All measurements are probe

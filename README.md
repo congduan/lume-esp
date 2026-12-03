@@ -10,7 +10,7 @@
 
 > **Mission**: bring the most modern frontend technology (declarative components, signals reactivity, flex layout, canvas, animations, hot reload, TypeScript tooling) to ESP32 — using the *least* possible device resources (QuickJS bytecode, dirty-rect native rendering, PSRAM-managed heaps) — to deliver the *best* embedded development experience (seconds to see a change, zero C toolchain on the app developer's machine).
 
-**Renderer choice:** `CONFIG_LUME_RENDER_ENGINE=y` selects the recommended Lume renderer and excludes LVGL from the firmware image. The default build still selects LVGL while four deferred wire operations are completed; it remains the comparison and fallback configuration. See [r290 report](docs/r290-report.md) for measured results and compatibility limits.
+**Renderer choice:** `CONFIG_LUME_RENDER_ENGINE=y` selects the recommended Lume renderer and excludes LVGL from the firmware image — cutting Core 0 instructions by **1.67–2.66×** ([r294](docs/r294-report.md) / [r290](docs/r290-report.md)) and total firmware size by **-17.3%** / DIRAM by **-41.1%** ([r290](docs/r290-report.md); emulator/build measurements, on-device acceptance deferred). The default build still selects LVGL while four deferred wire operations are completed; it remains the comparison and fallback configuration. See [r290 report](docs/r290-report.md) for compatibility limits.
 
 🌐 **[Live documentation site](https://congduan.github.io/lume-esp/)** — API reference, examples gallery, FAQ (bilingual EN/中文)
 
@@ -165,6 +165,17 @@ Lume replaces that loop:
 The renderer never leaks into app code. The Lume renderer is recommended; LVGL
 remains the default fallback until the remaining wire operations are complete.
 
+## Performance
+
+Measured for the recommended `CONFIG_LUME_RENDER_ENGINE=y` build against the default LVGL fallback in `esp32sim` (8 s window) and `idf.py size` (ESP-IDF v5.5.5, Waveshare ESP32-S3-Touch-AMOLED-2.16 config):
+
+- **Core 0 instructions**: **1.67–2.66×** fewer instructions across the 10-app suite (`1.67–2.28×` with 60 FPS snapshot crossfade enabled, [r294](docs/r294-report.md); `1.94–2.66×` without transition, [r290](docs/r290-report.md)); all 82 runnable apps beat LVGL after dirty-band commits ([r288](docs/r288-report.md)).
+- **Frame latency (M3)**: steady-state p95 reduced by up to **-90.8%** vs LVGL (`watchface` 347 µs, `mario` 121 µs, `games_breakout` 267 µs p50; all-frames p95 -55% to -98.7%, [r289](docs/r289-report.md)); under 40 MHz QSPI wire-pacing (`--spi2-timing`), steady-state p50 is `114–926 µs` on `mario`/`breakout`/`watchface`/`speedometer` with **83–92%** full-screen CPU/GDMA overlap ([r294](docs/r294-report.md)).
+- **Firmware footprint**: excluding LVGL cuts total image by **-528 KB (-17.3%)**, Flash Code by **-284 KB (-13.8%)**, and internal DIRAM by **-101 KB (-41.1%)** ([r290](docs/r290-report.md); `-519 KB / -17.0%` total after r291–r294 pipeline additions, [r294](docs/r294-report.md)).
+- **Pixel fidelity & transitions**: 84-app pixel audit reached ≥95% exact match on 65 apps with all 15 `<90%` cases attributed and zero unexplained regressions ([r287](docs/r287-report.md)); native snapshot crossfade runs at 60 FPS (`10.5–13.5 ms` p50, [r291](docs/r291-report.md)).
+
+> **Acceptance boundary:** all numbers above are from `esp32sim` and `idf.py size`. Physical-panel visuals, QSPI wire timing, touch feel, and power consumption remain deferred to on-device acceptance ([docs/board-acceptance.md](docs/board-acceptance.md)).
+
 ## Your first app in 10 minutes
 
 New to embedded? Start here. This path needs **no board**: you will write TypeScript,
@@ -277,7 +288,7 @@ The [static Playground](https://congduan.github.io/lume-esp/playground/) contain
 
 ### Real firmware in your browser
 
-The Playground's Firmware tab (and [run.html?wasm&fw=lume](https://congduan.github.io/lume-esp/run.html?wasm&fw=lume) directly) boots the **unmodified Lume firmware** through the [esp32sim](https://mikroverk.github.io/esp32sim/) WebAssembly emulator — same QuickJS-NG engine, same LVGL rendering pipeline as the board, self-hosted via CI (fw-sync workflow). Verified booting to the launcher home screen; no hot reload in this mode.
+The Playground's Firmware tab (and [run.html?wasm&fw=lume](https://congduan.github.io/lume-esp/run.html?wasm&fw=lume) directly) boots the **unmodified Lume firmware** through the [esp32sim](https://mikroverk.github.io/esp32sim/) WebAssembly emulator — same QuickJS-NG engine and real firmware rendering pipeline as the board, self-hosted via CI (fw-sync workflow). Verified booting to the launcher home screen; no hot reload in this mode.
 
 ### Host Simulator
 

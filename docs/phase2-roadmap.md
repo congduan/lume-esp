@@ -8,6 +8,7 @@
 ## Phase 0 复盘（2026-11-04 ~ 12-01，现状快照）
 
 - **引擎与基建**：M1-M3 代码完成；QuickJS+LVGL 栈、热更新三通道（USB/WiFi OTA/TF）、signals 声明式 UI、canvas AA/retained paths、MD3 手机伴侣 app（~/lume-app 十刀）、AX 工具链（mcp/context/examples/check）全落地。
+  - **战役 K 终章注记（r274–r294 实施 / r295 文档化收口）**：可选自研渲染器（`CONFIG_LUME_RENDER_ENGINE=y`）已完成脱 LVGL 链接（r290：总镜像 -528 KB / -17.3%、DIRAM -101 KB / -41.1%）、原生 60 FPS 快照 crossfade（r291）、Y-X 带状非重叠脏区与遮挡剔除（r293）、光栅 ∥ GDMA 交错 + 3 槽异步 SPI2 环形队列与 TE 地基（r294，全屏重叠率 83–92%、Core 0 指令较 LVGL 缩减 1.67–2.28×，无过渡基线 1.94–2.66×、稳态 p95 最高 -90.8%、84 应用审计 65 个 ≥95% 且 15 个 `<90%` 全归因）。默认 OFF/LVGL 构建保留作回退直至四类延后 wire op 补齐；真机视觉/时序/功耗验收仍待接板（不改 M1–M5 checkbox）。详见 `docs/r287–r295-report.md`。
 - **体量**：r1-r260（+260 轮）、84 examples、playground 79 apps、700 docs 报告、616 commits/周峰值。
 - **结构性未完成**（所有「pending board」的共性）：**真机验收从未发生**。视觉/触摸/功耗/WiFi/OTA/音频全部只有宿主与仿真证据。
 - **推进方式演化**：定时轮从「主控派单」演进到「多引擎并行+用户真机反馈闭环」，但**战略方向仍靠用户每次临时点名**——这正是本节要解决的。
