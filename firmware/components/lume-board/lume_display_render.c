@@ -17,9 +17,11 @@
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "lume_pins.h"
 #include "lume_board.h"
 #include "lume_board_internal.h"
+#include "lume_te_sync.h"
 #include "lume_perf.h"
 #include <string.h>
 #include <stdlib.h>
@@ -41,7 +43,9 @@
 #define LCD_CMD_CASET   LUME_LCD_CMD_CASET
 #define LCD_CMD_RASET   LUME_LCD_CMD_RASET
 #define LCD_CMD_RAMWR   LUME_LCD_CMD_RAMWR
+#define LCD_CMD_TEON    0x35
 #define LCD_CMD_RAMWRC  0x3C
+#define LCD_CMD_STE     0x44
 
 #define RENDER_RING_MAX    3u
 #define RENDER_SPI_Q_DEPTH 12u
@@ -95,28 +99,80 @@ static uint8_t s_ring_tail;
 static uint8_t s_ring_used;
 static int32_t s_render_buf_px;
 
-#if CONFIG_LUME_LCD_TE_SYNC && defined(LUME_PIN_LCD_TE) && (LUME_PIN_LCD_TE >= 0)
-/* r294 Task 3: opt-in CO5300 TE (Tearing Effect) rising-edge GPIO ISR sync.
- * Disabled by default (CONFIG_LUME_LCD_TE_SYNC=n) and bypassed at compile time
- * on boards without a wired TE pin (e.g. Waveshare 2.16: LUME_PIN_LCD_TE=-1).
- * On-device V-blank timing verification is deferred to hardware bring-up. */
-static SemaphoreHandle_t s_te_sem;
-static volatile uint32_t s_te_edges;
-static uint32_t s_te_timeouts;
+#if CONFIG_LUME_LCD_TE_SYNC
+/* r294/r299: opt-in CO5300 TE (Tearing Effect) V-blank sync.
+ * Disabled by default (CONFIG_LUME_LCD_TE_SYNC=n). Uses the dependency-free
+ * lume_te_sync.h state machine for stale-edge draining, bounded timeout
+ * fallback, and reentrancy protection.
+ *   - Boards with wired TE GPIO (1.8 V2 / 1.75C: GPIO 13) subscribe to
+ *     GPIO_INTR_POSEDGE when CONFIG_LUME_LCD_TE_SIM_PERIOD_US == 0.
+ *   - Waveshare 2.16 has no wired TE GPIO (LUME_PIN_LCD_TE = -1, GPIO 13 is
+ *     PCF85063 RTC_INT): bypasses cleanly unless CONFIG_LUME_LCD_TE_SIM_PERIOD_US
+ *     > 0 is configured for emu/bring-up validation. */
+#ifndef CONFIG_LUME_LCD_TE_SIM_PERIOD_US
+#define CONFIG_LUME_LCD_TE_SIM_PERIOD_US 0
+#endif
+#ifndef CONFIG_LUME_LCD_TE_SCANLINE
+#define CONFIG_LUME_LCD_TE_SCANLINE 0
+#endif
 
+static lume_te_sync_t s_te_sync;
+static SemaphoreHandle_t s_te_sem;
+bool lume_display_te_wait(void);
+#if CONFIG_LUME_LCD_TE_SIM_PERIOD_US > 0
+static esp_timer_handle_t s_te_sim_timer;
+
+static void te_sim_timer_cb(void *arg)
+{
+    (void)arg;
+    lume_te_sync_on_edge(&s_te_sync);
+    if (s_te_sem != NULL) {
+        (void)xSemaphoreGive(s_te_sem);
+    }
+}
+#elif defined(LUME_PIN_LCD_TE) && (LUME_PIN_LCD_TE >= 0)
 static void IRAM_ATTR te_isr_handler(void *arg)
 {
     (void)arg;
-    s_te_edges++;
+    lume_te_sync_on_edge(&s_te_sync);
     BaseType_t woken = pdFALSE;
     if (s_te_sem != NULL) {
         xSemaphoreGiveFromISR(s_te_sem, &woken);
         if (woken) portYIELD_FROM_ISR();
     }
 }
+#endif
 
 static void te_sync_init(void)
 {
+    lume_te_sync_init(&s_te_sync, false);
+#if CONFIG_LUME_LCD_TE_SIM_PERIOD_US > 0
+    s_te_sem = xSemaphoreCreateBinary();
+    if (!s_te_sem) {
+        ESP_LOGW(TAG, "TE sync semaphore alloc failed; running unsynced");
+        return;
+    }
+    const esp_timer_create_args_t targs = {
+        .callback = te_sim_timer_cb,
+        .name = "lume-te-sim",
+    };
+    if (esp_timer_create(&targs, &s_te_sim_timer) != ESP_OK ||
+        esp_timer_start_periodic(s_te_sim_timer, (uint64_t)CONFIG_LUME_LCD_TE_SIM_PERIOD_US) != ESP_OK) {
+        ESP_LOGW(TAG, "pseudo-TE timer start failed; running unsynced");
+        if (s_te_sim_timer) {
+            esp_timer_delete(s_te_sim_timer);
+            s_te_sim_timer = NULL;
+        }
+        vSemaphoreDelete(s_te_sem);
+        s_te_sem = NULL;
+        return;
+    }
+    lume_te_sync_set_armed(&s_te_sync, true);
+    lume_render_output_set_te_wait(lume_display_te_wait);
+    ESP_LOGI(TAG, "CO5300 pseudo-TE timer armed (period=%d us, timeout=%d ms, scanline=%d)",
+             CONFIG_LUME_LCD_TE_SIM_PERIOD_US, CONFIG_LUME_LCD_TE_TIMEOUT_MS,
+             CONFIG_LUME_LCD_TE_SCANLINE);
+#elif defined(LUME_PIN_LCD_TE) && (LUME_PIN_LCD_TE >= 0)
     s_te_sem = xSemaphoreCreateBinary();
     if (!s_te_sem) {
         ESP_LOGW(TAG, "TE sync semaphore alloc failed; running unsynced");
@@ -148,20 +204,35 @@ static void te_sync_init(void)
         s_te_sem = NULL;
         return;
     }
-    ESP_LOGI(TAG, "CO5300 TE V-blank sync armed on GPIO%d (timeout=%dms)",
-             LUME_PIN_LCD_TE, CONFIG_LUME_LCD_TE_TIMEOUT_MS);
+    lume_te_sync_set_armed(&s_te_sync, true);
+    lume_render_output_set_te_wait(lume_display_te_wait);
+    ESP_LOGI(TAG, "CO5300 TE V-blank sync armed on GPIO%d (timeout=%dms, scanline=%d)",
+             LUME_PIN_LCD_TE, CONFIG_LUME_LCD_TE_TIMEOUT_MS, CONFIG_LUME_LCD_TE_SCANLINE);
+#else
+    ESP_LOGW(TAG, "CO5300 TE pin not routed on %s (LUME_PIN_LCD_TE=-1); TE sync bypassed",
+             LUME_BOARD_NAME);
+#endif
 }
 
 bool lume_display_te_wait(void)
 {
-    if (!s_te_sem) return true;
-    /* Discard stale edge from previous idle period so we wait for next V-blank. */
+    lume_te_result_t st = lume_te_sync_wait_begin(&s_te_sync);
+    if (st == LUME_TE_BYPASS) return true;
+    if (st == LUME_TE_REENTRANT || !s_te_sem) return false;
+    /* Discard stale semaphore token from previous idle period. */
     (void)xSemaphoreTake(s_te_sem, 0);
-    if (xSemaphoreTake(s_te_sem, pdMS_TO_TICKS(CONFIG_LUME_LCD_TE_TIMEOUT_MS)) == pdTRUE) {
-        return true;
+    bool got = (xSemaphoreTake(s_te_sem, pdMS_TO_TICKS(CONFIG_LUME_LCD_TE_TIMEOUT_MS)) == pdTRUE);
+    lume_te_result_t res = lume_te_sync_wait_end(&s_te_sync, got);
+    uint32_t total = s_te_sync.wait_ok + s_te_sync.wait_timeouts;
+    if (total == 1u || (total % 20u) == 0u) {
+        ESP_LOGI(TAG, "TE stats: waits=%u ok=%u timeouts=%u edges=%u stale=%u reent=%u",
+                 (unsigned)total, (unsigned)s_te_sync.wait_ok,
+                 (unsigned)s_te_sync.wait_timeouts,
+                 (unsigned)lume_te_sync_edges(&s_te_sync),
+                 (unsigned)s_te_sync.stale_drained,
+                 (unsigned)s_te_sync.reentrant_skips);
     }
-    s_te_timeouts++;
-    return false;
+    return res == LUME_TE_OK;
 }
 #else
 static inline void te_sync_init(void) {}
@@ -174,9 +245,15 @@ static inline void copy_swap_rgb565(uint16_t *dst, const uint16_t *src, size_t c
         size_t pairs = count >> 1;
         uint32_t *d32 = (uint32_t *)dst;
         const uint32_t *s32 = (const uint32_t *)src;
+        uint32_t mask = 0x00FF00FFu;
+#if defined(__XTENSA__)
+        /* Keep 0x00FF00FF in a register so GCC emits a tight masked shift-or
+         * zero-overhead loop instead of 7-insn ssai/src bswap per word. */
+        __asm__("" : "+r"(mask));
+#endif
         for (size_t i = 0; i < pairs; i++) {
             uint32_t v = s32[i];
-            d32[i] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+            d32[i] = ((v & mask) << 8) | ((v >> 8) & mask);
         }
         if (count & 1u) {
             uint16_t v = src[count - 1];
@@ -278,6 +355,20 @@ static esp_err_t panel_io_init(void)
     };
     ESP_RETURN_ON_ERROR(spi_bus_add_device(LCD_SPI_HOST, &dev_cfg, &s_spi_dev),
                         TAG, "spi_bus_add_device(QSPI) failed");
+    int actual_khz = 0;
+    if (spi_device_get_actual_freq(s_spi_dev, &actual_khz) == ESP_OK) {
+        ESP_LOGI(TAG, "QSPI PCLK requested=%d MHz actual=%d kHz (clock_src=APB 80MHz)",
+                 CONFIG_LUME_LCD_PCLK_MHZ, actual_khz);
+        if (actual_khz != CONFIG_LUME_LCD_PCLK_MHZ * 1000) {
+            ESP_LOGW(TAG, "QSPI integer divider quantized %d MHz -> %d kHz on 80 MHz APB",
+                     CONFIG_LUME_LCD_PCLK_MHZ, actual_khz);
+        }
+        if (actual_khz > 50000) {
+            ESP_LOGW(TAG, "QSPI %d kHz exceeds CO5300 50 MHz spec and GPIO-matrix ceiling; "
+                          "set CONFIG_LUME_LCD_PCLK_MHZ=40 to roll back on glitch",
+                     actual_khz);
+        }
+    }
     return ESP_OK;
 }
 
@@ -306,12 +397,30 @@ static esp_err_t panel_init(void)
             vTaskDelay(pdMS_TO_TICKS(c->delay_ms));
         }
     }
+#if CONFIG_LUME_LCD_TE_SYNC
+    /* r299: explicitly program CO5300 Tear Scanline (DCS 0x44 STE) and TE Line
+     * ON (DCS 0x35 TEON, mode 0 = V-blanking only) when TE sync is opted in. */
+    {
+        const uint8_t ste_args[2] = {
+            (uint8_t)((CONFIG_LUME_LCD_TE_SCANLINE >> 8) & 0xFFu),
+            (uint8_t)(CONFIG_LUME_LCD_TE_SCANLINE & 0xFFu),
+        };
+        const uint8_t teon_mode = 0x00u; /* Mode 1: V-blanking only */
+        ESP_RETURN_ON_ERROR(panel_tx_cmd(LCD_CMD_STE, ste_args, sizeof(ste_args)),
+                            TAG, "CO5300 STE (0x44) failed");
+        ESP_RETURN_ON_ERROR(panel_tx_cmd(LCD_CMD_TEON, &teon_mode, 1u),
+                            TAG, "CO5300 TEON (0x35) failed");
+    }
+#endif
     return ESP_OK;
 }
 
 esp_err_t lume_panel_sleep(void)
 {
     if (s_spi_dev == NULL) return ESP_ERR_INVALID_STATE;
+#if CONFIG_LUME_LCD_TE_SYNC
+    lume_te_sync_set_armed(&s_te_sync, false);
+#endif
     esp_err_t err = panel_tx_cmd(LUME_LCD_CMD_SLEEP_IN, NULL, 0);
     if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(LUME_LCD_SLEEP_IN_SETTLE_MS));
     return err;
@@ -321,7 +430,12 @@ esp_err_t lume_panel_wake(void)
 {
     if (s_spi_dev == NULL) return ESP_ERR_INVALID_STATE;
     esp_err_t err = panel_tx_cmd(LUME_LCD_CMD_SLEEP_OUT, NULL, 0);
-    if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(LUME_LCD_SLEEP_OUT_SETTLE_MS));
+    if (err == ESP_OK) {
+        vTaskDelay(pdMS_TO_TICKS(LUME_LCD_SLEEP_OUT_SETTLE_MS));
+#if CONFIG_LUME_LCD_TE_SYNC
+        if (s_te_sem != NULL) lume_te_sync_set_armed(&s_te_sync, true);
+#endif
+    }
     return err;
 }
 
@@ -432,10 +546,14 @@ esp_err_t lume_display_init(void **out_disp)
     extern void lume_display_flush_rgb565_blend_slice(const uint16_t *, const uint16_t *,
                                                       int32_t, int32_t, int32_t, int32_t,
                                                       int32_t, int32_t, int32_t, int32_t, bool);
+    extern void lume_display_flush_rgb565_packed(const uint16_t *,
+                                                 int32_t, int32_t, int32_t, int32_t,
+                                                 int32_t, int32_t, bool);
     lume_render_output_set_blend_flush(lume_display_flush_rgb565_blend);
     lume_render_output_set_slice_io(s_render_buf_px,
                                     lume_display_flush_rgb565_slice,
                                     lume_display_flush_rgb565_blend_slice);
+    lume_render_output_set_packed_flush(lume_display_flush_rgb565_packed);
     *out_disp = s_spi_dev;
     te_sync_init();
     ESP_LOGI(TAG, "CO5300 QSPI + Lume display up (%dx%d RGB565, %ux%u B SRAM DMA ring)",
@@ -571,6 +689,37 @@ void lume_display_flush_rgb565_slice(const uint16_t *px, int32_t stride,
             ESP_LOGE(TAG, "render QSPI flush failed at y=%d: %s", (int)y, esp_err_to_name(err));
             return;
         }
+    }
+}
+
+void lume_display_flush_rgb565_packed(const uint16_t *packed_px,
+                                      int32_t x0, int32_t y0,
+                                      int32_t x1, int32_t y1,
+                                      int32_t win_y0, int32_t win_y1,
+                                      bool is_first_slice)
+{
+    if (s_spi_dev == NULL || packed_px == NULL ||
+        s_ring_count == 0u || s_render_buf_px <= 0) {
+        return;
+    }
+    if (x0 < 0 || y0 < 0 || x1 > LCD_H_RES || y1 > LCD_V_RES ||
+        x0 >= x1 || y0 >= y1 || win_y0 < 0 || win_y1 > LCD_V_RES || win_y0 >= win_y1) {
+        return;
+    }
+    size_t count = (size_t)(x1 - x0) * (size_t)(y1 - y0);
+    if (count > (size_t)s_render_buf_px) return;
+    render_ring_slot_t *slot = acquire_ring_slot();
+#if CONFIG_LUME_PERF_PROFILE
+    int64_t t_cp0 = lume_perf_now();
+#endif
+    copy_swap_rgb565(slot->buf, packed_px, count);
+#if CONFIG_LUME_PERF_PROFILE
+    lume_render_m3_cpu_span(t_cp0, lume_perf_now());
+#endif
+    esp_err_t err = submit_ring_slot(slot, count, x0, x1, win_y0, win_y1, is_first_slice);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "render QSPI packed flush failed at y=%d: %s",
+                 (int)y0, esp_err_to_name(err));
     }
 }
 

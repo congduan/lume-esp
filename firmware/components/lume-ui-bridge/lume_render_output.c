@@ -39,6 +39,10 @@
 #ifndef LUME_SNAPSHOT_FORCE_FAIL
 #define LUME_SNAPSHOT_FORCE_FAIL 0
 #endif
+#ifndef CONFIG_LUME_RENDER_SRAM_STRIPE_LINES
+#define CONFIG_LUME_RENDER_SRAM_STRIPE_LINES 20
+#endif
+#define OUT_FLUSH_MERGE_MAX_WASTE_PX 256
 
 /* r297: retained sprite (ctx.retainImage). One slot per canvas, owned PSRAM
  * RGB565 bitmap; 0x0000 stays a colour key via lume_raster_blit(). */
@@ -104,6 +108,7 @@ typedef struct {
     out_occluder_t occs[LUME_MAX_NODES];
     lume_damage_bands_t frame_bands;
     lume_damage_bands_t tmp_bands;
+    lume_damage_bands_t flush_windows;
     uint16_t frame[OUT_FRAME_PX];
     int16_t prev_z[LUME_MAX_NODES];
     uint8_t prev_visible[LUME_MAX_NODES];
@@ -130,6 +135,11 @@ static lume_render_blend_flush_fn s_blend_flush;
 static int32_t s_dma_buf_px;
 static lume_render_slice_flush_fn s_slice_flush;
 static lume_render_blend_slice_fn s_blend_slice_flush;
+static lume_render_packed_flush_fn s_packed_flush;
+static lume_render_te_wait_fn s_te_wait;
+static uint16_t *s_sram_buf;
+static int32_t s_sram_cap_px;
+static int32_t s_sram_cursor;
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
 static lume_transition_sink_fn s_transition_sink;
 static lume_transition_t s_trans;
@@ -642,6 +652,35 @@ void lume_render_output_init(void)
     lume_render_init(&s_list, s_pool->cmds, OUT_CMDS);
     memset(&s_ptr, 0, sizeof(s_ptr));
     s_heap_after = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+#if CONFIG_LUME_RENDER_SRAM_STRIPE_LINES > 0
+    {
+        unsigned lines = (unsigned)CONFIG_LUME_RENDER_SRAM_STRIPE_LINES;
+        const uint32_t icaps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+        const size_t min_headroom = 49152u; /* leave >=48 KiB internal SRAM */
+        static const unsigned fallbacks[] = { 8u, 4u };
+        size_t sbytes = (size_t)OUT_FRAME_W * lines * sizeof(uint16_t);
+        if (heap_caps_get_free_size(icaps) >= sbytes + min_headroom) {
+            s_sram_buf = (uint16_t *)heap_caps_malloc(sbytes, icaps);
+        }
+        for (size_t fi = 0; s_sram_buf == NULL && fi < sizeof(fallbacks) / sizeof(fallbacks[0]); fi++) {
+            if (lines <= fallbacks[fi]) continue;
+            lines = fallbacks[fi];
+            sbytes = (size_t)OUT_FRAME_W * lines * sizeof(uint16_t);
+            if (heap_caps_get_free_size(icaps) >= sbytes + min_headroom || lines == 4u) {
+                s_sram_buf = (uint16_t *)heap_caps_malloc(sbytes, icaps);
+            }
+        }
+        if (s_sram_buf != NULL) {
+            s_sram_cap_px = OUT_FRAME_W * (int32_t)lines;
+            s_sram_cursor = 0;
+            ESP_LOGI(TAG, "SRAM raster stripe ring=%u lines (%u B internal)",
+                     lines, (unsigned)sbytes);
+        } else {
+            s_sram_cap_px = 0;
+            ESP_LOGW(TAG, "SRAM raster stripe alloc failed; falling back to direct PSRAM");
+        }
+    }
+#endif
     ESP_LOGI(TAG, "PSRAM pool=%u B (heap %u -> %u), frame=%ux%u RGB565",
              (unsigned)sizeof(*s_pool), (unsigned)s_heap_before,
              (unsigned)s_heap_after, OUT_FRAME_W, OUT_FRAME_H);
@@ -1852,28 +1891,104 @@ static const lume_draw_cmd_t *find_direct_canvas_cmd(const lume_render_dirty_t *
     return NULL;
 }
 
-static void render_raster_clip(const lume_render_dirty_t *clip, uint16_t bg)
+/* r299: rasterise a clip directly into the internal SRAM line-stripe ring.
+ * When `writeback_psram` is true (transition crossfade / merged-window gaps),
+ * each completed stripe is sequentially memcpy'd into s_pool->frame (PSRAM).
+ * When `writeback_psram` is false (normal single-band SRAM-to-DMA streaming),
+ * s_pool->frame is skipped (s_frame_synced=false, lazily synced on capture or
+ * transition) and the packed SRAM stripe pointer is returned via `out_packed`
+ * for zero-PSRAM-readback byte-swap into the SPI2 DMA ring. */
+static void render_raster_clip_ex(const lume_render_dirty_t *clip, uint16_t bg,
+                                  bool writeback_psram,
+                                  const uint16_t **out_packed)
 {
+    if (out_packed) *out_packed = NULL;
     if (!clip || !clip->valid || clip->x0 >= clip->x1 || clip->y0 >= clip->y1) return;
 #if CONFIG_LUME_PERF_PROFILE
     int64_t t_r0 = lume_perf_now();
 #endif
-    if (!lume_render_list_covers_opaque(&s_list, clip)) {
-        if (clip->x0 == 0 && clip->x1 == OUT_FRAME_W) {
-            lume_raster_fill_span(s_pool->frame,
-                                  clip->y0 * OUT_FRAME_W, clip->y1 * OUT_FRAME_W, bg);
-        } else {
-            for (int32_t y = clip->y0; y < clip->y1; y++) {
-                lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W,
-                                      clip->x0, clip->x1, bg);
+    int32_t x0 = clip->x0 < 0 ? 0 : clip->x0;
+    int32_t y0 = clip->y0 < 0 ? 0 : clip->y0;
+    int32_t x1 = clip->x1 > OUT_FRAME_W ? OUT_FRAME_W : clip->x1;
+    int32_t y1 = clip->y1 > OUT_FRAME_H ? OUT_FRAME_H : clip->y1;
+    int32_t rw = x1 - x0;
+    int32_t rh = y1 - y0;
+    if (rw <= 0 || rh <= 0) return;
+
+    if (s_sram_buf != NULL && s_sram_cap_px >= rw) {
+        int32_t stripe_rows = s_sram_cap_px / rw;
+        if (stripe_rows > rh) stripe_rows = rh;
+        for (int32_t sy = y0; sy < y1; sy += stripe_rows) {
+            int32_t sy1 = sy + stripe_rows;
+            if (sy1 > y1) sy1 = y1;
+            int32_t sh = sy1 - sy;
+            int32_t npx = rw * sh;
+            if (s_sram_cursor + npx > s_sram_cap_px) s_sram_cursor = 0;
+            uint16_t *dst = s_sram_buf + s_sram_cursor;
+            s_sram_cursor += npx;
+            if (s_sram_cursor >= s_sram_cap_px) s_sram_cursor = 0;
+
+            lume_render_dirty_t sub = {x0, sy, x1, sy1, 1};
+            if (!lume_render_list_covers_opaque(&s_list, &sub)) {
+                lume_raster_fill_span(dst, 0, npx, bg);
+            }
+            lume_render_execute_clipped_to(&s_list, dst, OUT_FRAME_W, OUT_FRAME_H,
+                                           (uint32_t)rw, &sub);
+            if (writeback_psram) {
+                if (x0 == 0 && rw == OUT_FRAME_W) {
+                    memcpy(s_pool->frame + (size_t)sy * OUT_FRAME_W, dst,
+                           (size_t)npx * sizeof(uint16_t));
+                } else {
+                    for (int32_t r = 0; r < sh; r++) {
+                        memcpy(s_pool->frame + (size_t)(sy + r) * OUT_FRAME_W + x0,
+                               dst + (size_t)r * rw,
+                               (size_t)rw * sizeof(uint16_t));
+                    }
+                }
+            }
+            if (sy == y0 && sy1 == y1 && out_packed != NULL) {
+                *out_packed = dst;
             }
         }
+    } else {
+        if (!lume_render_list_covers_opaque(&s_list, clip)) {
+            if (x0 == 0 && x1 == OUT_FRAME_W) {
+                lume_raster_fill_span(s_pool->frame,
+                                      y0 * OUT_FRAME_W, y1 * OUT_FRAME_W, bg);
+            } else {
+                for (int32_t y = y0; y < y1; y++) {
+                    lume_raster_fill_span(s_pool->frame + (size_t)y * OUT_FRAME_W,
+                                          x0, x1, bg);
+                }
+            }
+        }
+        lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
+                                    OUT_FRAME_W, clip);
     }
-    lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
-                                OUT_FRAME_W, clip);
 #if CONFIG_LUME_PERF_PROFILE
     lume_render_m3_cpu_span(t_r0, lume_perf_now());
 #endif
+}
+
+static void render_raster_clip(const lume_render_dirty_t *clip, uint16_t bg)
+{
+    render_raster_clip_ex(clip, bg, true, NULL);
+}
+
+static inline void flush_slice_maybe_packed(const uint16_t *packed,
+                                            int32_t x0, int32_t y0,
+                                            int32_t x1, int32_t y1,
+                                            int32_t win_y0, int32_t win_y1,
+                                            bool is_first_slice)
+{
+    if (packed != NULL && s_packed_flush != NULL &&
+        ((x0 | y0 | x1 | y1 | win_y0 | win_y1) & 1) == 0 &&
+        (int64_t)(x1 - x0) * (int64_t)(y1 - y0) <= s_dma_buf_px) {
+        s_packed_flush(packed, x0, y0, x1, y1, win_y0, win_y1, is_first_slice);
+        return;
+    }
+    s_slice_flush(s_pool->frame, OUT_FRAME_W,
+                  x0, y0, x1, y1, win_y0, win_y1, is_first_slice);
 }
 
 static int32_t compute_dma_band_rows(int32_t rw)
@@ -1934,11 +2049,54 @@ static void raster_and_flush_band(const lume_render_dirty_t *r, uint16_t bg)
         }
         return;
     }
+    bool sram_direct = (s_sram_buf != NULL && s_packed_flush != NULL &&
+                        ((r->x0 | r->y0 | r->x1 | r->y1) & 1) == 0 &&
+                        s_sram_cap_px >= rw * 2);
+    if (sram_direct) {
+        /* r299: stream directly from the internal SRAM line-stripe ring into
+         * the SPI2 DMA ring (0 PSRAM framebuffer writes or reads on hot path).
+         * s_frame_synced=false ensures capture/transition lazily syncs
+         * s_pool->frame before reading it. */
+        int32_t sram_rows = (s_sram_cap_px / rw) & ~1;
+        if (sram_rows > band_rows) sram_rows = band_rows;
+        if (sram_rows < 2) sram_rows = 2;
+        s_frame_synced = false;
+        if (rh <= sram_rows) {
+            const uint16_t *packed = NULL;
+            render_raster_clip_ex(r, bg, false, &packed);
+            flush_slice_maybe_packed(packed, r->x0, r->y0, r->x1, r->y1,
+                                     r->y0, r->y1, true);
+            return;
+        }
+        int32_t rem = rh % sram_rows;
+        int32_t y = r->y0;
+        bool first = true;
+        if (rem > 0) {
+            lume_render_dirty_t sub = {r->x0, y, r->x1, y + rem, 1};
+            const uint16_t *packed = NULL;
+            render_raster_clip_ex(&sub, bg, false, &packed);
+            flush_slice_maybe_packed(packed, r->x0, y, r->x1, y + rem,
+                                     r->y0, r->y1, true);
+            y += rem;
+            first = false;
+        }
+        for (; y < r->y1; y += sram_rows) {
+            int32_t y1 = y + sram_rows;
+            if (y1 > r->y1) y1 = r->y1;
+            lume_render_dirty_t sub = {r->x0, y, r->x1, y1, 1};
+            const uint16_t *packed = NULL;
+            render_raster_clip_ex(&sub, bg, false, &packed);
+            flush_slice_maybe_packed(packed, r->x0, y, r->x1, y1,
+                                     r->y0, r->y1, first);
+            first = false;
+        }
+        return;
+    }
     if (rh <= band_rows) {
-        render_raster_clip(r, bg);
-        s_slice_flush(s_pool->frame, OUT_FRAME_W,
-                      r->x0, r->y0, r->x1, r->y1,
-                      r->y0, r->y1, true);
+        const uint16_t *packed = NULL;
+        render_raster_clip_ex(r, bg, true, &packed);
+        flush_slice_maybe_packed(packed, r->x0, r->y0, r->x1, r->y1,
+                                 r->y0, r->y1, true);
         return;
     }
     int32_t rem = rh % band_rows;
@@ -1946,10 +2104,10 @@ static void raster_and_flush_band(const lume_render_dirty_t *r, uint16_t bg)
     bool first = true;
     if (rem > 0) {
         lume_render_dirty_t sub = {r->x0, y, r->x1, y + rem, 1};
-        render_raster_clip(&sub, bg);
-        s_slice_flush(s_pool->frame, OUT_FRAME_W,
-                      r->x0, y, r->x1, y + rem,
-                      r->y0, r->y1, true);
+        const uint16_t *packed = NULL;
+        render_raster_clip_ex(&sub, bg, true, &packed);
+        flush_slice_maybe_packed(packed, r->x0, y, r->x1, y + rem,
+                                 r->y0, r->y1, true);
         y += rem;
         first = false;
     }
@@ -1957,10 +2115,48 @@ static void raster_and_flush_band(const lume_render_dirty_t *r, uint16_t bg)
         int32_t y1 = y + band_rows;
         if (y1 > r->y1) y1 = r->y1;
         lume_render_dirty_t sub = {r->x0, y, r->x1, y1, 1};
-        render_raster_clip(&sub, bg);
+        const uint16_t *packed = NULL;
+        render_raster_clip_ex(&sub, bg, true, &packed);
+        flush_slice_maybe_packed(packed, r->x0, y, r->x1, y1,
+                                 r->y0, r->y1, first);
+        first = false;
+    }
+}
+
+/* r299: flush a merged QSPI window W while rasterising ONLY the exact original
+ * dirty bands inside each slice [sy, sy1) (zero extra rasterisation, preserves
+ * r294 remainder-first slice || GDMA overlap and cuts CASET/RASET headers). */
+static void raster_and_flush_merged_window(const lume_render_dirty_t *w,
+                                           const lume_damage_bands_t *orig,
+                                           uint16_t bg)
+{
+    int32_t rw = w->x1 - w->x0;
+    int32_t rh = w->y1 - w->y0;
+    if (rw <= 0 || rh <= 0) return;
+    int32_t band_rows = compute_dma_band_rows(rw);
+    int32_t rem = (rh > band_rows) ? (rh % band_rows) : 0;
+    int32_t sy = w->y0;
+    bool first = true;
+    while (sy < w->y1) {
+        int32_t step = (first && rem > 0) ? rem : band_rows;
+        int32_t sy1 = sy + step;
+        if (sy1 > w->y1) sy1 = w->y1;
+        for (int k = 0; k < orig->count; k++) {
+            const lume_render_dirty_t *b = &orig->rects[k];
+            if (b->x1 <= w->x0 || b->x0 >= w->x1 || b->y1 <= sy || b->y0 >= sy1) continue;
+            lume_render_dirty_t sub = {
+                b->x0 > w->x0 ? b->x0 : w->x0,
+                b->y0 > sy ? b->y0 : sy,
+                b->x1 < w->x1 ? b->x1 : w->x1,
+                b->y1 < sy1 ? b->y1 : sy1,
+                1
+            };
+            render_raster_clip(&sub, bg);
+        }
         s_slice_flush(s_pool->frame, OUT_FRAME_W,
-                      r->x0, y, r->x1, y1,
-                      r->y0, r->y1, first);
+                      w->x0, sy, w->x1, sy1,
+                      w->y0, w->y1, first);
+        sy = sy1;
         first = false;
     }
 }
@@ -1996,6 +2192,8 @@ void lume_render_output_commit(void)
         if (s_dirty || !s_frame_valid || s_full_dirty) {
             s_dirty = false;
             band_count = render_prepare_scene();
+        } else if (!s_frame_synced && s_frame_valid) {
+            render_sync_frame_if_needed();
         }
         int fb_fired = 0;
         lume_trans_step_t step = lume_trans_step(&s_trans, esp_timer_get_time(), &fb_fired);
@@ -2004,6 +2202,12 @@ void lume_render_output_commit(void)
         int32_t log_alpha = s_trans.alpha;
 #endif
         uint16_t bg = rgb565(OUT_BG_COLOR);
+        if (s_te_wait != NULL &&
+            (step == LUME_TRANS_STEP_BLEND_FRAME ||
+             step == LUME_TRANS_STEP_COVER_DONE ||
+             step == LUME_TRANS_STEP_REVEAL_DONE)) {
+            (void)s_te_wait();
+        }
         bool streamed = false;
         if (band_count > 0 &&
             (step == LUME_TRANS_STEP_BLEND_FRAME || step == LUME_TRANS_STEP_REVEAL_DONE) &&
@@ -2106,6 +2310,9 @@ void lume_render_output_commit(void)
     uint32_t dirty_px = 0;
 #endif
     uint16_t bg = rgb565(OUT_BG_COLOR);
+    if (s_te_wait != NULL) {
+        (void)s_te_wait();
+    }
     if (s_frame_has_static && band_count > 1) {
         /* r298: pairwise-disjoint bands from static-layer tracking flush
          * smallest-first so the largest bands stay in the async GDMA tail
@@ -2133,6 +2340,26 @@ void lume_render_output_commit(void)
 #if CONFIG_LUME_PERF_PROFILE
             dirty_px += area[idx[k]];
 #endif
+        }
+    } else if (s_frame_synced && !s_frame_has_static && band_count > 1 && s_slice_flush != NULL) {
+        lume_damage_bands_merge_windows(&s_pool->frame_bands, &s_pool->flush_windows,
+                                        OUT_FLUSH_MERGE_MAX_WASTE_PX);
+        if (s_pool->flush_windows.count > 0 && s_pool->flush_windows.count < band_count) {
+            for (int k = 0; k < s_pool->flush_windows.count; k++) {
+                const lume_render_dirty_t *w = &s_pool->flush_windows.rects[k];
+                raster_and_flush_merged_window(w, &s_pool->frame_bands, bg);
+#if CONFIG_LUME_PERF_PROFILE
+                dirty_px += (uint32_t)(w->x1 - w->x0) * (uint32_t)(w->y1 - w->y0);
+#endif
+            }
+        } else {
+            for (int k = 0; k < band_count; k++) {
+                const lume_render_dirty_t *r = &s_pool->frame_bands.rects[k];
+                raster_and_flush_band(r, bg);
+#if CONFIG_LUME_PERF_PROFILE
+                dirty_px += (uint32_t)(r->x1 - r->x0) * (uint32_t)(r->y1 - r->y0);
+#endif
+            }
         }
     } else {
         for (int k = 0; k < band_count; k++) {
@@ -2246,6 +2473,16 @@ void lume_render_output_set_slice_io(int32_t dma_buf_px,
     s_dma_buf_px = dma_buf_px;
     s_slice_flush = slice_flush;
     s_blend_slice_flush = blend_slice;
+}
+
+void lume_render_output_set_packed_flush(lume_render_packed_flush_fn fn)
+{
+    s_packed_flush = fn;
+}
+
+void lume_render_output_set_te_wait(lume_render_te_wait_fn fn)
+{
+    s_te_wait = fn;
 }
 
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),

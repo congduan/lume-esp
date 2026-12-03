@@ -1,1 +1,0 @@
-scroll:"none"}});var Ue=lume.system.setInterval(function(){var E=N()+.02;N.set(E>1?0:E)},200);lume.app.onPause(function(){lume.system.clearInterval(Ue)});globalThis.controlsDemo={switch:Ge,slider:$e,progress:Qe,sound:oe,bright:U,charge:N};lume.log("CONTROLS DEMO READY");})();

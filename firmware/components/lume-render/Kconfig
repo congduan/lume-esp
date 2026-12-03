@@ -19,6 +19,20 @@ config LUME_RENDER_TRANSITION_PERIOD_MS
         delivers ~12-13 blended frames across the default 200 ms transition
         window instead of ~6 frames at the 33 ms steady-state cadence.
 
+config LUME_RENDER_SRAM_STRIPE_LINES
+    int "Internal SRAM raster stripe height in lines (0=direct PSRAM)"
+    depends on LUME_RENDER_ENGINE
+    range 0 24
+    default 20
+    help
+        Rasterise dirty clips into an internal SRAM line-stripe ring (960 B per
+        480 px line) and stream directly to the SPI2 DMA ring (or sequentially
+        memcpy back to PSRAM during crossfades). Matches the 20-line DMA slice
+        height by default (19.2 KiB, auto-falling back to 8 -> 4 lines if
+        internal SRAM is tight) so slice count stays unchanged while eliminating
+        random read-modify-write PSRAM traffic during concurrent SPI2 GDMA.
+        Set to 0 to rasterise directly into PSRAM.
+
 config LUME_LCD_TE_SYNC
     bool "Experimental CO5300 TE (Tearing Effect) V-blank sync"
     depends on LUME_RENDER_ENGINE
@@ -27,7 +41,8 @@ config LUME_LCD_TE_SYNC
         Wait for a rising edge on LUME_PIN_LCD_TE before submitting the first
         QSPI band of each frame (bounded by LUME_LCD_TE_TIMEOUT_MS). Boards
         without a routed TE GPIO (LUME_PIN_LCD_TE < 0, e.g. Waveshare 2.16)
-        bypass the wait cleanly. On-device validation is deferred to bring-up.
+        bypass the wait cleanly unless LUME_LCD_TE_SIM_PERIOD_US > 0 is set
+        for emulator/bring-up testing. On-device validation is deferred.
 
 config LUME_LCD_TE_TIMEOUT_MS
     int "CO5300 TE V-blank wait timeout (ms)"
@@ -37,3 +52,23 @@ config LUME_LCD_TE_TIMEOUT_MS
     help
         Upper bound on waiting for a TE rising edge before proceeding anyway
         so an unwired or sleeping panel never deadlocks the render task.
+
+config LUME_LCD_TE_SCANLINE
+    int "CO5300 TE scanline (MIPI DCS 0x44 STE)"
+    depends on LUME_LCD_TE_SYNC
+    range 0 479
+    default 0
+    help
+        Scanline argument sent via MIPI DCS 0x44 (Set Tear Scanline) before
+        0x35 (TEON mode 0) during panel init. 0 aligns TE to start of V-blank.
+
+config LUME_LCD_TE_SIM_PERIOD_US
+    int "Pseudo-TE timer period in us for emu/bring-up testing (0=off)"
+    depends on LUME_LCD_TE_SYNC
+    range 0 100000
+    default 0
+    help
+        When non-zero (e.g. 16667 for 60 Hz or 60000 to exercise timeout
+        fallback), drives the TE sync semaphore from a periodic esp_timer so
+        wait/timeout/non-deadlock paths can be verified in esp32sim or on
+        boards without a wired TE pin. Keep 0 for real hardware GPIO TE.

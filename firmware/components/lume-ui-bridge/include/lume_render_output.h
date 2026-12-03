@@ -62,6 +62,16 @@ typedef void (*lume_render_blend_slice_fn)(const uint16_t *base_px,
 void lume_render_output_set_slice_io(int32_t dma_buf_px,
                                      lume_render_slice_flush_fn slice_flush,
                                      lume_render_blend_slice_fn blend_slice);
+/* r299: packed SRAM-stripe flush (zero PSRAM readback during byte-swap) and
+ * opt-in TE V-blank wait hook invoked before submitting a frame's first band. */
+typedef void (*lume_render_packed_flush_fn)(const uint16_t *packed_px,
+                                            int32_t x0, int32_t y0,
+                                            int32_t x1, int32_t y1,
+                                            int32_t win_y0, int32_t win_y1,
+                                            bool is_first_slice);
+typedef bool (*lume_render_te_wait_fn)(void);
+void lume_render_output_set_packed_flush(lume_render_packed_flush_fn fn);
+void lume_render_output_set_te_wait(lume_render_te_wait_fn fn);
 /* Forwarded to lume_render_blend_swap_rgb565 so lume-board needs no extra include. */
 void lume_render_output_blend_swap(uint16_t *dst_swapped, const uint16_t *base,
                                    const uint16_t *overlay, size_t count,

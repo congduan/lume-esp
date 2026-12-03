@@ -22,6 +22,10 @@ cc -std=c11 -Wall -Wextra -Werror -I firmware/components/lume-board/include \
   -o "$tmp/lume_touch_raw"
 "$tmp/lume_touch_raw"
 printf 'EXIT lume_touch_raw rc=0\n'
+cc -std=c11 -Wall -Wextra -Werror -I firmware/components/lume-board \
+  tests/lume_te_sync.c -o "$tmp/lume_te_sync"
+"$tmp/lume_te_sync"
+printf 'EXIT lume_te_sync rc=0\n'
 cc -std=c11 -Wall -Wextra -Werror -I "$bdir/include" \
   -I firmware/components/lume-engine/include \
   -I firmware/components/lume-hotreload/include \

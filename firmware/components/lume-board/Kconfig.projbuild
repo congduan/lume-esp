@@ -9,9 +9,12 @@ menu "Lume board"
             Waveshare BSP, the Brookesia examples and the esp_lcd_co5300
             component's own QSPI macro default — the only speed with prior
             art on this panel. The datasheet permits up to 50 MHz (20 ns
-            minimum write cycle); 80 is an experimental overclock kept as a
-            Kconfig option, pending board validation. If the panel shows
-            corruption or instability, step down towards 40.
+            minimum write cycle). On ESP32-S3 GP-SPI2 (80 MHz APB clock source),
+            integer division yields 80/1=80 MHz (>60 MHz), 80/2=40 MHz (34-60 MHz,
+            so 50 MHz quantizes to 40 MHz), 80/3=26.7 MHz, or 80/4=20 MHz.
+            80 MHz is an experimental +60% overclock above CO5300 spec and
+            ESP32-S3 GPIO-matrix routing ceiling, pending board validation.
+            Roll back to 40 (or 26/20) if the panel shows corruption or flicker.
 
     choice LUME_BOARD
         prompt "Lume target board"
