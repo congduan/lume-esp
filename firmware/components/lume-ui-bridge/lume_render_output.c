@@ -19,6 +19,7 @@
 #include "lume_raster.h"
 #include "lume_perf.h"
 #include "lume_pins.h"
+#include "lume_render_suppress.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -146,6 +147,7 @@ static lume_transition_t s_trans;
 static uint16_t *s_snap_buf;
 #endif
 static bool s_dirty, s_hit_dirty, s_force_commit;
+static lume_render_suppress_t s_commit_suppress;
 static bool s_frame_valid, s_frame_synced, s_frame_has_static, s_full_dirty, s_layout_dirty;
 static lume_damage_t s_pending_damage;
 static int64_t s_last_commit_us;
@@ -635,6 +637,7 @@ static void image_release(uint16_t id)
 
 void lume_render_output_init(void)
 {
+    lume_render_suppress_init(&s_commit_suppress);
     if (s_pool != NULL) return;
     (void)lume_raster_blit;  /* header-only helper used by lume_render.c */
     s_heap_before = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
@@ -1108,6 +1111,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
     if (s_pool == NULL || m == NULL) return false;
     switch (m->op) {
         case LUME_OP_RESET:
+            lume_render_suppress_begin(&s_commit_suppress, esp_timer_get_time());
             for (int i = 1; i < LUME_MAX_NODES; i++) {
                 canvas_release((uint16_t)i);  /* canvas + retained sprites */
                 image_release((uint16_t)i);
@@ -1415,6 +1419,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             break;
         }
         case LUME_OP_FIRSTFRAME:
+            lume_render_suppress_end(&s_commit_suppress);
             lume_perf_switch_firstframe((int64_t)m->token);
             s_dirty = true;
             s_force_commit = true;
@@ -2165,6 +2170,16 @@ void lume_render_output_commit(void)
 {
     if (s_pool == NULL) return;
     int64_t now_us = esp_timer_get_time();
+    bool suppress_timed_out = false;
+    if (lume_render_suppress_should_skip(&s_commit_suppress, now_us,
+                                         &suppress_timed_out)) return;
+    if (suppress_timed_out) {
+        ESP_LOGW(TAG, "eval commit suppression: 2s fallback");
+        s_dirty = s_full_dirty = s_force_commit = true;
+#if !CONFIG_LUME_APP_TRANSITION_DISABLE
+        (void)lume_trans_on_firstframe(&s_trans, now_us);
+#endif
+    }
 
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
     if (lume_trans_is_active(&s_trans)) {
@@ -2385,6 +2400,9 @@ void lume_render_output_invalidate_all(void)
 uint32_t lume_render_output_next_wait_ms(void)
 {
     if (s_pool == NULL) return UINT32_MAX;
+    uint32_t suppress_wait = lume_render_suppress_wait_ms(&s_commit_suppress,
+                                                            esp_timer_get_time());
+    if (suppress_wait != UINT32_MAX) return suppress_wait;
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
     if (lume_trans_is_animating(&s_trans)) {
         if (s_force_commit || s_last_commit_us == 0) return 0;
