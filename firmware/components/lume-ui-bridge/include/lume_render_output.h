@@ -21,7 +21,8 @@ void lume_render_output_tick(void);
 void lume_render_output_set_sinks(lume_press_sink_fn press,
                                   lume_gesture_sink_fn gesture,
                                   lume_scroll_sink_fn scroll);
-/* Board supplies raw-point read and full-frame QSPI flush (function pointers
+/* Board supplies raw-point read and clipped QSPI band flush (function pointers
  * avoid a lume-ui-bridge -> lume-board CMake dependency cycle). */
 void lume_render_output_set_io(int (*read_point)(lume_render_point_t *),
-                               void (*flush)(const uint16_t *, int32_t, int32_t));
+                               void (*flush)(const uint16_t *, int32_t,
+                                             int32_t, int32_t, int32_t, int32_t));

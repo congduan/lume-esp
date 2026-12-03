@@ -92,6 +92,17 @@ static lv_display_t *s_disp;
 #if CONFIG_LUME_PERF_PROFILE
 static bool s_flushed_this_refresh;
 static int64_t s_render_start;
+static int64_t s_refr_start;
+static int64_t s_m3_last_us;
+static uint32_t s_m3_flush_us;
+static uint32_t s_m3_px;
+static void refr_start_cb(lv_event_t *e)
+{
+    (void)e;
+    s_refr_start = lume_perf_now();
+    s_m3_flush_us = 0;
+    s_m3_px = 0;
+}
 static void render_start_cb(lv_event_t *e) { (void)e; s_render_start = lume_perf_now(); }
 static void render_ready_cb(lv_event_t *e)
 {
@@ -153,7 +164,16 @@ static void capture_refr_event_cb(lv_event_t *e)
 {
     (void)e;
 #if CONFIG_LUME_PERF_PROFILE
-    if (s_flushed_this_refresh) lume_perf_frame();
+    if (s_flushed_this_refresh) {
+        int64_t end_us = lume_perf_now();
+        uint32_t frame_us = (uint32_t)(end_us - s_refr_start);
+        uint32_t dt_us = s_m3_last_us ? (uint32_t)(end_us - s_m3_last_us) : 0;
+        s_m3_last_us = end_us;
+        lume_perf_frame();
+        ESP_LOGI("lume-perf", "M3 frame_us=%u flush_us=%u px=%u dt_us=%u",
+                 (unsigned)frame_us, (unsigned)s_m3_flush_us,
+                 (unsigned)s_m3_px, (unsigned)dt_us);
+    }
     s_flushed_this_refresh = false;
 #endif
     if (!s_cap_copying || s_cap_lock == NULL) {
@@ -400,8 +420,11 @@ static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
 #endif
     }
 #if CONFIG_LUME_PERF_PROFILE
+    int64_t flush_dt = lume_perf_now() - flush_start;
     lume_perf_flush_count(transactions);
-    lume_perf_add(LUME_PERF_FLUSH, lume_perf_now() - flush_start);
+    lume_perf_add(LUME_PERF_FLUSH, flush_dt);
+    s_m3_flush_us += (uint32_t)(flush_dt > 0 ? flush_dt : 0);
+    s_m3_px += (uint32_t)px_count;
     s_flushed_this_refresh = true;
 #endif
     if (err != ESP_OK) {
@@ -532,6 +555,7 @@ esp_err_t lume_display_init(lv_display_t **out_disp)
      * (lv_refr.c:429), after all flush_cb calls of that cycle. */
     lv_display_add_event_cb(disp, capture_refr_event_cb, LV_EVENT_REFR_READY, NULL);
 #if CONFIG_LUME_PERF_PROFILE
+    lv_display_add_event_cb(disp, refr_start_cb, LV_EVENT_REFR_START, NULL);
     lv_display_add_event_cb(disp, render_start_cb, LV_EVENT_RENDER_START, NULL);
     lv_display_add_event_cb(disp, render_ready_cb, LV_EVENT_RENDER_READY, NULL);
 #endif
@@ -548,32 +572,66 @@ esp_err_t lume_display_init(lv_display_t **out_disp)
 }
 
 #if CONFIG_LUME_RENDER_ENGINE
-void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
+void lume_display_flush_rgb565_rect(const uint16_t *px, int32_t stride,
+                                    int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
-    if (s_io == NULL || px == NULL || w <= 0 || h <= 0) return;
+    if (s_io == NULL || px == NULL || stride <= 0) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > LCD_H_RES) x1 = LCD_H_RES;
+    if (y1 > LCD_V_RES) y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    /* CO5300 2-pixel window alignment (same invariant as rounder_event_cb). */
+    x0 &= ~1;
+    y0 &= ~1;
+    x1 = (x1 + 1) & ~1;
+    y1 = (y1 + 1) & ~1;
+    if (x1 > LCD_H_RES) x1 = LCD_H_RES;
+    if (y1 > LCD_V_RES) y1 = LCD_V_RES;
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const int32_t buf_px = LCD_H_RES * RENDER_FLUSH_LINES;
     if (s_render_line_buf == NULL) {
         const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT;
         s_render_line_buf = (uint16_t *)heap_caps_malloc(
-            (size_t)w * RENDER_FLUSH_LINES * (LCD_BPP / 8), caps);
+            (size_t)buf_px * (LCD_BPP / 8), caps);
         s_render_flush_done = xSemaphoreCreateBinary();
         if (s_render_line_buf == NULL || s_render_flush_done == NULL) {
             ESP_LOGE(TAG, "render flush DMA buffer/sem alloc failed");
             return;
         }
         ESP_LOGI(TAG, "render flush DMA band=%u lines (%u B internal)",
-                 RENDER_FLUSH_LINES, (unsigned)((size_t)w * RENDER_FLUSH_LINES * 2));
+                 RENDER_FLUSH_LINES, (unsigned)((size_t)buf_px * (LCD_BPP / 8)));
     }
-    for (int32_t y = 0; y < h; y += RENDER_FLUSH_LINES) {
-        int32_t rows = h - y < RENDER_FLUSH_LINES ? h - y : RENDER_FLUSH_LINES;
-        int32_t x1 = LUME_LCD_COLUMN_OFFSET, x2 = x1 + w - 1;
-        int32_t y1 = y, y2 = y + rows - 1;
-        size_t count = (size_t)(x2 - x1 + 1) * (size_t)(y2 - y1 + 1);
-        memcpy(s_render_line_buf, px + (size_t)y * w, count * (LCD_BPP / 8));
+
+    const int32_t rw = x1 - x0;
+    int32_t band_rows = buf_px / rw;
+    if (band_rows > LCD_V_RES) band_rows = LCD_V_RES;
+    band_rows &= ~1;
+    if (band_rows < 2) band_rows = 2;
+
+    for (int32_t y = y0; y < y1; y += band_rows) {
+        int32_t rows = y1 - y < band_rows ? y1 - y : band_rows;
+        int32_t px1 = x0 + LUME_LCD_COLUMN_OFFSET;
+        int32_t px2 = x1 - 1 + LUME_LCD_COLUMN_OFFSET;
+        int32_t py1 = y;
+        int32_t py2 = y + rows - 1;
+        size_t count = (size_t)rw * (size_t)rows;
+        if (x0 == 0 && rw == stride) {
+            memcpy(s_render_line_buf, px + (size_t)y * stride, count * (LCD_BPP / 8));
+        } else {
+            for (int32_t r = 0; r < rows; r++) {
+                memcpy(s_render_line_buf + (size_t)r * rw,
+                       px + (size_t)(y + r) * stride + x0,
+                       (size_t)rw * (LCD_BPP / 8));
+            }
+        }
         lv_draw_sw_rgb565_swap(s_render_line_buf, (uint32_t)count);
-        const uint8_t col[4] = {(uint8_t)(x1 >> 8), (uint8_t)x1,
-                                (uint8_t)(x2 >> 8), (uint8_t)x2};
-        const uint8_t row[4] = {(uint8_t)(y1 >> 8), (uint8_t)y1,
-                                (uint8_t)(y2 >> 8), (uint8_t)y2};
+        const uint8_t col[4] = {(uint8_t)(px1 >> 8), (uint8_t)px1,
+                                (uint8_t)(px2 >> 8), (uint8_t)px2};
+        const uint8_t row[4] = {(uint8_t)(py1 >> 8), (uint8_t)py1,
+                                (uint8_t)(py2 >> 8), (uint8_t)py2};
         esp_err_t err = esp_lcd_panel_io_tx_param(
             s_io, qspi_cmd(LCD_CMD_CASET, QSPI_OP_WRITE_CMD), col, sizeof(col));
         if (err == ESP_OK) {
@@ -592,10 +650,18 @@ void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
                 s_render_flush_active = false;
             }
         }
+#if CONFIG_LUME_PERF_PROFILE
+        lume_perf_flush_count(3);
+#endif
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "render QSPI flush failed at y=%d: %s", (int)y, esp_err_to_name(err));
             return;
         }
     }
+}
+
+void lume_display_flush_rgb565(const uint16_t *px, int32_t w, int32_t h)
+{
+    lume_display_flush_rgb565_rect(px, w, 0, 0, w, h);
 }
 #endif /* CONFIG_LUME_RENDER_ENGINE */

@@ -152,10 +152,12 @@ static int render_read_point(lume_render_point_t *p)
     return 0;
 }
 
-static void render_flush(const uint16_t *px, int32_t w, int32_t h)
+static void render_flush(const uint16_t *px, int32_t stride,
+                         int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
-    extern void lume_display_flush_rgb565(const uint16_t *, int32_t, int32_t);
-    lume_display_flush_rgb565(px, w, h);
+    extern void lume_display_flush_rgb565_rect(const uint16_t *, int32_t,
+                                               int32_t, int32_t, int32_t, int32_t);
+    lume_display_flush_rgb565_rect(px, stride, x0, y0, x1, y1);
 }
 #endif
 
