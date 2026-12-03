@@ -1,0 +1,3 @@
+[submodule "firmware/components/lume-render/lume-render-ext"]
+	path = firmware/components/lume-render/lume-render-ext
+	url = https://github.com/congduan/lume-render

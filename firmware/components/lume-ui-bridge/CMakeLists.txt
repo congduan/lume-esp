@@ -19,7 +19,9 @@ if(CONFIG_LUME_RENDER_ENGINE)
     # IDF does not propagate lume-render's public include here (its K1 CMake
     # registers the include only inside its own gate); pin it explicitly so
     # the option-on translation unit sees the render headers.
-    list(APPEND LUME_BRIDGE_PRIV_INCLUDES "../lume-render/include")
+    list(APPEND LUME_BRIDGE_PRIV_INCLUDES
+        "../lume-render/lume-render-ext/include"
+        "../lume-render/lume-render-ext/include/lume")
 endif()
 idf_component_register(
     SRCS ${LUME_BRIDGE_SRCS}
