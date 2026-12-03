@@ -1,10 +1,10 @@
 /* Host test for r291 native snapshot crossfade & RGB565 alpha/256 blending.
  * Build & run:
  *   cc -std=c11 -O2 -Wall -Wextra -Werror \
- *     -I firmware/components/lume-render/include \
+ *     -I firmware/components/lume-render/lume-render-ext/include/lume \
  *     -I firmware/components/lume-ui-bridge/include \
  *     tests/lume_render_transition.c \
- *     firmware/components/lume-render/{lume_render,lume_render_text,lume_render_font,lume_render_fonts}.c \
+ *     firmware/components/lume-render/lume-render-ext/src/{lume_render,lume_render_text,lume_render_font,lume_render_fonts}.c \
  *     -o /tmp/lume_render_transition && /tmp/lume_render_transition
  */
 #include "lume_render.h"

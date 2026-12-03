@@ -16,7 +16,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const check = (name, fn) => { fn(); console.log('PASS ' + name); };
 
 const prelude = read('firmware/components/lume-engine/prelude/prelude.js');
-const hitHdr = read('firmware/components/lume-render/include/lume_render_hit.h');
+const hitHdr = read('firmware/components/lume-render/lume-render-ext/include/lume/lume_render_hit.h');
 const bridgeHdr = read('firmware/components/lume-ui-bridge/include/lume_ui_bridge.h');
 const bridgeSrc = read('firmware/components/lume-ui-bridge/lume_ui_bridge.c');
 const kconfig = read('firmware/components/lume-render/Kconfig');
@@ -73,7 +73,7 @@ check('CONFIG_LUME_RENDER_ENGINE still defaults off', () => {
 
 check('new K4 sources are freestanding (no LVGL / ESP-IDF includes)', () => {
   const raw = read('firmware/components/lume-board/lume_touch_raw.c');
-  const hit = read('firmware/components/lume-render/lume_render_hit.c');
+  const hit = read('firmware/components/lume-render/lume-render-ext/src/lume_render_hit.c');
   for (const src of [raw, hit]) {
     assert.ok(!/^\s*#include\s*[<"]lvgl\.h/.test(src));
     assert.ok(!/^\s*#include\s*[<"]esp_/.test(src));

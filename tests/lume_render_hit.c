@@ -4,10 +4,10 @@
  * press_cb / transition overlay), not invented. Compile:
  *
  *   gcc -std=c11 -O2 -Wall -Wextra -Werror \
- *     -I firmware/components/lume-render/include \
+ *     -I firmware/components/lume-render/lume-render-ext/include/lume \
  *     -I firmware/components/lume-ui-bridge/include \
  *     tests/lume_render_hit.c \
- *     firmware/components/lume-render/{lume_render,lume_render_text,lume_render_font,lume_render_fonts,lume_render_layout,lume_render_hit}.c \
+ *     firmware/components/lume-render/lume-render-ext/src/{lume_render,lume_render_text,lume_render_font,lume_render_fonts,lume_render_layout,lume_render_hit}.c \
  *     -o /tmp/lume_render_hit && /tmp/lume_render_hit
  */
 #include "lume_render_hit.h"

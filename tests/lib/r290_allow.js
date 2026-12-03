@@ -17,4 +17,6 @@ module.exports = [
   'firmware/components/lume-image-codecs/tjpgd.c',
   'firmware/sdkconfig.r290-on',
   'firmware/sdkconfig.r290-on-perf',
+  // r296 S1: standalone lume-render library mounted as a git submodule.
+  'firmware/components/lume-render/lume-render-ext',
 ];

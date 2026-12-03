@@ -79,6 +79,8 @@ jobs:
             release: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Build with ESP-IDF (${{ matrix.board_dir }})
         uses: espressif/esp-idf-ci-action@v1

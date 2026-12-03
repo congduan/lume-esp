@@ -1,9 +1,9 @@
 /* Freestanding K3 layout solver harness (zero LVGL dependency):
  * cc -std=c11 -O2 -Wall -Wextra -Werror
- *   -I firmware/components/lume-render/include
+ *   -I firmware/components/lume-render/lume-render-ext/include/lume
  *   -I firmware/components/lume-ui-bridge/include
  *   tests/lume_render_layout.c
- *   firmware/components/lume-render/{lume_render,lume_render_text,lume_render_font,lume_render_fonts,lume_render_layout}.c
+ *   firmware/components/lume-render/lume-render-ext/src/{lume_render,lume_render_text,lume_render_font,lume_render_fonts,lume_render_layout}.c
  *   -o /tmp/lume_render_layout && /tmp/lume_render_layout
  *
  * Expected rects for fixtures 1..28 were empirically measured against vendored

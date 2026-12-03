@@ -24,9 +24,12 @@ on:
       - 'firmware/components/lume-compress/**'
       - 'firmware/components/lume-crypto/**'
       - 'firmware/components/lume-net/**'
+      - 'firmware/components/lume-render/**'
       - 'firmware/components/lume-svg/**'
+      - 'firmware/components/lume-ui-bridge/**'
       - 'firmware/components/quickjs-ng/**'
       - 'firmware/boards/**'
+      - '.gitmodules'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
@@ -43,9 +46,12 @@ on:
       - 'firmware/components/lume-compress/**'
       - 'firmware/components/lume-crypto/**'
       - 'firmware/components/lume-net/**'
+      - 'firmware/components/lume-render/**'
       - 'firmware/components/lume-svg/**'
+      - 'firmware/components/lume-ui-bridge/**'
       - 'firmware/components/quickjs-ng/**'
       - 'firmware/boards/**'
+      - '.gitmodules'
       - '.github/workflows/tests.yml'
   workflow_dispatch:
 
@@ -59,8 +65,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # tests/files_dialog.js diffs against commit e0716d8 (r36 snapshot);
-          # default depth=1 cannot resolve it.
+          # default depth=1 cannot resolve it. r296: fetch lume-render submodule.
           fetch-depth: 0
+          submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

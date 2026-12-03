@@ -114,7 +114,9 @@ const guardOut = execFileSync('git', [
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
   // r274 isolated renderer prototype; the board HAL contract is unchanged.
+  // r296 S1 mounts lume-render as a git submodule (.gitmodules).
   ':!firmware/components/lume-render',
+  ':!.gitmodules',
   ':!firmware/components/lume-engine',
   // r254: APIC cover parsing/binding lives in the mp3_decoder component.
   ':!firmware/components/mp3_decoder',
