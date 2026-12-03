@@ -3280,21 +3280,33 @@ Deferred / remaining items:
 
 `CONFIG_LUME_RENDER_ENGINE=y` now excludes the LVGL component and uses native
 CO5300 display, raw touch, queue bridge, and RGB565 screen capture paths. The
-default OFF configuration retains the complete LVGL fallback until four wire
-operation families are implemented in `lume_render_output.c`:
+default OFF configuration retains the complete LVGL fallback. **As of r303 all
+four deferred wire operation families are wired in `lume_render_output.c`**;
+the table below is retained as the historical r290 gap list with its closed
+status recorded in the last column:
 
-| Deferred operation | Affected apps in the r287 `<90%` audit | Current ON behavior |
-|---|---|---|
-| `LUME_OP_RAYCAST_RENDER` | `raycast` | 3D canvas remains black; HUD works |
-| `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` | `scroller`, `minesweeper`, `sokoban` | retained sprites are absent |
-| `LUME_OP_IMAGE_SOURCE` | `luna`, `abc123` | image content is absent |
-| `LUME_OP_CANVAS_PATH_DEFINE/DRAW` | `lcd_dual` | retained path is absent |
+| Deferred operation | Affected apps in the r287 `<90%` audit | r290 ON behavior | Status after r303 |
+|---|---|---|---|
+| `LUME_OP_RAYCAST_RENDER` | `raycast` | 3D canvas remains black; HUD works | **wired in r303**: owned frame descriptor -> canvas blit; 8.40% -> 99.23% exact |
+| `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` | `scroller`, `minesweeper`, `sokoban` | retained sprites are absent | wired in r297 (`4ad2245`); 94.59%/99.20%/98.31% exact |
+| `LUME_OP_IMAGE_SOURCE` | `luna`, `abc123` | image content is absent | wired in r297 (`4ad2245`); 99.50%/99.25% exact |
+| `LUME_OP_CANVAS_PATH_DEFINE/DRAW` | `lcd_dual` | retained path is absent | **wired in r303**: PSRAM retained segments + replay; 87.84% -> 97.89% exact |
 
-These seven apps run in ON mode but are visually degraded; keep OFF available
-for their full output. Implement the four handlers with owned-buffer lifetime,
-pixel comparison, and backpressure tests, then rerun the 84-app A/B audit before
-physically deleting LVGL and the OFF backend. This is an emulator/host finding;
-panel and touch acceptance on hardware remains deferred.
+r303 retained-path replay is classified as **dynamic drawing**, not static-layer
+content: the segment array is owned by the ON path pool (bounded by
+`LUME_CANVAS_PATH_BUDGET`, released on redefine/remove/reset) and replayed into
+`o->canvas` with `dx/dy` per frame, while every replayed line is recorded into
+the r298 `live_dyn` / `dirty_since_commit` bands so the zero-ghost invariant
+still holds. Raycast frames are bounded by `CONFIG_LUME_RAYCAST_FRAME_MAX_PX`
+and likewise recorded as full-surface dynamic bands; over-cap frames are
+dropped with a log, and the engine-owned barrier semaphore is still signaled by
+the ON drain (r286 semantics unchanged).
+
+**Next independent item (not done in r303): rerun the full 84-app OFF/ON A/B
+audit before physically deleting LVGL and the OFF backend.** r303 only ran the
+two directly affected apps plus the four bit-exact anchors and the `invaders`
+static-layer consumer. This is an emulator/host finding; panel and touch
+acceptance on hardware remains deferred.
 
 The r287 parent-overflow clipping discrepancy in `keyboard_demo` and `wordle`
 also remains open: r288/r289 added clipping to dirty-region raster and flush,

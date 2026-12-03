@@ -1,0 +1,3 @@
+lcd_dual   canvas   diff=4873/230400
+raycast    canvas   diff=1781/220800
+raycast    hud      diff=0/9600

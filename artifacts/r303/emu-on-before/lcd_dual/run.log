@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/examples/lcd_dual: source 9970 bytes; payload 9970 bytes; frame 9982 bytes (source)
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5279416 bytes
+I (1769) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1905) lume-engine: app eval ok; entering event loop
+I (2688) lume-engine: engine recv RELOAD -> recycle runtime
+I (2704) lume-engine: runtime up; eval app '<embedded-demo>' (9970 bytes)
+I (2795) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 190846647 + core1 94142347 insns in 7.6s wall = 37.4 Minsn/s; emulated 8.000s (1920000000 cycles); 418144 exceptions, 39782 interrupts
+TFT: /home/ubuntu/lume/artifacts/r303/emu-on-before/lcd_dual/tft.png
+serial: /home/ubuntu/lume/artifacts/r303/emu-on-before/lcd_dual/serial.log

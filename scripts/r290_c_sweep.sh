@@ -31,6 +31,22 @@ cc -std=c11 -Wall -Wextra -Werror -I "$bdir/include" \
   -I firmware/components/lume-hotreload/include \
   -c tests/bridge_protocol.c -o "$tmp/bridge_protocol.o"
 printf 'EXIT bridge_protocol rc=0\n'
+# r297/r303: ON output-layer ownership harnesses. Both #include the ON-only
+# lume_render_output.c and link the real raycast core, so they need the host
+# stubs plus the render/render raycast include roots.
+host_flags=(-std=c11 -O1 -Wall -Wextra -Werror -I tests/host/r297
+  -I "$bdir" -I "$bdir/include" -I firmware/components/lume-raycast/include
+  -I "$rdir/include" -I "$rdir/include/lume"
+  -I firmware/components/lume-perf/include)
+host_src=("$rdir/src/lume_render.c" "$rdir/src/lume_render_text.c"
+  "$rdir/src/lume_render_font.c" "$rdir/src/lume_render_fonts.c"
+  "$rdir/src/lume_render_layout.c" "$rdir/src/lume_render_hit.c"
+  firmware/components/lume-raycast/lume_raycast.c)
+for name in r297_payload r303_wire_ops; do
+  cc "${host_flags[@]}" "tests/$name.c" "${host_src[@]}" -lm -o "$tmp/$name"
+  "$tmp/$name"
+  printf 'EXIT %s rc=0\n' "$name"
+done
 for name in canvas_aa canvas_aa_quality canvas_blit canvas_prims; do
   cc -std=c11 -Wall -Wextra -Werror -I "$bdir/include" "tests/$name.c" \
     -lm -o "$tmp/$name"

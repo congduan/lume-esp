@@ -1,0 +1,9 @@
+=== target apps (OFF vs ON, r287 audit convention) ===
+lcd_dual     r287=  87.84%  before=  87.8411% ( 28014/230400)  after=  97.8850% (  4873/230400)  delta_vs_r287= +10.0450pp  ON_step_changed= 27536  mae=1.5125
+raycast      r287=   8.40%  before=   8.5690% (210657/230400)  after=  99.2270% (  1781/230400)  delta_vs_r287= +90.8270pp  ON_step_changed=210935  mae=0.0298
+invaders     r287=  95.76%  before=  93.9353% ( 13973/230400)  after=  93.9640% ( 13907/230400)  delta_vs_r287=  -1.7960pp  ON_step_changed=   256  mae=5.2266
+=== four anchors: r302 baseline vs r303 ON (bit-exact gate) ===
+counter        exact=100.0000% diff=0/230400 mae=0.0000 BIT_EXACT=True
+dashboard      exact=100.0000% diff=0/230400 mae=0.0000 BIT_EXACT=True
+watchface      exact=100.0000% diff=0/230400 mae=0.0000 BIT_EXACT=True
+launcher_grid  exact=100.0000% diff=0/230400 mae=0.0000 BIT_EXACT=True

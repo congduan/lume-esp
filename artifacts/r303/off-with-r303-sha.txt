@@ -1,0 +1,1 @@
+ad82cd57da39265a7bedc4428aec5a38e4352a089df37081a16e61cb9fd130b2  firmware/build/lume.bin

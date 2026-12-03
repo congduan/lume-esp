@@ -9,6 +9,7 @@
  *     -I firmware/components/lume-ui-bridge/include \
  *     -I firmware/components/lume-render/lume-render-ext/include \
  *     -I firmware/components/lume-render/lume-render-ext/include/lume \
+ *     -I firmware/components/lume-raycast/include \
  *     -I firmware/components/lume-perf/include \
  *     tests/r297_payload.c \
  *     firmware/components/lume-render/lume-render-ext/src/lume_render.c \
@@ -16,6 +17,7 @@
  *     firmware/components/lume-render/lume-render-ext/src/lume_render_font.c \
  *     firmware/components/lume-render/lume-render-ext/src/lume_render_fonts.c \
  *     firmware/components/lume-render/lume-render-ext/src/lume_render_layout.c \
+ *     firmware/components/lume-raycast/lume_raycast.c \
  *     -lm -o /tmp/r297_payload && /tmp/r297_payload
  */
 #include "lume_render_output.c"

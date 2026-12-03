@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/examples/raycast: source 10504 bytes; payload 10504 bytes; frame 10516 bytes (source)
+I (1698) lume-engine: engine task up (pinned core 1), PSRAM free=5277592 bytes
+I (1770) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1906) lume-engine: app eval ok; entering event loop
+I (2689) lume-engine: engine recv RELOAD -> recycle runtime
+I (2705) lume-engine: runtime up; eval app '<embedded-demo>' (10504 bytes)
+I (2870) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 767793450 + core1 148997143 insns in 21.3s wall = 43.1 Minsn/s; emulated 8.000s (1920000000 cycles); 475487 exceptions, 43481 interrupts
+TFT: /home/ubuntu/lume/artifacts/r303/emu-on/raycast/tft.png
+serial: /home/ubuntu/lume/artifacts/r303/emu-on/raycast/serial.log

@@ -74,6 +74,14 @@ _Static_assert(LUME_OP_CANVAS_PATH_DRAW == 13 && LUME_OP_FIRSTFRAME == 14 &&
 _Static_assert(LUME_OP_CANVAS_SPRITE_DEFINE == 18 && LUME_OP_CANVAS_SPRITE_DRAW == 19,
                "r81 canvas sprite op ids (appended at tail)");
 _Static_assert(LUME_CANVAS_SPRITES == 8, "sprite slot count mirrors the JS 1..8 API");
+/* r303: deferred raycast ops (16/17) and retained-path wire limits. The ON
+ * renderer consumes these records; the numeric ids and payload bounds are ABI. */
+_Static_assert(LUME_OP_RAYCAST_RENDER == 16 && LUME_OP_RAYCAST_BARRIER == 17,
+               "r286 raycast wire ids (appended before sprite ops)");
+_Static_assert(LUME_CANVAS_PATHS == 8 && LUME_CANVAS_PATH_SEG_MAX == 240 &&
+               LUME_CANVAS_PATH_BUDGET == 32u * 1024u &&
+               sizeof(lume_canvas_line_t) == 16,
+               "r303 retained path slot / segment / budget limits");
 /* r298: retained static canvas sub-layer op appended at tail (20); 0..19 unchanged. */
 _Static_assert(LUME_OP_CANVAS_LAYER_FREEZE == 20 &&
                LUME_CANVAS_LAYER_OP_FREEZE == 0 &&

@@ -1,0 +1,9 @@
+PASS PATH DEFINE owns payload; DRAW replays with dx/dy into canvas
+PASS PATH slot redefine frees the previous array once
+PASS over-budget / bad-slot DEFINE is rejected and drained (no leak)
+PASS RAYCAST descriptor writes into canvas; quality/stride wired
+PASS RAYCAST records full-canvas dynamic bands (zero-ghost invariant)
+PASS over-cap RAYCAST frame dropped and drained
+PASS BARRIER semaphore signaled by drain; heap payload not freed
+PASS REMOVE / RESET free retained paths; no double free
+R303_WIRE_OPS_HOST allocs=11 frees=9 RESULT=PASS
