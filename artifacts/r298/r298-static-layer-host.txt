@@ -1,0 +1,6 @@
+PASS static layer FREEZE sub-rect + same-dim buffer reuse
+PASS 60-frame invaders static layer: 100.0000% bit-exact (0 ghosting), avg_flushed_px=25099 (vs 46200 baseline, -45.7%)
+PASS direct-canvas flush + lazy copy_frame() sync 100% bit-exact
+PASS LUME_DRAW_CLEAR conservatively invalidates static layer
+PASS PSRAM static layer lifecycle: INVALIDATE / RESET zero leaks
+ALL R298 STATIC LAYER HOST TESTS PASSED

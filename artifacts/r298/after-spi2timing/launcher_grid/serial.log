@@ -1,0 +1,260 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Dec  3 2026 21:10:26
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00640000
+I (8) boot:  3 storage          Unknown data     01 83 00750000 00100000
+I (8) boot: End of partition table
+I (8) esp_image: segment 0: paddr=00010020 vaddr=3c1c0020 size=959f4h (612852) map
+I (49) esp_image: segment 1: paddr=000a5a1c vaddr=3fca0d00 size=05a84h ( 23172) load
+I (51) esp_image: segment 2: paddr=000ab4a8 vaddr=40374000 size=04b70h ( 19312) load
+I (53) esp_image: segment 3: paddr=000b0020 vaddr=42000020 size=1b64b4h (1795252) map
+I (173) esp_image: segment 4: paddr=002664dc vaddr=40378b70 size=180f8h ( 98552) load
+I (182) esp_image: segment 5: paddr=0027e5dc vaddr=50000000 size=00020h (    32) load
+I (183) esp_image: segment 6: paddr=0027e604 vaddr=600fe000 size=00030h (    48) load
+I (187) boot: Loaded app from partition at offset 0x10000
+I (187) boot: Disabling RNG early entropy source...
+I (188) octal_psram: vendor id    : 0x0d (AP)
+I (188) octal_psram: dev id       : 0x01 (generation 2)
+I (188) octal_psram: density      : 0x03 (64 Mbit)
+I (188) octal_psram: good-die     : 0x01 (Pass)
+I (188) octal_psram: Latency      : 0x01 (Fixed)
+I (188) octal_psram: VCC          : 0x00 (1.8V)
+I (188) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (188) octal_psram: BurstType    : 0x00 ( Wrap)
+I (188) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (188) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (188) octal_psram: DriveStrength: 0x00 (1/1)
+I (189) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (189) esp_psram: Found 8MB PSRAM device
+I (189) esp_psram: Speed: 80MHz
+I (194) mmu_psram: Read only data copied and mapped to SPIRAM
+I (209) mmu_psram: Instructions copied and mapped to SPIRAM
+I (209) cpu_start: Multicore app
+I (237) esp_psram: SPI SRAM memory test OK
+I (245) cpu_start: Pro cpu start user code
+I (245) cpu_start: cpu freq: 240000000 Hz
+I (245) app_init: Application information:
+I (245) app_init: Project name:     lume
+I (245) app_init: App version:      v0.5.0-110-g4ad2245-dirty
+I (245) app_init: Compile time:     Dec  3 2026 22:16:36
+I (245) app_init: ELF file SHA256:  fb0e4e7bc...
+I (245) app_init: ESP-IDF:          v5.5.5
+I (245) efuse_init: Min chip rev:     v0.0
+I (245) efuse_init: Max chip rev:     v0.99 
+I (245) efuse_init: Chip rev:         v0.0
+I (245) heap_init: Initializing. RAM available for dynamic allocation:
+I (245) heap_init: At 3FCAD460 len 0003C2B0 (240 KiB): RAM
+I (245) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (245) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (245) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (245) esp_psram: Adding pool of 5760K of PSRAM memory to heap allocator
+I (245) esp_psram: Adding pool of 41K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (246) spi_flash: detected chip: generic
+I (246) spi_flash: flash io: qio
+I (246) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (246) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (246) main_task: Started on CPU0
+I (246) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (246) main_task: Calling app_main()
+I (246) lume: Lume runtime booting...
+I (246) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (257) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1617) lume-display: CO5300 QSPI + Lume display up (480x480 RGB565, 3x19200 B SRAM DMA ring)
+I (1691) lume-touch: checkcode ABCD1234
+I (1693) lume-touch: resolution 480 x 480
+I (1695) lume-touch: chip type 0x0000 project id 0x0000
+I (1695) lume-touch: CST9220 raw touch ready (addr 0x5a)
+I (1696) lume-render-out: PSRAM pool=636428 B (heap 5936284 -> 5297304), frame=480x480 RGB565
+I (1696) lume-ui-bridge: init: queue=384 msgs, on-demand event-driven render loop
+I (1697) lume-board: board init done: CO5300 QSPI + CST9220 + Lume renderer pipeline up
+I (1697) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1697) lume-engine: engine task up (pinned core 1), PSRAM free=5297304 bytes
+I (1697) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1697) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1699) esp_littlefs: mount failed,  (-84). formatting...
+I (1701) lume-ota: WiFi OTA token: 6396764c4125ac0a07cc1fed50291038  (use: lume deploy --host <ip> --token 6396764c4125ac0a07cc1fed50291038)
+I (1702) main_task: Returned from app_main()
+I (1701) lume-fs: LittleFS mounted at /lume_fs
+I (1709) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1717) lume-perf: fps=0 flush=24 tx=26 psram_largest=5111808 psram_free=5137952 psram_min_free=5133904 dma_largest=73728 dma_min_free=106720 lvgl_stack_words=6620 engine_stack_words=0 js_heap=0 js_heap_hwm=0
+I (1719) lume-perf: render n=0 avg_us=0 max_us=0
+I (1719) lume-perf: flush n=0 avg_us=0 max_us=0
+I (1720) lume-perf: drain n=1 avg_us=21069 max_us=21069
+I (1720) lume-perf: eval n=0 avg_us=0 max_us=0
+I (1721) lume-perf: gc n=0 avg_us=0 max_us=0
+I (1729) lume-perf: M3 frame_us=21062 flush_us=23327 raster_us=7477 overlap_us=7142 dma_n=24 px=230400 dt_us=0
+I (1730) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1730) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1731) pp: pp rom version: e7ae62f
+I (1732) net80211: net80211 rom version: e7ae62f
+I (1733) wifi:wifi driver task: 3fcdaf84, prio:23, stack:6656, core=0
+I (1734) wifi:wifi firmware version: b9f67df
+I (1735) wifi:wifi certification version: v7.0
+I (1735) wifi:config NVS flash: enabled
+I (1735) wifi:config nano formatting: disabled
+I (1736) wifi:Init data frame dynamic rx buffer num: 32
+I (1736) wifi:Init static rx mgmt buffer num: 5
+I (1737) wifi:Init management short buffer num: 32
+I (1737) wifi:Init dynamic tx buffer num: 32
+I (1738) wifi:Init static tx FG buffer num: 2
+I (1738) wifi:Init static rx buffer size: 1600
+I (1739) wifi:Init static rx buffer num: 10
+I (1739) wifi:Init dynamic rx buffer num: 32
+I (1740) wifi_init: rx ba win: 6
+I (1740) wifi_init: accept mbox: 6
+I (1740) wifi_init: tcpip mbox: 32
+I (1740) wifi_init: udp mbox: 6
+I (1741) wifi_init: tcp mbox: 6
+I (1741) wifi_init: tcp tx win: 5760
+I (1741) wifi_init: tcp rx win: 5760
+I (1741) wifi_init: tcp mss: 1440
+I (1742) wifi:Set ps type: 0, coexist: 0
+
+I (1742) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1743) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+I (1746) phy: error: pll_cal exceeds 2ms!!!
+I (1749) phy: error: pll_cal exceeds 2ms!!!
+I (1752) phy: error: pll_cal exceeds 2ms!!!
+I (1758) phy: error: pll_cal exceeds 2ms!!!
+I (1762) phy: error: pll_cal exceeds 2ms!!!
+I (1766) phy: error: pll_cal exceeds 2ms!!!
+I (1767) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+I (1769) wifi:mode : sta (44:1b:f6:75:dc:e0)
+I (1770) wifi:enable tsf
+I (1770) lume-net: WiFi station up (WPA2-PSK only; handlers on sys_evt/core0, engine task core1; WiFi IRAM opts disabled)
+I (1771) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1874) lume-engine: script cache '<lume-prelude>': compiled 118918 bytes total (118902 body), qjs 0.18.0, src hash 0x34f01d3d
+I (1889) lume-engine: eval '<lume-static-layer>' 1572 us (source)
+I (1899) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1902) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+I (1905) lume-perf: M3 frame_us=594 flush_us=1715 raster_us=533 overlap_us=268 dma_n=2 px=16900 dt_us=186290
+I (1907) lume-engine: app eval ok; entering event loop
+I (1908) lume-perf: alloc.net=367624 alloc.live=131
+I (1933) lume-perf: M3 frame_us=22573 flush_us=23310 raster_us=10246 overlap_us=8386 dma_n=24 px=230400 dt_us=25864
+[script] t=2.500s serial-file (4096 bytes)
+[script] t=2.510s serial-file (4096 bytes)
+[script] t=2.520s serial-file (4096 bytes)
+[script] t=2.530s serial-file (4096 bytes)
+[script] t=2.540s serial-file (4096 bytes)
+[script] t=2.550s serial-file (4096 bytes)
+[script] t=2.560s serial-file (4096 bytes)
+I (2732) lume-perf: fps=3 flush=26 tx=30 psram_largest=4718592 psram_free=4748020 psram_min_free=4707788 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=11704 js_heap=271495 js_heap_hwm=271495
+I (2734) lume-perf: render n=3 avg_us=6085 max_us=10246
+I [script] t=2.570s serial-file (4096 bytes)
+(2734) lume-perf: flush n=3 avg_us=16117 max_us=23327
+I (2735) lume-perf: drain n=76 avg_us=308 max_us=22581
+I (2735) lume-perf: eval n=1 avg_us=1572 max_us=1572
+I (2735) lume-perf: gc n=1 avg_us=693 max_us=693
+[script] t=2.580s serial-file (4096 bytes)
+[script] t=2.590s serial-file (4096 bytes)
+[script] t=2.600s serial-file (4096 bytes)
+[script] t=2.610s serial-file (1266 bytes)
+I (2784) lume-engine: engine recv RELOAD -> recycle runtime
+I (2786) lume-render-out: transition: snapshot taken 480x480 (460800 bytes)
+I (2787) lume-render-out: transition: overlay created (480x480) snapshot
+I (2788) lume-render-out: transition: covered (snapshot ready)
+I (2797) lume-engine: runtime up; eval app '<embedded-demo>' (46310 bytes)
+I (2814) lume-engine: eval '<lume-static-layer>' 1571 us (source)
+I (3023) lume-engine: js: LAUNCHER GRID READY
+I (3023) lume-engine: eval '<lume-app>' 208700 us (source)
+RELOAD OK 46310
+I (3031) lume-engine: app eval ok; entering event loop
+I (3038) lume-perf: alloc.net=671136 alloc.live=243
+I (3056) lume-perf: M3 frame_us=22374 flush_us=23297 raster_us=19167 overlap_us=17567 dma_n=24 px=230400 dt_us=1124284 trans_alpha=255
+I (3080) lume-perf: M3 frame_us=23321 flush_us=23329 raster_us=11988 overlap_us=11988 dma_n=24 px=230400 dt_us=23332 trans_alpha=228
+I (3103) lume-perf: M3 frame_us=23314 flush_us=23328 raster_us=11995 overlap_us=11995 dma_n=24 px=230400 dt_us=23325 trans_alpha=198
+I (3126) lume-perf: M3 frame_us=23320 flush_us=23331 raster_us=12013 overlap_us=12013 dma_n=24 px=230400 dt_us=23331 trans_alpha=168
+I (3150) lume-perf: M3 frame_us=23322 flush_us=23330 raster_us=12007 overlap_us=12007 dma_n=24 px=230400 dt_us=23333 trans_alpha=138
+I (3173) lume-perf: M3 frame_us=23316 flush_us=23331 raster_us=11987 overlap_us=11987 dma_n=24 px=230400 dt_us=23328 trans_alpha=108
+I (3196) lume-perf: M3 frame_us=23320 flush_us=23331 raster_us=12025 overlap_us=12025 dma_n=24 px=230400 dt_us=23331 trans_alpha=79
+I (3220) lume-perf: M3 frame_us=23320 flush_us=23329 raster_us=11996 overlap_us=11996 dma_n=24 px=230400 dt_us=23332 trans_alpha=49
+I (3243) lume-perf: M3 frame_us=23315 flush_us=23331 raster_us=11994 overlap_us=11994 dma_n=24 px=230400 dt_us=23327 trans_alpha=19
+I (3263) lume-render-out: transition: revealed (overlay removed, frames=9, mode=snapshot)
+I (3264) lume-render-out: transition: snapshot buffer released
+I (3267) lume-perf: M3 frame_us=24676 flush_us=23327 raster_us=6271 overlap_us=6271 dma_n=24 px=230400 dt_us=24688 trans_alpha=0
+I (3733) lume-perf: fps=10 flush=240 tx=260 psram_largest=3735552 psram_free=4388716 psram_min_free=3823724 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=2088 js_heap=461896 js_heap_hwm=461896
+I (3735) lume-perf: render n=10 avg_us=12144 max_us=19167
+I (3736) lume-perf: flush n=10 avg_us=23326 max_us=23331
+I (3736) lume-perf: drain n=122 avg_us=2308 max_us=44270
+I (3737) lume-perf: eval n=2 avg_us=105135 max_us=208700
+I (3737) lume-perf: gc n=3 avg_us=1800 max_us=3677
+I (4046) lume-perf: alloc.net=671136 alloc.live=243
+I (4733) lume-perf: fps=0 flush=0 tx=0 psram_largest=3735552 psram_free=4388716 psram_min_free=3823724 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=2088 js_heap=461896 js_heap_hwm=461896
+I (4735) lume-perf: render n=0 avg_us=0 max_us=0
+I (4735) lume-perf: flush n=0 avg_us=0 max_us=0
+I (4736) lume-perf: drain n=40 avg_us=1 max_us=2
+I (4736) lume-perf: eval n=0 avg_us=0 max_us=0
+I (4737) lume-perf: gc n=0 avg_us=0 max_us=0
+I (5054) lume-perf: alloc.net=671136 alloc.live=243
+I (5733) lume-perf: fps=0 flush=0 tx=0 psram_largest=3735552 psram_free=4388716 psram_min_free=3823724 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=2088 js_heap=461896 js_heap_hwm=461896
+I (5735) lume-perf: render n=0 avg_us=0 max_us=0
+I (5735) lume-perf: flush n=0 avg_us=0 max_us=0
+I (5736) lume-perf: drain n=40 avg_us=1 max_us=2
+I (5736) lume-perf: eval n=0 avg_us=0 max_us=0
+I (5737) lume-perf: gc n=0 avg_us=0 max_us=0
+I (6062) lume-perf: alloc.net=671136 alloc.live=243
+I (6733) lume-perf: fps=0 flush=0 tx=0 psram_largest=3735552 psram_free=4388716 psram_min_free=3823724 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=2088 js_heap=461896 js_heap_hwm=461896
+I (6735) lume-perf: render n=0 avg_us=0 max_us=0
+I (6735) lume-perf: flush n=0 avg_us=0 max_us=0
+I (6736) lume-perf: drain n=40 avg_us=1 max_us=1
+I (6736) lume-perf: eval n=0 avg_us=0 max_us=0
+I (6737) lume-perf: gc n=0 avg_us=0 max_us=0
+I (7070) lume-perf: alloc.net=671136 alloc.live=243
+I (7733) lume-perf: fps=0 flush=0 tx=0 psram_largest=3735552 psram_free=4388716 psram_min_free=3823724 dma_largest=32768 dma_min_free=65972 lvgl_stack_words=3712 engine_stack_words=2088 js_heap=461896 js_heap_hwm=461896
+I (7735) lume-perf: render n=0 avg_us=0 max_us=0
+I (7735) lume-perf: flush n=0 avg_us=0 max_us=0
+I (7736) lume-perf: drain n=40 avg_us=1 max_us=2
+I (7736) lume-perf: eval n=0 avg_us=0 max_us=0
+I (7737) lume-perf: gc n=0 avg_us=0 max_us=0
+I (8078) lume-perf: alloc.net=671136 alloc.live=243
+
+[emu] stop: Halted — core0 109811938 + core1 121953812 insns in 34.1s wall = 6.8 Minsn/s; emulated 8.000s (1920000000 cycles); 456197 exceptions, 27039 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int2          2  sources [59]
+  core0 int3       1861  sources [79]
+  core0 int5       7870  sources [57]
+  core0 int9        379  sources [42]
+  core0 int12       315  sources []
+  core0 int13      8092  sources [96]
+  core1 int0        604  sources [80]
+  core1 int1       7916  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 40182 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 21057 built (0 cache flushes) core0, 41257 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote artifacts/r298/after-spi2timing/launcher_grid/tft.png

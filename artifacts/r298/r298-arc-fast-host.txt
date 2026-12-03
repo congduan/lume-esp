@@ -1,0 +1,4 @@
+PASS speedometer 3x320px arcs bit-exact (full + 20-row sliced)
+PASS 672 exhaustive arc/ring/slice bit-exact cases (0 diffs)
+BENCH host 6x320px speedometer arcs: ref=0.495 ms -> fast=0.232 ms (2.13x faster, -53.1%, bit-exact)
+ALL R298 ARC FAST HOST TESTS PASSED
