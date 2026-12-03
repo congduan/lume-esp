@@ -74,6 +74,13 @@ _Static_assert(LUME_OP_CANVAS_PATH_DRAW == 13 && LUME_OP_FIRSTFRAME == 14 &&
 _Static_assert(LUME_OP_CANVAS_SPRITE_DEFINE == 18 && LUME_OP_CANVAS_SPRITE_DRAW == 19,
                "r81 canvas sprite op ids (appended at tail)");
 _Static_assert(LUME_CANVAS_SPRITES == 8, "sprite slot count mirrors the JS 1..8 API");
+/* r298: retained static canvas sub-layer op appended at tail (20); 0..19 unchanged. */
+_Static_assert(LUME_OP_CANVAS_LAYER_FREEZE == 20 &&
+               LUME_CANVAS_LAYER_OP_FREEZE == 0 &&
+               LUME_CANVAS_LAYER_OP_RESTORE == 1 &&
+               LUME_CANVAS_LAYER_OP_INVALIDATE == 2 &&
+               LUME_CANVAS_STATIC_BUDGET == 480u * 480u * 2u,
+               "r298 canvas static layer wire ids (appended at tail)");
 
 /* r43b: the "LUMB" frame variant and the 16-byte "LQBC" payload header must
  * stay in lockstep with tools/lume/protocol.js and lume_frame.c. */
