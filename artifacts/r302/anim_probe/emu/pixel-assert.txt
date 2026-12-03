@@ -1,0 +1,5 @@
+size (480, 480)
+center pixel (32, 165, 139)
+expected rgb565 0x2531
+expected 565->888 expansion (32, 164, 136) tolerance 4
+PASS final bg animation frame matches target colour (565 quantisation +/-4)

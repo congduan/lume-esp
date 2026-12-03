@@ -1,0 +1,4 @@
+counter size (480, 480) (480, 480) diff_px 0
+dashboard size (480, 480) (480, 480) diff_px 0
+watchface size (480, 480) (480, 480) diff_px 0
+launcher_grid size (480, 480) (480, 480) diff_px 0

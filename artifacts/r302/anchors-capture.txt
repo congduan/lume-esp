@@ -1,0 +1,28 @@
+=== counter ===
+I (2666) lume-engine: engine recv RELOAD -> recycle runtime
+I (2683) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (2717) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 97223891 + core1 64330083 insns in 4.4s wall = 36.7 Minsn/s; emulated 8.000s (1920000000 cycles); 287718 exceptions, 27540 interrupts
+TFT: artifacts/r302/anchors/counter/tft.png
+serial: artifacts/r302/anchors/counter/serial.log
+=== dashboard ===
+I (2774) lume-engine: engine recv RELOAD -> recycle runtime
+I (2790) lume-engine: runtime up; eval app '<embedded-demo>' (42604 bytes)
+I (2988) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 122883821 + core1 118087421 insns in 6.6s wall = 36.8 Minsn/s; emulated 8.000s (1920000000 cycles); 474891 exceptions, 31685 interrupts
+TFT: artifacts/r302/anchors/dashboard/tft.png
+serial: artifacts/r302/anchors/dashboard/serial.log
+=== watchface ===
+I (2698) lume-engine: engine recv RELOAD -> recycle runtime
+I (2715) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (2901) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 235470086 + core1 120086768 insns in 9.5s wall = 37.4 Minsn/s; emulated 8.000s (1920000000 cycles); 402819 exceptions, 29692 interrupts
+TFT: artifacts/r302/anchors/watchface/tft.png
+serial: artifacts/r302/anchors/watchface/serial.log
+=== launcher_grid ===
+I (2785) lume-engine: engine recv RELOAD -> recycle runtime
+I (2802) lume-engine: runtime up; eval app '<embedded-demo>' (46310 bytes)
+I (3036) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 118749564 + core1 121467906 insns in 6.4s wall = 37.2 Minsn/s; emulated 8.000s (1920000000 cycles); 462860 exceptions, 28135 interrupts
+TFT: artifacts/r302/anchors/launcher_grid/tft.png
+serial: artifacts/r302/anchors/launcher_grid/serial.log
