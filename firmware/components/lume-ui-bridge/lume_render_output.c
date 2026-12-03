@@ -20,6 +20,7 @@
 #include "lume_perf.h"
 #include "lume_pins.h"
 #include "lume_render_suppress.h"
+#include "lume_render_anim.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -87,6 +88,8 @@ typedef struct {
     uint16_t *image;
     int32_t image_w, image_h;
     uint8_t image_alpha;
+    uint8_t opacity;
+    uint8_t opacity_render; /* opt-in: enabled by explicit opacity animation */
 } out_node_t;
 
 typedef struct {
@@ -130,6 +133,9 @@ static lume_hit_pointer_t s_ptr;
 static lume_press_sink_fn s_press;
 static lume_gesture_sink_fn s_gesture;
 static lume_scroll_sink_fn s_scroll;
+static lume_anim_sink_fn s_anim_sink;
+static lume_render_anim_table_t s_anims;
+static bool s_anim_applying;
 static int (*s_read_point)(lume_render_point_t *);
 static void (*s_flush)(const uint16_t *, int32_t, int32_t, int32_t, int32_t, int32_t);
 static lume_render_blend_flush_fn s_blend_flush;
@@ -638,6 +644,7 @@ static void image_release(uint16_t id)
 void lume_render_output_init(void)
 {
     lume_render_suppress_init(&s_commit_suppress);
+    lume_render_anim_init(&s_anims);
     if (s_pool != NULL) return;
     (void)lume_raster_blit;  /* header-only helper used by lume_render.c */
     s_heap_before = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
@@ -799,6 +806,10 @@ static void apply_attr(const lume_ui_msg_t *m)
     out_node_t *o = &s_pool->nodes[id];
     lume_layout_node_t *n = &o->node;
     int32_t v = m->value;
+    if (!s_anim_applying && (m->attr == LUME_ATTR_X || m->attr == LUME_ATTR_Y ||
+        m->attr == LUME_ATTR_WIDTH || m->attr == LUME_ATTR_HEIGHT ||
+        m->attr == LUME_ATTR_OPACITY))
+        lume_render_anim_cancel(&s_anims, id, m->attr);
     switch (m->attr) {
         case LUME_ATTR_TEXT:
             set_text(id, m->text_heap ? m->text_heap : m->text, m->text_len);
@@ -1015,6 +1026,13 @@ static void apply_attr(const lume_ui_msg_t *m)
             s_layout_dirty = true;
             break;
         case LUME_ATTR_SCROLL_Y: n->scroll_y = v; s_pool->node_dirty[id] = 1; s_layout_dirty = true; s_dirty = s_hit_dirty = true; break;
+        case LUME_ATTR_OPACITY: {
+            uint8_t opa = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            if (o->opacity == opa) break;
+            o->opacity = opa;
+            s_pool->node_dirty[id] = 1; s_dirty = true;
+            break;
+        }
         default:
             /* Border colour, opacity and animation-related attrs are accepted
              * but do not affect the current raster; see KNOWN-SIMPLIFICATIONS. */
@@ -1022,11 +1040,81 @@ static void apply_attr(const lume_ui_msg_t *m)
     }
 }
 
+static int32_t anim_current_value(uint16_t id, uint8_t attr)
+{
+    const out_node_t *o = &s_pool->nodes[id];
+    const lume_layout_node_t *n = &o->node;
+    switch (attr) {
+        case LUME_ATTR_X: return n->x;
+        case LUME_ATTR_Y: return n->y;
+        case LUME_ATTR_WIDTH:
+            return n->w_mode == LUME_SIZE_PX ? n->w_val :
+                   s_pool->prev_rect[id].w;
+        case LUME_ATTR_HEIGHT:
+            return n->h_mode == LUME_SIZE_PX ? n->h_val :
+                   s_pool->prev_rect[id].h;
+        case LUME_ATTR_OPACITY: return o->opacity;
+        default: return 0;
+    }
+}
+
+static void apply_animate(const lume_ui_msg_t *m)
+{
+    uint16_t id = m->node_id;
+    if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present ||
+        m->duration_ms == 0 || m->easing > LUME_EASE_IN_OUT ||
+        (m->attr != LUME_ATTR_X && m->attr != LUME_ATTR_Y &&
+         m->attr != LUME_ATTR_WIDTH && m->attr != LUME_ATTR_HEIGHT &&
+         m->attr != LUME_ATTR_OPACITY)) return;
+    int64_t now_us = esp_timer_get_time();
+    int32_t from = m->from;
+    if (!m->has_from && !lume_render_anim_sample(&s_anims, id, m->attr,
+                                                   now_us, &from))
+        from = anim_current_value(id, m->attr);
+    if (!lume_render_anim_start(&s_anims, id, m->attr, from, m->to,
+                                m->duration_ms, m->easing, m->token,
+                                now_us, 0u)) {
+        ESP_LOGW(TAG, "animation table full; node=%u attr=%u", id, m->attr);
+        return;
+    }
+    if (m->attr == LUME_ATTR_OPACITY) s_pool->nodes[id].opacity_render = 1u;
+    lume_ui_msg_t set = {0};
+    set.node_id = id;
+    set.attr = m->attr;
+    set.value = from;
+    s_anim_applying = true;
+    apply_attr(&set);
+    s_anim_applying = false;
+}
+
+static void anim_step(int64_t now_us)
+{
+    if (!lume_render_anim_has_active(&s_anims)) return;
+    lume_render_anim_update_t updates[LUME_RENDER_ANIM_MAX];
+    uint32_t tokens[LUME_RENDER_ANIM_MAX];
+    size_t token_count = 0;
+    size_t count = lume_render_anim_step(&s_anims, now_us, updates,
+                                         LUME_RENDER_ANIM_MAX, tokens,
+                                         LUME_RENDER_ANIM_MAX, &token_count);
+    s_anim_applying = true;
+    for (size_t i = 0; i < count; i++) {
+        lume_ui_msg_t set = {0};
+        set.node_id = updates[i].node_id;
+        set.attr = updates[i].attr;
+        set.value = updates[i].value;
+        apply_attr(&set);
+    }
+    s_anim_applying = false;
+    for (size_t i = 0; i < token_count; i++)
+        if (s_anim_sink) s_anim_sink(tokens[i]);
+}
+
 static void apply_create(const lume_ui_msg_t *m)
 {
     uint16_t id = m->node_id;
     if (id == 0 || id >= LUME_MAX_NODES) return;
     out_node_t *o = &s_pool->nodes[id];
+    lume_render_anim_cancel_node(&s_anims, id);
     if (s_pool->prev_visible[id]) {
         damage_add_dirty(&s_pending_damage, &s_pool->prev_bbox[id]);
         s_pool->prev_visible[id] = 0;
@@ -1041,6 +1129,7 @@ static void apply_create(const lume_ui_msg_t *m)
     o->present = 1;
     o->parent = (uint8_t)m->parent_id;
     o->fg = OUT_WHITE;
+    o->opacity = 255;
     o->arc_start = 135;
     o->arc_end = 45;
     o->arc_width = 8;
@@ -1075,6 +1164,7 @@ static void apply_create(const lume_ui_msg_t *m)
 static void apply_remove(uint16_t id)
 {
     if (id == 0 || id >= LUME_MAX_NODES || !s_pool->nodes[id].present) return;
+    lume_render_anim_cancel_node(&s_anims, id);
     if (s_pool->prev_visible[id]) {
         damage_add_dirty(&s_pending_damage, &s_pool->prev_bbox[id]);
         s_pool->prev_visible[id] = 0;
@@ -1111,6 +1201,7 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
     if (s_pool == NULL || m == NULL) return false;
     switch (m->op) {
         case LUME_OP_RESET:
+            lume_render_anim_reset(&s_anims);
             lume_render_suppress_begin(&s_commit_suppress, esp_timer_get_time());
             for (int i = 1; i < LUME_MAX_NODES; i++) {
                 canvas_release((uint16_t)i);  /* canvas + retained sprites */
@@ -1132,6 +1223,10 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
             break;
         case LUME_OP_CREATE: apply_create(m); break;
         case LUME_OP_SET_ATTR: apply_attr(m); break;
+        case LUME_OP_ANIMATE: apply_animate(m); break;
+        case LUME_OP_ANIMATE_CANCEL:
+            (void)lume_render_anim_cancel(&s_anims, m->node_id, m->attr);
+            break;
         case LUME_OP_REMOVE: apply_remove(m->node_id); break;
         case LUME_OP_SET_PRESS:
             if (m->node_id > 0 && m->node_id < LUME_MAX_NODES) {
@@ -1441,12 +1536,14 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
 
 /* ---------------- draw-list expansion ---------------- */
 
-static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radius)
+static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radius,
+                      uint8_t opacity)
 {
     lume_draw_cmd_t c = {0};
     c.kind = radius > 0 ? LUME_DRAW_ROUNDED_RECT : LUME_RKIND_RECT;
     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
     c.radius = radius; c.color = color;
+    c.opacity = opacity == 255 ? 0u : (uint16_t)(opacity * 256u / 255u + 1u);
     if (lume_render_push(&s_list, c) != 0)
         ESP_LOGW(TAG, "draw list full (%u cmds)", OUT_CMDS);
 }
@@ -1470,12 +1567,15 @@ static void expand(const lume_damage_bands_t *bands)
             }
         }
         const char *utf8 = o->node.utf8;
+        uint8_t node_opacity = o->opacity_render ? o->opacity : 255u;
+        uint16_t opacity = node_opacity == 255 ? 0u :
+                           (uint16_t)(node_opacity * 256u / 255u + 1u);
         switch (n->kind) {
             case LUME_LAYOUT_NODE_VIEW:
-                if (o->has_bg) push_rect(r, o->bg, o->radius);
+                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity);
                 break;
             case LUME_LAYOUT_NODE_TEXT: {
-                if (o->has_bg) push_rect(r, o->bg, o->radius);
+                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity);
                 int32_t il = n->pad_left + n->border_width;
                 int32_t ir = n->pad_right + n->border_width;
                 int32_t it = n->pad_top + n->border_width;
@@ -1489,12 +1589,14 @@ static void expand(const lume_damage_bands_t *bands)
                     c.color = o->fg; c.font = n->font ? n->font : lume_font_for_size(14);
                     c.utf8 = utf8; c.text_mode = n->text_mode;
                     c.text_align = (lume_render_text_align_t)o->text_align;
+                    c.opacity = opacity;
                     lume_render_push(&s_list, c);
                 }
                 break;
             }
             case LUME_LAYOUT_NODE_BUTTON:
-                push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius);
+                push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius,
+                          node_opacity);
                 if (utf8) {
                     const lume_font_t *f = n->font ? n->font : lume_font_for_size(14);
                     int32_t lh = f->line_height;
@@ -1506,6 +1608,7 @@ static void expand(const lume_damage_bands_t *bands)
                     c.color = o->fg; c.font = f;
                     c.utf8 = utf8; c.text_align = LUME_TEXT_CENTER;
                     c.text_mode = LUME_TEXT_CLIP;
+                    c.opacity = opacity;
                     lume_render_push(&s_list, c);
                 }
                 break;
@@ -1520,6 +1623,7 @@ static void expand(const lume_damage_bands_t *bands)
                 track.h = o->arc_width;
                 track.from_deg = o->arc_start; track.to_deg = o->arc_end;
                 track.color = o->arc_track;
+                track.opacity = opacity;
                 lume_render_push(&s_list, track);
                 if (o->arc_value > 0) {
                     lume_draw_cmd_t value = track;
@@ -1540,12 +1644,13 @@ static void expand(const lume_damage_bands_t *bands)
                     c.kind = LUME_DRAW_IMAGE;
                     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
                     c.pixels = o->canvas; c.src_w = o->canvas_w; c.src_h = o->canvas_h;
+                    c.opacity = opacity;
                     size_t idx = s_list.count;
                     if (lume_render_push(&s_list, c) == 0 && idx < OUT_CMDS) {
                         /* r298: direct-canvas slice flush is opt-in for canvases
                          * that froze a static sub-layer (zero change for other apps). */
                         s_pool->cmd_direct_canvas[idx] =
-                            (o->static_layer && o->static_layer->valid &&
+                            (opacity == 0u && o->static_layer && o->static_layer->valid &&
                              r->x == 0 && r->y == 0 &&
                              o->canvas_w == OUT_FRAME_W && o->canvas_h == OUT_FRAME_H)
                             ? 1u : 0u;
@@ -1558,6 +1663,7 @@ static void expand(const lume_damage_bands_t *bands)
                     c.kind = LUME_DRAW_IMAGE;
                     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
                     c.pixels = o->image; c.src_w = o->image_w; c.src_h = o->image_h;
+                    c.opacity = opacity;
                     /* RGB565A8: colour plane then w*h byte A8 plane. */
                     c.alpha_pixels = o->image_alpha
                         ? (const uint8_t *)(o->image + (size_t)o->image_w * o->image_h)
@@ -1687,7 +1793,8 @@ static int render_prepare_scene(void)
                     uint16_t idj = (uint16_t)(nj->node_id > 0 ? nj->node_id : 0);
                     if (idj == 0 || idj >= LUME_MAX_NODES) continue;
                     const out_node_t *oj = &s_pool->nodes[idj];
-                    if (!oj->present || (nj->flags & LUME_LAYOUT_F_HIDDEN) ||
+                    if (!oj->present || (oj->opacity_render && oj->opacity != 255) ||
+                        (nj->flags & LUME_LAYOUT_F_HIDDEN) ||
                         rj->w <= 0 || rj->h <= 0) {
                         continue;
                     }
@@ -2180,6 +2287,7 @@ void lume_render_output_commit(void)
         (void)lume_trans_on_firstframe(&s_trans, now_us);
 #endif
     }
+    anim_step(now_us);
 
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
     if (lume_trans_is_active(&s_trans)) {
@@ -2303,7 +2411,10 @@ void lume_render_output_commit(void)
 
     if (!s_dirty) return;
     if (!s_force_commit && s_last_commit_us != 0 &&
-        (now_us - s_last_commit_us) < (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL) {
+        (now_us - s_last_commit_us) <
+          (int64_t)(lume_render_anim_has_active(&s_anims)
+                    ? CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS
+                    : CONFIG_LUME_REFRESH_PERIOD_MS) * 1000LL) {
         return;
     }
     s_dirty = false;
@@ -2403,6 +2514,12 @@ uint32_t lume_render_output_next_wait_ms(void)
     uint32_t suppress_wait = lume_render_suppress_wait_ms(&s_commit_suppress,
                                                             esp_timer_get_time());
     if (suppress_wait != UINT32_MAX) return suppress_wait;
+    if (lume_render_anim_has_active(&s_anims)) {
+        int64_t elapsed = esp_timer_get_time() - s_last_commit_us;
+        int64_t period = (int64_t)CONFIG_LUME_RENDER_TRANSITION_PERIOD_MS * 1000LL;
+        if (s_last_commit_us == 0 || elapsed >= period) return 0;
+        return (uint32_t)((period - elapsed + 999LL) / 1000LL);
+    }
 #if !CONFIG_LUME_APP_TRANSITION_DISABLE
     if (lume_trans_is_animating(&s_trans)) {
         if (s_force_commit || s_last_commit_us == 0) return 0;
@@ -2468,6 +2585,11 @@ void lume_render_output_set_sinks(lume_press_sink_fn press,
     s_press = press;
     s_gesture = gesture;
     s_scroll = scroll;
+}
+
+void lume_render_output_set_anim_sink(lume_anim_sink_fn fn)
+{
+    s_anim_sink = fn;
 }
 
 void lume_render_output_set_transition_sink(lume_transition_sink_fn fn)
