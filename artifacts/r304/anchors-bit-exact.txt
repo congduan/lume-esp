@@ -1,0 +1,5 @@
+=== four anchors: post-fix r304 ON vs r302/r303 ON (bit-exact gate) ===
+counter          vs_r302=0/230400 vs_r303=0/230400 BIT_EXACT=True
+dashboard        vs_r302=0/230400 vs_r303=0/230400 BIT_EXACT=True
+watchface        vs_r302=0/230400 vs_r303=0/230400 BIT_EXACT=True
+launcher_grid    vs_r302=0/230400 vs_r303=0/230400 BIT_EXACT=True

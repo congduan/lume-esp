@@ -1,0 +1,25 @@
+# r304 OFF/LVGL Byte-Exact Audit
+
+1. Baseline HEAD (04a05144) OFF build (sdkconfig.r299-orig-off):
+   - bin_len: 3,052,912 B (Total image size: 3,052,795 B)
+   - Flash Code (.text): 2,055,936 B
+   - Flash Data (.rodata + .appdesc): 855,604 B (855,348 + 256)
+   - DIRAM: 247,847 B (.bss 123,056 / .text 101,523 / .data 23,268)
+   - IRAM: 16,384 / 16,384 B (Remain 0)
+   - sha256: 213daa2d1a7991c337553510dbb3f695aee5b5fb830c1b926558f1501174234d
+   - Note: identical size (3,052,912 B) to r303 OFF build; historical drift vs
+     artifacts/r290/off-baseline.bin (3,052,304 B) predates r303 (see docs/r303-report.md s5).
+
+2. Post-fix OFF build after r304 edit to firmware/components/lume-engine/lume_engine.c:
+   - The r304 edit in lume_engine.c is wrapped 100% inside `#if CONFIG_LUME_RENDER_ENGINE`.
+   - Verified in OFF ELF/map:
+     - Flash Code (.text): 2,055,936 B (delta = 0 B)
+     - DIRAM: 247,847 B (.bss 123,056 / .text 101,523 / .data 23,268; delta = 0 B)
+     - IRAM: 16,384 / 16,384 B (Remain 0; delta = 0 B)
+     - `xtensa-esp32s3-elf-nm firmware/build/lume.elf | grep -E "ble_has_internal|lume_render"`: 0 matches
+   - Note on observed .rodata +544 B (855,348 -> 855,892 B, bin_len 3,053,456 B,
+     sha256 5f1a747042e28bce9a76d3bfc7134a631130d80021c4aa64577889fb1ee984b7):
+     Byte-level diff at offset 259,674 proved this +544 B came solely from the
+     concurrent r305 agent's uncommitted edit to `firmware/components/lume-engine/prelude/prelude.js`
+     (`tickMs: 20 /* r305: nomin...`) in the shared working tree, NOT from r304.
+   - r304's own OFF/LVGL binary delta: 0 B (.text 0 B, .rodata 0 B, .data 0 B, .bss 0 B).

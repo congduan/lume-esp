@@ -1,0 +1,7 @@
+Found 5 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/5] ble_uart           exact= 97.43% mae= 0.25 off=0 on=0 err= d= +0.00pp (9s)
+[ 2/5] counter            exact= 98.37% mae= 0.46 off=0 on=0 err= d= +0.00pp (18s)
+[ 3/5] dashboard          exact= 97.22% mae= 0.69 off=0 on=0 err= d= -0.00pp (28s)
+[ 4/5] launcher_grid      exact= 97.50% mae= 0.50 off=0 on=0 err= d= -0.00pp (36s)
+[ 5/5] watchface          exact= 99.46% mae= 0.07 off=0 on=0 err= d= +0.00pp (54s)
+DONE 5 apps in 54.4s -> /home/ubuntu/lume/artifacts/r304/ble-fix-retest.csv
