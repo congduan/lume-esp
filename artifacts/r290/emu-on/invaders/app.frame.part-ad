@@ -1,1 +1,0 @@
-e.on(B,"panstart",Qe);lume.gesture.on(B,"pan",Qe);lume.gesture.on(B,"tap",_n);lume.gesture.on(B,"swipe",wn);lume.app.onPause(re);lume.app.onResume(Y);var L=null,Re=Pe(1);Ie();j("WAVE1 alive="+v.aliveCount+" score=0");Y();})();

@@ -1,1 +1,0 @@
-sture.on(B,"panstart",function(e){d(e.x)});lume.gesture.on(B,"pan",function(e){d(e.x)});function L(e){if(r.over){r=C(),M.set(0),k.set(3),w.set(1),m.set("DRAG PADDLE");for(var t=0;t<s.length;t++)lume.setAttr(s[t],5,1);D()}else d(e.x)}lume.gesture.on(f,"tap",L);lume.gesture.on(B,"tap",L);lume.app.onPause(S);lume.app.onResume(D);D();})();
