@@ -2971,10 +2971,40 @@ done:
  * status() returns an OBJECT on success and a negative NUMBER on failure;
  * read() returns a STRING, null for an empty rx queue, or a negative NUMBER.
  * init/start/stop/write return the int status directly. */
+#if CONFIG_LUME_RENDER_ENGINE
+/* r304: ESP32-S3 libbtdm_app.a can deadlock Core 0 inside btdm_controller_init
+ * when internal 8-bit SRAM is in the ~20 KiB mid-init OOM zone (after WiFi +
+ * ON display DMA/stripe buffers). Require enough internal SRAM headroom before
+ * the first nimble_port_init() so callers get a clean LUME_BLE_ERR_DRIVER (-2)
+ * instead of hanging Core 0. Already-initialized stacks bypass this check. */
+#ifndef CONFIG_LUME_BLE_MIN_INTERNAL_RAM
+#define CONFIG_LUME_BLE_MIN_INTERNAL_RAM (65536u)
+#endif
+static bool ble_has_internal_headroom(void)
+{
+    lume_ble_status_t st;
+    if (lume_ble_status(&st) == LUME_BLE_OK) {
+        return true;
+    }
+    size_t free_int = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (free_int < (size_t)CONFIG_LUME_BLE_MIN_INTERNAL_RAM) {
+        ESP_LOGW(TAG, "ble init skipped: internal SRAM %u B < %u B required",
+                 (unsigned)free_int, (unsigned)CONFIG_LUME_BLE_MIN_INTERNAL_RAM);
+        return false;
+    }
+    return true;
+}
+#endif
+
 static JSValue js_ble_init(JSContext *ctx, JSValueConst this_val,
                            int argc, JSValueConst *argv)
 {
     (void)this_val; (void)argc; (void)argv;
+#if CONFIG_LUME_RENDER_ENGINE
+    if (!ble_has_internal_headroom()) {
+        return JS_NewInt32(ctx, LUME_BLE_ERR_DRIVER);
+    }
+#endif
     return JS_NewInt32(ctx, lume_ble_init());
 }
 
@@ -2984,6 +3014,11 @@ static JSValue js_ble_start(JSContext *ctx, JSValueConst this_val,
     (void)this_val;
     /* name is optional; NULL keeps the current/default name ("Lume"). */
     if (argc < 1 || JS_IsUndefined(argv[0]) || JS_IsNull(argv[0])) {
+#if CONFIG_LUME_RENDER_ENGINE
+        if (!ble_has_internal_headroom()) {
+            return JS_NewInt32(ctx, LUME_BLE_ERR_DRIVER);
+        }
+#endif
         return JS_NewInt32(ctx, lume_ble_start(NULL, 0));
     }
     size_t len = 0;
@@ -2991,6 +3026,16 @@ static JSValue js_ble_start(JSContext *ctx, JSValueConst this_val,
     if (name == NULL) {
         return JS_EXCEPTION;
     }
+#if CONFIG_LUME_RENDER_ENGINE
+    if (len == 0 || len > LUME_BLE_NAME_MAX || memchr(name, '\0', len) != NULL) {
+        JS_FreeCString(ctx, name);
+        return JS_NewInt32(ctx, LUME_BLE_ERR_ARG);
+    }
+    if (!ble_has_internal_headroom()) {
+        JS_FreeCString(ctx, name);
+        return JS_NewInt32(ctx, LUME_BLE_ERR_DRIVER);
+    }
+#endif
     int r = lume_ble_start(name, len);
     JS_FreeCString(ctx, name);
     return JS_NewInt32(ctx, r);
