@@ -1,0 +1,59 @@
+bundle /home/ubuntu/lume/examples/counter: source 2249 bytes; payload 2249 bytes; frame 2261 bytes (source)
+EMU counter: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/dashboard: source 42604 bytes; payload 42604 bytes; frame 42616 bytes (source)
+EMU dashboard: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/watchface: source 13542 bytes; payload 13542 bytes; frame 13554 bytes (source)
+EMU watchface: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/launcher_grid: source 46310 bytes; payload 46310 bytes; frame 46322 bytes (source)
+EMU launcher_grid: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/mobile_motion: source 17026 bytes; payload 17026 bytes; frame 17038 bytes (source)
+EMU mobile_motion: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/gestures: source 2413 bytes; payload 2413 bytes; frame 2425 bytes (source)
+EMU gestures: png=691798B eval_ok=2 errs=0
+bundle /home/ubuntu/lume/examples/settings: source 69667 bytes; payload 69667 bytes; frame 69679 bytes (source)
+EMU settings: png=691798B eval_ok=1 errs=0
+FAIL settings
+I (7751) lume-perf: flush n=2 avg_us=207 max_us=401
+I (7752) lume-perf: drain n=39 avg_us=1257 max_us=29886
+I (7753) lume-perf: eval n=0 avg_us=0 max_us=0
+I (7753) lume-perf: gc n=0 avg_us=0 max_us=0
+
+[emu] stop: Halted — core0 118968271 + core1 1317608091 insns in 41.3s wall = 34.8 Minsn/s; emulated 8.000s (1920000000 cycles); 525415 exceptions, 29717 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int2        390  sources [59]
+  core0 int3       3374  sources [79]
+  core0 int5       7865  sources [57]
+  core0 int9        275  sources [42]
+  core0 int12       516  sources []
+  core0 int13      8907  sources [96]
+  core1 int0        472  sources [80]
+  core1 int1       7918  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 40521 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 24988 built (0 cache flushes) core0, 81270 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /home/ubuntu/lume/artifacts/r305/emu-on/settings/tft.png
+bundle /home/ubuntu/lume/examples/settings: source 69667 bytes; payload 69667 bytes; frame 69679 bytes (source)
+EMU settings (12s): png=691798B eval_ok=1 errs=0
+FAIL settings
+I (11834) lume-perf: flush n=0 avg_us=0 max_us=0
+I (11835) lume-perf: drain n=40 avg_us=1 max_us=1
+I (11835) lume-perf: eval n=0 avg_us=0 max_us=0
+I (11836) lume-perf: gc n=0 avg_us=0 max_us=0
+
+[emu] stop: Halted — core0 136955071 + core1 2277599938 insns in 64.0s wall = 37.7 Minsn/s; emulated 12.000s (2880000000 cycles); 572417 exceptions, 41321 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int2        629  sources [59]
+  core0 int3       4344  sources [79]
+  core0 int5      11860  sources [57]
+  core0 int9        515  sources [42]
+  core0 int12       583  sources []
+  core0 int13     11000  sources [96]
+  core1 int0        472  sources [80]
+  core1 int1      11918  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 40521 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 27235 built (0 cache flushes) core0, 115128 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /home/ubuntu/lume/artifacts/r305/emu-on/settings/tft.png
+EMU keyboard_demo (8s): png=691798B eval_ok=2 errs=0

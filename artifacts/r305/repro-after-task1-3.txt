@@ -1,0 +1,6 @@
+PASS mobile_motion delayed move does not false-lock longpress / swallow pan -- controlY=90 beforeY=0 midY=90 dragging=true afterDrag=false
+PASS mobile_motion pointercancel dispatches cancelled UP and releases drag -- yBeforeCancel=-29 dragAfterCancel=false settledY=0
+PASS gestures swipeCard delayed moves still trigger swipe -- page 1/4 -> page 2/4
+PASS gestures swipeCard fast <20ms swipe still triggers swipe -- fast swipe fired
+PASS gestures longCard genuine 500ms stationary hold still triggers longpress -- longpress fired after 550ms real hold
+ALL 5 PLAYGROUND GESTURE CLOCK CHECKS PASSED

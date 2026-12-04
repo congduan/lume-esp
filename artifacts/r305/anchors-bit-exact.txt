@@ -1,0 +1,5 @@
+counter         vs_r303=0/230400 mae=0.0000 | vs_r302=0/230400 mae=0.0000
+dashboard       vs_r303=0/230400 mae=0.0000 | vs_r302=0/230400 mae=0.0000
+watchface       vs_r303=0/230400 mae=0.0000 | vs_r302=0/230400 mae=0.0000
+launcher_grid   vs_r303=0/230400 mae=0.0000 | vs_r302=0/230400 mae=0.0000
+ANCHORS_BIT_EXACT=True

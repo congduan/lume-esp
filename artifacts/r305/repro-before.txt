@@ -1,0 +1,6 @@
+FAIL mobile_motion delayed move does not false-lock longpress / swallow pan: pan swallowed after 460ms stall (controlY=90, beforeY=0, midY=0, dragging=false)
+FAIL mobile_motion pointercancel dispatches cancelled UP and releases drag: listDrag stuck true after pointercancel (yBefore=-29, dragAfterCancel=true, settledY=-29)
+FAIL gestures swipeCard delayed moves still trigger swipe: delayed swipe failed to advance page (text="Gesture lab r21 TAP count 0 SWIPE page 1/4 LONGPRESS hold me PAN dx 0 dy 0 last: ready")
+PASS gestures swipeCard fast <20ms swipe still triggers swipe -- fast swipe fired
+PASS gestures longCard genuine 500ms stationary hold still triggers longpress -- longpress fired after 550ms real hold
+TOTAL FAILURES: 3
