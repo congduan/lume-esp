@@ -1248,8 +1248,14 @@ var GESTURE = {
   longpressMs: 400,   /* LV_INDEV_DEF_LONG_PRESS_TIME    lv_indev.c:39 */
   panMinPx: 12,       /* > scroll_limit(10): a List-scroll first frame can't start a pan */
   swipeMinPx: 50,     /* LV_INDEV_DEF_GESTURE_LIMIT      lv_indev.c:46 */
-  swipeMinVel: 0.1    /* ~ LV_INDEV_DEF_GESTURE_MIN_VELOCITY 3px/33ms  lv_indev.c:49 */
+  swipeMinVel: 0.1,   /* ~ LV_INDEV_DEF_GESTURE_MIN_VELOCITY 3px/33ms  lv_indev.c:49 */
+  tickMs: 20          /* r305: nominal input tick; per-step velocity dt clamps at 2*tickMs */
 };
+function __gestureClampStepDt(stepDt) {
+  var cap = (GESTURE.tickMs > 0 ? GESTURE.tickMs : 20) * 2;
+  if (stepDt <= 0) return 0;
+  return stepDt > cap ? cap : stepDt;
+}
 function __gestureDirName(d) {
   if (d === 1) return 'left';    /* LV_DIR_LEFT   lv_area.h:79 */
   if (d === 2) return 'right';   /* LV_DIR_RIGHT  lv_area.h:80 */
@@ -1261,7 +1267,7 @@ function __gestureAxisDir(dx, dy) {
   return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
 }
 function __gestureNewState() {
-  return {down: false, sx: 0, sy: 0, st: 0, lx: 0, ly: 0, lt: 0, panning: false, consumed: false, dir: null};
+  return {down: false, sx: 0, sy: 0, st: 0, lx: 0, ly: 0, lt: 0, vdt: 0, panning: false, consumed: false, dir: null};
 }
 /* inp.kind 0=DOWN 1=MOVE 2=UP 3=SWIPEDIR; x/y absolute px, t=lv_tick_get ms,
  * dir=LVGL lv_dir bitmask (SWIPEDIR only), cancelled=1 when a List scroll won. */
@@ -1269,7 +1275,7 @@ function __gestureStep(s, inp) {
   var out = [], dx, dy, dt, dist, vel, dir;
   if (inp.kind === 0) {
     s.down = true; s.sx = inp.x; s.sy = inp.y; s.st = inp.t;
-    s.lx = inp.x; s.ly = inp.y; s.lt = inp.t;
+    s.lx = inp.x; s.ly = inp.y; s.lt = inp.t; s.vdt = 0;
     s.panning = false; s.consumed = false; s.dir = null;
     return out;
   }
@@ -1281,6 +1287,9 @@ function __gestureStep(s, inp) {
   dx = inp.x - s.sx; dy = inp.y - s.sy;
   var dragged = Math.abs(dx) > GESTURE.panMinPx || Math.abs(dy) > GESTURE.panMinPx;
   if (inp.kind === 1) {
+    /* r305: clamp per-step dt for swipe velocity only; raw wall-clock dt
+     * (inp.t - s.st) still governs longpress and coordinates stay exact. */
+    s.vdt += __gestureClampStepDt(inp.t - s.lt);
     s.lx = inp.x; s.ly = inp.y; s.lt = inp.t;
     /* LV_EVENT_PRESSING repeats even when stationary -> longpress fires while
      * down, but ONLY while the finger is essentially stationary: a slow drag
@@ -1299,6 +1308,7 @@ function __gestureStep(s, inp) {
   }
   if (inp.kind === 2) {
     dt = inp.t - s.st;
+    s.vdt += __gestureClampStepDt(inp.t - s.lt);
     /* Close a started pan stream even when a scroll stole the press. */
     if (s.panning) out.push({type: 'panend', x: inp.x, y: inp.y, dx: dx, dy: dy});
     if (!inp.cancelled) {
@@ -1310,7 +1320,7 @@ function __gestureStep(s, inp) {
       }
       if (!s.consumed) {
         dist = Math.sqrt(dx * dx + dy * dy);
-        vel = dt > 0 ? dist / dt : 0;
+        vel = s.vdt > 0 ? dist / s.vdt : 0;
         if (dt < GESTURE.tapMaxMs && dist < GESTURE.tapMovePx) {
           out.push({type: 'tap', x: inp.x, y: inp.y});
         } else if (dist >= GESTURE.swipeMinPx && vel >= GESTURE.swipeMinVel) {
@@ -1319,7 +1329,7 @@ function __gestureStep(s, inp) {
         }
       }
     }
-    s.down = false; s.panning = false; s.dir = null; s.consumed = false;
+    s.down = false; s.panning = false; s.dir = null; s.consumed = false; s.vdt = 0;
     return out;
   }
   return out;

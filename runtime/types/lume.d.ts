@@ -1459,6 +1459,7 @@ declare namespace lume.gesture {
   const tuning: {
     tapMovePx: number; tapMaxMs: number; longpressMs: number;
     panMinPx: number; swipeMinPx: number; swipeMinVel: number;
+    tickMs: number;
   };
 }
 
