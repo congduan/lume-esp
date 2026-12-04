@@ -83,10 +83,20 @@ bool lume_ota_fw_slot_allowed(const lume_otafw_slot_t *running,
     if (target->kind == running->kind || target->offset == running->offset) {
         return false;
     }
+    if (running->kind != LUME_OTAFW_SLOT_FACTORY &&
+        running->kind != LUME_OTAFW_SLOT_OTA_0 &&
+        running->kind != LUME_OTAFW_SLOT_OTA_1) {
+        return false;
+    }
     const char *want = target->kind == LUME_OTAFW_SLOT_OTA_0 ? "ota_0" : "ota_1";
     if (strncmp(target->label, want, sizeof(target->label)) != 0 ||
         target->offset < 0x10000u || target->size < LUME_OTAFW_MIN_SIZE ||
         target->offset > UINT32_MAX - target->size) {
+        return false;
+    }
+    if (running->size == 0 || running->offset > UINT32_MAX - running->size ||
+        (target->offset < running->offset + running->size &&
+         running->offset < target->offset + target->size)) {
         return false;
     }
     return true;

@@ -67,6 +67,8 @@ int main(void)
     m.next.kind=LUME_OTAFW_SLOT_OTA_0; strcpy(m.next.label,"ota_0");
     m.next.offset=m.running.offset;
     assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)<0);
+    m.next.offset=m.running.offset+0x10000;
+    assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)<0);
     m.next.offset=0x310000;
     assert(lume_ota_fw_begin(&s,true,m.next.size+1,sha,&why)<0);
     puts("FW02 factory/overlap/size protection: PASS");
