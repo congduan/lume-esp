@@ -94,12 +94,26 @@ ok('swipe speed gate: a 5s STATIONARY hold is a longpress, never a swipe', () =>
   const a = seq([D(10, 10, 0), U(10, 10, 5000)]);
   assert.deepStrictEqual(types(a), ['longpress']);
 });
+// Build a continuous tick-cadence drag (stepMs <= 2*tickMs) so per-step dt
+// clamping does not mistake a genuinely slow drag for stalled late events.
+function dragSeq(x0, x1, totalMs, stepMs) {
+  const n = Math.max(1, Math.round(totalMs / stepMs));
+  const out = [D(x0, 10, 0)];
+  for (let i = 1; i < n; i++) {
+    out.push(M(x0 + ((x1 - x0) * i) / n, 10, (totalMs * i) / n));
+  }
+  out.push(U(x1, 10, totalMs));
+  return out;
+}
 ok('r21-fix: a SLOW drag held past 400ms is pan, NEVER longpress (movement gate)', () => {
   // Codex review P1-2 regression: displacement must gate the longpress clock.
-  // 50px over 700ms -> mean vel 0.071 px/ms, below swipeMinVel: no swipe.
-  const a = seq([D(10, 10, 0), M(30, 10, 100), M(50, 10, 410), U(60, 10, 700)]);
-  assert.deepStrictEqual(types(a), ['panstart', 'pan', 'pan', 'panend'],
-    'a dragged press never morphs into longpress');
+  // 50px over 700ms at 35ms ticks -> mean vel 0.071 px/ms, below swipeMinVel: no swipe.
+  const a = seq(dragSeq(10, 60, 700, 35));
+  const t = types(a);
+  assert.strictEqual(t[0], 'panstart');
+  assert.strictEqual(t[t.length - 1], 'panend');
+  assert.strictEqual(t.indexOf('longpress'), -1, 'a dragged press never morphs into longpress');
+  assert.strictEqual(t.indexOf('swipe'), -1, '0.071 px/ms is below swipeMinVel');
 });
 ok('r21-fix: a slow drag that ends fast stays swipe-eligible (no longpress steal)', () => {
   // 110px dragged over 5000ms but released... use a drag completed quickly at UP:
@@ -107,15 +121,77 @@ ok('r21-fix: a slow drag that ends fast stays swipe-eligible (no longpress steal
   assert.strictEqual(types(a).indexOf('swipe') >= 0, true, 'swipe delivered');
 });
 ok('r21-fix: slow long drag (dist>=50px, vel<min) is neither longpress nor swipe', () => {
-  const a = seq([D(10, 10, 0), M(80, 10, 300), U(110, 10, 5000)]);
-  assert.deepStrictEqual(types(a), ['panstart', 'pan', 'panend'],
+  // Move past panMinPx early (10->80 over 300ms), then continue slowly to 110 at 5000ms.
+  const pts = [D(10, 10, 0)];
+  for (let t = 30; t <= 300; t += 30) pts.push(M(10 + (70 * t) / 300, 10, t));
+  for (let t = 340; t < 5000; t += 40) pts.push(M(80 + (30 * (t - 300)) / 4700, 10, t));
+  pts.push(U(110, 10, 5000));
+  const a = seq(pts);
+  const t = types(a);
+  assert.strictEqual(t[0], 'panstart');
+  assert.strictEqual(t[t.length - 1], 'panend');
+  assert.strictEqual(t.indexOf('longpress'), -1);
+  assert.strictEqual(t.indexOf('swipe'), -1,
     'drag -> pan stream only; 5s+100px at 0.02px/ms is too slow to swipe');
 });
 ok('swipeMinVel is a real, tunable gate (raise it -> slow drag stops swiping)', () => {
   run('lume.gesture.tuning.swipeMinVel = 1.0');
-  const a = seq([D(10, 10, 0), M(60, 10, 60), U(120, 10, 200)]);  // 110px/200ms = 0.55 px/ms
+  const a = seq(dragSeq(10, 120, 200, 40));  // 110px/200ms = 0.55 px/ms
   assert.strictEqual(types(a).indexOf('swipe'), -1);
   run('lume.gesture.tuning.swipeMinVel = 0.1');   // restore LVGL-default-ish
+});
+ok('r305: late-arriving MOVE sequence (stepDt=200ms, continuous coords) still triggers swipe', () => {
+  // Raw duration is 800ms for 60px -> raw vel 0.075 < 0.1, but each 200ms step
+  // clamps to 2*tickMs=40ms -> vdt=160ms -> vel=0.375 >= 0.1 -> swipe fires.
+  const a = seq([
+    D(10, 10, 0),
+    M(25, 10, 200),
+    M(40, 10, 400),
+    M(55, 10, 600),
+    U(70, 10, 800)
+  ]);
+  const sw = a.filter(e => e.type === 'swipe');
+  assert.strictEqual(sw.length, 1, 'late-arriving continuous move sequence must still swipe');
+  assert.strictEqual(sw[0].dir, 'right');
+  assert.strictEqual(sw[0].dx, 60);
+  // Pan coordinates must remain real/unclamped.
+  const pans = a.filter(e => e.type === 'pan');
+  assert.strictEqual(pans[0].x, 25);
+  assert.strictEqual(pans[pans.length - 1].x, 55);
+});
+ok('r305: late-arriving UP stall (stepDt=800ms before release) still triggers swipe', () => {
+  // Two normal moves + stalled release at same coords (typical browser pointerup stall).
+  // Raw vel = 60/840 = 0.071 < 0.1; clamped vdt = 20+20+40 = 80ms -> vel = 0.75 -> swipe.
+  const a = seq([D(10, 10, 0), M(40, 10, 20), M(70, 10, 40), U(70, 10, 840)]);
+  assert.strictEqual(a.filter(e => e.type === 'swipe').length, 1);
+});
+ok('r305: longpress keeps wall-clock semantics even when stepDt is clamped', () => {
+  // Single late MOVE at 400ms (stepDt=400ms > 40ms clamp) while stationary:
+  // longpress must still fire on raw (inp.t - s.st) >= 400ms.
+  const hit = seq([D(10, 10, 0), M(11, 10, 400), U(11, 10, 450)]);
+  assert.deepStrictEqual(types(hit), ['longpress']);
+  const miss = seq([D(10, 10, 0), M(11, 10, 399), U(11, 10, 399)]);
+  assert.deepStrictEqual(types(miss), ['tap']);
+});
+ok('r305: pointercancel -> cancelled UP ends active pan and resets state for next gesture', () => {
+  const id = run('View({})');
+  run('globalThis.ev=[]; ["panstart","pan","panend","tap","swipe","longpress"].forEach(function(t){ lume.gesture.on(' + id + ',t,function(e){ev.push(e.type);}); });');
+  feed(id, [D(10, 10, 0), M(30, 10, 20), M(80, 10, 40), U(80, 10, 60, 1)]);
+  assert.deepStrictEqual(Array.from(run('globalThis.ev')), ['panstart', 'pan', 'pan', 'panend'],
+    'cancelled UP emits panend only, suppressing tap/swipe/longpress');
+  // Subsequent gesture on the same node works cleanly (s.down was cleared).
+  run('globalThis.ev=[];');
+  feed(id, [D(10, 10, 100), U(11, 10, 160)]);
+  assert.deepStrictEqual(Array.from(run('globalThis.ev')), ['tap'],
+    'gesture state machine recovers cleanly after cancelled UP');
+});
+ok('r305: GESTURE.tickMs is tunable and controls the 2*tickMs clamp cap', () => {
+  assert.strictEqual(run('lume.gesture.tuning.tickMs'), 20);
+  // Raise tickMs to 200 (cap=400ms) -> 60px over 800ms (4x200ms) stays unclamped -> 0.075 < 0.1 -> no swipe.
+  run('lume.gesture.tuning.tickMs = 200');
+  const unclamped = seq([D(10, 10, 0), M(25, 10, 200), M(40, 10, 400), M(55, 10, 600), U(70, 10, 800)]);
+  assert.strictEqual(types(unclamped).indexOf('swipe'), -1);
+  run('lume.gesture.tuning.tickMs = 20');
 });
 ok('scroll-cancelled UP: a List scroll wins, no tap/swipe/longpress', () => {
   assert.deepStrictEqual(types(seq([D(10, 10, 0), U(40, 10, 200, 1)])), []);
@@ -213,4 +289,4 @@ ok('example swipe changes page and longpress toggles color', () => {
   assert.strictEqual(run('hot()'), true, 'longpress toggled color signal');
 });
 
-console.log('PASS 20 r21 gesture cases');
+console.log('PASS 25 r21+r305 gesture cases');
