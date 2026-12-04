@@ -1,0 +1,10 @@
+=== keyboard_demo === exact=98.81% diff_px=2739 (<=16/255 AA/rounding=1664, >16/255=1075)
+  above_kb(y<232)=1576 px (text/input panel AA + radius)
+  in_kb(y=232..438,x=7..473)=972 px (button drop shadow + key label AA + radius)
+  outside_kb_sides=8 px, below_kb(y>=438)=183 px
+  in_kb inside 130px row clip(x=175..305)=890 px, outside 130px(corners)=82 px
+=== wordle === exact=98.99% diff_px=2330 (<=16/255 AA/rounding=1079, >16/255=1251)
+  hud(y=32..84)=1168 px (incl NEW btn[364..436]=405 px: 1px gold border + shadow)
+  canvas(y=86..234,x=44..436)=0 px
+  in_kb(y=240..446,x=16..464)=1070 px (button drop shadow + key label AA + radius)
+  outside_kb_sides=0 px, below_kb(y>=446)=46 px

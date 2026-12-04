@@ -42,7 +42,7 @@ host_src=("$rdir/src/lume_render.c" "$rdir/src/lume_render_text.c"
   "$rdir/src/lume_render_font.c" "$rdir/src/lume_render_fonts.c"
   "$rdir/src/lume_render_layout.c" "$rdir/src/lume_render_hit.c"
   firmware/components/lume-raycast/lume_raycast.c)
-for name in r297_payload r303_wire_ops; do
+for name in r297_payload r303_wire_ops r306_parent_clip; do
   cc "${host_flags[@]}" "tests/$name.c" "${host_src[@]}" -lm -o "$tmp/$name"
   "$tmp/$name"
   printf 'EXIT %s rc=0\n' "$name"

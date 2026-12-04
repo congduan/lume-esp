@@ -1,0 +1,9 @@
+counter         vs r302: diff_px=0/230400 BIT_EXACT=True
+counter         vs r303: diff_px=0/230400 BIT_EXACT=True
+dashboard       vs r302: diff_px=0/230400 BIT_EXACT=True
+dashboard       vs r303: diff_px=0/230400 BIT_EXACT=True
+watchface       vs r302: diff_px=0/230400 BIT_EXACT=True
+watchface       vs r303: diff_px=0/230400 BIT_EXACT=True
+launcher_grid   vs r302: diff_px=0/230400 BIT_EXACT=True
+launcher_grid   vs r303: diff_px=0/230400 BIT_EXACT=True
+ALL 4 ANCHORS BIT_EXACT=True (0/230400)

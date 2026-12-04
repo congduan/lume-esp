@@ -1,0 +1,1 @@
+575d859eef65001dd539bb0b4da771e3d63b196fe0d4b059ed927102951ff0a9  /tmp/r306-fw-on/lume.bin

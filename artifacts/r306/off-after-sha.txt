@@ -1,0 +1,1 @@
+3d74626b744e5f6a9b58a19b8f4a1702b34e9d5b8384017d223ffe25e08ca041  /tmp/r306-fw-off-after/lume.bin

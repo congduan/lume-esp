@@ -1,0 +1,9 @@
+bin_len_base=3053456
+bin_len_after=3053456
+raw_sha256_base=5fe64e8e8bbbae9ebdc2ffb6825e4342497c3f110aab2e5cb29176a900555493
+raw_sha256_after=3d74626b744e5f6a9b58a19b8f4a1702b34e9d5b8384017d223ffe25e08ca041
+total_diff_bytes=74 (app_desc[0x20..0x120) version/time/elf_sha + 33B image footer only)
+outside_appdesc_and_footer=0
+payload_sha256_base=fb323c966798183bd212a41003484fdf8cc27158bd225fa9bfbe656af6b6afd8
+payload_sha256_after=fb323c966798183bd212a41003484fdf8cc27158bd225fa9bfbe656af6b6afd8
+PAYLOAD_BIT_EXACT=True

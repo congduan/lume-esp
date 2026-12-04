@@ -1,0 +1,11 @@
+Found 9 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/9] controls_demo      exact= 98.70% mae= 0.12 off=0 on=0 err= d= +0.89pp (11s)
+[ 2/9] counter            exact= 98.37% mae= 0.46 off=0 on=0 err= d= +0.00pp (19s)
+[ 3/9] dashboard          exact= 97.22% mae= 0.69 off=0 on=0 err= d= -0.00pp (32s)
+[ 4/9] fluid_sph          exact= 96.78% mae= 2.44 off=0 on=0 err= d= -2.00pp (92s)
+[ 5/9] invaders           exact= 94.21% mae= 4.98 off=0 on=0 err= d= -1.55pp (116s)
+[ 6/9] keyboard_demo      exact= 98.81% mae= 0.28 off=0 on=0 err= d=+17.49pp (126s)
+[ 7/9] launcher_grid      exact= 97.50% mae= 0.50 off=0 on=0 err= d= -0.00pp (138s)
+[ 8/9] watchface          exact= 99.46% mae= 0.07 off=0 on=0 err= d= +0.00pp (155s)
+[ 9/9] wordle             exact= 98.99% mae= 0.48 off=0 on=0 err= d=+16.00pp (166s)
+DONE 9 apps in 166.4s -> /home/ubuntu/lume/artifacts/r306/pixel-ab.csv

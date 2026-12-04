@@ -3138,13 +3138,16 @@ Remaining unimplemented LVGL semantics observed across the 84-app OFF vs ON
 audit (zero unexplained regressions; all 15 apps `<90%` exact are accounted
 for):
 
-- **No parent-box overflow clipping.** LVGL clips children to their parent
-  bounding box by default (`LV_OBJ_FLAG_OVERFLOW_VISIBLE` off). `lume-render`
-  does not yet clip child draw commands to ancestor rects. Observed impact:
-  `keyboard_demo` (81.32%) and `wordle` (82.99%), where `shell.Keyboard` row
-  `View`s take LVGL's 130x130 default box and LVGL clips overflowing keys/rows
-  while `lume-render` draws all 3 rows; and `controls_demo` `Progress` fill
-  overflowing its 12 px track when `theme.spacing` padding applies.
+- **No parent-box overflow clipping (closed in r306).** LVGL clips children to their parent
+  bounding box by default (`LV_OBJ_FLAG_OVERFLOW_VISIBLE` off, `clip_corner` off).
+  In r287 `lume-render` did not yet clip child draw commands to ancestor rects
+  (`keyboard_demo` 81.32%, `wordle` 82.99%, `controls_demo` 97.81%). **Closed in r306**:
+  per-command axis-aligned scissor clipping (`lume_draw_cmd_t.clip_x0..clip_y1` / `has_clip`)
+  and cumulative preorder ancestor clipping in `lume_render_output.c` converged
+  `keyboard_demo` to **98.81%** (`+17.49 pp`, MAE `0.28`), `wordle` to **98.99%**
+  (`+16.00 pp`, MAE `0.48`), and `controls_demo` to **98.70%** (`+0.89 pp`, MAE `0.12`)
+  while keeping all four anchors `0/230,400` bit-exact and OFF payload `0 B` delta.
+  See `docs/r306-report.md`.
 - **No border stroke, node opacity, or LVGL default button drop shadow.**
   `LUME_ATTR_BORDER_WIDTH` insets layout in K3, but `LUME_ATTR_BORDER_COLOR`
   border strokes, `LUME_ATTR_OPACITY` group alpha, and LVGL's default dark-theme
@@ -3327,9 +3330,15 @@ in `artifacts/r304/pixel-ab-84.csv`, `artifacts/r304/vs-r287.csv`, and
   four anchors). Concurrent WiFi + internal-RAM NimBLE operation remains a
   separate SRAM-budget item (requires `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`
   or reducing internal SRAM reservations).
-- **Residual `<90%` list reduced from 15 to 4 (zero unexplained regressions):**
-  - `keyboard_demo` (`81.32%`, `+0.00 pp`) and `wordle` (`82.99%`, `+0.00 pp`):
-    known r287 parent-overflow clipping semantic gap (not fixed in r304).
+- **Residual `<90%` list reduced from 15 to 4 in r304, then to 2 in r306 (zero unexplained regressions):**
+  - `keyboard_demo` (`81.32% -> 98.81%`, `+17.49 pp`, MAE `4.29 -> 0.28`) and `wordle`
+    (`82.99% -> 98.99%`, `+16.00 pp`, MAE `2.96 -> 0.48`): **closed in r306** via
+    ON-only parent-box overflow clipping (cumulative preorder ancestor axis-aligned
+    scissor clip matching LVGL `lv_refr.c`, where `LV_OBJ_FLAG_OVERFLOW_VISIBLE` and
+    `clip_corner` are both off; `controls_demo` also improved `97.81% -> 98.70%`,
+    MAE `1.35 -> 0.12`). Residual ~1.0–1.2% diff is strictly out-of-scope items
+    (text AA 1-LSB rounding, LVGL default `lv_button` drop shadow, rounded-corner
+    feathering, and the 1 px `NEW` button border in `wordle`). See `docs/r306-report.md`.
   - `games_2048` (`86.59%`, `+0.00 pp`): known non-renderer RNG starting tile
     placement.
   - `aurora_clock` (`31.37%`, `rc=1/1`, `+0.00 pp`): known non-renderer 8 s emu
@@ -3350,9 +3359,10 @@ in `artifacts/r304/pixel-ab-84.csv`, `artifacts/r304/vs-r287.csv`, and
   Before physically deleting LVGL and the OFF backend, three independent
   decisions/gates remain outside this emulator sweep: (1) physical ESP32-S3
   AMOLED panel, touch, QSPI/TE, audio, and radio board bring-up acceptance;
-  (2) product decision on whether the known semantic gaps (parent-overflow
-  clipping on `keyboard_demo`/`wordle`, border stroke, static node opacity,
-  button drop shadow, corner feathering) are accepted or implemented first; and
+  (2) product decision on whether the remaining known semantic gaps (border stroke,
+  static node opacity, button drop shadow, corner feathering; parent-overflow
+  clipping on `keyboard_demo`/`wordle` is now closed in r306) are accepted or
+  implemented first; and
   (3) concurrent WiFi+BLE internal SRAM budgeting so `ble_uart` advertises
   instead of degrading to `LUME_BLE_ERR_DRIVER (-2)`.
 

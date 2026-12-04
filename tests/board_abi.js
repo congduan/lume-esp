@@ -112,6 +112,7 @@ const guardOut = execFileSync('git', [
   ':!firmware/sdkconfig.r299-orig-off',
   ':!scripts/r290_c_sweep.sh',
   ':!scripts/r290_scoreboard.py',
+  ':!scripts/r304_sweep84.py',
   // r181 UI-queue backpressure and r183 SVG raster-result cache.
   ':!firmware/components/lume-ui-bridge',
   // r274 isolated renderer prototype; the board HAL contract is unchanged.
