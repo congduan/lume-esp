@@ -159,13 +159,10 @@ jobs:
             cd <this directory>
             esptool.py --chip esp32s3 -b 460800 --before default_reset \
               --after hard_reset write_flash @flash_args
-            (@flash_args resolves all .bin files next to it, including ota_data_initial.bin.)
+            (@flash_args resolves all .bin files next to it, including ota_data_initial.bin when present.)
 
-            If you flattened the files differently, specify offsets explicitly:
-            esptool.py --chip esp32s3 -b 460800 --before default_reset \
-              --after hard_reset write_flash \
-              0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 lume.bin \
-              0x910000 ota_data_initial.bin
+            If you flattened the files differently, use the exact offsets and
+            filenames listed in flash_args for this board.
 
           Option B: esptool-js Web flasher
             Open https://espressif.github.io/esptool-js/ in Chrome/Edge, select the

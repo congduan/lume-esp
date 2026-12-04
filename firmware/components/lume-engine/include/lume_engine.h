@@ -5,6 +5,11 @@
 
 void lume_engine_start(void);
 
+#if CONFIG_LUME_OTA_FW
+/* True only after the engine has evaluated a boot app successfully. */
+bool lume_engine_boot_ready(void);
+#endif
+
 /* Engine-task-only QuickJS PSRAM allocator snapshot; zero with profile off. */
 void lume_engine_alloc_stats(size_t *net_bytes, size_t *live);
 

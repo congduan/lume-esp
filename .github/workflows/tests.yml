@@ -159,7 +159,7 @@ jobs:
       # assertions overlap tests/vec_demo.js and its timings are host-only
       # samples, not a correctness gate. Keeping it out avoids a multi-minute
       # compile in the hot CI path; see docs/r191-report.md.
-      - name: C host assertion harnesses (24)
+      - name: C host assertion harnesses (25)
         run: |
           set -euo pipefail
           command -v gcc >/dev/null || { echo "gcc missing" >&2; exit 1; }

@@ -3496,3 +3496,11 @@ Accepted limitations and workflow notes:
   or esp32sim evidence only. Physical ESP32-S3 AMOLED acceptance remains
   deferred to board bring-up. See `docs/r300-report.md`.
 
+
+## r309 OTA-FW board acceptance
+
+Host harness and ESP-IDF builds cover protocol and state-machine behavior.
+Real-board OTA-FW end-to-end transfer, reboot into the new slot, rollback on
+failed boot, power-loss recovery, and rendering/flash bus interaction remain
+deferred to board bring-up. A migrated partition table requires a USB reflash;
+old LittleFS contents are not automatically migrated.

@@ -4,6 +4,8 @@
 
 [English](README.md) | **简体中文**
 
+Android 应用可通过已认证的 WiFi OTA 向 Waveshare 双槽板烧录完整的 `lume.bin`；旧板须先通过 USB 更新一次分区表（[说明](docs/ota-fw.md)）。
+
 **用 JavaScript 编写整块 ESP32-S3 AMOLED 应用。不需要 C，不需要反复重建，开发者侧也没有沉重框架。**
 
 *声明式 UI · Signals 响应式 · Flex 布局 · Canvas · 动画 · 手势 · 主题 · 热重载 · 完整硬件访问 —— 底层由 QuickJS-NG 与可选原生渲染器驱动*

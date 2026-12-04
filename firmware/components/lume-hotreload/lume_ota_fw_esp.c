@@ -81,8 +81,8 @@ static int set_boot(const lume_otafw_slot_t *slot, void *u)
 }
 static int mark_valid(void *u)
 { (void)u; return esp_ota_mark_app_valid_cancel_rollback() == ESP_OK ? 0 : -1; }
-static void rollback(void *u)
-{ (void)u; esp_ota_mark_app_invalid_rollback_and_reboot(); }
+static int rollback(void *u)
+{ (void)u; return esp_ota_mark_app_invalid_rollback_and_reboot() == ESP_OK ? 0 : -1; }
 static int sha_start(void *u)
 {
     (void)u;
@@ -108,6 +108,10 @@ void lume_ota_fw_esp_ops(lume_ota_fw_ops_t *out)
     out->sha256_start=sha_start; out->sha256_update=sha_update;
     out->sha256_finish=sha_finish; out->pause_rendering=pause_render;
     out->resume_rendering=resume_render;
+}
+bool lume_ota_fw_esp_pending_verify(void)
+{
+    return pending(NULL);
 }
 lume_otafw_boot_result_t lume_ota_fw_esp_boot_check(bool health_ok)
 {

@@ -4,6 +4,8 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+The Android app can flash a complete `lume.bin` over authenticated WiFi OTA on the dual-slot Waveshare board; existing boards need one USB partition-table migration first ([guide](docs/ota-fw.md)).
+
 **Write your entire ESP32-S3 AMOLED app in JavaScript. No C, no rebuild, no heavyweight framework on the developer's side.**
 
 *Declarative UI · Signals reactivity · Flex layout · Canvas · Animations · Gestures · Themes · Hot reload · Full hardware access — powered by QuickJS-NG and a selectable native renderer*

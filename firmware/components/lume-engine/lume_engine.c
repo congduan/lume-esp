@@ -59,6 +59,13 @@
 #include "lume_bytecode.h"    /* r43b: app bytecode payload header + errors */
 
 static const char *TAG = "lume-engine";
+#if CONFIG_LUME_OTA_FW
+static bool s_boot_ready;
+bool lume_engine_boot_ready(void)
+{
+    return __atomic_load_n(&s_boot_ready, __ATOMIC_ACQUIRE);
+}
+#endif
 #define LUME_JS_HEAP_LIMIT (8u * 1024u * 1024u)
 #define ENGINE_TASK_STACK 24576
 #define EVT_QUEUE_LEN 16
@@ -4796,6 +4803,9 @@ static void engine_task(void *arg)
         cand_is_reload = false;
         cand_want_reply = false;
         ESP_LOGI(TAG, "app eval ok; entering event loop");
+#if CONFIG_LUME_OTA_FW
+        __atomic_store_n(&s_boot_ready, true, __ATOMIC_RELEASE);
+#endif
 
         /* ---- inner event loop (one runtime lifetime) ---- */
         bool reload = false;

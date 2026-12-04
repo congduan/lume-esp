@@ -350,6 +350,8 @@ lume_otafw_boot_result_t lume_ota_fw_boot_check(const lume_ota_fw_ops_t *ops,
     if (ops->mark_app_invalid_and_rollback == NULL) {
         return LUME_OTAFW_BOOT_ERR;
     }
-    ops->mark_app_invalid_and_rollback(ops->user);
+    if (ops->mark_app_invalid_and_rollback(ops->user) != 0) {
+        return LUME_OTAFW_BOOT_ERR;
+    }
     return LUME_OTAFW_BOOT_ROLLED_BACK;
 }

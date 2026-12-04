@@ -83,7 +83,7 @@ typedef struct {
     int  (*set_boot_slot)(const lume_otafw_slot_t *target, void *user);
 
     int  (*mark_app_valid)(void *user);
-    void (*mark_app_invalid_and_rollback)(void *user);
+    int  (*mark_app_invalid_and_rollback)(void *user);
 
     int  (*sha256_start)(void *user);
     int  (*sha256_update)(const uint8_t *data, size_t len, void *user);

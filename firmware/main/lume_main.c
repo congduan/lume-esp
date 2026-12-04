@@ -16,6 +16,7 @@
 #include "lume.h"
 #include "sdkconfig.h"
 #if CONFIG_LUME_OTA_FW
+#include "lume_engine.h"
 #include "lume_ota_fw_esp.h"
 #endif
 
@@ -40,8 +41,17 @@ void app_main(void)
      * the app source over USB Serial/JTAG at runtime. */
     lume_hotreload_start();
 #if CONFIG_LUME_OTA_FW
-    /* Confirm only after the board, engine and push channel initialized. */
-    lume_otafw_boot_result_t boot = lume_ota_fw_esp_boot_check(true);
+    /* A pending image is confirmed only after a boot app evaluates. If the
+     * engine cannot reach its event loop, roll back instead of blessing it. */
+    bool healthy = true;
+    if (lume_ota_fw_esp_pending_verify()) {
+        healthy = false;
+        for (int i = 0; i < 100; i++) {
+            if (lume_engine_boot_ready()) { healthy = true; break; }
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+    }
+    lume_otafw_boot_result_t boot = lume_ota_fw_esp_boot_check(healthy);
     ESP_LOGI(TAG, "OTA-FW boot check: %d", (int)boot);
 #endif
 }

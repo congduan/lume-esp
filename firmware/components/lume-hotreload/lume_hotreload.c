@@ -1269,8 +1269,9 @@ static void ota_handle_client(int sock)
                 lume_frame_parser_feed(&parser, b);
 #if CONFIG_LUME_OTA_FW
                 if (s_fw_reboot) {
-                    /* END ACK has been sent. Let TCP drain before reboot. */
-                    vTaskDelay(pdMS_TO_TICKS(150));
+                    /* END ACK has been sent. Flush the TCP half-close before reboot. */
+                    shutdown(sock, SHUT_WR);
+                    vTaskDelay(pdMS_TO_TICKS(250));
                     esp_restart();
                 }
 #endif

@@ -26,7 +26,8 @@ static void abort_ota(void *u) { ((mock_t*)u)->abort++; }
 static int boot(const lume_otafw_slot_t *p, void *u)
 { assert(p->kind!=LUME_OTAFW_SLOT_FACTORY); ((mock_t*)u)->boot++; return 0; }
 static int valid(void *u) { ((mock_t*)u)->valid++; return 0; }
-static void rollback(void *u) { ((mock_t*)u)->rollback++; }
+static int rollback(void *u) { ((mock_t*)u)->rollback++; return 0; }
+static int rollback_fail(void *u) { (void)u; return -1; }
 static int sha_start(void *u) { ((mock_t*)u)->n=0; return 0; }
 static int sha_update(const uint8_t *p, size_t n, void *u) { (void)p; (void)n; (void)u; return 0; }
 static int sha_finish(uint8_t out[32], void *u) { mock_t *m=u; SHA256(m->bytes,m->n,out); return 0; }
@@ -107,6 +108,8 @@ int main(void)
     m.running.kind=LUME_OTAFW_SLOT_OTA_0;
     assert(lume_ota_fw_boot_check(&o,true)==LUME_OTAFW_BOOT_CONFIRMED && m.valid==1);
     assert(lume_ota_fw_boot_check(&o,false)==LUME_OTAFW_BOOT_ROLLED_BACK && m.rollback==1);
+    o.mark_app_invalid_and_rollback=rollback_fail;
+    assert(lume_ota_fw_boot_check(&o,false)==LUME_OTAFW_BOOT_ERR);
     puts("FW07 boot confirmation/rollback: PASS");
     return 0;
 }
