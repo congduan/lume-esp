@@ -857,14 +857,33 @@
       'return { press: __lume_dispatchPress, scroll: __lume_dispatchScroll, ' +
       'gesture: __lume_dispatchGesture, tick: __lume_tick, shutdown: __lume_shutdown, start: __lume_start };');
     const api = evaluate(lume, Fs, __lumeScreen, setTimeout, clearTimeout, browserAi, browserWeb, browserWs);
+    const wallNow = () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
+      ? performance.now() : Date.now());
+    const TICK_MS = 20;
+    let simTicks = 0;
+    let lastTickWall = wallNow();
+    let lastSimMs = 0;
+    // r305: gesture timestamps stay in the simulation tick domain (20ms/tick
+    // plus clamped within-tick interpolation) so main-thread stalls or tab
+    // throttling do not skew gesture dt against the 20ms runtime tick loop.
+    const simNowMs = () => {
+      const sub = Math.min(TICK_MS, Math.max(0, wallNow() - lastTickWall));
+      const now = simTicks * TICK_MS + sub;
+      if (now > lastSimMs) lastSimMs = now;
+      return lastSimMs;
+    };
     api.start();
     const tick = setInterval(() => {
       if (!alive) return;
+      simTicks++;
+      lastTickWall = wallNow();
       try { api.tick(); } catch (error) { alive = false; clearInterval(tick); options.onError?.(error); }
-    }, 20);
+    }, TICK_MS);
     return {
       messages,
       screen: { w: screen.w, h: screen.h },
+      simNowMs,
+      simTicks: () => simTicks,
       press: id => alive && api.press(Number(id)),
       scroll: (id, y) => alive && api.scroll(Number(id), Number(y)),
       gesture: (id, kind, x, y, t, dir = 0, cancelled = 0) =>

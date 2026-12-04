@@ -340,25 +340,43 @@
     setMode(mode);
   }
   new MutationObserver(renderList).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  function gestureId(target) {
-    let element = target.closest?.('[data-node-id]');
-    while (element && device.contains(element)) {
-      const id = Number(element.dataset.nodeId);
-      if (gestures.has(id)) return id;
-      element = element.parentElement;
+  function gestureId(target, e) {
+    const checkAncestors = start => {
+      let element = start?.closest?.('[data-node-id]');
+      while (element && device.contains(element)) {
+        const id = Number(element.dataset.nodeId);
+        if (gestures.has(id)) return id;
+        element = element.parentElement;
+      }
+      return null;
+    };
+    const direct = checkAncestors(target);
+    if (direct != null) return direct;
+    // Match native LVGL / lume_render_hit pass-through: non-pressable decorative
+    // overlays (e.g. mobile_motion native anim nodes) do not block gestures on
+    // sibling targets underneath them.
+    if (e && typeof document.elementsFromPoint === 'function') {
+      for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+        if (!device.contains(el)) continue;
+        const node = el.closest?.('[data-node-id]');
+        if (node && node.classList.contains('pressable')) return null;
+        const id = checkAncestors(el);
+        if (id != null) return id;
+      }
     }
     return null;
   }
   let pointer = null;
-  function dispatch(kind, e) {
+  function dispatch(kind, e, cancelled = 0) {
     if (!pointer || !session) return;
     const box = wrap.getBoundingClientRect(), scale = box.width / logicalScreen.w;
     const x = (e.clientX - box.left) / scale, y = (e.clientY - box.top) / scale;
-    try { session.gesture(pointer.id, kind, x, y, performance.now(), 0, 0); }
+    const t = typeof session.simNowMs === 'function' ? session.simNowMs() : performance.now();
+    try { session.gesture(pointer.id, kind, x, y, t, 0, cancelled); }
     catch (error) { showError(error); }
   }
   device.addEventListener('pointerdown', e => {
-    const id = gestureId(e.target);
+    const id = gestureId(e.target, e);
     if (id == null) return;
     pointer = { id, pointerId: e.pointerId };
     device.setPointerCapture(e.pointerId);
@@ -366,7 +384,7 @@
   });
   device.addEventListener('pointermove', e => { if (pointer?.pointerId === e.pointerId) dispatch(1, e); });
   device.addEventListener('pointerup', e => { if (pointer?.pointerId === e.pointerId) { dispatch(2, e); pointer = null; } });
-  device.addEventListener('pointercancel', e => { if (pointer?.pointerId === e.pointerId) pointer = null; });
+  device.addEventListener('pointercancel', e => { if (pointer?.pointerId === e.pointerId) { dispatch(2, e, 1); pointer = null; } });
   for (const name of catalogNames()) {
     const entry = meta(name);
     const option = document.createElement('option'); option.value = name; option.textContent = document.documentElement.lang === 'zh' ? entry[3] : entry[2]; sourcePicker.append(option);
