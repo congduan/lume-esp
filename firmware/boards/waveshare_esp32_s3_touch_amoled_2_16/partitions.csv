@@ -1,5 +1,15 @@
-# Name,   Type, SubType, Offset,  Size, Flags
-nvs,      data, nvs,     0x9000,  0x6000,
-phy_init, data, phy,     0xf000,  0x1000,
-factory,  app,  factory, 0x10000, 0x640000,
-storage,  data, littlefs, 0x750000, 0x100000,
+# Name,   Type, SubType,  Offset,   Size,     Flags
+# Dual-slot OTA layout (r301) for 16 MB flash:
+# - factory (3 MB) is the USB-flashed image and permanent rollback floor
+#   (OTA-FW never writes to factory).
+# - ota_0 / ota_1 (3 MB each) are the alternating firmware OTA slots.
+# - otadata (8 KiB = 0x2000, mandatory ESP-IDF gen_esp32part.py size) tracks
+#   active slot and pending-verify rollback state.
+# - storage (LittleFS, ~6.81 MB at 0x920000) holds installed apps and files.
+nvs,      data, nvs,      0x9000,   0x6000,
+phy_init, data, phy,      0xf000,   0x1000,
+factory,  app,  factory,  0x10000,  0x300000,
+ota_0,    app,  ota_0,    0x310000, 0x300000,
+ota_1,    app,  ota_1,    0x610000, 0x300000,
+otadata,  data, ota,      0x910000, 0x2000,
+storage,  data, littlefs, 0x920000, 0x6D0000,

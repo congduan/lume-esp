@@ -7,4 +7,14 @@ menu "Lume WiFi OTA (r26)"
             TCP port for the authenticated WiFi OTA push channel. The server
             binds only while the WiFi station has an IPv4 address. The CLI
             selects a non-default port with --ota-port.
+
+    config LUME_OTA_FW
+        bool "Enable firmware OTA flashing over WiFi OTA channel (r301)"
+        default n
+        help
+            Enable OTAFW_INFO / OTAFW_BEGIN / OTAFW_DATA / OTAFW_END /
+            OTAFW_ABORT commands on the authenticated WiFi OTA channel to
+            flash full lume.bin firmware images into the inactive ota_0/ota_1
+            partition with double SHA-256 verification, factory-slot
+            protection, and bootloader rollback confirmation.
 endmenu

@@ -3,6 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+cc -std=c11 -Wall -Wextra -Werror -I firmware/components/lume-hotreload/include \
+  tests/ota_fw.c firmware/components/lume-hotreload/lume_ota_fw.c \
+  firmware/components/lume-hotreload/lume_frame.c -lcrypto -o "$tmp/ota_fw"
+"$tmp/ota_fw"
+printf 'EXIT ota_fw rc=0\n'
 rdir=firmware/components/lume-render/lume-render-ext
 bdir=firmware/components/lume-ui-bridge
 common=(-std=c11 -O2 -Wall -Wextra -Werror -I "$rdir/include" -I "$rdir/include/lume" -I "$bdir/include")
