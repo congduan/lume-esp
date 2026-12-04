@@ -114,12 +114,16 @@ jobs:
           cp firmware/build/bootloader/bootloader.bin dist/bootloader.bin
           cp firmware/build/partition_table/partition-table.bin dist/partition-table.bin
           cp firmware/build/lume.bin dist/lume.bin
+          if [ -f firmware/build/ota_data_initial.bin ]; then
+            cp firmware/build/ota_data_initial.bin dist/ota_data_initial.bin
+          fi
           # IDF writes flash_args with BUILD-relative subdir paths, e.g.
           #   0x0 bootloader/bootloader.bin
           #   0x8000 partition_table/partition-table.bin
           #   0x10000 lume.bin
-          # We FLATTEN the three bins into dist/, so `write_flash @flash_args`
-          # would fail to find the first two. Rewrite ONLY the offset lines to
+          #   0x910000 ota_data_initial.bin   (dual-slot OTA boards, e.g. 2.16)
+          # We FLATTEN the bins into dist/, so `write_flash @flash_args`
+          # would fail to find paths with subdirs. Rewrite ONLY the offset lines to
           # use basenames and keep the option line (--flash_mode/--flash_freq/
           # --flash_size) verbatim. Result: dist/ is self-consistent, and the
           # exact same flat set works for BOTH the artifact zip and the flat
@@ -146,6 +150,7 @@ jobs:
             bootloader.bin       0x0
             partition-table.bin  0x8000
             lume.bin             0x10000
+            ota_data_initial.bin 0x910000 (present on dual-slot OTA boards, e.g. 2.16)
             flash_args           esptool argument file (paths already flattened)
             README-flash.txt     this file
 
@@ -154,21 +159,24 @@ jobs:
             cd <this directory>
             esptool.py --chip esp32s3 -b 460800 --before default_reset \
               --after hard_reset write_flash @flash_args
-            (@flash_args resolves the three .bin files next to it.)
+            (@flash_args resolves all .bin files next to it, including ota_data_initial.bin.)
 
             If you flattened the files differently, specify offsets explicitly:
             esptool.py --chip esp32s3 -b 460800 --before default_reset \
               --after hard_reset write_flash \
-              0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 lume.bin
+              0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 lume.bin \
+              0x910000 ota_data_initial.bin
 
           Option B: esptool-js Web flasher
             Open https://espressif.github.io/esptool-js/ in Chrome/Edge, select the
-            board's serial port, 460800 baud, and add the three .bin files at the
-            offsets above (0x0 / 0x8000 / 0x10000).
+            board's serial port, 460800 baud, and add the .bin files at the
+            offsets in flash_args (0x0 / 0x8000 / 0x10000, plus 0x910000 if present).
 
           After flashing, the runtime boots with an embedded demo app. Push JS apps
           over USB with `lume deploy <dir>`, or over WiFi (once the device has an
-          IP) with `lume deploy <dir> --ota <ip> --token <t>`.
+          IP) with `lume deploy <dir> --ota <ip> --token <t>`. Subsequent firmware
+          upgrades on dual-slot boards can be pushed over WiFi OTA-FW without USB
+          (initial flash and partition-table migration still require USB + esptool).
           EOF
 
       - name: Upload build artifact
@@ -191,5 +199,6 @@ jobs:
             dist/bootloader.bin
             dist/partition-table.bin
             dist/lume.bin
+            dist/ota_data_initial.bin
             dist/flash_args
             dist/README-flash.txt

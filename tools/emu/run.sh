@@ -6,6 +6,7 @@ app=${1:?usage: tools/emu/run.sh examples/counter}
 if [[ $app != /* ]]; then app=$root/$app; fi
 [[ -f $app/app.js ]] || { echo "app.js missing: $app" >&2; exit 2; }
 name=$(basename "$app")
+build=${EMU_BUILD_DIR:-$root/firmware/build}
 output=${EMU_OUTPUT_DIR:-$root/artifacts/emu/$name}
 mkdir -p "$output"
 if [[ ${EMU_SKIP_BUILD:-0} != 1 ]]; then
@@ -19,7 +20,7 @@ if [[ ${EMU_SKIP_BUILD:-0} != 1 ]]; then
   fi
   (cd "$root/firmware" && idf.py build)
 fi
-for f in "$root/firmware/build/bootloader/bootloader.bin" "$root/firmware/build/partition_table/partition-table.bin" "$root/firmware/build/lume.bin"; do
+for f in "$build/bootloader/bootloader.bin" "$build/partition_table/partition-table.bin" "$build/lume.bin"; do
   [[ -s $f ]] || { echo "firmware image missing: $f" >&2; exit 1; }
 done
 sim=${EMU_BIN:-$root/tools/emu/.cache/bin/esp32sim}
@@ -50,9 +51,9 @@ for part in "$output"/app.frame.part-*; do
   t_ms=$((t_ms + 10))
 done
 "$sim" --chip s3 --board "${EMU_BOARD:-lume-amoled216}" --boot rom --rom "$rom" \
-  --bootloader "$root/firmware/build/bootloader/bootloader.bin" \
-  --ptable "$root/firmware/build/partition_table/partition-table.bin" \
-  --app "$root/firmware/build/lume.bin" --flash-mb 16 --psram-mb 8 \
+  --bootloader "$build/bootloader/bootloader.bin" \
+  --ptable "$build/partition_table/partition-table.bin" \
+  --app "$build/lume.bin" --flash-mb 16 --psram-mb 8 \
   --script "$output/actions.txt" --max-seconds "${EMU_SECONDS:-8}" \
   --tft-png "$output/tft.png" --console all --no-dump \
   > "$output/serial.log" 2>&1

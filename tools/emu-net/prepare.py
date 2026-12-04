@@ -6,8 +6,8 @@ from pathlib import Path
 
 from littlefs import LittleFS, UserContext
 
-STORAGE_OFFSET = 0x750000
-STORAGE_SIZE = 0x100000
+STORAGE_OFFSET = 0x920000
+STORAGE_SIZE = 0x6D0000
 
 
 def main():

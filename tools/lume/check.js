@@ -48,13 +48,14 @@ async function defaultAppSources(appDir) {
  * skip the (slow) idf.py build inside run.sh. */
 async function defaultRunEmu(appDir, outDir, timeoutMs) {
   await mkdir(outDir, { recursive: true });
+  const build = process.env.EMU_BUILD_DIR || join(ROOT, 'firmware/build');
   const images = [
-    'firmware/build/lume.bin',
-    'firmware/build/bootloader/bootloader.bin',
-    'firmware/build/partition_table/partition-table.bin',
+    'lume.bin',
+    'bootloader/bootloader.bin',
+    'partition_table/partition-table.bin',
   ];
   const env = { ...process.env, EMU_OUTPUT_DIR: outDir };
-  if (images.every(p => existsSync(join(ROOT, p)))) env.EMU_SKIP_BUILD = '1';
+  if (images.every(p => existsSync(join(build, p)))) env.EMU_SKIP_BUILD = '1';
   return await new Promise(res => {
     const child = spawn('bash', [RUN_SH, resolve(appDir)], {
       env, stdio: ['ignore', 'pipe', 'pipe'], detached: true,

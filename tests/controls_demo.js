@@ -59,6 +59,8 @@ const R173_FIRMWARE = [
   'firmware/components/lume-board/lume_board_internal.h',
   'firmware/components/lume-board/lume_display.c',
   'firmware/components/lume-board/lume_render_pause.h',
+  // r309: complete firmware OTA is outside this app's shell contract.
+  ...require('./lib/r309_allow'),
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main
 
 const app = read('examples/controls_demo/app.js');

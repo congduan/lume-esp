@@ -17,6 +17,7 @@ on:
       - 'tools/simulator/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
+      - 'firmware/components/lume-hotreload/**'
       # r191: the expanded C harness step also compiles these component
       # sources directly. Without their paths a change to e.g. lume_ws_frame.c
       # or vendored quickjs.c would not trigger this workflow.
@@ -39,6 +40,7 @@ on:
       - 'tools/simulator/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
+      - 'firmware/components/lume-hotreload/**'
       # r191: the expanded C harness step also compiles these component
       # sources directly. Without their paths a change to e.g. lume_ws_frame.c
       # or vendored quickjs.c would not trigger this workflow.
@@ -176,6 +178,15 @@ jobs:
               "$LUME_MBEDTLS_ROOT/library/constant_time.c" \
               -o /tmp/lume_ota_protocol && /tmp/lume_ota_protocol
             echo "ota_protocol EXIT=0"
+
+            echo "===== ota_fw.c (r309 state machine) ====="
+            gcc -std=c11 -Wall -Wextra -Werror \
+              -I firmware/components/lume-hotreload/include \
+              tests/ota_fw.c \
+              firmware/components/lume-hotreload/lume_ota_fw.c \
+              firmware/components/lume-hotreload/lume_frame.c \
+              -lcrypto -o /tmp/lume_ota_fw && /tmp/lume_ota_fw
+            echo "ota_fw EXIT=0"
 
             echo "===== [2/8] apps_protocol.c (docs/build.md) ====="
             gcc -std=c11 -Wall -Wextra -Werror \

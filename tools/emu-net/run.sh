@@ -40,9 +40,13 @@ if [[ ${EMU_NET_HEADLESS:-0} != 1 ]]; then
   fi
   python=${EMU_NET_PYTHON:-$HOME/.espressif/python_env/idf5.5_py3.12_env/bin/python}
   [[ -x $python ]] || python=$(command -v python3)
+  merge_args=(0x0 bootloader/bootloader.bin 0x8000 partition_table/partition-table.bin 0x10000 lume.bin)
+  if [[ -s $build/ota_data_initial.bin ]]; then
+    merge_args+=(0x910000 ota_data_initial.bin)
+  fi
   (cd "$build" && "$python" -m esptool --chip esp32s3 merge_bin -o merged_flash.bin \
     --format raw --flash_mode dio --flash_freq 80m --flash_size 16MB \
-    0x0 bootloader/bootloader.bin 0x8000 partition_table/partition-table.bin 0x10000 lume.bin)
+    "${merge_args[@]}")
 fi
 base=${EMU_NET_IMAGE:-$build/merged_flash.bin}
 [[ -s $base ]] || { echo "merged flash missing: $base" >&2; exit 1; }

@@ -11,6 +11,8 @@ managed_components/
 dependencies.lock
 firmware/build
 firmware/build-local
+firmware/build-r309-*/
+firmware/sdkconfig.r309-*
 
 # Reproducible verification output; commit only selected evidence explicitly.
 /artifacts/check/

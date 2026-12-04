@@ -98,6 +98,8 @@ const guardOut = execFileSync('git', [
   // r173 companion P1: LUMC file commands FPUT/FLS/FGET/FDEL landed in
   // lume-hotreload; everything else under firmware/ still fails the guard.
   ':!firmware/components/lume-hotreload',
+  // r309: dual-slot firmware OTA is outside the board-HAL ABI contract.
+  ...require('./lib/r309_allow').map(f => ':!' + f),
   // r75 raster and refresh changes are already present on origin/main.
   ':!firmware/components/lume-svg/lume_svg.c',
   ':!firmware/components/lvgl/lv_conf.h',
