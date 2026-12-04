@@ -127,6 +127,7 @@ typedef struct {
     lume_layout_node_t tree_nodes[LUME_MAX_NODES]; /* solver-owned contiguous copy */
     lume_layout_rect_t prev_rect[LUME_MAX_NODES];
     lume_render_dirty_t prev_bbox[LUME_MAX_NODES];
+    lume_render_dirty_t node_clip[LUME_MAX_NODES];
     lume_damage_t canvas_dirty[LUME_MAX_NODES];
     out_sprite_t sprites[LUME_MAX_NODES][LUME_CANVAS_SPRITES];
     out_path_t paths[LUME_MAX_NODES][LUME_CANVAS_PATHS];
@@ -444,6 +445,49 @@ static void damage_add_dirty(lume_damage_t *dst, const lume_render_dirty_t *src)
     lume_damage_add(dst, src->x0, src->y0, src->x1, src->y1, OUT_FRAME_W, OUT_FRAME_H);
 }
 
+static void rect_intersect(lume_render_dirty_t *out,
+                           const lume_render_dirty_t *a,
+                           int32_t bx0, int32_t by0, int32_t bx1, int32_t by1)
+{
+    if (!a || !a->valid || bx0 >= bx1 || by0 >= by1) {
+        *out = (lume_render_dirty_t){0};
+        return;
+    }
+    int32_t x0 = a->x0 > bx0 ? a->x0 : bx0;
+    int32_t y0 = a->y0 > by0 ? a->y0 : by0;
+    int32_t x1 = a->x1 < bx1 ? a->x1 : bx1;
+    int32_t y1 = a->y1 < by1 ? a->y1 : by1;
+    if (x0 >= x1 || y0 >= y1) {
+        *out = (lume_render_dirty_t){0};
+    } else {
+        *out = (lume_render_dirty_t){x0, y0, x1, y1, 1};
+    }
+}
+
+/* r306: compute cumulative ancestor clip rects matching LVGL lv_refr.c
+ * (LV_OBJ_FLAG_OVERFLOW_VISIBLE off, clip_corner off): every parent clips its
+ * descendants to the intersection of ancestor outer boxes in preorder. */
+static void compute_node_clips(const lume_layout_tree_t *t)
+{
+    lume_render_dirty_t child_clip[LUME_MAX_NODES];
+    lume_render_dirty_t full = {0, 0, OUT_FRAME_W, OUT_FRAME_H, 1};
+    if (!t || t->count == 0) return;
+    s_pool->node_clip[0] = full;
+    child_clip[0] = full;
+    for (size_t i = 1; i < t->count && i < LUME_MAX_NODES; i++) {
+        int32_t p = t->nodes[i].parent;
+        lume_render_dirty_t nc = (p >= 0 && (size_t)p < i) ? child_clip[p] : full;
+        s_pool->node_clip[i] = nc;
+        const lume_layout_rect_t *r = &s_pool->rects[i];
+        if ((t->nodes[i].flags & LUME_LAYOUT_F_HIDDEN) || r->w <= 0 || r->h <= 0) {
+            child_clip[i] = (lume_render_dirty_t){0};
+        } else {
+            rect_intersect(&child_clip[i], &nc,
+                           r->x, r->y, r->x + r->w, r->y + r->h);
+        }
+    }
+}
+
 static lume_render_dirty_t node_paint_bbox(const out_node_t *o, const lume_layout_rect_t *r)
 {
     lume_render_dirty_t d = {0};
@@ -458,6 +502,17 @@ static lume_render_dirty_t node_paint_bbox(const out_node_t *o, const lume_layou
     }
     dirty_add(&d, x0, y0, x1, y1, OUT_FRAME_W, OUT_FRAME_H);
     return d;
+}
+
+static lume_render_dirty_t node_paint_bbox_clipped(const out_node_t *o,
+                                                   const lume_layout_rect_t *r,
+                                                   const lume_render_dirty_t *clip)
+{
+    lume_render_dirty_t bb = node_paint_bbox(o, r);
+    if (!bb.valid || !clip) return bb;
+    lume_render_dirty_t out;
+    rect_intersect(&out, clip, bb.x0, bb.y0, bb.x1, bb.y1);
+    return out;
 }
 
 static lume_render_dirty_t align2_rect(const lume_render_dirty_t *src)
@@ -482,10 +537,12 @@ static lume_render_dirty_t align2_rect(const lume_render_dirty_t *src)
  * damage bands preserves both bit-exactness and 2-pixel alignment. */
 #define OUT_OCCLUDE_MIN_AREA 1024
 static lume_render_dirty_t node_opaque_rect(const out_node_t *o,
-                                            const lume_layout_rect_t *r)
+                                            const lume_layout_rect_t *r,
+                                            const lume_render_dirty_t *clip)
 {
     lume_render_dirty_t d = {0};
     if (!o || !r || r->w <= 0 || r->h <= 0) return d;
+    if (clip && !clip->valid) return d;
     int32_t ox0 = r->x, oy0 = r->y, ox1 = r->x + r->w, oy1 = r->y + r->h;
     int32_t rad = 0;
     switch (o->node.kind) {
@@ -519,6 +576,12 @@ static lume_render_dirty_t node_opaque_rect(const out_node_t *o,
             oy0 += rad;
             oy1 -= rad;
         }
+    }
+    if (clip) {
+        if (clip->x0 > ox0) ox0 = clip->x0;
+        if (clip->y0 > oy0) oy0 = clip->y0;
+        if (clip->x1 < ox1) ox1 = clip->x1;
+        if (clip->y1 < oy1) oy1 = clip->y1;
     }
     if (ox0 < 0) ox0 = 0;
     if (oy0 < 0) oy0 = 0;
@@ -1688,14 +1751,33 @@ bool lume_render_output_apply(const lume_ui_msg_t *m)
 
 /* ---------------- draw-list expansion ---------------- */
 
+static void apply_cmd_clip(lume_draw_cmd_t *c,
+                           int32_t rx0, int32_t ry0, int32_t rx1, int32_t ry1,
+                           const lume_render_dirty_t *nc)
+{
+    if (!nc || !nc->valid) return;
+    if (nc->x0 <= 0 && nc->y0 <= 0 &&
+        nc->x1 >= OUT_FRAME_W && nc->y1 >= OUT_FRAME_H) {
+        return;
+    }
+    if (nc->x0 > rx0 || nc->y0 > ry0 || nc->x1 < rx1 || nc->y1 < ry1) {
+        c->clip_x0 = nc->x0;
+        c->clip_y0 = nc->y0;
+        c->clip_x1 = nc->x1;
+        c->clip_y1 = nc->y1;
+        c->has_clip = 1u;
+    }
+}
+
 static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radius,
-                      uint8_t opacity)
+                      uint8_t opacity, const lume_render_dirty_t *nc)
 {
     lume_draw_cmd_t c = {0};
     c.kind = radius > 0 ? LUME_DRAW_ROUNDED_RECT : LUME_RKIND_RECT;
     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
     c.radius = radius; c.color = color;
     c.opacity = opacity == 255 ? 0u : (uint16_t)(opacity * 256u / 255u + 1u);
+    apply_cmd_clip(&c, r->x, r->y, r->x + r->w, r->y + r->h, nc);
     if (lume_render_push(&s_list, c) != 0)
         ESP_LOGW(TAG, "draw list full (%u cmds)", OUT_CMDS);
 }
@@ -1706,15 +1788,17 @@ static void expand(const lume_damage_bands_t *bands)
     for (size_t i = 0; i < s_tree.count; i++) {
         const lume_layout_node_t *n = &s_tree.nodes[i];
         const lume_layout_rect_t *r = &rects[i];
+        const lume_render_dirty_t *nc = &s_pool->node_clip[i];
         if (n->flags & LUME_LAYOUT_F_HIDDEN) continue;
-        if (r->w <= 0 || r->h <= 0) continue;
+        if (r->w <= 0 || r->h <= 0 || !nc->valid) continue;
         uint16_t id = (uint16_t)(n->node_id > 0 ? n->node_id : 0);
         if (id == 0) continue; /* synthetic root: frame was cleared already */
         out_node_t *o = &s_pool->nodes[id];
         if (!o->present) continue;
+        lume_render_dirty_t bb = node_paint_bbox_clipped(o, r, nc);
+        if (!bb.valid) continue;
         if (bands && bands->count > 0) {
-            lume_render_dirty_t bb = node_paint_bbox(o, r);
-            if (!bb.valid || !lume_damage_bands_intersects(bands, bb.x0, bb.y0, bb.x1, bb.y1)) {
+            if (!lume_damage_bands_intersects(bands, bb.x0, bb.y0, bb.x1, bb.y1)) {
                 continue;
             }
         }
@@ -1724,10 +1808,10 @@ static void expand(const lume_damage_bands_t *bands)
                            (uint16_t)(node_opacity * 256u / 255u + 1u);
         switch (n->kind) {
             case LUME_LAYOUT_NODE_VIEW:
-                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity);
+                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity, nc);
                 break;
             case LUME_LAYOUT_NODE_TEXT: {
-                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity);
+                if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity, nc);
                 int32_t il = n->pad_left + n->border_width;
                 int32_t ir = n->pad_right + n->border_width;
                 int32_t it = n->pad_top + n->border_width;
@@ -1742,13 +1826,14 @@ static void expand(const lume_damage_bands_t *bands)
                     c.utf8 = utf8; c.text_mode = n->text_mode;
                     c.text_align = (lume_render_text_align_t)o->text_align;
                     c.opacity = opacity;
+                    apply_cmd_clip(&c, c.x, c.y, c.x + c.w, c.y + c.h, nc);
                     lume_render_push(&s_list, c);
                 }
                 break;
             }
             case LUME_LAYOUT_NODE_BUTTON:
                 push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius,
-                          node_opacity);
+                          node_opacity, nc);
                 if (utf8) {
                     const lume_font_t *f = n->font ? n->font : lume_font_for_size(14);
                     int32_t lh = f->line_height;
@@ -1761,6 +1846,7 @@ static void expand(const lume_damage_bands_t *bands)
                     c.utf8 = utf8; c.text_align = LUME_TEXT_CENTER;
                     c.text_mode = LUME_TEXT_CLIP;
                     c.opacity = opacity;
+                    apply_cmd_clip(&c, c.x, c.y, c.x + c.w, c.y + c.h, nc);
                     lume_render_push(&s_list, c);
                 }
                 break;
@@ -1776,6 +1862,8 @@ static void expand(const lume_damage_bands_t *bands)
                 track.from_deg = o->arc_start; track.to_deg = o->arc_end;
                 track.color = o->arc_track;
                 track.opacity = opacity;
+                apply_cmd_clip(&track, r->x - 2, r->y - 2,
+                               r->x + r->w + 2, r->y + r->h + 2, nc);
                 lume_render_push(&s_list, track);
                 if (o->arc_value > 0) {
                     lume_draw_cmd_t value = track;
@@ -1797,12 +1885,14 @@ static void expand(const lume_damage_bands_t *bands)
                     c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
                     c.pixels = o->canvas; c.src_w = o->canvas_w; c.src_h = o->canvas_h;
                     c.opacity = opacity;
+                    apply_cmd_clip(&c, r->x, r->y,
+                                   r->x + o->canvas_w, r->y + o->canvas_h, nc);
                     size_t idx = s_list.count;
                     if (lume_render_push(&s_list, c) == 0 && idx < OUT_CMDS) {
                         /* r298: direct-canvas slice flush is opt-in for canvases
                          * that froze a static sub-layer (zero change for other apps). */
                         s_pool->cmd_direct_canvas[idx] =
-                            (opacity == 0u && o->static_layer && o->static_layer->valid &&
+                            (opacity == 0u && !c.has_clip && o->static_layer && o->static_layer->valid &&
                              r->x == 0 && r->y == 0 &&
                              o->canvas_w == OUT_FRAME_W && o->canvas_h == OUT_FRAME_H)
                             ? 1u : 0u;
@@ -1820,6 +1910,9 @@ static void expand(const lume_damage_bands_t *bands)
                     c.alpha_pixels = o->image_alpha
                         ? (const uint8_t *)(o->image + (size_t)o->image_w * o->image_h)
                         : NULL;
+                    int32_t iw = o->image_w > 0 ? o->image_w : r->w;
+                    int32_t ih = o->image_h > 0 ? o->image_h : r->h;
+                    apply_cmd_clip(&c, r->x, r->y, r->x + iw, r->y + ih, nc);
                     lume_render_push(&s_list, c);
                 }
                 break;
@@ -1884,6 +1977,7 @@ static int render_prepare_scene(void)
         lume_render_layout(t, &s_stats);
         if (!s_stats.converged)
             ESP_LOGW(TAG, "layout did not converge in %d iters", s_stats.iterations);
+        compute_node_clips(t);
 
         lume_hit_index_build(&s_hit, t, s_pool->rects, t->count);
         s_layout_dirty = false;
@@ -1922,14 +2016,17 @@ static int render_prepare_scene(void)
         uint16_t id = (uint16_t)(n->node_id > 0 ? n->node_id : 0);
         if (id == 0 || id >= LUME_MAX_NODES) continue;
         out_node_t *o = &s_pool->nodes[id];
+        const lume_render_dirty_t *nc = &s_pool->node_clip[i];
         uint8_t vis = (o->present && !(n->flags & LUME_LAYOUT_F_HIDDEN) &&
-                       r->w > 0 && r->h > 0) ? 1u : 0u;
+                       r->w > 0 && r->h > 0 && nc->valid) ? 1u : 0u;
         seen[id] = 1u;
-        lume_render_dirty_t curr_bb = vis ? node_paint_bbox(o, r) : (lume_render_dirty_t){0};
+        lume_render_dirty_t curr_bb = vis ? node_paint_bbox_clipped(o, r, nc) : (lume_render_dirty_t){0};
+        if (!curr_bb.valid) vis = 0u;
         if (!full_frame) {
             bool changed = (vis != s_pool->prev_visible[id]) ||
                            (vis && ((int16_t)i != s_pool->prev_z[id] ||
                                     memcmp(&s_pool->prev_rect[id], r, sizeof(*r)) != 0 ||
+                                    memcmp(&s_pool->prev_bbox[id], &curr_bb, sizeof(curr_bb)) != 0 ||
                                     s_pool->node_dirty[id] != 0));
             bool has_static_commit = (!changed && vis && o->static_layer &&
                                       o->static_layer->valid &&
@@ -1947,10 +2044,10 @@ static int render_prepare_scene(void)
                     const out_node_t *oj = &s_pool->nodes[idj];
                     if (!oj->present || (oj->opacity_render && oj->opacity != 255) ||
                         (nj->flags & LUME_LAYOUT_F_HIDDEN) ||
-                        rj->w <= 0 || rj->h <= 0) {
+                        rj->w <= 0 || rj->h <= 0 || !s_pool->node_clip[j].valid) {
                         continue;
                     }
-                    lume_render_dirty_t orect = node_opaque_rect(oj, rj);
+                    lume_render_dirty_t orect = node_opaque_rect(oj, rj, &s_pool->node_clip[j]);
                     if (orect.valid) {
                         occs[occ_count++] = (out_occluder_t){
                             .x0 = (int16_t)orect.x0, .y0 = (int16_t)orect.y0,
@@ -2006,9 +2103,13 @@ static int render_prepare_scene(void)
                     for (int c = 0; c < cd->count; c++) {
                         const lume_render_dirty_t *cr = &cd->rects[c];
                         if (cr->valid) {
-                            lume_damage_add(&cd_screen, r->x + cr->x0, r->y + cr->y0,
-                                            r->x + cr->x1, r->y + cr->y1,
-                                            OUT_FRAME_W, OUT_FRAME_H);
+                            lume_render_dirty_t sr;
+                            rect_intersect(&sr, nc, r->x + cr->x0, r->y + cr->y0,
+                                           r->x + cr->x1, r->y + cr->y1);
+                            if (sr.valid) {
+                                lume_damage_add(&cd_screen, sr.x0, sr.y0, sr.x1, sr.y1,
+                                                OUT_FRAME_W, OUT_FRAME_H);
+                            }
                         }
                     }
                     lume_damage_align2(&cd_screen, OUT_FRAME_W, OUT_FRAME_H);
@@ -2020,10 +2121,9 @@ static int render_prepare_scene(void)
                     for (int c = 0; c < cb->count; c++) {
                         const lume_render_dirty_t *cr = &cb->rects[c];
                         if (!cr->valid) continue;
-                        lume_render_dirty_t sr = {
-                            r->x + cr->x0, r->y + cr->y0,
-                            r->x + cr->x1, r->y + cr->y1, 1
-                        };
+                        lume_render_dirty_t sr;
+                        rect_intersect(&sr, nc, r->x + cr->x0, r->y + cr->y0,
+                                       r->x + cr->x1, r->y + cr->y1);
                         sr = align2_rect(&sr);
                         if (sr.valid) {
                             lume_damage_bands_add(tmp_bands, sr.x0, sr.y0, sr.x1, sr.y1,
@@ -2109,6 +2209,11 @@ static void render_sync_frame_if_needed(void)
 
 static bool cmd_intersects_clip(const lume_draw_cmd_t *c, const lume_render_dirty_t *clip)
 {
+    if (c->has_clip &&
+        (c->clip_x0 >= clip->x1 || c->clip_x1 <= clip->x0 ||
+         c->clip_y0 >= clip->y1 || c->clip_y1 <= clip->y0)) {
+        return false;
+    }
     switch (c->kind) {
         case LUME_RKIND_RECT:
         case LUME_DRAW_ROUNDED_RECT:
