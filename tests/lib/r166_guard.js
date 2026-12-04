@@ -54,6 +54,8 @@ const ALLOWED = [
   'firmware/components/lume-engine/lume_engine.c',
   'firmware/components/lume-engine/lume_svg_cache.c',
   'firmware/components/lume-engine/include/lume_svg_cache.h',
+  // r309-otafw: engine boot-ready gate consumed by the firmware OTA rollback confirm.
+  'firmware/components/lume-engine/include/lume_engine.h',
 
   // r181: emu frame-injection pacing + UI-queue backpressure (named objects only).
   'tools/lume/scan.js',

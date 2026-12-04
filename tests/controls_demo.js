@@ -26,6 +26,9 @@ const HEAD_BASE = '3514c76'; // r177: re-pinned to the board-id feat commit (fir
 const R173_FIRMWARE = [
   ...require('./lib/r274_allowed.js'),
   ...require('./lib/r290_allow.js'),
+  // r309-otafw: engine boot-ready gate consumed by the firmware OTA rollback confirm.
+  'firmware/components/lume-engine/include/lume_engine.h',
+  ...require('./lib/r309_allow.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
