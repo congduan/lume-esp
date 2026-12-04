@@ -3302,17 +3302,59 @@ and likewise recorded as full-surface dynamic bands; over-cap frames are
 dropped with a log, and the engine-owned barrier semaphore is still signaled by
 the ON drain (r286 semantics unchanged).
 
-**Next independent item (not done in r303): rerun the full 84-app OFF/ON A/B
-audit before physically deleting LVGL and the OFF backend.** r303 only ran the
-two directly affected apps plus the four bit-exact anchors and the `invaders`
-static-layer consumer. This is an emulator/host finding; panel and touch
-acceptance on hardware remains deferred.
+**r304 full 84-app OFF/ON A/B re-audit (completed):** rerun across all 84
+executable apps in `artifacts/r287/app-inventory-84.txt` using current HEAD
+OFF (`sdkconfig.r299-orig-off`) vs ON (`CONFIG_LUME_RENDER_ENGINE=y`), recorded
+in `artifacts/r304/pixel-ab-84.csv`, `artifacts/r304/vs-r287.csv`, and
+`docs/r304-report.md`:
 
-The r287 parent-overflow clipping discrepancy in `keyboard_demo` and `wordle`
-also remains open: r288/r289 added clipping to dirty-region raster and flush,
-which is a different boundary from clipping a child to its parent. The three
-high-frequency Canvas/transition cases from r287 need another full-window A/B
-audit after backpressure changes before claiming that their pixels converge.
+- **All 7 r287 deferred wire-op apps converged (`>= 94.90%`):** `abc123`
+  `77.07% -> 99.25%` (`+22.18 pp`), `lcd_dual` `87.84% -> 98.45%` (`+10.61 pp`),
+  `luna` `66.63% -> 99.50%` (`+32.87 pp`), `minesweeper` `42.95% -> 99.20%`
+  (`+56.25 pp`), `raycast` `8.40% -> 99.23%` (`+90.83 pp`), `scroller`
+  `25.37% -> 94.90%` (`+69.53 pp`), and `sokoban` `80.84% -> 98.31%`
+  (`+17.47 pp`).
+- **One ON regression found and fixed (`ble_uart`):** initial r304 sweep caught
+  `ble_uart` regressing from `97.43%` (`rc=0/0`) to `0.00%` (`rc=0/1`, Core 0
+  hang at 1.35B insns inside ESP-IDF `libbtdm_app.a` after `Bluetooth MAC` +
+  `BLE_INIT: Malloc failed`). Root cause: removing LVGL freed enough internal
+  SRAM for WiFi station boot (~100 KiB), leaving ~21.8 KiB internal DMA SRAM
+  after WiFi + ON DMA/stripe buffers + raycast BSS — inside `libbtdm_app.a`'s
+  mid-init OOM deadlock zone. Fixed with an ON-only (`#if CONFIG_LUME_RENDER_ENGINE`)
+  internal-SRAM headroom guard (`>= 64 KiB` required before first
+  `nimble_port_init()`) in `lume_engine.c`, restoring `ble_uart` to `97.43%`
+  (`rc=0/0`, `+0.00 pp` vs r287, `0 B` OFF impact, `0/230,400` bit-exact on all
+  four anchors). Concurrent WiFi + internal-RAM NimBLE operation remains a
+  separate SRAM-budget item (requires `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`
+  or reducing internal SRAM reservations).
+- **Residual `<90%` list reduced from 15 to 4 (zero unexplained regressions):**
+  - `keyboard_demo` (`81.32%`, `+0.00 pp`) and `wordle` (`82.99%`, `+0.00 pp`):
+    known r287 parent-overflow clipping semantic gap (not fixed in r304).
+  - `games_2048` (`86.59%`, `+0.00 pp`): known non-renderer RNG starting tile
+    placement.
+  - `aurora_clock` (`31.37%`, `rc=1/1`, `+0.00 pp`): known non-renderer 8 s emu
+    eval timeout in both OFF and ON (`settings` also hits `rc=1/1` in both at
+    `97.93%`).
+- **Four `<home>` cover-snapshot apps honestly flagged:** `archive_view`,
+  `dashboard_round`, `plasma`, and `skycombat` rose from `0.00-0.06%` to
+  `99.52%` (`unique=37/30`), which reflects r291's `<home>` transition snapshot
+  now matching OFF's `<home>` cover snapshot — NOT app-canvas convergence.
+  `archive_view` still hits its pre-existing Core 1 panic and reboots to
+  `<home>` in both OFF and ON; `dashboard_round`/`plasma`/`skycombat` still hit
+  Queue A backpressure (`dropped 64 stale canvas draws`) before
+  `TRANSITION_REVEAL` in both OFF and ON.
+- **LVGL/OFF physical deletion prerequisite verdict (r304 does NOT execute
+  deletion):** the **emulator/host 84-app A/B gate is now MET** (`80/84 >= 90%`,
+  median `98.41%` vs r287 `97.85%`, `0` deferred wire ops, `0` unexplained
+  regressions, `4/4` bit-exact anchors at `0/230,400`, IRAM `16,384 / Remain 0`).
+  Before physically deleting LVGL and the OFF backend, three independent
+  decisions/gates remain outside this emulator sweep: (1) physical ESP32-S3
+  AMOLED panel, touch, QSPI/TE, audio, and radio board bring-up acceptance;
+  (2) product decision on whether the known semantic gaps (parent-overflow
+  clipping on `keyboard_demo`/`wordle`, border stroke, static node opacity,
+  button drop shadow, corner feathering) are accepted or implemented first; and
+  (3) concurrent WiFi+BLE internal SRAM budgeting so `ble_uart` advertises
+  instead of degrading to `LUME_BLE_ERR_DRIVER (-2)`.
 
 ## r291 — Native snapshot crossfade (ON renderer)
 
