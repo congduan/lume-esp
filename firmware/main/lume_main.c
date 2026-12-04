@@ -14,6 +14,10 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "lume.h"
+#include "sdkconfig.h"
+#if CONFIG_LUME_OTA_FW
+#include "lume_ota_fw_esp.h"
+#endif
 
 static const char *TAG = "lume";
 
@@ -24,6 +28,9 @@ void app_main(void)
     esp_err_t err = lume_board_init();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "board init failed: %s", esp_err_to_name(err));
+#if CONFIG_LUME_OTA_FW
+        lume_ota_fw_esp_boot_check(false);
+#endif
         return;
     }
 
@@ -32,4 +39,9 @@ void app_main(void)
     /* M1: engine runs the embedded demo; the hot-reload RX task can replace
      * the app source over USB Serial/JTAG at runtime. */
     lume_hotreload_start();
+#if CONFIG_LUME_OTA_FW
+    /* Confirm only after the board, engine and push channel initialized. */
+    lume_otafw_boot_result_t boot = lume_ota_fw_esp_boot_check(true);
+    ESP_LOGI(TAG, "OTA-FW boot check: %d", (int)boot);
+#endif
 }

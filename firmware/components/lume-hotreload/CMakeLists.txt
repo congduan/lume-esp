@@ -7,8 +7,14 @@
 #                     esp_hw_support (esp_fill_random), mbedtls (base64 reply lines).
 # The engine reaches otaStatus via a registered function pointer, NOT a link
 # dependency, so lume-engine does NOT need lume-hotreload in REQUIRES.
+set(hotreload_src "lume_hotreload.c" "lume_frame.c" "lume_cmd.c")
+set(hotreload_deps lume-engine lume-net lume-board lume-storage joltwallet__littlefs esp_driver_usb_serial_jtag nvs_flash lwip esp_hw_support mbedtls)
+if(CONFIG_LUME_OTA_FW)
+    list(APPEND hotreload_src "lume_ota_fw.c" "lume_ota_fw_esp.c")
+    list(APPEND hotreload_deps app_update)
+endif()
 idf_component_register(
-    SRCS "lume_hotreload.c" "lume_frame.c" "lume_cmd.c"
+    SRCS ${hotreload_src}
     INCLUDE_DIRS "include"
-    REQUIRES lume-engine lume-net lume-board lume-storage joltwallet__littlefs esp_driver_usb_serial_jtag nvs_flash lwip esp_hw_support mbedtls
+    REQUIRES ${hotreload_deps}
 )

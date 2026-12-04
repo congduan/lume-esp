@@ -73,9 +73,96 @@
 #include "lume_fs.h"
 #include "lume_sd.h"
 #include "esp_littlefs.h"
+#if CONFIG_LUME_OTA_FW
+#include "esp_system.h"
+#include "lume_ota_fw_esp.h"
+#endif
 
 static const char *TAG     = "lume-hotreload";
 static const char *OTA_TAG = "lume-ota";
+#if CONFIG_LUME_OTA_FW
+static lume_ota_fw_t s_fw_state;
+static bool s_fw_reboot;
+
+/* OTAFW commands are LUMC payloads, accepted only on the authenticated TCP
+ * connection. DATA has an ASCII header followed by raw firmware bytes. */
+static bool fw_reply(int sock, bool ok, const char *stage, const char *reason)
+{
+    char line[96];
+    int n = ok ? snprintf(line, sizeof(line), "FW OK %s\n", stage) :
+                 snprintf(line, sizeof(line), "FW ERR %s\n", reason ? reason : "protocol");
+    if (n <= 0 || n >= (int)sizeof(line)) return false;
+    for (size_t off = 0; off < (size_t)n;) {
+        int sent = send(sock, line + off, (size_t)n - off, 0);
+        if (sent <= 0) return false;
+        off += (size_t)sent;
+    }
+    return true;
+}
+static bool fw_decimal(const char *s, uint32_t *out)
+{
+    if (!s || !*s) return false;
+    uint64_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return false;
+        v = v * 10 + (unsigned)(*s - '0');
+        if (v > UINT32_MAX) return false;
+    }
+    *out = (uint32_t)v;
+    return true;
+}
+static void fw_command(int sock, const uint8_t *payload, size_t len)
+{
+    const char *reason = "protocol";
+    if (len < 7 || memcmp(payload, "OTAFW\t", 6) != 0) {
+        fw_reply(sock, false, NULL, reason); return;
+    }
+    if (len == 12 && memcmp(payload + 6, "ABORT\n", 6) == 0) {
+        lume_ota_fw_abort(&s_fw_state); fw_reply(sock, true, "abort", NULL); return;
+    }
+    if (len == 11 && memcmp(payload + 6, "INFO\n", 5) == 0) {
+        lume_otafw_info_t info;
+        if (lume_ota_fw_info(&s_fw_state, true, &info, &reason) != 0) {
+            fw_reply(sock, false, NULL, reason); return;
+        }
+        char line[96];
+        int n = snprintf(line, sizeof(line), "FW INFO %s %s %u %u\n",
+                         info.running.label, info.target.label,
+                         (unsigned)info.target.size, (unsigned)info.pending_verify);
+        if (n > 0 && n < (int)sizeof(line)) send(sock, line, (size_t)n, 0);
+        return;
+    }
+    /* Metadata commands are at most 96 bytes. DATA's newline is the exact
+     * binary separator; no NUL or implicit string termination is trusted. */
+    const uint8_t *nl = memchr(payload, '\n', len);
+    if (!nl || (size_t)(nl - payload) >= 96) { fw_reply(sock, false, NULL, reason); return; }
+    size_t hlen = (size_t)(nl - payload);
+    char hdr[97]; memcpy(hdr, payload, hlen); hdr[hlen] = '\0';
+    if (strncmp(hdr, "OTAFW\tBEGIN\t", 12) == 0 && (size_t)(nl - payload + 1) == len) {
+        char *size = hdr + 12;
+        char *sha = strchr(size, '\t');
+        uint32_t count;
+        if (!sha) { fw_reply(sock, false, NULL, reason); return; }
+        *sha++ = '\0';
+        int r = fw_decimal(size, &count) ? lume_ota_fw_begin(&s_fw_state, true, count, sha, &reason) : -1;
+        fw_reply(sock, r == 0, "begin", reason); return;
+    }
+    if (strncmp(hdr, "OTAFW\tDATA\t", 11) == 0) {
+        uint32_t offset;
+        int r = fw_decimal(hdr + 11, &offset) ?
+            lume_ota_fw_data(&s_fw_state, true, offset, nl + 1,
+                             len - (size_t)(nl + 1 - payload), &reason) : -1;
+        fw_reply(sock, r == 0, "data", reason); return;
+    }
+    if (strncmp(hdr, "OTAFW\tEND\t", 10) == 0 && (size_t)(nl - payload + 1) == len) {
+        int r = lume_ota_fw_end(&s_fw_state, true, hdr + 10, &reason);
+        bool acked = fw_reply(sock, r == 0, "end", reason);
+        if (r == 0 && acked) s_fw_reboot = true;
+        return;
+    }
+    fw_reply(sock, false, NULL, reason);
+}
+#endif
 
 #ifndef CONFIG_LUME_OTA_PORT
 #define CONFIG_LUME_OTA_PORT 8765
@@ -825,6 +912,16 @@ static void on_frame_event(lume_frame_ev_t ev, const uint8_t *payload,
         lume_engine_post_lifecycle(LUME_EVT_RESUME);
         break;
     case LUME_FRAME_EV_CMD:
+#if CONFIG_LUME_OTA_FW
+        if (len >= 6 && memcmp(payload, "OTAFW\t", 6) == 0) {
+            if (sink.kind != REPLY_TCP) {
+                cmd_reply(sink, false, NULL, NULL, 0, "ota-auth");
+            } else {
+                fw_command(sink.sock, payload, len);
+            }
+            break;
+        }
+#endif
         handle_cmd(sink, payload, len);
         break;
     case LUME_FRAME_EV_REPL: {  /* r115: eval on the current app ctx */
@@ -1098,6 +1195,12 @@ static void ota_handle_client(int sock)
     /* r259 fallback: a new connection supersedes any render window left
      * open by a previous client that vanished without sending RESM. */
     lume_board_resume_rendering();
+#if CONFIG_LUME_OTA_FW
+    lume_ota_fw_ops_t fw_ops;
+    lume_ota_fw_esp_ops(&fw_ops);
+    lume_ota_fw_init(&s_fw_state, &fw_ops);
+    s_fw_reboot = false;
+#endif
     reply_sink_t sink = { REPLY_TCP, sock };
     lume_frame_parser_t parser;
     lume_frame_parser_init(&parser, psram_alloc, psram_free,
@@ -1164,10 +1267,21 @@ static void ota_handle_client(int sock)
                 }
             } else {
                 lume_frame_parser_feed(&parser, b);
+#if CONFIG_LUME_OTA_FW
+                if (s_fw_reboot) {
+                    /* END ACK has been sent. Let TCP drain before reboot. */
+                    vTaskDelay(pdMS_TO_TICKS(150));
+                    esp_restart();
+                }
+#endif
             }
         }
     }
 done:
+#if CONFIG_LUME_OTA_FW
+    lume_ota_fw_abort(&s_fw_state);
+#endif
+    lume_frame_parser_abort_frame(&parser);
     /* r259 fallback: EOF / timeout on the control connection also releases
      * a render window; never wake a panel the power path put to sleep. */
     lume_board_resume_rendering();
