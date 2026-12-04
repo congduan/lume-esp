@@ -49,8 +49,10 @@ static int begin(const lume_otafw_slot_t *slot, uint32_t size, void *u)
     (void)u;
     const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
     lume_otafw_slot_t actual;
+    lume_otafw_slot_t current;
     if (!slot_from_partition(p, &actual) || !slot ||
-        !lume_ota_fw_slot_allowed(&(lume_otafw_slot_t){.kind=LUME_OTAFW_SLOT_FACTORY}, &actual) ||
+        !slot_from_partition(esp_ota_get_running_partition(), &current) ||
+        !lume_ota_fw_slot_allowed(&current, &actual) ||
         slot->kind != actual.kind || slot->offset != actual.offset ||
         size > p->size || s_fw.open) return -1;
     esp_ota_handle_t h = 0;

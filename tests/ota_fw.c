@@ -85,6 +85,16 @@ int main(void)
     assert(s.state==LUME_OTAFW_ST_IDLE && m.resume==1);
     puts("FW04 bad SHA blocks boot switch: PASS");
     assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)==0);
+    data[10]^=1;
+    assert(lume_ota_fw_data(&s,true,0,data,sizeof(data),&why)==0);
+    assert(lume_ota_fw_end(&s,true,sha,&why)<0 && m.boot==0);
+    data[10]^=1;
+    puts("FW08 computed SHA mismatch blocks boot switch: PASS");
+    assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)==0);
+    uint8_t bad[320]; memcpy(bad,data,sizeof(bad)); bad[0]=0;
+    assert(lume_ota_fw_data(&s,true,0,bad,sizeof(bad),&why)<0 && m.boot==0);
+    puts("FW09 non-image magic blocks flash write: PASS");
+    assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)==0);
     assert(lume_ota_fw_data(&s,true,0,data,160,&why)==0);
     assert(lume_ota_fw_abort(&s)==0 && s.state==LUME_OTAFW_ST_IDLE);
     assert(lume_ota_fw_begin(&s,true,sizeof(data),sha,&why)==0);
