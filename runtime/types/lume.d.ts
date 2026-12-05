@@ -156,7 +156,16 @@ declare namespace lume.ui {
     /** 1..480 pixels; all canvases share a 921,600-byte (2 full-frame) RGB565 pool (2x image bytes by default, 1x with singleBuffer). */
     width: number;
     height: number;
-    /** Runs on creation and when a signal read inside changes. Return one or up to eight local dirty rectangles; omit to invalidate all. */
+    /**
+     * Runs on creation and when a signal read inside changes. Return one or up
+     * to eight local dirty rectangles: these are the contract for the changed
+     * pixels, used both to clip the frame raster and to bound the flush window.
+     * Draw calls made outside the returned rects are not published; the rects
+     * do not retroactively clip drawing already issued on the work buffer, so
+     * keep them in sync with what onDraw actually paints. Omit the return value
+     * (`undefined`) to invalidate the whole canvas; an empty array is not a
+     * valid redraw.
+     */
     onDraw(ctx: CanvasContext): void | {x: number; y: number; w: number; h: number} | Array<{x: number; y: number; w: number; h: number}>;
     parent?: Node;
     /** Layout styling; width and height must be specified above. */
