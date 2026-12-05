@@ -135,10 +135,10 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 82 apps (39 round + 43 square)', () => {
+check('catalog has 83 apps (39 round + 44 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 82 && roundCount === 39 && squareCount === 43,
+  assert(catalog.length === 83 && roundCount === 39 && squareCount === 44,
     `expected 81 (39+42), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
@@ -438,7 +438,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 82, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 83, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
