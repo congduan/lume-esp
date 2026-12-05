@@ -1,0 +1,178 @@
+Executing action: all (aliases: build)
+Running make in directory /home/ubuntu/lume/firmware/build-r322-on-perf
+Executing "make -j 4 all"...
+[  0%] Built target partition_table_bin
+[  0%] Built target memory.ld
+[  0%] Built target sections.ld.in
+[  0%] Built target custom_bundle
+[  0%] Built target _project_elf_src
+[  0%] Built target __idf_esp_https_ota
+[  0%] Built target blank_ota_data
+[  0%] Performing build step for 'bootloader'
+[  1%] Built target __idf_esp_http_server
+[  1%] Built target _project_elf_src
+[  1%] Built target __idf_esp_http_client
+[  9%] Built target __idf_log
+[  2%] Built target __idf_tcp_transport
+[ 19%] Built target __idf_esp_rom
+[ 21%] Built target __idf_esp_common
+[  3%] Built target __idf_esp_adc
+[ 30%] Built target __idf_esp_hw_support
+[  3%] Built target __idf_esp-tls
+[ 32%] Built target __idf_esp_system
+[  3%] Built target __idf_http_parser
+[  4%] Built target __idf_driver
+[ 40%] Built target __idf_efuse
+[  4%] Built target __idf_esp_driver_twai
+[ 59%] Built target __idf_bootloader_support
+[  4%] Built target __idf_esp_driver_ledc
+[ 60%] Built target __idf_esp_bootloader_format
+[  5%] Built target __idf_esp_driver_i2c
+[ 62%] Built target __idf_spi_flash
+[  5%] Built target __idf_esp_driver_sdm
+[ 68%] Built target __idf_hal
+[  5%] Built target __idf_esp_driver_tsens
+[ 69%] Built target __idf_micro-ecc
+[  6%] Built target __idf_esp_driver_rmt
+[ 92%] Built target __idf_soc
+[  6%] Built target __idf_esp_driver_sdspi
+[ 94%] Built target __idf_xtensa
+[  6%] Built target __idf_esp_driver_sdmmc
+[ 96%] Built target __idf_main
+[  7%] Built target __idf_sdmmc
+[ 98%] Built target bootloader.elf
+[100%] Built target gen_project_binary
+[  7%] Built target __idf_esp_driver_i2s
+[  8%] Built target __idf_esp_driver_mcpwm
+Bootloader binary size 0x5710 bytes. 0x28f0 bytes (32%) free.
+[  8%] Built target __idf_esp_driver_pcnt
+[100%] Built target bootloader_check_size
+[100%] Built target app
+[  8%] Built target __idf_esp_gdbstub
+[  8%] No install step for 'bootloader'
+[  9%] Built target __idf_esp_driver_spi
+[  9%] Completed 'bootloader'
+[ 10%] Built target __idf_esp_wifi
+[ 10%] Built target bootloader
+[ 10%] Built target __idf_esp_coex
+[ 16%] Built target __idf_wpa_supplicant
+[ 17%] Built target __idf_esp_netif
+[ 24%] Built target __idf_lwip
+[ 24%] Built target __idf_vfs
+[ 24%] Built target __idf_esp_vfs_console
+[ 24%] Built target __idf_esp_driver_usb_serial_jtag
+[ 24%] Built target __idf_esp_phy
+[ 25%] Built target __idf_nvs_flash
+[ 26%] Built target __idf_esp_event
+[ 27%] Built target __idf_esp_driver_uart
+[ 27%] Built target __idf_esp_psram
+[ 27%] Built target __idf_esp_ringbuf
+[ 27%] Built target __idf_esp_driver_gptimer
+[ 27%] Built target __idf_esp_timer
+[ 27%] Built target __idf_cxx
+[ 28%] Built target __idf_pthread
+[ 30%] Built target __idf_newlib
+[ 31%] Built target __idf_freertos
+[ 35%] Built target __idf_esp_hw_support
+[ 36%] Built target __idf_esp_security
+[ 38%] Built target __idf_soc
+[ 38%] Built target __idf_heap
+[ 39%] Built target __idf_log
+[ 44%] Built target __idf_hal
+[ 45%] Built target __idf_esp_rom
+[ 45%] Built target __idf_esp_common
+[ 48%] Built target __idf_esp_system
+[ 51%] Built target __idf_spi_flash
+[ 52%] Built target __idf_esp_mm
+[ 53%] Built target __idf_bootloader_support
+[ 54%] Built target __idf_efuse
+[ 54%] Built target __idf_esp_partition
+[ 54%] Built target __idf_app_update
+[ 54%] Built target __idf_esp_bootloader_format
+[ 55%] Built target __idf_esp_app_format
+[ 57%] Built target mbedtls
+[ 58%] Built target mbedx509
+[ 66%] Built target mbedcrypto
+[ 66%] Built target p256m
+[ 66%] Built target everest
+[ 67%] Built target __idf_mbedtls
+[ 68%] Built target __idf_esp_pm
+[ 68%] Built target __idf_esp_driver_gpio
+[ 69%] Built target __idf_xtensa
+[ 70%] Built target __idf_lume-image-codecs
+[ 71%] Built target __idf_wear_levelling
+[ 72%] Built target __idf_esp_lcd
+[ 72%] Built target __idf_lume-perf
+[ 72%] Built target __idf_lume-raycast
+[ 72%] Built target __idf_lume-adc
+[ 72%] Built target __idf_lume-render
+[ 72%] Built target __idf_lume-gpio
+[ 82%] Built target __idf_bt
+[ 82%] Built target __idf_lume-board-hal
+[ 83%] Built target __idf_joltwallet__littlefs
+[ 83%] Built target __idf_espressif__esp_websocket_client
+[ 83%] Built target __idf_lume-svg
+[ 83%] Built target __idf_app_trace
+[ 84%] Built target __idf_unity
+[ 86%] Built target __idf_console
+[ 87%] Built target __idf_esp_driver_cam
+[ 87%] Built target __idf_esp_driver_touch_sens
+[ 87%] Built target __idf_esp_eth
+[ 88%] Built target __idf_esp_hid
+[ 88%] Built target __idf_esp_https_server
+[ 88%] Built target __idf_protobuf-c
+[ 88%] Built target __idf_json
+[ 89%] Built target __idf_espcoredump
+[ 90%] Built target __idf_nvs_sec_provider
+[ 90%] Built target __idf_mqtt
+[ 90%] Built target __idf_rt
+[ 90%] Built target __idf_perfmon
+[ 90%] Built target __idf_spiffs
+[ 91%] Built target __idf_usb
+[ 91%] Built target __idf_touch_element
+[ 92%] Built target __idf_fatfs
+[ 92%] Built target __idf_quickjs-ng
+[ 92%] Built target __idf_lume-ble
+[ 92%] Built target __idf_cmock
+[ 92%] Built target __idf_lume-net
+[ 93%] Built target __idf_lume-crypto
+[ 94%] Built target __idf_protocomm
+[ 94%] Built target __idf_lume-compress
+[ 94%] Built target __idf_esp_local_ctrl
+[ 95%] Built target __idf_wifi_provisioning
+[ 96%] Built target __idf_lume-engine
+[ 97%] Built target __idf_lume-power
+[ 97%] Built target __idf_mp3_decoder
+[ 98%] Built target __idf_lume-audio
+[100%] Built target __idf_lume-storage
+[100%] Built target __idf_lume-imu
+[100%] Built target __idf_lume-pmic
+[100%] Built target __idf_lume-board
+[100%] Building C object esp-idf/lume-ui-bridge/CMakeFiles/__idf_lume-ui-bridge.dir/lume_render_output.c.obj
+[100%] Linking C static library liblume-ui-bridge.a
+[100%] Built target __idf_lume-ui-bridge
+[100%] Built target __idf_lume-hotreload
+[100%] Built target __idf_main
+[100%] Generating esp-idf/esp_system/ld/sections.ld
+[100%] Built target __ldgen_output_sections.ld
+[100%] Linking CXX executable lume.elf
+[100%] Built target lume.elf
+[100%] Generating binary image from built executable
+esptool.py v4.13.0
+Creating esp32s3 image...
+Merged 3 ELF sections
+Successfully created esp32s3 image.
+Generated /home/ubuntu/lume/firmware/build-r322-on-perf/lume.bin
+[100%] Built target gen_project_binary
+lume.bin binary size 0x280660 bytes. Smallest app partition is 0x300000 bytes. 0x7f9a0 bytes (17%) free.
+[100%] Built target app_check_size
+[100%] Built target app
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 16MB --flash_freq 80m 0x0 build-r322-on-perf/bootloader/bootloader.bin 0x8000 build-r322-on-perf/partition_table/partition-table.bin 0x10000 build-r322-on-perf/lume.bin 0x910000 build-r322-on-perf/ota_data_initial.bin
+or from the "/home/ubuntu/lume/firmware/build-r322-on-perf" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash "@flash_args"
