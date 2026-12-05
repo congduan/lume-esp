@@ -222,6 +222,49 @@ static atomic_uint s_m3_dma_head;
 static m3_frame_rec_t s_m3_curr;
 static m3_frame_rec_t s_m3_pending;
 static int64_t s_m3_last_end_us;
+static uint64_t s_m3_frame_sum_us, s_m3_dma_sum_us, s_m3_overlap_sum_us;
+static uint32_t s_m3_window_frames;
+/* Commit-side diagnostic window. Times are esp_timer microseconds; the
+ * execute counter excludes scene preparation, canvas JS and SPI DMA. */
+static uint64_t s_diag_dirty_px, s_diag_raster_us, s_diag_execute_us, s_diag_submit_us, s_diag_tick_us;
+static uint32_t s_diag_frames, s_diag_bands, s_diag_band_max, s_diag_bbox_frames;
+static uint32_t s_diag_raster_frame_us, s_diag_execute_frame_us, s_diag_submit_frame_us;
+static int64_t s_diag_prev_tick_us, s_diag_window_start_us;
+
+static void diag_frame(int64_t tick_us, int bands, uint32_t dirty_px)
+{
+    if (s_diag_frames == 0) s_diag_window_start_us = tick_us;
+    if (s_diag_prev_tick_us && tick_us > s_diag_prev_tick_us)
+        s_diag_tick_us += (uint64_t)(tick_us - s_diag_prev_tick_us);
+    s_diag_prev_tick_us = tick_us;
+    s_diag_dirty_px += dirty_px;
+    s_diag_raster_us += s_diag_raster_frame_us;
+    s_diag_execute_us += s_diag_execute_frame_us;
+    s_diag_submit_us += s_diag_submit_frame_us;
+    s_diag_bands += (uint32_t)bands;
+    if ((uint32_t)bands > s_diag_band_max) s_diag_band_max = (uint32_t)bands;
+    /* A single rectangular result alone cannot prove an overflow fallback.
+     * This counts full-screen bounding boxes; report it separately. */
+    if (bands == 1 && dirty_px == OUT_FRAME_PX) s_diag_bbox_frames++;
+    if (++s_diag_frames == 100) {
+        uint64_t elapsed = tick_us > s_diag_window_start_us
+                           ? (uint64_t)(tick_us - s_diag_window_start_us) : 0;
+        ESP_LOGI("lume-perf",
+                 "R322 frames=100 dirty_px=%llu dirty_avg=%llu bands_avg_x100=%u bands_max=%u full_bbox_frames=%u execute_avg_us=%llu raster_avg_us=%llu raster_flush_avg_us=%llu tick_avg_us=%llu fps_x100=%llu",
+                 (unsigned long long)s_diag_dirty_px,
+                 (unsigned long long)(s_diag_dirty_px / 100),
+                 (unsigned)s_diag_bands, (unsigned)s_diag_band_max,
+                 (unsigned)s_diag_bbox_frames,
+                 (unsigned long long)(s_diag_execute_us / 100),
+                 (unsigned long long)(s_diag_raster_us / 100),
+                 (unsigned long long)(s_diag_submit_us / 100),
+                 (unsigned long long)(s_diag_tick_us / 99),
+                 (unsigned long long)(elapsed ? 9900000000ULL / elapsed : 0));
+        s_diag_dirty_px = s_diag_raster_us = s_diag_execute_us = s_diag_submit_us = s_diag_tick_us = 0;
+        s_diag_frames = s_diag_bands = s_diag_band_max = s_diag_bbox_frames = 0;
+        s_diag_prev_tick_us = 0;
+    }
+}
 
 static uint32_t m3_intersect_span(const m3_frame_rec_t *rec, int64_t d0, int64_t d1)
 {
@@ -286,18 +329,17 @@ static void m3_emit(m3_frame_rec_t *rec, int64_t fallback_done_us)
     lume_perf_add(LUME_PERF_FLUSH, dma_us);
     lume_perf_frame();
 
-    if (rec->is_trans) {
-        ESP_LOGI("lume-perf",
-                 "M3 frame_us=%u flush_us=%u raster_us=%u overlap_us=%u dma_n=%u px=%u dt_us=%u trans_alpha=%d",
-                 (unsigned)frame_us, (unsigned)dma_us, (unsigned)raster_us,
-                 (unsigned)overlap_us, (unsigned)dma_n, (unsigned)rec->px,
-                 (unsigned)dt_us, (int)rec->trans_alpha);
-    } else {
-        ESP_LOGI("lume-perf",
-                 "M3 frame_us=%u flush_us=%u raster_us=%u overlap_us=%u dma_n=%u px=%u dt_us=%u",
-                 (unsigned)frame_us, (unsigned)dma_us, (unsigned)raster_us,
-                 (unsigned)overlap_us, (unsigned)dma_n, (unsigned)rec->px,
+    s_m3_frame_sum_us += frame_us;
+    s_m3_dma_sum_us += dma_us;
+    s_m3_overlap_sum_us += overlap_us;
+    if (++s_m3_window_frames == 100) {
+        ESP_LOGI("lume-perf", "R322_M3 frames=100 frame_avg_us=%llu dma_avg_us=%llu overlap_avg_us=%llu last_dt_us=%u",
+                 (unsigned long long)(s_m3_frame_sum_us / 100),
+                 (unsigned long long)(s_m3_dma_sum_us / 100),
+                 (unsigned long long)(s_m3_overlap_sum_us / 100),
                  (unsigned)dt_us);
+        s_m3_frame_sum_us = s_m3_dma_sum_us = s_m3_overlap_sum_us = 0;
+        s_m3_window_frames = 0;
     }
     rec->valid = false;
 }
@@ -2347,8 +2389,14 @@ static void render_raster_clip_ex(const lume_render_dirty_t *clip, uint16_t bg,
             if (!lume_render_list_covers_opaque(&s_list, &sub)) {
                 lume_raster_fill_span(dst, 0, npx, bg);
             }
+#if CONFIG_LUME_PERF_PROFILE
+            int64_t t_e0 = lume_perf_now();
+#endif
             lume_render_execute_clipped_to(&s_list, dst, OUT_FRAME_W, OUT_FRAME_H,
                                            (uint32_t)rw, &sub);
+#if CONFIG_LUME_PERF_PROFILE
+            s_diag_execute_frame_us += (uint32_t)(lume_perf_now() - t_e0);
+#endif
             if (writeback_psram) {
                 if (x0 == 0 && rw == OUT_FRAME_W) {
                     memcpy(s_pool->frame + (size_t)sy * OUT_FRAME_W, dst,
@@ -2377,11 +2425,19 @@ static void render_raster_clip_ex(const lume_render_dirty_t *clip, uint16_t bg,
                 }
             }
         }
+#if CONFIG_LUME_PERF_PROFILE
+        int64_t t_e0 = lume_perf_now();
+#endif
         lume_render_execute_clipped(&s_list, s_pool->frame, OUT_FRAME_W, OUT_FRAME_H,
                                     OUT_FRAME_W, clip);
+#if CONFIG_LUME_PERF_PROFILE
+        s_diag_execute_frame_us += (uint32_t)(lume_perf_now() - t_e0);
+#endif
     }
 #if CONFIG_LUME_PERF_PROFILE
-    lume_render_m3_cpu_span(t_r0, lume_perf_now());
+    int64_t t_r1 = lume_perf_now();
+    lume_render_m3_cpu_span(t_r0, t_r1);
+    s_diag_raster_frame_us += (uint32_t)(t_r1 - t_r0);
 #endif
 }
 
@@ -2737,11 +2793,17 @@ void lume_render_output_commit(void)
 #if CONFIG_LUME_PERF_PROFILE
     lume_render_m3_cpu_span(t_start, lume_perf_now());
     uint32_t dirty_px = 0;
+    s_diag_raster_frame_us = 0;
+    s_diag_execute_frame_us = 0;
+    s_diag_submit_frame_us = 0;
 #endif
     uint16_t bg = rgb565(OUT_BG_COLOR);
     if (s_te_wait != NULL) {
         (void)s_te_wait();
     }
+#if CONFIG_LUME_PERF_PROFILE
+    int64_t t_flush_start = lume_perf_now();
+#endif
     if (s_frame_has_static && band_count > 1) {
         /* r298: pairwise-disjoint bands from static-layer tracking flush
          * smallest-first so the largest bands stay in the async GDMA tail
@@ -2800,6 +2862,8 @@ void lume_render_output_commit(void)
         }
     }
 #if CONFIG_LUME_PERF_PROFILE
+    s_diag_submit_frame_us = (uint32_t)(lume_perf_now() - t_flush_start);
+    diag_frame(t_start, band_count, dirty_px);
     m3_end(lume_perf_now(), dirty_px, 0, false);
 #endif
 }
