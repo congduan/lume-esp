@@ -3602,3 +3602,36 @@ old LittleFS contents are not automatically migrated.
   uses the native/LVGL path; it is not changed by this round.
 - Visual smoothness, frame pacing and on-board feel are deferred to board
   bring-up; this round proves only JS logic and host harnesses.
+
+## r321 - shell.Slider animateMs and shell.Progress transitionMs
+
+- `shell.Slider({animateMs: N})` validates an integer 0..2000 (default 0 =
+  immediate follow, preserving existing apps' feel; 60-120 ms recommended).
+  The thumb is Canvas self-draw, so no native anim attr (`x`/`y`/`width`/
+  `height`/`opacity`/`bg`/`translateX`/`translateY`) can touch it and there is
+  no rotation attr at all. Easing is driven entirely in the component layer
+  by a JS `display` signal read inside `onDraw` (the prelude's owned Canvas
+  effect repaints on publish) and advanced by a 16 ms `lume.system.setInterval`
+  with ease-out cubic. No `lume.anim` internals or firmware sources changed.
+- Animation applies **only outside a drag**. `panstart` stops any in-flight
+  ease, `pan`/`panend` render the controlled value directly, and the display
+  signal is synced once on `panend`; an interrupt during drag never produces a
+  catch-up tween. This matches Flutter/CSS implicit-animation practice: a
+  dragging thumb must stay finger-tight.
+- The driver interval exists only while an ease is in flight: created on the
+  first non-drag target change, cleared on completion, `panstart` and
+  `shell.dispose()`. Idle components create zero intervals. `animateMs <= 0`
+  (including the default) never creates one and draws byte-identically to
+  pre-r321. Re-targeting mid-ease restarts from the currently shown value.
+- `shell.Progress({transitionMs: N})` (integer 0..2000, default 0) adds a
+  declarative `style.transition` on the existing px-width fill View. Its
+  width is owned by the prelude's `__bindNumeric` effect, so a second
+  `lume.anim.to` from the component would double-drive `node:ATTR_WIDTH`;
+  the declarative path is the single-owner equivalent. LVGL's native ANIMATE
+  does honour ease curves on WIDTH (`lume_ui_bridge.c` `lv_anim_path_ease_out`),
+  so this is a native path with an ease-out curve, not a JS driver.
+- Perceived smoothness is bounded by the `onDraw` repaint cadence and the
+  20 ms engine timer drain; the 16 ms tick is a target, not a measured board
+  frame rate. Thumb feel, mid-drag interruption behaviour and the Progress
+  bar curve require on-board acceptance. This round proves only JS logic and
+  host harnesses; no hardware verification is claimed.
