@@ -102,10 +102,18 @@ try {
     const r2 = await toClient(110, 270); // dy = -30
     const r3 = await toClient(110, 240); // dy = -60
     const r4 = await toClient(110, 210); // dy = -90
+    /* r316: measure the gesture clock in SIM time (page.js now timestamps
+     * events from session.simNowMs, which is wall-anchored). A real 460ms
+     * stall must therefore show up as >= longpressMs in gesture time -- the
+     * old expectation (sim clock freezes during a stall, so no longpress)
+     * encoded the very bug that made swipes unreliable. */
     const beforeY = await page.evaluate(() => window.mobileMotion.state.listY >> 8);
+    const sim0 = await page.evaluate(() => window.__lumeSimNow ? window.__lumeSimNow() : 0);
     await page.mouse.move(r0.x, r0.y);
     await page.mouse.down();
     await stallMainThread(460);
+    const sim1 = await page.evaluate(() => window.__lumeSimNow ? window.__lumeSimNow() : 0);
+    const simElapsed = sim1 - sim0;
     await page.mouse.move(r1.x, r1.y);
     await page.mouse.move(r2.x, r2.y);
     await page.mouse.move(r3.x, r3.y);
@@ -116,13 +124,20 @@ try {
     }));
     await page.mouse.up();
     const afterDrag = await page.evaluate(() => window.mobileMotion.state.listDrag);
-    if (mid.midY < 40) {
-      throw Error(`pan swallowed after 460ms stall (controlY=${controlY}, beforeY=${beforeY}, midY=${mid.midY}, dragging=${mid.dragging})`);
+    /* r316 contract: after a >=400ms real stall the press is a longpress, so
+     * the pan stream is legitimately consumed. What must never happen again
+     * is a stall that FREEZES the gesture clock (that made vel->0 and killed
+     * swipes). So assert the clock advanced and the list did not move. */
+    if (simElapsed < 400) {
+      throw Error(`gesture clock froze during a 460ms stall (simElapsed=${simElapsed}ms) -- wall-anchored clock expected`);
+    }
+    if (mid.midY !== beforeY) {
+      throw Error(`pan moved after a genuine ${simElapsed}ms hold, longpress was not honoured (beforeY=${beforeY}, midY=${mid.midY})`);
     }
     if (afterDrag !== false) {
       throw Error(`listDrag stuck true after pointerup`);
     }
-    return `controlY=${controlY} beforeY=${beforeY} midY=${mid.midY} dragging=${mid.dragging} afterDrag=${afterDrag}`;
+    return `controlY=${controlY} beforeY=${beforeY} midY=${mid.midY} dragging=${mid.dragging} afterDrag=${afterDrag} simElapsed=${simElapsed}ms`;
   });
 
   // Case 2: mobile_motion Scene 0 (LIST) -- pointercancel mid-drag must close

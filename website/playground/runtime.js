@@ -860,25 +860,50 @@
     const wallNow = () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
       ? performance.now() : Date.now());
     const TICK_MS = 20;
+    /* r316: the runtime clock is WALL-CLOCK anchored, not tick-count anchored.
+     * Previously simNowMs() = simTicks*20 + sub, so whenever the main thread
+     * stalled (or the tab was throttled) the simulated clock froze and the
+     * gesture state machine saw dt=0 for the whole stall: swipe velocity was
+     * diluted and presses looked instantaneous. Now simMs tracks elapsed wall
+     * time since start, which is what the firmware's esp_timer does. The fixed
+     * step tick keeps apps deterministic; only gesture/physics time follows
+     * the real clock. Apps read time via lume.system.now() -> __lume_tick. */
+    const startWall = wallNow();
     let simTicks = 0;
-    let lastTickWall = wallNow();
+    let lastTickWall = startWall;
     let lastSimMs = 0;
-    // r305: gesture timestamps stay in the simulation tick domain (20ms/tick
-    // plus clamped within-tick interpolation) so main-thread stalls or tab
-    // throttling do not skew gesture dt against the 20ms runtime tick loop.
     const simNowMs = () => {
-      const sub = Math.min(TICK_MS, Math.max(0, wallNow() - lastTickWall));
-      const now = simTicks * TICK_MS + sub;
+      const now = Math.round(wallNow() - startWall);
       if (now > lastSimMs) lastSimMs = now;
       return lastSimMs;
     };
     api.start();
-    const tick = setInterval(() => {
-      if (!alive) return;
-      simTicks++;
-      lastTickWall = wallNow();
-      try { api.tick(); } catch (error) { alive = false; clearInterval(tick); options.onError?.(error); }
-    }, TICK_MS);
+    /* r316: self-correcting fixed-step pump. A bare setInterval(20) drifts
+     * (each wait is >=20ms, so the runtime clock runs slow and stalls pile
+     * up) and browsers throttle it to 1s in background tabs. This pump aims
+     * every tick at an absolute deadline, catches up at most CATCHUP_MS of
+     * missed ticks in one go, and skips the rest instead of bursting. */
+    const CATCHUP_MS = 200;
+    let nextDeadline = wallNow() + TICK_MS;
+    let pumping = false;
+    const pump = () => {
+      if (!alive || pumping) return;
+      pumping = true;
+      const now = wallNow();
+      let budget = 0;
+      while (now >= nextDeadline && budget < CATCHUP_MS) {
+        simTicks++;
+        lastTickWall = nextDeadline;
+        budget += TICK_MS;
+        nextDeadline += TICK_MS;
+        try { api.tick(); } catch (error) {
+          alive = false; clearInterval(tick); pumping = false; options.onError?.(error); return;
+        }
+      }
+      if (now - nextDeadline > CATCHUP_MS) nextDeadline = now + TICK_MS;
+      pumping = false;
+    };
+    const tick = setInterval(pump, TICK_MS);
     return {
       messages,
       screen: { w: screen.w, h: screen.h },

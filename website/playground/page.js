@@ -296,6 +296,9 @@
         },
         onError: showError,
       });
+      /* r316: expose the session clock so the gesture-clock Playwright check
+       * can assert a real stall advances gesture time (not freezes it). */
+      window.__lumeSimNow = () => session && session.simNowMs ? session.simNowMs() : 0;
     } catch (error) { showError(error); }
   }
   function select(name) {
@@ -370,19 +373,42 @@
   function dispatch(kind, e, cancelled = 0) {
     if (!pointer || !session) return;
     const box = wrap.getBoundingClientRect(), scale = box.width / logicalScreen.w;
-    const x = (e.clientX - box.left) / scale, y = (e.clientY - box.top) / scale;
-    const t = typeof session.simNowMs === 'function' ? session.simNowMs() : performance.now();
+    /* r316: coalesced events may carry no clientX/clientY (only a timeStamp);
+     * fall back to the dispatch target's last known position. */
+    const cx = e.clientX ?? pointer.x, cy = e.clientY ?? pointer.y;
+    if (e.clientX != null) { pointer.x = e.clientX; pointer.y = e.clientY; }
+    const x = (cx - box.left) / scale, y = (cy - box.top) / scale;
+    /* r316: prefer the browser's own sample time (same origin as
+     * performance.now) when present so a replayed coalesced tail keeps its
+     * real spacing; fall back to the session clock. */
+    const t = (e.timeStamp > 0 && typeof e.timeStamp === 'number')
+      ? e.timeStamp
+      : (typeof session.simNowMs === 'function' ? session.simNowMs() : performance.now());
     try { session.gesture(pointer.id, kind, x, y, t, 0, cancelled); }
     catch (error) { showError(error); }
   }
   device.addEventListener('pointerdown', e => {
     const id = gestureId(e.target, e);
     if (id == null) return;
-    pointer = { id, pointerId: e.pointerId };
+    pointer = { id, pointerId: e.pointerId, x: e.clientX, y: e.clientY };
     device.setPointerCapture(e.pointerId);
     dispatch(0, e);
   });
-  device.addEventListener('pointermove', e => { if (pointer?.pointerId === e.pointerId) dispatch(1, e); });
+  device.addEventListener('pointermove', e => {
+    if (pointer?.pointerId !== e.pointerId) return;
+    /* r316: a coalesced pointermove batch (browsers merge moves under load)
+     * arrives as ONE event whose timeStamp is the newest sample, so we lose
+     * the intermediate positions and the gesture sees a single large jump.
+     * Replay the coalesced tail through dispatch so the app follows 1:1 and
+     * the swipe velocity keeps its real sample spacing. Falls back to the
+     * single event on browsers without getCoalescedEvents. */
+    const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+    if (events && events.length > 1) {
+      for (const ce of events) dispatch(1, ce);
+    } else {
+      dispatch(1, e);
+    }
+  });
   device.addEventListener('pointerup', e => { if (pointer?.pointerId === e.pointerId) { dispatch(2, e); pointer = null; } });
   device.addEventListener('pointercancel', e => { if (pointer?.pointerId === e.pointerId) { dispatch(2, e, 1); pointer = null; } });
   for (const name of catalogNames()) {
