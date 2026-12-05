@@ -118,7 +118,7 @@ static TaskHandle_t s_lvgl_task;
 #if CONFIG_LUME_RENDER_ENGINE
 static atomic_bool s_touch_irq_pending;
 #define LUME_TOUCH_FALLBACK_MS 20
-#define LUME_TOUCH_ACTIVE_MS 10
+#define LUME_TOUCH_ACTIVE_MS 8
 static bool s_touch_active;
 #endif
 
@@ -280,7 +280,7 @@ static void lvgl_task(void *arg)
      * Queue A post (lume_lvgl_wake), commits on demand or at the exact
      * remaining frame-pacing deadline. The touch IRQ wakes this task for
      * immediate reads; a 20 ms idle deadline recovers lost edges, while
-     * an active finger is sampled at least every 10 ms. */
+     * an active finger is sampled at least every 8 ms. */
     int64_t next_touch_us = esp_timer_get_time();
 #endif
     for (;;) {

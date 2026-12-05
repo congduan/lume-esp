@@ -9,7 +9,7 @@ const board = fs.readFileSync('firmware/components/lume-board/lume_board.c', 'ut
 const kconfig = fs.readFileSync('firmware/sdkconfig', 'utf8');
 assert.match(kconfig, /^CONFIG_LUME_REFRESH_PERIOD_MS=33$/m);
 assert.match(board, /LUME_TOUCH_FALLBACK_MS 20/);
-assert.match(board, /LUME_TOUCH_ACTIVE_MS 10/);
+assert.match(board, /LUME_TOUCH_ACTIVE_MS 8/);
 assert.match(board, /atomic_exchange\(&s_touch_irq_pending, false\)/);
 assert.match(board, /vTaskNotifyGiveFromISR\(task, &woken\)/);
 

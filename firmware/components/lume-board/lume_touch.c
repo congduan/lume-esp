@@ -260,6 +260,7 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, lv_display_t *disp)
     const gpio_config_t int_cfg = {
         .mode = GPIO_MODE_INPUT,
         .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
         .intr_type = GPIO_INTR_NEGEDGE,
     };
     ESP_RETURN_ON_ERROR(gpio_config(&int_cfg), TAG, "TP INT gpio config failed");

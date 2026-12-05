@@ -19,6 +19,7 @@ static int64_t s_last_point_log_us;
 static int64_t s_last_sample_us;
 static uint32_t s_sample_count;
 static uint32_t s_sample_interval_sum_ms;
+static uint32_t s_sample_interval_max_ms;
 
 static void IRAM_ATTR touch_isr_handler(void *arg)
 {
@@ -31,6 +32,7 @@ static esp_err_t touch_irq_init(void)
     const gpio_config_t irq = {
         .mode = GPIO_MODE_INPUT,
         .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
         .intr_type = GPIO_INTR_NEGEDGE,
     };
     ESP_RETURN_ON_ERROR(gpio_config(&irq), TAG, "TP INT gpio config failed");
@@ -120,18 +122,22 @@ int lume_touch_raw_point_read(lume_touch_raw_point_t *out)
     if (rc == 0 && out->pressed) {
         int64_t now_us = esp_timer_get_time();
         if (s_last_sample_us != 0) {
-            s_sample_interval_sum_ms += (uint32_t)((now_us - s_last_sample_us) / 1000);
+            uint32_t dt_ms = (uint32_t)((now_us - s_last_sample_us) / 1000);
+            s_sample_interval_sum_ms += dt_ms;
+            if (dt_ms > s_sample_interval_max_ms) s_sample_interval_max_ms = dt_ms;
             s_sample_count++;
         }
         s_last_sample_us = now_us;
         if (s_last_point_log_us == 0 || now_us - s_last_point_log_us >= 500000) {
-            ESP_LOGI(TAG, "touch p=(%d,%d) sample_avg=%ums n=%u",
+            ESP_LOGI(TAG, "touch p=(%d,%d) sample_avg=%ums max=%ums n=%u",
                      (int)out->x, (int)out->y,
                      (unsigned)(s_sample_count ? s_sample_interval_sum_ms / s_sample_count : 0),
+                     (unsigned)s_sample_interval_max_ms,
                      (unsigned)s_sample_count);
             s_last_point_log_us = now_us;
             s_sample_count = 0;
             s_sample_interval_sum_ms = 0;
+            s_sample_interval_max_ms = 0;
         }
     } else if (rc == 0) {
         s_last_sample_us = 0;

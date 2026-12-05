@@ -12,7 +12,7 @@ menu "Lume performance experiments"
         default 33
         help
           Controls display refresh/frame pacing. The optional Lume renderer
-          samples touch on TP_INT notifications with 20 ms idle and 10 ms
+          samples touch on TP_INT notifications with 20 ms idle and 8 ms
           active fallback deadlines. This setting does not control its touch
           sampling cadence.
     config LUME_SWITCH_PROFILE
