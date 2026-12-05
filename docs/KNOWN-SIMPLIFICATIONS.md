@@ -3578,13 +3578,27 @@ old LittleFS contents are not automatically migrated.
   while `set()` still replaces the whole snapshot (`colors:{}` clears colors
   there but keeps them in `extend`). Both rules are validated in JS only.
 - `set(theme, {transitionMs})` validates 0..2000 and `transition()` reports
-  the last requested duration, but the engine performs **no visual theme
-  transition**: style effects subscribe to `__theme` without exposing a
-  node/attr map, and theme colors drive `ATTR_BG_COLOR`, `ATTR_TEXT_COLOR`,
-  `ATTR_BORDER_COLOR`, `ATTR_ARC_COLOR` and Canvas while `anim.to()` only
-  supports `bg`/`opacity` attributes. Cross-node colour interpolation would
-  require a second scheduler or a new effect protocol, so the visible
-  crossfade is left to app/shell code via `lume.anim.to()` /
-  `lume.anim.keyframes()`. No interval or timer is created by theme changes.
+  the last requested duration. In r319 the engine performed **no visual theme
+  transition**; that capability boundary is **superseded by r320** below.
 - Theme appearance and transition feel still require on-board acceptance;
   this round proves only JS logic, host harnesses, CLI check and compilation.
+
+## r320 - engine-side theme color crossfade
+
+- `set(theme, {transitionMs: N>0})` now crossfades themed color attrs
+  `ATTR_BG_COLOR`, `ATTR_TEXT_COLOR`, `ATTR_BORDER_COLOR` and `ATTR_ARC_COLOR`
+  from their previous values. `0` (default) keeps the r319 hard cut. Only color
+  attrs in the per-node shadow table participate; radius/fontScale, Canvas
+  drawing and non-color tokens still change immediately. No new scheduler or
+  resident interval is introduced: fades reuse the existing 16 ms
+  `__animSoftTimer`/`__animTimer` and stop when idle.
+- The crossfade is a JS-side soft animation (`__animSoft`), not a native
+  `nativeAnimate` token. Effects carry no node/attr, so a write-time shadow
+  table (`__colorShadow`) supplies the old color; each frame updates it so a
+  second `theme.set()` mid-fade continues from the interpolated color.
+- Easing is fixed to `ease-in-out` for theme fades; reduced-motion detection
+  and per-app easing control are not implemented.
+- Style-level `transition: {property:'bg'}` remains a separate API and still
+  uses the native/LVGL path; it is not changed by this round.
+- Visual smoothness, frame pacing and on-board feel are deferred to board
+  bring-up; this round proves only JS logic and host harnesses.

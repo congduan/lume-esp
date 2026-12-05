@@ -1,7 +1,8 @@
 /* r166: ColorPicker -> live app tint -> KV on SAVE. ASCII-only app layer. */
 import '../../runtime/shell.js';
 
-/* r319: component tokens, deep-merge inheritance and token() lookup. */
+/* r319: component tokens, deep-merge inheritance and token() lookup.
+ * r320: D/L now crossfades themed colors in the engine (240 ms). */
 var baseTheme = {
   colors: {bg:'#07111D',primary:'#07111D',surface:'#132435',surfaceAlt:'#1C3449',
     text:'#F2F7FB',textDim:'#9EB3C6',accent:'#40D8B0',danger:'#FF6B79',success:'#40D8B0'},
@@ -38,7 +39,7 @@ var themeButton = Button({parent:root,title:'D/L',
   style:{x:78,y:148,width:48,height:48,borderRadius:10,background:'surfaceAlt'},
   onPress:function () {
     isDark = !isDark;
-    lume.theme.set(isDark ? darkTheme : baseTheme, {transitionMs:200});
+    lume.theme.set(isDark ? darkTheme : baseTheme, {transitionMs:240});
   }});
 var display = Text({parent:root,text:function () { return selected(); },
   style:{x:160,y:360,width:160,height:18,fontSize:14,

@@ -710,10 +710,11 @@ declare namespace lume.theme {
   }
   /** Replaces the whole theme (no merge) and repaints styles that read its named colors.
    * Omitted keys are reset: `set({colors:{}})` clears all colors. Use `extend()` to derive
-   * a partial variant. `options.transitionMs` must be an integer 0..2000 (default 0, legacy
-   * hard cut). Capability boundary (r319): the engine only records the requested duration;
-   * it does not animate nodes across a theme change. Apps/shell are responsible for the
-   * visual crossfade via `lume.anim.to()` / `lume.anim.keyframes()`; query the last request
+   * a partial variant. `options.transitionMs` must be an integer 0..2000 (default 0).
+   * With 0, themed colors are set immediately (legacy hard cut). With a positive value,
+   * the engine crossfades color attrs `bg`, `textColor`, `borderColor` and `arcColor`
+   * (24-bit `0xRRGGBB`, per-channel easing) on the shared animation scheduler; non-color
+   * tokens such as radius and fontScale still change immediately. Query the last request
    * with `transition()`. */
   function set(theme: Theme, options?: { transitionMs?: number }): void;
   /** Returns an isolated deep copy of the current theme, including `components` when set. */
@@ -729,8 +730,8 @@ declare namespace lume.theme {
    * all colors), `extend(base, {colors:{}})` keeps every base color. Pass the result to
    * `set()` to install it, e.g. `lume.theme.set(lume.theme.extend(get(), {colors:{text:'#FFFFFF'}}))`. */
   function extend(base: Theme, patch: Theme): Theme;
-  /** Returns the transition intent recorded by the last `set()`: `{transitionMs}` where
-   * 0 means the legacy hard cut. No animation is started or owned by the theme engine. */
+  /** Returns `{transitionMs}` for the last `set()`: 0 means an immediate hard cut,
+   * a positive value is the duration used for the engine-side color crossfade. */
   function transition(): { transitionMs: number };
 }
 
