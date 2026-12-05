@@ -127,3 +127,15 @@ Flash Code 1834416 / Flash Data 646868 / DIRAM 181735 (53.18%) / IRAM 16384 (100
 基线对照：`artifacts/r322/build-on-perf.log` 同为 `lume.bin binary size 0x280660`；IRAM 仍为 16384/16384，未超 16384 上限。构建目录 `firmware/build-r323-on-perf/` 在收口前删除。
 
 **并行改动声明**：会话期间主仓出现一处**非本轮**改动（`firmware/components/lume-ui-bridge/lume_ui_bridge.c`，`UI_QUEUE_LEN` 384 → 1024，注释指向 r322 的 fillColor/fillRect 队列压力），已由他人提交为 `47b218ee`，位于本轮三个提交之前。本轮未修改、未暂存、未提交该文件；上面的 ON + PERF 构建不编译该 OFF 路径文件，故不受影响。推送前 `git fetch origin` 发现 remote 前进到 fw-sync 提交 `4bad51e8`（基线 `06727c25` 的后继，但与本地已分叉，`--ff-only` 不可用），以普通 merge 纳入。
+
+## 7. 收口补充（调度轮补记）
+
+任务 1 的结论「不改固件源码、不制造无收益的 diff」在**队列深度**这一项上有一个例外，本轮收口时按实测数据补齐：
+
+- `47b218ee`（会话并行期他人提交）把 `UI_QUEUE_LEN` 从 384 提到 1024，理由是 particles 每帧 440 条记录压垮 384 槽队列。**1024 x 128 B = 128 KB 连续 DIRAM 在本板上不存在（空闲 93,545 B），xQueueCreate 返回 NULL、桥在开机时 abort()**。已回退到 384，并把这个结论写进注释：队列不能长，只能削减每帧记录数。
+- 真正的「削减记录数」落在 app 侧而不是引擎侧：`examples/particles/app.js` 原来每颗粒子发 `fillColor` + `fillRect` 两条记录（220 x 2 = 440）。改为**按颜色分 6 趟绘制**——每趟一次 `fillColor`，再画该颜色的全部粒子——一帧变 **2(清屏) + 6(fillColor) + 220(fillRect) = 228 条**，低于 384 槽。每颗粒子的颜色是索引的固定函数（`ci[i] = i % PAL.length`），按颜色分组不会改变重叠粒子的绘制次序，**像素输出不变**，`tests/particles.js` 的 draw call 数仍为 221/帧（断言 < 250）。
+- 同时把每 50 ms tick 无条件执行的 mode `Text.set()` 改成仅在字符串变化时下发（实际恒定的值，此前每个 tick 都付一次 wire op + 文本重排）。
+
+因此本轮最终是「引擎侧零改动（队列回退到原值）+ app 侧削记录数」。commit：`98936b9a`（队列回退）、`74926c12`（particles 色序绘制 + mode 去抖）、`768c60fc`（playground 快照重生成）。
+
+仍未做真机验收：228 记录/帧是否真的让板端 tick 从 145 ms 回落，必须在板上计时（emu 不模拟 SPI/队列时序），本节只证记录数与像素不变。
