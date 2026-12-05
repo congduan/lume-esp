@@ -588,7 +588,11 @@ function __animSoftStart() {
   if (!__animTimer) __animTimer = lume.system.setInterval(__animSoftTick, 16);
 }
 function __animAttr(name) {
-  var attrs = {x: ATTR_X, y: ATTR_Y, width: ATTR_WIDTH, height: ATTR_HEIGHT, opacity: ATTR_OPACITY, bg: ATTR_BG_COLOR};
+  var attrs = {x: ATTR_X, y: ATTR_Y, width: ATTR_WIDTH, height: ATTR_HEIGHT, opacity: ATTR_OPACITY, bg: ATTR_BG_COLOR,
+    /* r317c: translate is layout-independent, so a drag-reorder can lift a
+     * row with anim.to(node, {attr:'translateY', ...}) without fighting the
+     * List's ATTR_Y ownership. */
+    translateX: ATTR_TRANSLATE_X, translateY: ATTR_TRANSLATE_Y};
   if (!Object.prototype.hasOwnProperty.call(attrs, name)) throw new Error('lume: nonnumeric or unsupported animation attr ' + name);
   return attrs[name];
 }
@@ -1445,6 +1449,7 @@ function __gestureNewState() {
   return {down: false, sx: 0, sy: 0, st: 0, lx: 0, ly: 0, lt: 0, vdt: 0,
           gsx: 0, gsy: 0,   /* r317: LVGL gesture_sum (per-frame gated) */
           moved: false,     /* r317: latched real displacement; disarms longpress */
+          held: false,      /* r317c: longpress won the press; stream `hold` */
           panning: false, consumed: false, dir: null};
 }
 /* inp.kind 0=DOWN 1=MOVE 2=UP 3=SWIPEDIR; x/y absolute px, t=lv_tick_get ms,
@@ -1454,7 +1459,7 @@ function __gestureStep(s, inp) {
   if (inp.kind === 0) {
     s.down = true; s.sx = inp.x; s.sy = inp.y; s.st = inp.t;
     s.lx = inp.x; s.ly = inp.y; s.lt = inp.t; s.vdt = 0;
-    s.gsx = 0; s.gsy = 0; s.moved = false;
+    s.gsx = 0; s.gsy = 0; s.moved = false; s.held = false;
     s.panning = false; s.consumed = false; s.dir = null;
     return out;
   }
@@ -1493,7 +1498,15 @@ function __gestureStep(s, inp) {
      * blocking tap/pan LONGPRESS CO-EXISTENCE but no longer blocks swipe. */
     if (!s.consumed && !dragged && !s.moved && (inp.t - s.st) >= GESTURE.longpressMs) {
       s.consumed = true;
-      out.push({type: 'longpress', x: inp.x, y: inp.y});
+      s.held = true;   /* r317c: from now on stream `hold` so apps can drag */
+      out.push({type: 'longpress', x: inp.x, y: inp.y, dx: dx, dy: dy});
+    }
+    /* r317c: phone arbitration still suppresses swipe/tap/pan for this press,
+     * but a drag-after-hold needs the finger stream. Emit it as the distinct
+     * `hold` event so apps that already listen to `pan` do not suddenly get
+     * events they never asked for (no behavioural change for existing apps). */
+    if (s.held) {
+      out.push({type: 'hold', x: inp.x, y: inp.y, dx: dx, dy: dy});
     }
     if (!s.consumed) {
       if (dragged) {
@@ -1515,6 +1528,10 @@ function __gestureStep(s, inp) {
     }
     /* Close a started pan stream even when a scroll stole the press. */
     if (s.panning) out.push({type: 'panend', x: inp.x, y: inp.y, dx: dx, dy: dy});
+    /* r317c: close a `hold` stream too. A drag-after-hold was streamed as
+     * `hold` while the finger moved, so the app needs an explicit end to
+     * commit its drop -- without it the drag state would stay armed. */
+    if (s.held) out.push({type: 'holdend', x: inp.x, y: inp.y, dx: dx, dy: dy, cancelled: inp.cancelled});
     if (!inp.cancelled) {
       /* longpress-on-release only for a genuinely STATIONARY hold: a drag past
        * panMinPx stays swipe-eligible (r21 review fix). */
@@ -1545,7 +1562,7 @@ function __gestureStep(s, inp) {
       }
     }
     s.down = false; s.panning = false; s.dir = null; s.consumed = false; s.vdt = 0;
-    s.gsx = 0; s.gsy = 0; s.moved = false;
+    s.gsx = 0; s.gsy = 0; s.moved = false; s.held = false;
     return out;
   }
   return out;
@@ -1569,7 +1586,7 @@ lume.gesture = {
   tuning: GESTURE,
   on: function (target, type, cb) {
     if (typeof cb !== 'function') throw new TypeError('lume.gesture callback must be a function');
-    if (['tap', 'swipe', 'longpress', 'pan', 'panstart', 'panend'].indexOf(type) < 0)
+    if (['tap', 'swipe', 'longpress', 'pan', 'panstart', 'panend', 'hold', 'holdend'].indexOf(type) < 0)
       throw new Error('lume: unsupported gesture type ' + type);
     var id = target;
     if (!__gestureHandlers[id]) {

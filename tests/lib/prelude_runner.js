@@ -37,9 +37,10 @@ const demo = extract('lume_demo_js');
 // r314: re-pinned after the sanctioned lume.anim JS-paced easing additions.
 // r315: re-pinned after the sanctioned lume.anim sequence/stagger orchestration.
 // r317: re-pinned after the LVGL-exact per-frame swipe gate (gesture_sum).
+// r317c: re-pinned after translate* anim attrs and the hold/holdend drag stream.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === '0984045cdea4f334299db036a9dd624c3d01339720496b7ffd79c3c75b454995'
+  return hash === '7ad27fa640d68c6a71e0f5f7a4707bb0b53b4f764489229a39361fb6766f9b47'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 

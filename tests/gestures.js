@@ -43,6 +43,10 @@ function seq(inputs) {
   return run('(function(){var s=__gestureNewState();var o=[];' + body + ';return o})()');
 }
 const types = a => Array.from(a, e => e.type);
+/* r317c: a longpress now streams `hold` while the finger stays down and
+ * closes with `holdend`, so apps can implement drag-after-hold. Cases that
+ * predate that stream compare through typesHold (the drag stream removed). */
+const typesHold = a => Array.from(a, e => e.type).filter(t => t !== 'hold' && t !== 'holdend');
 
 /* =====================================================================
  * 1. PURE state machine: tap / longpress boundaries, pan stream, swipe
@@ -56,20 +60,20 @@ ok('tap boundary: displacement >= tapMovePx(10) is NOT a tap', () => {
   assert.deepStrictEqual(types(seq([D(10, 10, 0), U(25, 10, 120)])), []);
 });
 ok('tap boundary: duration >= tapMaxMs(400) is NOT a tap (becomes longpress)', () => {
-  assert.deepStrictEqual(types(seq([D(10, 10, 0), U(11, 10, 400)])), ['longpress']);
+  assert.deepStrictEqual(typesHold(seq([D(10, 10, 0), U(11, 10, 400)])), ['longpress']);
 });
 ok('longpress boundary: fires while still down once t-start >= 400ms', () => {
   const before = types(seq([D(10, 10, 0), M(10, 10, 399)]));
   assert.deepStrictEqual(before, [], '399ms must not longpress or pan');
   const a = seq([D(10, 10, 0), M(10, 10, 400), U(10, 10, 450)]);
-  assert.deepStrictEqual(types(a), ['longpress'], 'longpress exactly once, no tap on release');
+  assert.deepStrictEqual(typesHold(a), ['longpress'], 'longpress exactly once, no tap on release');
 });
 ok('r317b phone arbitration: longpress suppresses tap AND swipe on release (no double-fire)', () => {
   // Restored r21 contract: a longpress owns the press, so movement afterwards
   // is not re-reported as a swipe. r317 fixed the swipe *speed model* (per
   // frame, not average), this keeps the *arbitration* phone-like.
   const a = seq([D(10, 10, 0), M(10, 10, 400), M(80, 10, 460), U(90, 10, 500)]);
-  assert.deepStrictEqual(types(a), ['longpress']);
+  assert.deepStrictEqual(typesHold(a), ['longpress']);
 });
 ok('pan stream: panstart -> pan* -> panend, with dx/dy from press start', () => {
   const a = seq([D(10, 10, 0), M(15, 10, 30), M(30, 10, 60), M(45, 12, 90), U(45, 12, 120)]);
@@ -99,7 +103,7 @@ ok('r317b phone arbitration: longpress wins the press, a later flick does NOT sw
   // still visible to the app through longpress -> (app-level drag).
   const a = seq([D(10, 10, 0), M(10, 10, 400), M(10, 10, 600),
                  M(10, -10, 616), M(10, -30, 632), M(10, -50, 648), U(10, -70, 660)]);
-  assert.deepStrictEqual(types(a), ['longpress']);
+  assert.deepStrictEqual(typesHold(a), ['longpress']);
 });
 ok('r317: a hold SHORTER than longpressMs does not steal the flick', () => {
   // 200ms hold (below the 400ms longpress bound) then a fast flick: the
@@ -130,7 +134,7 @@ ok('swipe suppresses when every frame is slow (LVGL per-frame gate wipes sum)', 
 ok('swipe speed gate: a 5s STATIONARY hold is a longpress, never a swipe', () => {
   // Stationary: longpressMs bounds it; LVGL exposes no swipe velocity threshold.
   const a = seq([D(10, 10, 0), U(10, 10, 5000)]);
-  assert.deepStrictEqual(types(a), ['longpress']);
+  assert.deepStrictEqual(typesHold(a), ['longpress']);
 });
 // Build a continuous tick-cadence drag (stepMs <= 2*tickMs) so per-step dt
 // clamping does not mistake a genuinely slow drag for stalled late events.
@@ -217,7 +221,7 @@ ok('r305: longpress keeps wall-clock semantics even when stepDt is clamped', () 
   // longpress must still fire on raw (inp.t - s.st) >= 400ms. The MOVE is
   // sub-gate (1px) so it does not count as movement (r317).
   const hit = seq([D(10, 10, 0), M(11, 10, 400), U(11, 10, 450)]);
-  assert.deepStrictEqual(types(hit), ['longpress']);
+  assert.deepStrictEqual(typesHold(hit), ['longpress']);
   const miss = seq([D(10, 10, 0), M(11, 10, 399), U(11, 10, 399)]);
   assert.deepStrictEqual(types(miss), ['tap']);
 });

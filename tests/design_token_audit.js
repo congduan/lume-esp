@@ -1,4 +1,4 @@
-/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all 81 apps.
+/* r234: DESIGN-TOKENS.md deterministic red-line audit harness across all apps.
  *
  * Host-only core (no browser dependency, <2s):
  *   1. Self-verifies all 4 rules on synthetic bad/good fixtures so no rule can
@@ -125,7 +125,7 @@ function findAccepted(finding) {
   return null;
 }
 
-// ---- parse 81-app catalog from website/playground/page.js ----
+// ---- parse the app catalog from website/playground/page.js ----
 const pageSrc = fs.readFileSync(path.join(ROOT, 'website/playground/page.js'), 'utf8');
 const catalogBlock = pageSrc.match(/const examples = \[([\s\S]*?)\n  \];/);
 assert(catalogBlock, 'cannot parse playground examples catalog');
@@ -135,10 +135,10 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 81 apps (39 round + 42 square)', () => {
+check('catalog has 82 apps (39 round + 43 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 81 && roundCount === 39 && squareCount === 42,
+  assert(catalog.length === 82 && roundCount === 39 && squareCount === 43,
     `expected 81 (39+42), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
@@ -438,7 +438,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited all 81 apps via real prelude', () => assert(audited === 81, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 82, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
