@@ -634,6 +634,28 @@ declare namespace lume.anim {
   }): number;
   /** Immediately cancels one node/attribute animation; its onComplete will not run. */
   function cancel(node: lume.ui.Node, attr: Attr): void;
+  /** One step of a `sequence()`; same as `to()` options without `onComplete`. */
+  interface Step {
+    node: lume.ui.Node; attr: Attr; from?: number; to: number; durationMs: number;
+    easing?: Easing; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
+  }
+  /** Runs steps in order; each starts when the previous one completes.
+   * `onComplete` runs once after the last step; the returned `cancel()` stops the
+   * running step and suppresses the remaining ones (no completion runs). If a step
+   * is cancelled externally the chain stops because its completion never fires.
+   * Does not create any additional interval -- each step uses `to()`. */
+  function sequence(steps: Step[], options?: {
+    onStep?: (index: number) => void;
+    onComplete?: () => void;
+  }): { cancel(): void };
+  /** Launches one animation per node, each offset by `i * eachMs` (default 40 ms).
+   * `makeStep(node, index)` returns the `to()` options; its `delayMs` is added on
+   * top of the stagger offset. `onComplete` runs once after every node finishes;
+   * `cancel()` cancels all and drops the remaining count. Keyed by node+attr like `to()`.
+   * An empty array calls `onComplete` immediately. */
+  function stagger(nodes: lume.ui.Node[],
+    makeStep: (node: lume.ui.Node, index: number) => Omit<Step, 'node'>,
+    options?: { eachMs?: number; onComplete?: () => void }): { cancel(): void };
 }
 
 /** ON renderer only. Explicit opt-in; every app reset restores 0 ms. */

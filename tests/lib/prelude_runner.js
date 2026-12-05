@@ -35,9 +35,10 @@ const demo = extract('lume_demo_js');
 // r302: re-pinned after the sanctioned lume.anim 'bg' attribute addition.
 // r305: re-pinned after the sanctioned __gestureStep late-event dt clamp.
 // r314: re-pinned after the sanctioned lume.anim JS-paced easing additions.
+// r315: re-pinned after the sanctioned lume.anim sequence/stagger orchestration.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === '56d40c1557ab1c13cdb230b85103c48f0d8e2d179ac10a029be97bf9f7737556'
+  return hash === '347b9438139d6b52deb460dc6b0f4aa2e6d546067f0b9498df96f72574d17fc1'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 

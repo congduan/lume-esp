@@ -671,6 +671,84 @@ lume.anim = {
     var attr = __animAttr(attrName), key = node + ':' + attr;
     lume.nativeAnimateCancel(node, attr);
     __animForget(key);
+  },
+  /* r315: chain several to() steps in order. Each step starts when the previous
+   * one completes. cancel() cancels the running step and suppresses the rest.
+   * If a step is cancelled externally (its onComplete never fires), the chain
+   * cannot advance and therefore stops -- no completion is run. */
+  sequence: function (steps, options) {
+    if (!Array.isArray(steps)) throw new Error('lume: sequence needs an array of steps');
+    options = options || {};
+    var st = {i: -1, cancelled: false, token: 0};
+    function startNext() {
+      if (st.cancelled) return;
+      st.i++;
+      if (st.i >= steps.length) {
+        st.i = steps.length; /* finished marker */
+        if (typeof options.onComplete === 'function') options.onComplete();
+        return;
+      }
+      var step = steps[st.i], i = st.i;
+      var opts = {};
+      for (var k in step) if (Object.prototype.hasOwnProperty.call(step, k)) opts[k] = step[k];
+      opts.onComplete = function () {
+        if (st.cancelled) return;
+        if (typeof options.onStep === 'function') options.onStep(i);
+        startNext();
+      };
+      st.token = lume.anim.to(step.node, opts);
+    }
+    startNext();
+    return {cancel: function () {
+      if (st.cancelled) return;
+      st.cancelled = true;
+      if (st.i >= 0 && st.i < steps.length) {
+        var cur = steps[st.i];
+        lume.anim.cancel(cur.node, cur.attr);
+      }
+      st.i = steps.length;
+    }};
+  },
+  /* r315: launch one animation per node, each offset by i*eachMs. makeStep(node,
+   * index) returns the to() options (delayMs here is added on top). onComplete
+   * runs once after every node finishes. cancel() cancels all and drops the
+   * remaining count. Nodes are keyed by their node+attr like to(). */
+  stagger: function (nodes, makeStep, options) {
+    if (!Array.isArray(nodes)) throw new Error('lume: stagger needs an array of nodes');
+    if (typeof makeStep !== 'function') throw new Error('lume: stagger needs a makeStep function');
+    options = options || {};
+    var each = options.eachMs === undefined ? 40 : options.eachMs;
+    if (!Number.isInteger(each) || each < 0 || each > 60000)
+      throw new Error('lume: stagger eachMs must be an integer 0..60000');
+    var pending = nodes.length, cancelled = false, running = {};
+    if (pending === 0) { if (typeof options.onComplete === 'function') options.onComplete(); return {cancel: function () {}}; }
+    function done(key) {
+      if (cancelled) return;
+      delete running[key];
+      pending--;
+      if (pending === 0 && typeof options.onComplete === 'function') options.onComplete();
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var base = makeStep(node, i);
+      var opts = {};
+      for (var k in base) if (Object.prototype.hasOwnProperty.call(base, k)) opts[k] = base[k];
+      opts.delayMs = (opts.delayMs || 0) + i * each;
+      opts.onComplete = (function (key) { return function () { done(key); }; })(node + ':' + opts.attr);
+      running[node + ':' + opts.attr] = true;
+      lume.anim.to(node, opts);
+    }
+    return {cancel: function () {
+      if (cancelled) return;
+      cancelled = true;
+      for (var key in running) {
+        if (!Object.prototype.hasOwnProperty.call(running, key)) continue;
+        var p = key.split(':');
+        lume.anim.cancel(Number(p[0]), p[1]);
+      }
+      running = {};
+      pending = 0;
+    }};
   }
 };
 function __lume_dispatchAnimComplete(token) {
