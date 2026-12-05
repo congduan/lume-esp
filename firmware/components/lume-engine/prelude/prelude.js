@@ -354,18 +354,48 @@ function signal(value) {
   return read;
 }
 /* Theme snapshots live in a signal; style effects subscribe only when they use
- * a named color or the implicit radius. set() validates before publishing. */
+ * a named color or the implicit radius. set() validates before publishing.
+ * r319: component tokens share one flat resolution table with top-level colors
+ * (colors win on a path collision) so named style values resolve uniformly. */
 var __theme = signal({colors: {}, radius: undefined, fontScale: 1});
+var __themeFlat = {};        /* key -> #RRGGBB string or finite number */
+var __themeTransitionMs = 0; /* r319: transition intent only, no scheduler */
 lume.theme = {
-  set: function (next) {
+  set: function (next, options) {
     if (!next || typeof next !== 'object' || Array.isArray(next)) throw new TypeError('lume: theme must be an object');
-    var colors = {};
+    var colors = {}, flat = {};
     if (next.colors !== undefined) {
       if (!next.colors || typeof next.colors !== 'object' || Array.isArray(next.colors)) throw new TypeError('lume: theme colors must be an object');
       for (var key in next.colors) {
         if (!Object.prototype.hasOwnProperty.call(next.colors, key)) continue;
         if (!/^#[0-9a-fA-F]{6}$/.test(next.colors[key])) throw new Error('lume: theme color must be #RRGGBB');
         colors[key] = next.colors[key];
+        flat[key] = next.colors[key];
+      }
+    }
+    var components;
+    if (next.components !== undefined) {
+      if (!next.components || typeof next.components !== 'object' || Array.isArray(next.components))
+        throw new TypeError('lume: theme components must be an object');
+      components = {};
+      for (var group in next.components) {
+        if (!Object.prototype.hasOwnProperty.call(next.components, group)) continue;
+        var table = next.components[group];
+        if (!table || typeof table !== 'object' || Array.isArray(table))
+          throw new TypeError('lume: theme component tokens must be an object');
+        var copy = {};
+        for (var name in table) {
+          if (!Object.prototype.hasOwnProperty.call(table, name)) continue;
+          var value = table[name];
+          if (typeof value === 'string') {
+            if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error('lume: theme component color must be #RRGGBB');
+          } else if (typeof value !== 'number' || !isFinite(value))
+            throw new Error('lume: theme component token must be #RRGGBB or a finite number');
+          copy[name] = value;
+          var path = group + '.' + name;
+          if (!Object.prototype.hasOwnProperty.call(flat, path)) flat[path] = value;
+        }
+        components[group] = copy;
       }
     }
     var radius = next.radius;
@@ -374,13 +404,83 @@ lume.theme = {
     var fontScale = next.fontScale === undefined ? 1 : next.fontScale;
     if (typeof fontScale !== 'number' || !isFinite(fontScale) || fontScale <= 0)
       throw new Error('lume: theme fontScale must be positive');
-    __theme.set({colors: colors, radius: radius, fontScale: fontScale});
+    /* r319(b): transitionMs is recorded for upper layers; no engine-side
+     * cross-node animation and no new interval. 0 keeps the legacy hard cut. */
+    var transitionMs = 0;
+    if (options !== undefined) {
+      if (!options || typeof options !== 'object' || Array.isArray(options))
+        throw new TypeError('lume: theme options must be an object');
+      if (options.transitionMs !== undefined) {
+        transitionMs = options.transitionMs;
+        if (typeof transitionMs !== 'number' || !isFinite(transitionMs) || Math.floor(transitionMs) !== transitionMs ||
+            transitionMs < 0 || transitionMs > 2000)
+          throw new Error('lume: theme transitionMs must be an integer 0..2000');
+      }
+    }
+    var snapshot = {colors: colors, radius: radius, fontScale: fontScale};
+    if (components !== undefined) snapshot.components = components;
+    __themeFlat = flat;
+    __themeTransitionMs = transitionMs;
+    __theme.set(snapshot);
   },
   get: function () {
     var current = __theme();
     var colors = {};
     for (var key in current.colors) if (Object.prototype.hasOwnProperty.call(current.colors, key)) colors[key] = current.colors[key];
-    return {colors: colors, radius: current.radius, fontScale: current.fontScale};
+    var result = {colors: colors, radius: current.radius, fontScale: current.fontScale};
+    if (current.components !== undefined) {
+      var components = {};
+      for (var group in current.components) {
+        if (!Object.prototype.hasOwnProperty.call(current.components, group)) continue;
+        var copy = {}, table = current.components[group];
+        for (var name in table) if (Object.prototype.hasOwnProperty.call(table, name)) copy[name] = table[name];
+        components[group] = copy;
+      }
+      result.components = components;
+    }
+    return result;
+  },
+  /* Named token lookup for app / shell code. Reads __theme() so a call inside
+   * a style effect subscribes to theme changes like the legacy color lookup. */
+  token: function (path) {
+    if (typeof path !== 'string' || !path) throw new TypeError('lume: theme token path must be a nonempty string');
+    __theme();
+    return Object.prototype.hasOwnProperty.call(__themeFlat, path) ? __themeFlat[path] : undefined;
+  },
+  /* r319(b): the engine records the requested duration; visual crossfade is
+   * the app's job via lume.anim.keyframes()/to(). */
+  transition: function () { return {transitionMs: __themeTransitionMs}; },
+  /* Pure deep merge: arrays replace, undefined patch values are ignored,
+   * base is cloned so neither input is mutated. Validation stays in set(). */
+  extend: function (base, patch) {
+    if (!base || typeof base !== 'object' || Array.isArray(base)) throw new TypeError('lume: theme extend base must be an object');
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new TypeError('lume: theme extend patch must be an object');
+    function clone(value) {
+      if (Array.isArray(value)) {
+        var out = [];
+        for (var i = 0; i < value.length; i++) out[i] = clone(value[i]);
+        return out;
+      }
+      if (value && typeof value === 'object') {
+        var obj = {};
+        for (var k in value) if (Object.prototype.hasOwnProperty.call(value, k)) obj[k] = clone(value[k]);
+        return obj;
+      }
+      return value;
+    }
+    function merge(dst, src) {
+      for (var key in src) {
+        if (!Object.prototype.hasOwnProperty.call(src, key)) continue;
+        var value = src[key];
+        if (value === undefined) continue;
+        var prev = dst[key];
+        if (value && typeof value === 'object' && !Array.isArray(value) &&
+            prev && typeof prev === 'object' && !Array.isArray(prev)) dst[key] = merge(prev, value);
+        else dst[key] = clone(value);
+      }
+      return dst;
+    }
+    return merge(clone(base), patch);
   }
 };
 function effect(fn) {
@@ -936,8 +1036,8 @@ function __opacity(v) {
 function __color(v) {
   if (typeof v === 'number') return v; /* legacy numeric bg */
   if (typeof v === 'string' && v.charAt(0) !== '#') {
-    var colors = __theme().colors;
-    if (Object.prototype.hasOwnProperty.call(colors, v)) v = colors[v];
+    __theme();   /* track: named styles are repainted on theme.set (r319 flat table) */
+    if (Object.prototype.hasOwnProperty.call(__themeFlat, v)) v = __themeFlat[v];
   }
   if (typeof v !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error('lume: expected #RRGGBB');
   return parseInt(v.slice(1), 16);

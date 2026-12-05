@@ -11,12 +11,12 @@
       danger:'#FF6B79',success:'#40D8B0'},radius:12,fontScale:1});
     spacing = 12;
   }
-  lume.theme.set = function (next) {
-    if (!next || typeof next !== 'object' || Array.isArray(next)) return nativeThemeSet(next);
+  lume.theme.set = function (next, options) {
+    if (!next || typeof next !== 'object' || Array.isArray(next)) return nativeThemeSet(next, options);
     var value = next.spacing;
     if (value !== undefined && (typeof value !== 'number' || !isFinite(value) || value < 0 || Math.floor(value) !== value))
       throw new Error('lume: theme spacing must be nonnegative integer pixels');
-    nativeThemeSet(next);
+    nativeThemeSet(next, options);
     spacing = value;
     Object.keys(spaced).forEach(function (id) {
       var record = spaced[id];

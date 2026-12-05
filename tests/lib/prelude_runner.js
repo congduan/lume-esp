@@ -39,9 +39,10 @@ const demo = extract('lume_demo_js');
 // r317: re-pinned after the LVGL-exact per-frame swipe gate (gesture_sum).
 // r317c: re-pinned after translate* anim attrs and the hold/holdend drag stream.
 // r318: re-pinned after keyframes().
+// r319: re-pinned after component tokens, extend and transition intent.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === '5b703c78dfa152e71e6f882eb48d62fef400d02c00b5c6446064c259a754b796'
+  return hash === '1147283426e9866f96d1bdd3183a402d69b022a94cb56b45526a104c2d3f8467'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 
