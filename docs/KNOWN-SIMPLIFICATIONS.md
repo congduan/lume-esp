@@ -3635,3 +3635,11 @@ old LittleFS contents are not automatically migrated.
   frame rate. Thumb feel, mid-drag interruption behaviour and the Progress
   bar curve require on-board acceptance. This round proves only JS logic and
   host harnesses; no hardware verification is claimed.
+
+## r323 - Canvas 脏矩形契约：实证后不改动刀
+
+- 实证结论：`onDraw` 返回的 1..8 个矩形经 `lume_damage_add` → `frame_bands` 同时约束 `lume_render_execute_clipped*` 的光栅 clip 与 flush 窗口；canvas back buffer 没有每帧整块 memset。题设的「只裁剪 flush、光栅仍整屏」在本仓库当前实现中不成立，因此本轮不改固件源码、不制造无收益 diff。
+- 未实现「返回空数组 = 本帧无变化」：现有契约是 1..8 个，空数组在 prelude 直接 throw 且已经不产生任何 INVALIDATE（零清除/零光栅）；把它改成静默 no-op 属于 API 语义变更，harness 改为锁住当前拒绝行为。
+- 未实现「用返回矩形裁剪 back buffer 的 clear / draw 指令」：返回值在 `onDraw` 结束后才 emit，而绘制指令已先行入队；按上一帧并集裁剪会裁掉移动到新位置的像素，按本帧并集裁剪需要整帧 staging 缓冲（新增常驻内存）。在光栅已被裁剪的前提下，该改动无收益且有视觉回归风险。
+- app 仍应对自己发出的 draw call 与返回的脏矩形一致性负责：返回矩形之外的绘制不会发布到屏幕，也不会被契约追溯裁剪。`particles` 已用 1+PN（<250）个 draw call 且只清并集，不作为「JS 全画布重绘」的证据。
+- emu 不模拟真实 SPI 时序；本轮两次百帧窗口读数完全一致（8.37 fps / 119,468 μs tick 间隔），这不构成真机帧率改善，也未完成板级验收。
