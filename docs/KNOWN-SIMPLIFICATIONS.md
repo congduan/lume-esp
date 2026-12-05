@@ -3147,7 +3147,7 @@ for):
   `keyboard_demo` to **98.81%** (`+17.49 pp`, MAE `0.28`), `wordle` to **98.99%**
   (`+16.00 pp`, MAE `0.48`), and `controls_demo` to **98.70%** (`+0.89 pp`, MAE `0.12`)
   while keeping all four anchors `0/230,400` bit-exact and OFF payload `0 B` delta.
-  See `docs/r306-report.md`.
+  See `docs/archive/r306-report.md`.
 - **No border stroke, node opacity, or LVGL default button drop shadow.**
   `LUME_ATTR_BORDER_WIDTH` insets layout in K3, but `LUME_ATTR_BORDER_COLOR`
   border strokes, `LUME_ATTR_OPACITY` group alpha, and LVGL's default dark-theme
@@ -3165,7 +3165,7 @@ for):
   **Closed in r307**: rounded-rect spans now carry a 1 px alpha feather
   (`lume_raster_round_cov_at`), and solid+mask blending goes through
   `lume_raster_mix565()` in packed 5/6/5 space (the §1.4 empirical LVGL 9.3.0
-  `lv_color_16_16_mix` domain, not an RGB888 expansion). See `docs/r307-report.md`.
+  `lv_color_16_16_mix` domain, not an RGB888 expansion). See `docs/archive/r307-report.md`.
 - **Deferred wire ops still account for 7 of 15 `<90%` apps.**
   `LUME_OP_IMAGE_SOURCE` (`luna` 66.63%, `abc123` 77.07%),
   `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` (`scroller` 25.37%, `minesweeper` 42.95%,
@@ -3316,7 +3316,7 @@ the ON drain (r286 semantics unchanged).
 executable apps in `artifacts/r287/app-inventory-84.txt` using current HEAD
 OFF (`sdkconfig.r299-orig-off`) vs ON (`CONFIG_LUME_RENDER_ENGINE=y`), recorded
 in `artifacts/r304/pixel-ab-84.csv`, `artifacts/r304/vs-r287.csv`, and
-`docs/r304-report.md`:
+`docs/archive/r304-report.md`:
 
 - **All 7 r287 deferred wire-op apps converged (`>= 94.90%`):** `abc123`
   `77.07% -> 99.25%` (`+22.18 pp`), `lcd_dual` `87.84% -> 98.45%` (`+10.61 pp`),
@@ -3345,7 +3345,7 @@ in `artifacts/r304/pixel-ab-84.csv`, `artifacts/r304/vs-r287.csv`, and
     `clip_corner` are both off; `controls_demo` also improved `97.81% -> 98.70%`,
     MAE `1.35 -> 0.12`). Residual ~1.0–1.2% diff is strictly out-of-scope items
     (text AA 1-LSB rounding, LVGL default `lv_button` drop shadow, rounded-corner
-    feathering, and the 1 px `NEW` button border in `wordle`). See `docs/r306-report.md`.
+    feathering, and the 1 px `NEW` button border in `wordle`). See `docs/archive/r306-report.md`.
   - `games_2048` (`86.59%`, `+0.00 pp`): known non-renderer RNG starting tile
     placement.
   - `aurora_clock` (`31.37%`, `rc=1/1`, `+0.00 pp`): known non-renderer 8 s emu
@@ -3526,7 +3526,7 @@ old LittleFS contents are not automatically migrated.
   raised `counter` to 99.60% / `dashboard` to 99.39% but dropped `clock_round`
   99.51% -> 96.16% (canvas circle, bbox x[16,464] y[16,464]); the split domain
   keeps both anchors >=99% with **zero regression across 15 previously >=99%
-  apps**. See `docs/r311-report.md`.
+  apps**. See `docs/archive/r311-report.md`.
 - `counter` 993 px (0.43%) and `dashboard` 1522 px (0.66%) of residual remain
   on text AA edges and button shadow/border outlines, all with per-pixel
   max-channel delta > 2 (structural mask quantisation, not 1-LSB noise). They
@@ -3555,7 +3555,7 @@ old LittleFS contents are not automatically migrated.
   unchanged from r311. The LVGL-exact ON text/border/shadow path remains
   `lume_raster_mix565_lvgl()` (r311). Canvas primitives and the OFF/LVGL
   bridge keep the legacy mix for OFF/ON byte parity — that is the intended
-  duality, not a bug. See `docs/r311-report.md` and this r312 note.
+  duality, not a bug. See `docs/archive/r311-report.md` and this r312 note.
 
 ## r313 - CST9220 touch IRQ sampling
 
@@ -3567,4 +3567,4 @@ old LittleFS contents are not automatically migrated.
   CST9220 INT pin transition, so actual IRQ
   polarity, deassertion after reading `0xD000`, jitter under render/DMA load,
   physical touch feel, and on-board sample intervals remain deferred to board
-  bring-up. See `docs/r313-report.md`.
+  bring-up. See `docs/archive/r313-report.md`.

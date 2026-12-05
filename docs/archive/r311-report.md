@@ -41,7 +41,7 @@ diff mask（原图暗化 + 差异点红色）显示红色像素集中在：
 - **圆角/边框轮廓**：counter 大卡片四角（y≈118-128 / 382-392），dashboard 四个面板圆角边框。
 - 无大面积背景色块差异 → 排除面板底色/opacity 合成路径。
 
-这与 `docs/r307-report.md` §1.2/§3 既有结论一致：**counter 的 `app.js` 无 `borderWidth`，残余来自 button shadow + 文字 AA/blend 舍入**，不推翻该结论。
+这与 `docs/archive/r307-report.md` §1.2/§3 既有结论一致：**counter 的 `app.js` 无 `borderWidth`，残余来自 button shadow + 文字 AA/blend 舍入**，不推翻该结论。
 
 ## 2. 逐项证伪（每项单变量对照数据）
 
