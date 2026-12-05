@@ -245,6 +245,7 @@ var pref = 'auto';
 try { var savedMode = lume.storage.kv.get(MODE_KEY); if (savedMode === 'demo' || savedMode === 'auto') pref = savedMode; } catch (e) { /* volatile preference still works */ }
 var imuMode = false, tickCount = 0, shakeArmed = true, shakeTicks = 0;
 var paused = false, ptimer = null, painted = false, lastBox = null;
+var lastModeText = '';
 var perfCount = 0, perfSum = 0, perfMax = 0;
 
 function pFullBox() { return { x: 0, y: 0, w: PW, h: PH }; }
@@ -275,14 +276,24 @@ var scene = __A_Canvas({ parent: particleRoot, width: PW, height: PH,
   style: { position: 'absolute', x: 0, y: 0 }, onDraw: function (ctx) {
     pframe();
     var now = currentBox();
-    /* Clear old+new union once, then replay every particle: PN+1 draw calls. */
+    /* Clear old+new union once, then replay every particle: PN+1 draw calls.
+     * r323: particles are drawn colour-major. The firmware UI queue is 384
+     * records deep and one frame used to cost 220 fillColor + 220 fillRect =
+     * 440 records, so the queue overran every frame and the JS tick stretched
+     * to 145 ms (8 fps on device, smooth in the browser). Painting in 6 colour
+     * passes costs 6 fillColor calls instead of 220 and keeps the whole frame
+     * at 227 records. Particle order and pixels are unchanged. */
     var area = painted ? snapBox(unionBox(lastBox, now)) : pFullBox();
     ctx.fillColor(BG); ctx.fillRect(area.x, area.y, area.w, area.h);
-    var p = pstate.p;
-    for (var i = 0; i < PN; i++) {
-      var o = i * PSTRIDE;
-      ctx.fillColor(PAL[pstate.ci[i]]);
-      ctx.fillRect(Math.round(p[o]), Math.round(p[o + 1]), PSIZE, PSIZE);
+    var p = pstate.p, ci = pstate.ci;
+    for (var c = 0; c < PAL.length; c++) {
+      var drewCol = false;
+      for (var i = 0; i < PN; i++) {
+        if (ci[i] !== c) continue;
+        if (!drewCol) { ctx.fillColor(PAL[c]); drewCol = true; }
+        var o = i * PSTRIDE;
+        ctx.fillRect(Math.round(p[o]), Math.round(p[o + 1]), PSIZE, PSIZE);
+      }
     }
     painted = true; lastBox = now;
     return [area];
@@ -347,7 +358,11 @@ function particleTick() {
   particleStep(pstate, gx, gy, DT);
   tickCount++;
   if (shakeTicks > 0 && --shakeTicks === 0) pShake.set(0);
-  pMode.set(imuMode ? 'IMU' : (pref === 'demo' ? 'DEMO (forced)' : 'DEMO (no IMU)'));
+  /* r323: only touch the Text node when the string actually changes. This
+   * used to run every 50 ms tick and cost a wire op plus a text relayout
+   * each time, for a value that is constant in practice. */
+  var modeText = imuMode ? 'IMU' : (pref === 'demo' ? 'DEMO (forced)' : 'DEMO (no IMU)');
+  if (modeText !== lastModeText) { lastModeText = modeText; pMode.set(modeText); }
   pframe.set(pframe() + 1);
   perfCount++; perfSum += Date.now() - t0; perfMax = Math.max(perfMax, Date.now() - t0);
   if (perfCount === 25) {
