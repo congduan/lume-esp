@@ -1,0 +1,10 @@
+bundle /home/ubuntu/lume/examples/particles: source 8233 bytes; payload 8233 bytes; frame 8245 bytes (source)
+I (1702) lume-engine: engine task up (pinned core 1), PSRAM free=5230476 bytes
+I (1774) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1952) lume-engine: app eval ok; entering event loop
+I (2691) lume-engine: engine recv RELOAD -> recycle runtime
+I (2715) lume-engine: runtime up; eval app '<embedded-demo>' (8233 bytes)
+I (2802) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 296403159 + core1 3630345964 insns in 111.7s wall = 35.2 Minsn/s; emulated 20.000s (4800000000 cycles); 1982121 exceptions, 112176 interrupts
+TFT: /home/ubuntu/lume/artifacts/r323/particles-current/tft.png
+serial: /home/ubuntu/lume/artifacts/r323/particles-current/serial.log

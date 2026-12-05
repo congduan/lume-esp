@@ -1,0 +1,40 @@
+bundle /home/ubuntu/lume/examples/counter: source 2249 bytes; payload 2249 bytes; frame 2261 bytes (source)
+I (1702) lume-engine: engine task up (pinned core 1), PSRAM free=5230476 bytes
+I (1775) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1953) lume-engine: app eval ok; entering event loop
+I (2670) lume-engine: engine recv RELOAD -> recycle runtime
+I (2694) lume-engine: runtime up; eval app '<embedded-demo>' (2249 bytes)
+I (2734) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 104587540 + core1 75814894 insns in 4.8s wall = 37.3 Minsn/s; emulated 8.000s (1920000000 cycles); 322458 exceptions, 26540 interrupts
+TFT: /home/ubuntu/lume/artifacts/r322/anchors/counter/tft.png
+serial: /home/ubuntu/lume/artifacts/r322/anchors/counter/serial.log
+bundle /home/ubuntu/lume/examples/dashboard: source 43504 bytes; payload 43504 bytes; frame 43516 bytes (source)
+I (1702) lume-engine: engine task up (pinned core 1), PSRAM free=5230476 bytes
+I (1775) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1953) lume-engine: app eval ok; entering event loop
+I (2778) lume-engine: engine recv RELOAD -> recycle runtime
+I (2803) lume-engine: runtime up; eval app '<embedded-demo>' (43504 bytes)
+I (3007) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 140675952 + core1 130123515 insns in 7.5s wall = 36.3 Minsn/s; emulated 8.000s (1920000000 cycles); 504466 exceptions, 29643 interrupts
+TFT: /home/ubuntu/lume/artifacts/r322/anchors/dashboard/tft.png
+serial: /home/ubuntu/lume/artifacts/r322/anchors/dashboard/serial.log
+bundle /home/ubuntu/lume/examples/watchface: source 13542 bytes; payload 13542 bytes; frame 13554 bytes (source)
+I (1702) lume-engine: engine task up (pinned core 1), PSRAM free=5230476 bytes
+I (1775) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1953) lume-engine: app eval ok; entering event loop
+I (2702) lume-engine: engine recv RELOAD -> recycle runtime
+I (2727) lume-engine: runtime up; eval app '<embedded-demo>' (13542 bytes)
+I (2969) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 319248197 + core1 132106737 insns in 11.2s wall = 40.3 Minsn/s; emulated 8.000s (1920000000 cycles); 433329 exceptions, 27751 interrupts
+TFT: /home/ubuntu/lume/artifacts/r322/anchors/watchface/tft.png
+serial: /home/ubuntu/lume/artifacts/r322/anchors/watchface/serial.log
+bundle /home/ubuntu/lume/examples/launcher_grid: source 47215 bytes; payload 47215 bytes; frame 47227 bytes (source)
+I (1702) lume-engine: engine task up (pinned core 1), PSRAM free=5230476 bytes
+I (1775) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1953) lume-engine: app eval ok; entering event loop
+I (2789) lume-engine: engine recv RELOAD -> recycle runtime
+I (2813) lume-engine: runtime up; eval app '<embedded-demo>' (47215 bytes)
+I (3052) lume-engine: app eval ok; entering event loop
+[emu] stop: Halted — core0 400528512 + core1 133155962 insns in 12.0s wall = 44.3 Minsn/s; emulated 8.000s (1920000000 cycles); 477788 exceptions, 25929 interrupts
+TFT: /home/ubuntu/lume/artifacts/r322/anchors/launcher_grid/tft.png
+serial: /home/ubuntu/lume/artifacts/r322/anchors/launcher_grid/serial.log
