@@ -9,6 +9,7 @@ const board = fs.readFileSync('firmware/components/lume-board/lume_board.c', 'ut
 const kconfig = fs.readFileSync('firmware/sdkconfig', 'utf8');
 assert.match(kconfig, /^CONFIG_LUME_REFRESH_PERIOD_MS=33$/m);
 assert.match(board, /LUME_TOUCH_FALLBACK_MS 20/);
+assert.match(board, /LUME_TOUCH_ACTIVE_MS 10/);
 assert.match(board, /atomic_exchange\(&s_touch_irq_pending, false\)/);
 assert.match(board, /vTaskNotifyGiveFromISR\(task, &woken\)/);
 
@@ -33,8 +34,9 @@ function measure(period) {
   const jumps = dx.slice(1).map((v, i) => v - dx[i]);
   return { period, dx, maxJump: Math.max(...jumps) };
 }
-const results = [33, 16, 8].map(measure);
+const results = [33, 16, 10, 8].map(measure);
 assert(results[0].maxJump > results[1].maxJump);
 assert(results[1].maxJump >= results[2].maxJump);
+assert(results[2].maxJump >= results[3].maxJump);
 assert(results[0].dx.length < results[1].dx.length);
 for (const r of results) console.log('r313 sampling ' + JSON.stringify(r));

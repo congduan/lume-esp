@@ -118,6 +118,8 @@ static TaskHandle_t s_lvgl_task;
 #if CONFIG_LUME_RENDER_ENGINE
 static atomic_bool s_touch_irq_pending;
 #define LUME_TOUCH_FALLBACK_MS 20
+#define LUME_TOUCH_ACTIVE_MS 10
+static bool s_touch_active;
 #endif
 
 void lume_touch_wake_from_isr(void)
@@ -176,6 +178,7 @@ static int render_read_point(lume_render_point_t *p)
     lume_touch_raw_point_t raw = {0};
     int rc = lume_touch_raw_point_read(&raw);
     if (rc != 0) return rc;
+    s_touch_active = raw.pressed != 0;
     p->x = (int16_t)raw.x;
     p->y = (int16_t)raw.y;
     p->pressed = (uint8_t)(raw.pressed != 0);
@@ -276,7 +279,8 @@ static void lvgl_task(void *arg)
      * 5 ms polling or duplicate LVGL indev timer). Wakes immediately on
      * Queue A post (lume_lvgl_wake), commits on demand or at the exact
      * remaining frame-pacing deadline. The touch IRQ wakes this task for
-     * immediate reads; a 20 ms deadline recovers lost edges and releases. */
+     * immediate reads; a 20 ms idle deadline recovers lost edges, while
+     * an active finger is sampled at least every 10 ms. */
     int64_t next_touch_us = esp_timer_get_time();
 #endif
     for (;;) {
@@ -307,7 +311,9 @@ static void lvgl_task(void *arg)
         int64_t now_us = esp_timer_get_time();
         if (atomic_exchange(&s_touch_irq_pending, false) || now_us >= next_touch_us) {
             lume_render_output_tick();
-            next_touch_us = esp_timer_get_time() + LUME_TOUCH_FALLBACK_MS * 1000LL;
+            next_touch_us = esp_timer_get_time() +
+                            (s_touch_active ? LUME_TOUCH_ACTIVE_MS
+                                            : LUME_TOUCH_FALLBACK_MS) * 1000LL;
         }
         (void)lume_display_capture_tick();
 #if CONFIG_LUME_PERF_PROFILE

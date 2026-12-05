@@ -1,6 +1,7 @@
 /* Raw CST9220/CST816S touch transport for the Lume renderer. */
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_check.h"
@@ -12,6 +13,8 @@
 
 static const char *TAG = "lume-touch";
 static i2c_master_dev_handle_t s_tp;
+#if LUME_TOUCH_CHIP == LUME_TOUCH_CHIP_CST9220
+static SemaphoreHandle_t s_tp_lock;
 static int64_t s_last_point_log_us;
 static int64_t s_last_sample_us;
 static uint32_t s_sample_count;
@@ -35,6 +38,7 @@ static esp_err_t touch_irq_init(void)
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) return err;
     return gpio_isr_handler_add((gpio_num_t)LUME_PIN_TP_INT, touch_isr_handler, NULL);
 }
+#endif
 
 #if LUME_TOUCH_CHIP == LUME_TOUCH_CHIP_CST9220
 static esp_err_t tp_reset(void)
@@ -108,8 +112,11 @@ static void raw_map_profile(uint16_t tx, uint16_t ty,
 
 int lume_touch_raw_point_read(lume_touch_raw_point_t *out)
 {
+    if (s_tp_lock == NULL || xSemaphoreTake(s_tp_lock, pdMS_TO_TICKS(250)) != pdTRUE)
+        return -1;
     int rc = lume_touch_raw_read(raw_frame_read, NULL, raw_map_profile,
                                  LUME_LCD_H_RES, LUME_LCD_V_RES, out);
+    xSemaphoreGive(s_tp_lock);
     if (rc == 0 && out->pressed) {
         int64_t now_us = esp_timer_get_time();
         if (s_last_sample_us != 0) {
@@ -141,6 +148,8 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp)
         .scl_speed_hz = LUME_TOUCH_I2C_SPEED_HZ,
     };
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev, &s_tp), TAG, "CST9220 add_device failed");
+    s_tp_lock = xSemaphoreCreateMutex();
+    ESP_RETURN_ON_FALSE(s_tp_lock != NULL, ESP_ERR_NO_MEM, TAG, "CST9220 mutex alloc failed");
     ESP_RETURN_ON_ERROR(tp_reset(), TAG, "CST9220 reset failed");
     tp_probe();
     ESP_RETURN_ON_ERROR(touch_irq_init(), TAG, "TP INT ISR setup failed");
@@ -178,7 +187,12 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp)
     };
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev, &s_tp), TAG, "CST816S add_device failed");
     ESP_RETURN_ON_ERROR(lume_io_expander_reset(LUME_IO_EXPANDER_TOUCH_RST), TAG, "CST816S reset failed");
-    ESP_RETURN_ON_ERROR(touch_irq_init(), TAG, "TP INT ISR setup failed");
+    const gpio_config_t irq = {
+        .mode = GPIO_MODE_INPUT,
+        .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&irq), TAG, "TP INT gpio config failed");
     return ESP_OK;
 }
 #endif
