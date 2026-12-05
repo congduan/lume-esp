@@ -183,6 +183,158 @@
     var fn = cleanups[id];
     if (fn) { delete cleanups[id]; fn(); }
   }
+  /* r325: phone-style swipe-to-action row, generalised from the r324
+   * examples/list_swipe hand-written pattern into a reusable shell component.
+   * Pure View/Text/gesture/anim -- no Canvas, no native change. The caller owns
+   * the data: onAction only reports the press, the component never mutates a
+   * list. One open row at a time is enforced through a module-level registry of
+   * live rows; dispose() unregisters so a long list cannot leak.
+   *
+   * Gesture contract used (all landed before this slice):
+   *   - prelude.js:1719  pan.dx/dy is displacement from DOWN, not per-frame.
+   *   - prelude.js:1747-1764/1790-1810  longpress wins the press and suppresses
+   *     pan/swipe/tap, so a stationary hold cannot start a slide.
+   *   - prelude.js:1421 + lume_ui_bridge.c:1360-1378/1442-1448  a vertical pan
+   *     stays with a scrollable ancestor; we only claim HORIZONTAL presses.
+   *   - ATTR_TRANSLATE_X = 49, ATTR_OPACITY = 15 (0..255 in the bridge).
+   * Touch feel, threshold comfort and CO5300 contrast are deferred to board
+   * bring-up; the host harness proves logic only. */
+  var swipeRows = [];
+  function closeSwipeRows(except) {
+    for (var i = swipeRows.length - 1; i >= 0; i--) {
+      var row = swipeRows[i];
+      if (row !== except) row.close();
+    }
+  }
+  function posInt(name, value, fallback, max) {
+    var n = value === undefined ? fallback : value;
+    if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
+      throw new RangeError('lume: SwipeRow ' + name + ' must be 1..' + max + ' pixels');
+    return n;
+  }
+  function SwipeRow(p) {
+    p = p || {};
+    callback('SwipeRow onAction', p.onAction);
+    var screen = typeof __lumeScreen === 'object' ? __lumeScreen : {w:480,h:480};
+    var width = posInt('width', p.width, Math.max(40, screen.w - 88), 16384);
+    var height = posInt('height', p.height, 56, 480);
+    var actionWidth = posInt('actionWidth', p.actionWidth, Math.min(96, width - 1), width - 1);
+    var label = p.actionLabel === undefined ? 'DELETE' : p.actionLabel;
+    if (typeof label !== 'string' || !label.length)
+      throw new TypeError('lume: SwipeRow actionLabel must be a non-empty string');
+    var actionBg = p.actionBackground === undefined ? '#B4232F' : p.actionBackground;
+    var rowBg = p.background === undefined ? color('surfaceAlt', '#1C3449') : p.background;
+    var radius = Math.min(12, Math.floor(height / 4));
+
+    var root = View({ parent: p.parent, style: {
+      width: width, height: height, background: rowBg,
+      borderRadius: radius, scroll: 'none' } }, []);
+    var action = View({ parent: root, style: {
+      position: 'absolute', x: width - actionWidth, y: 0,
+      width: actionWidth, height: height, background: actionBg, borderRadius: radius,
+      opacity: 0, display: 'flex', flexDirection: 'row',
+      justifyContent: 'center', alignItems: 'center', scroll: 'none' } }, [
+      Text({ text: label, style: { fontSize: 14, scroll: 'none' } })
+    ]);
+    /* content is where the caller puts the row's foreground; it is the node
+     * that translates, so action stays put underneath. */
+    var content = View({ parent: root, style: {
+      position: 'absolute', x: 0, y: 0, width: width, height: height,
+      display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10,
+      paddingLeft: 12, paddingRight: 12, borderRadius: radius, scroll: 'none' } },
+      p.content === undefined ? [] : (Array.isArray(p.content) ? p.content : [p.content]));
+
+    var armed = false, base = 0, offset = 0, opened = false, disposed = false, horiz = false;
+    function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
+    function setOffset(x) {
+      offset = clamp(x, -actionWidth, 0);
+      lume.setAttr(content, 49, offset);              /* ATTR_TRANSLATE_X */
+      lume.setAttr(action, 15, Math.round(-offset / actionWidth * 255));  /* ATTR_OPACITY 0..255 */
+    }
+    function settle(to, durationMs) {
+      lume.anim.to(content, { attr: 'translateX', to: to, durationMs: durationMs, easing: 'ease-out' });
+      lume.anim.to(action, { attr: 'opacity', to: (to === 0 ? 0 : 1), durationMs: durationMs, easing: 'ease-out' });
+      offset = to;
+      opened = to !== 0;
+    }
+    function close() {
+      if (disposed) return;
+      settle(0, 180);
+    }
+    var offs = [];
+    /* A press is armed as soon as pan exists at all: by then the finger has
+     * moved past panMinPx, so it is a drag and not a stationary hold. The
+     * horizontal/vertical decision is deferred to each pan frame (see the pan
+     * handler) because the first pan frame can still be dominated by dy while
+     * a later one turns horizontal. Vertical frames simply write nothing, which
+     * leaves the press to a scrollable ancestor exactly like before. */
+    offs.push(lume.gesture.on(content, 'panstart', function (e) {
+      if (disposed) return;
+      armed = true; base = offset;
+      if (offset === 0 && Math.abs(e.dx || 0) <= Math.abs(e.dy || 0)) horiz = false;
+      else horiz = true;
+    }));
+    offs.push(lume.gesture.on(content, 'pan', function (e) {
+      if (disposed) return;
+      /* Vertical frames before any horizontal claim are not ours: the List
+       * keeps scrolling. Once offset !== 0 (a slide is in progress) we never
+       * hand it back. */
+      /* The claim is a ratio test on the frame that follows panstart: a
+       * first frame dominated by dy leaves horiz=false, and a later frame that
+       * turns horizontal claims the row (no |dx| >= 12 escape hatch -- a 40px
+       * sideways drift under a 40px vertical drift must not be swallowed). */
+      if (!horiz) {
+        var hx = Math.abs(e.dx || 0), hy = Math.abs(e.dy || 0);
+        if (offset !== 0 || (hx > 0 && hx * 2 >= hy)) horiz = true;
+        if (!horiz) return;
+      }
+      if (offset === 0 && base === 0) base = 0;
+      setOffset(base + (e.dx || 0));
+    }));
+    offs.push(lume.gesture.on(content, 'panend', function (e) {
+      if (!armed) return;
+      armed = false;
+      if (!horiz) return;              /* a vertical press belongs to the list */
+      horiz = false;
+      if (-offset >= actionWidth * 0.5) {
+        closeSwipeRows(api);
+        settle(-actionWidth, 160);
+        opened = true;
+      } else {
+        settle(0, 180);
+        opened = false;
+      }
+    }));
+    offs.push(lume.gesture.on(action, 'tap', function () {
+      if (disposed || !opened) return;
+      if (p.onAction) p.onAction();
+      close();
+    }));
+
+    var api = {
+      row: root, content: content, action: action,
+      /** Current translateX in px (0 closed, -actionWidth fully open). */
+      offset: function () { return offset; },
+      isOpen: function () { return opened; },
+      /** Animate back to closed without firing onAction. */
+      close: close,
+      /** Unbind gestures, unregister from the one-open group, drop nodes. */
+      dispose: function () {
+        if (disposed) return;
+        disposed = true;
+        for (var i = 0; i < offs.length; i++) { try { offs[i](); } catch (err) {} }
+        var at = swipeRows.indexOf(api);
+        if (at >= 0) swipeRows.splice(at, 1);
+        delete cleanups[root];
+        lume.removeChild(root);
+      }
+    };
+    swipeRows.push(api);
+    cleanups[root] = api.dispose;
+    return api;
+  }
+  /* Close every live swipe row (call on scroll/page change). */
+  SwipeRow.closeAll = function () { closeSwipeRows(null); };
   function StatusBar(p) {
     p = p || {};
     var height = positive('StatusBar height', p.height, 56, 480);
@@ -1285,6 +1437,7 @@
   shell.Switch = Switch;
   shell.SegmentedControl = SegmentedControl;
   shell.Stepper = Stepper;
+  shell.SwipeRow = SwipeRow;
   shell.Checkbox = Checkbox;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
