@@ -100,6 +100,7 @@ const guardOut = execFileSync('git', [
   ':!firmware/components/lume-hotreload',
   // r309: dual-slot firmware OTA is outside the board-HAL ABI contract.
   ...require('./lib/r309_allow').map(f => ':!' + f),
+  ...require('./lib/r313_allow').map(f => ':!' + f),
   // r75 raster and refresh changes are already present on origin/main.
   ':!firmware/components/lume-svg/lume_svg.c',
   ':!firmware/components/lvgl/lv_conf.h',

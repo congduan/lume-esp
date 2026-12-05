@@ -29,6 +29,7 @@ const R173_FIRMWARE = [
   // r309-otafw: engine boot-ready gate consumed by the firmware OTA rollback confirm.
   'firmware/components/lume-engine/include/lume_engine.h',
   ...require('./lib/r309_allow.js'),
+  ...require('./lib/r313_allow.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',
@@ -64,6 +65,7 @@ const R173_FIRMWARE = [
   'firmware/components/lume-board/lume_render_pause.h',
   // r309: complete firmware OTA is outside this app's shell contract.
   ...require('./lib/r309_allow'),
+  ...require('./lib/r313_allow'),
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main
 
 const app = read('examples/controls_demo/app.js');

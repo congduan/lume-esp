@@ -150,6 +150,7 @@ const ALLOWED = [
 
   // r309: full-image OTA firmware transport and Waveshare dual-slot layout.
   ...require('./r309_allow'),
+  ...require('./r313_allow'),
 ];
 
 function gitChanged(base, paths) {
