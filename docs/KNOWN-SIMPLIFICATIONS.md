@@ -3557,3 +3557,14 @@ old LittleFS contents are not automatically migrated.
   bridge keep the legacy mix for OFF/ON byte parity — that is the intended
   duality, not a bug. See `docs/r311-report.md` and this r312 note.
 
+## r313 - CST9220 touch IRQ sampling
+
+- ON touch reads are IRQ notified with 8 ms pressed and 20 ms idle fallback
+  deadlines. Host 120 Hz trajectory replay reduces maximum pan `dx` jump
+  from 8 px at the old 33 ms cadence to 4 px at 16 ms and 2 px at 8 ms.
+  A 120 Hz esp32sim pressed trace logged 46 intervals at 11 ms average and
+  15 ms maximum using the active fallback. The emulator does not model the
+  CST9220 INT pin transition, so actual IRQ
+  polarity, deassertion after reading `0xD000`, jitter under render/DMA load,
+  physical touch feel, and on-board sample intervals remain deferred to board
+  bring-up. See `docs/r313-report.md`.

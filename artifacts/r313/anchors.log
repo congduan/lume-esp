@@ -1,0 +1,6 @@
+Found 4 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/4] counter            exact=100.00% mae= 0.00 off=0 on=0 err= d= +1.63pp (5s)
+[ 2/4] dashboard          exact=100.00% mae= 0.00 off=0 on=0 err= d= +2.78pp (13s)
+[ 3/4] launcher_grid      exact=100.00% mae= 0.00 off=0 on=0 err= d= +2.50pp (26s)
+[ 4/4] watchface          exact=100.00% mae= 0.00 off=0 on=0 err= d= +0.54pp (57s)
+DONE 4 apps in 56.7s -> /home/ubuntu/lume/artifacts/r313/anchors.csv

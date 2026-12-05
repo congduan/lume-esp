@@ -29,7 +29,7 @@ The authoritative values are in [`lume_board_profile.h`](../../firmware/boards/w
 | --- | --- | --- |
 | CO5300 | SPI2 QSPI SCLK 38, D0–D3 4/5/6/7, CS 12, RST 39; 480×480 | SPI2 transaction decoder, `Co5300::new(480,480,0)` |
 | I2C | SDA 15, SCL 14 | I2C0 attached devices |
-| CST9220 | 0x5A, INT 11, RST 40 | 16-bit register / point report, polled by Lume |
+| CST9220 | 0x5A, INT 11, RST 40 | 16-bit register / point report; emulator does not drive INT, so Lume uses the 20 ms idle / 8 ms active fallback |
 | AXP2101 | 0x34 | initialization-compatible register stub |
 | QMI8658 | 0x6B | shared QMI8658 model; defaults to rest |
 | ES8311 / ES7210 | 0x18 / 0x40; I2S MCLK 42, SCLK 9, LRCK 45, DOUT 8, DIN 10 | I2C register stubs; audio pins are not routed to a codec model |
