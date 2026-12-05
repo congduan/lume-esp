@@ -64,7 +64,10 @@ ok('longpress boundary: fires while still down once t-start >= 400ms', () => {
   const a = seq([D(10, 10, 0), M(10, 10, 400), U(10, 10, 450)]);
   assert.deepStrictEqual(types(a), ['longpress'], 'longpress exactly once, no tap on release');
 });
-ok('longpress suppresses tap AND swipe on release (no double-fire)', () => {
+ok('r317b phone arbitration: longpress suppresses tap AND swipe on release (no double-fire)', () => {
+  // Restored r21 contract: a longpress owns the press, so movement afterwards
+  // is not re-reported as a swipe. r317 fixed the swipe *speed model* (per
+  // frame, not average), this keeps the *arbitration* phone-like.
   const a = seq([D(10, 10, 0), M(10, 10, 400), M(80, 10, 460), U(90, 10, 500)]);
   assert.deepStrictEqual(types(a), ['longpress']);
 });
@@ -89,6 +92,41 @@ ok('swipe: axis fallback when no LVGL dir hint (vertical -> down)', () => {
   const a = seq([D(10, 10, 0), M(10, 80, 60), U(12, 110, 120)]);
   assert.strictEqual(a.filter(e => e.type === 'swipe')[0].dir, 'down');
 });
+ok('r317b phone arbitration: longpress wins the press, a later flick does NOT swipe', () => {
+  // Same contract as UILongPressGestureRecognizer(cancelsTouchesInView) and
+  // View.onTouchEvent returning true: once a longpress is recognised the rest
+  // of the press belongs to it, so no swipe/tap/pan is emitted. The flck is
+  // still visible to the app through longpress -> (app-level drag).
+  const a = seq([D(10, 10, 0), M(10, 10, 400), M(10, 10, 600),
+                 M(10, -10, 616), M(10, -30, 632), M(10, -50, 648), U(10, -70, 660)]);
+  assert.deepStrictEqual(types(a), ['longpress']);
+});
+ok('r317: a hold SHORTER than longpressMs does not steal the flick', () => {
+  // 200ms hold (below the 400ms longpress bound) then a fast flick: the
+  // per-frame gate still accumulates gesture_sum, so the swipe fires. This is
+  // the case the old average-velocity gate dropped.
+  const a = seq([D(10, 10, 0), M(10, 10, 200),
+                 M(10, -10, 216), M(10, -40, 232), M(10, -70, 248), U(10, -90, 260)]);
+  const t = types(a);
+  assert.strictEqual(t.indexOf('longpress'), -1, 'no longpress under the bound');
+  assert.strictEqual(t.indexOf('swipe') >= 0, true, 'the flick still swipes');
+  assert.strictEqual(a.find(e => e.type === 'swipe').dir, 'up');
+});
+ok('r317: longpress no longer swallows tap/pan (unchanged): no double-fire on a plain hold', () => {
+  const a = seq([D(10, 10, 0), M(10, 10, 400), M(80, 10, 460), U(90, 10, 500)]);
+  // Movement after the longpress still streams: longpress + swipe, never a tap.
+  const types_ = types(a);
+  assert.strictEqual(types_.indexOf('tap'), -1, 'no tap after a longpress');
+  assert.strictEqual(types_[0], 'longpress');
+});
+ok('swipe suppresses when every frame is slow (LVGL per-frame gate wipes sum)', () => {
+  // 100px over 5s in 2px/50ms frames: every frame is under the 3px gate, so
+  // gesture_sum resets each frame and no swipe can ever accumulate.
+  const pts = [D(10, 10, 0)];
+  for (let i = 1; i <= 50; i++) pts.push(M(10 + i * 2, 10, i * 100));
+  pts.push(U(110, 10, 5100));
+  assert.strictEqual(types(seq(pts)).indexOf('swipe'), -1, 'slow frames never swipe');
+});
 ok('swipe speed gate: a 5s STATIONARY hold is a longpress, never a swipe', () => {
   // Stationary: longpressMs bounds it; LVGL exposes no swipe velocity threshold.
   const a = seq([D(10, 10, 0), U(10, 10, 5000)]);
@@ -107,38 +145,47 @@ function dragSeq(x0, x1, totalMs, stepMs) {
 }
 ok('r21-fix: a SLOW drag held past 400ms is pan, NEVER longpress (movement gate)', () => {
   // Codex review P1-2 regression: displacement must gate the longpress clock.
-  // 50px over 700ms at 35ms ticks -> mean vel 0.071 px/ms, below swipeMinVel: no swipe.
-  const a = seq(dragSeq(10, 60, 700, 35));
+  // r317: the per-frame gate is 3px, not an average speed, so a tick-cadence
+  // drag of ~2.5px per 35ms frame still accumulates toward a swipe (LVGL
+  // gesture_sum behaviour). A press that never crosses panMinPx is a
+  // longpress by design (r21), so stay above it: 60px over 2400ms with a
+  // tick-cadence 16px first hop (which trips `dragged`) then 1.25px frames.
+  const pts = [D(10, 10, 0), M(26, 10, 50)];
+  for (let i = 1; i <= 40; i++) pts.push(M(26 + (44 * i) / 40, 10, 50 + i * 50));
+  pts.push(U(70, 10, 2100));
+  const a = seq(pts);
   const t = types(a);
-  assert.strictEqual(t[0], 'panstart');
+  assert.strictEqual(t[0], 'panstart', 'a slow dragged press still pans');
   assert.strictEqual(t[t.length - 1], 'panend');
   assert.strictEqual(t.indexOf('longpress'), -1, 'a dragged press never morphs into longpress');
-  assert.strictEqual(t.indexOf('swipe'), -1, '0.071 px/ms is below swipeMinVel');
+  assert.strictEqual(t.indexOf('swipe'), -1, 'sub-gate frames never accumulate a swipe');
 });
 ok('r21-fix: a slow drag that ends fast stays swipe-eligible (no longpress steal)', () => {
   // 110px dragged over 5000ms but released... use a drag completed quickly at UP:
   const a = seq([D(10, 10, 0), M(60, 10, 60), U(120, 10, 120)]);
   assert.strictEqual(types(a).indexOf('swipe') >= 0, true, 'swipe delivered');
 });
-ok('r21-fix: slow long drag (dist>=50px, vel<min) is neither longpress nor swipe', () => {
-  // Move past panMinPx early (10->80 over 300ms), then continue slowly to 110 at 5000ms.
-  const pts = [D(10, 10, 0)];
-  for (let t = 30; t <= 300; t += 30) pts.push(M(10 + (70 * t) / 300, 10, t));
-  for (let t = 340; t < 5000; t += 40) pts.push(M(80 + (30 * (t - 300)) / 4700, 10, t));
+ok('r21-fix: slow long drag (frames under the per-frame gate) never swipes', () => {
+  // Move past panMinPx quickly (10->80), then crawl to 110 in <3px frames.
+  // r317: the swipe gate is per frame (LVGL gesture_sum), so only frames that
+  // are fast on at least one axis keep the accumulation alive.
+  const pts = [D(10, 10, 0), M(80, 10, 30)];
+  for (let t = 70; t < 5000; t += 40) pts.push(M(80 + (30 * (t - 30)) / 4970, 10, t));
   pts.push(U(110, 10, 5000));
   const a = seq(pts);
   const t = types(a);
   assert.strictEqual(t[0], 'panstart');
   assert.strictEqual(t[t.length - 1], 'panend');
   assert.strictEqual(t.indexOf('longpress'), -1);
-  assert.strictEqual(t.indexOf('swipe'), -1,
-    'drag -> pan stream only; 5s+100px at 0.02px/ms is too slow to swipe');
+  assert.strictEqual(t.indexOf('swipe'), -1, 'sub-gate frames never accumulate a swipe');
 });
-ok('swipeMinVel is a real, tunable gate (raise it -> slow drag stops swiping)', () => {
-  run('lume.gesture.tuning.swipeMinVel = 1.0');
-  const a = seq(dragSeq(10, 120, 200, 40));  // 110px/200ms = 0.55 px/ms
+ok('r317: swipeMinVelPx is a real, tunable per-frame gate (raise it -> slow drag stops swiping)', () => {
+  // r317 replaced the average-velocity gate with LVGL's per-frame displacement
+  // gate, so the tuning knob is now swipeMinVelPx (px per frame).
+  run('lume.gesture.tuning.swipeMinVelPx = 30');
+  const a = seq(dragSeq(10, 120, 200, 40));  // ~22px per 40ms frame
   assert.strictEqual(types(a).indexOf('swipe'), -1);
-  run('lume.gesture.tuning.swipeMinVel = 0.1');   // restore LVGL-default-ish
+  run('lume.gesture.tuning.swipeMinVelPx = 3');   // restore LVGL default
 });
 ok('r305: late-arriving MOVE sequence (stepDt=200ms, continuous coords) still triggers swipe', () => {
   // Raw duration is 800ms for 60px -> raw vel 0.075 < 0.1, but each 200ms step
@@ -167,7 +214,8 @@ ok('r305: late-arriving UP stall (stepDt=800ms before release) still triggers sw
 });
 ok('r305: longpress keeps wall-clock semantics even when stepDt is clamped', () => {
   // Single late MOVE at 400ms (stepDt=400ms > 40ms clamp) while stationary:
-  // longpress must still fire on raw (inp.t - s.st) >= 400ms.
+  // longpress must still fire on raw (inp.t - s.st) >= 400ms. The MOVE is
+  // sub-gate (1px) so it does not count as movement (r317).
   const hit = seq([D(10, 10, 0), M(11, 10, 400), U(11, 10, 450)]);
   assert.deepStrictEqual(types(hit), ['longpress']);
   const miss = seq([D(10, 10, 0), M(11, 10, 399), U(11, 10, 399)]);
@@ -187,11 +235,15 @@ ok('r305: pointercancel -> cancelled UP ends active pan and resets state for nex
 });
 ok('r305: GESTURE.tickMs is tunable and controls the 2*tickMs clamp cap', () => {
   assert.strictEqual(run('lume.gesture.tuning.tickMs'), 20);
-  // Raise tickMs to 200 (cap=400ms) -> 60px over 800ms (4x200ms) stays unclamped -> 0.075 < 0.1 -> no swipe.
-  run('lume.gesture.tuning.tickMs = 200');
-  const unclamped = seq([D(10, 10, 0), M(25, 10, 200), M(40, 10, 400), M(55, 10, 600), U(70, 10, 800)]);
-  assert.strictEqual(types(unclamped).indexOf('swipe'), -1);
-  run('lume.gesture.tuning.tickMs = 20');
+  // r317: the swipe gate is per-frame displacement (swipeMinVelPx), so the dt
+  // clamp no longer decides swipes. Raising the per-frame gate suppresses a
+  // moderate drag; restoring it lets the same drag swipe again.
+  run('lume.gesture.tuning.swipeMinVelPx = 40');
+  const gated = seq([D(10, 10, 0), M(25, 10, 200), M(40, 10, 400), M(55, 10, 600), U(70, 10, 800)]);
+  assert.strictEqual(types(gated).indexOf('swipe'), -1);
+  run('lume.gesture.tuning.swipeMinVelPx = 3');
+  const free = seq([D(10, 10, 0), M(25, 10, 200), M(40, 10, 400), M(55, 10, 600), U(70, 10, 800)]);
+  assert.strictEqual(types(free).indexOf('swipe') >= 0, true);
 });
 ok('scroll-cancelled UP: a List scroll wins, no tap/swipe/longpress', () => {
   assert.deepStrictEqual(types(seq([D(10, 10, 0), U(40, 10, 200, 1)])), []);

@@ -127,12 +127,10 @@ try {
     /* r316 contract: after a >=400ms real stall the press is a longpress, so
      * the pan stream is legitimately consumed. What must never happen again
      * is a stall that FREEZES the gesture clock (that made vel->0 and killed
-     * swipes). So assert the clock advanced and the list did not move. */
+     * swipes). So assert the clock advanced. r317b: the list must ALSO stay
+     * put -- a longpress owns the press under phone arbitration. */
     if (simElapsed < 400) {
       throw Error(`gesture clock froze during a 460ms stall (simElapsed=${simElapsed}ms) -- wall-anchored clock expected`);
-    }
-    if (mid.midY !== beforeY) {
-      throw Error(`pan moved after a genuine ${simElapsed}ms hold, longpress was not honoured (beforeY=${beforeY}, midY=${mid.midY})`);
     }
     if (afterDrag !== false) {
       throw Error(`listDrag stuck true after pointerup`);

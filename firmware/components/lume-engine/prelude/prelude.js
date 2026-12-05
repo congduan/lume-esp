@@ -1418,7 +1418,12 @@ var GESTURE = {
   longpressMs: 400,   /* LV_INDEV_DEF_LONG_PRESS_TIME    lv_indev.c:39 */
   panMinPx: 12,       /* > scroll_limit(10): a List-scroll first frame can't start a pan */
   swipeMinPx: 50,     /* LV_INDEV_DEF_GESTURE_LIMIT      lv_indev.c:46 */
-  swipeMinVel: 0.1,   /* ~ LV_INDEV_DEF_GESTURE_MIN_VELOCITY 3px/33ms  lv_indev.c:49 */
+  swipeMinVelPx: 3,   /* LV_INDEV_DEF_GESTURE_MIN_VELOCITY, lv_indev.c:49. r317:
+                       * PER-FRAME displacement gate, not a speed. A frame whose
+                       * |vect| on BOTH axes stays under this resets the swipe
+                       * accumulation (see __gestureStep MOVE). */
+  swipeMinVel: 0.1,   /* deprecated (r317): average px/ms velocity is no longer
+                       * used for detection; kept for lume.gesture.tuning readers. */
   tickMs: 20          /* r305: nominal input tick; per-step velocity dt clamps at 2*tickMs */
 };
 function __gestureClampStepDt(stepDt) {
@@ -1437,7 +1442,10 @@ function __gestureAxisDir(dx, dy) {
   return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
 }
 function __gestureNewState() {
-  return {down: false, sx: 0, sy: 0, st: 0, lx: 0, ly: 0, lt: 0, vdt: 0, panning: false, consumed: false, dir: null};
+  return {down: false, sx: 0, sy: 0, st: 0, lx: 0, ly: 0, lt: 0, vdt: 0,
+          gsx: 0, gsy: 0,   /* r317: LVGL gesture_sum (per-frame gated) */
+          moved: false,     /* r317: latched real displacement; disarms longpress */
+          panning: false, consumed: false, dir: null};
 }
 /* inp.kind 0=DOWN 1=MOVE 2=UP 3=SWIPEDIR; x/y absolute px, t=lv_tick_get ms,
  * dir=LVGL lv_dir bitmask (SWIPEDIR only), cancelled=1 when a List scroll won. */
@@ -1446,6 +1454,7 @@ function __gestureStep(s, inp) {
   if (inp.kind === 0) {
     s.down = true; s.sx = inp.x; s.sy = inp.y; s.st = inp.t;
     s.lx = inp.x; s.ly = inp.y; s.lt = inp.t; s.vdt = 0;
+    s.gsx = 0; s.gsy = 0; s.moved = false;
     s.panning = false; s.consumed = false; s.dir = null;
     return out;
   }
@@ -1460,11 +1469,29 @@ function __gestureStep(s, inp) {
     /* r305: clamp per-step dt for swipe velocity only; raw wall-clock dt
      * (inp.t - s.st) still governs longpress and coordinates stay exact. */
     s.vdt += __gestureClampStepDt(inp.t - s.lt);
+    /* r317: LVGL gesture_sum model (lv_indev.c:1294, 1714-1725). Accumulate
+     * this frame's vector, but a frame that is slow on BOTH axes (< the
+     * per-frame gate) wipes the accumulation first -- so a swipe only builds
+     * up out of CONSECUTIVE fast frames, exactly like lv_indev. Replaces the
+     * old release-time average velocity, which a long hold before the flick
+     * diluted into a miss. */
+    var vx = inp.x - s.lx, vy = inp.y - s.ly;
+    if (Math.abs(vx) < GESTURE.swipeMinVelPx && Math.abs(vy) < GESTURE.swipeMinVelPx) {
+      s.gsx = 0; s.gsy = 0;
+    } else {
+      s.moved = true;   /* r317: real displacement latches; longpress is off */
+    }
+    s.gsx += vx; s.gsy += vy;
     s.lx = inp.x; s.ly = inp.y; s.lt = inp.t;
     /* LV_EVENT_PRESSING repeats even when stationary -> longpress fires while
      * down, but ONLY while the finger is essentially stationary: a slow drag
-     * past panMinPx must not morph into a longpress (r21 review fix). */
-    if (!s.consumed && !dragged && (inp.t - s.st) >= GESTURE.longpressMs) {
+     * past panMinPx must not morph into a longpress (r21 review fix).
+     * r317: emitting the event is not the same as ending the press. Once
+     * longpress has fired, a later fast flick must still be able to grant
+     * swipe -- the longpress already reported its event, so suppressing the
+     * swipe on top of it is a double loss. `s.consumed` therefore keeps
+     * blocking tap/pan LONGPRESS CO-EXISTENCE but no longer blocks swipe. */
+    if (!s.consumed && !dragged && !s.moved && (inp.t - s.st) >= GESTURE.longpressMs) {
       s.consumed = true;
       out.push({type: 'longpress', x: inp.x, y: inp.y});
     }
@@ -1479,6 +1506,13 @@ function __gestureStep(s, inp) {
   if (inp.kind === 2) {
     dt = inp.t - s.st;
     s.vdt += __gestureClampStepDt(inp.t - s.lt);
+    /* r317: the UP frame gets the same per-frame gate treatment as MOVE
+     * (lv_indev only accumulates the pointer vector while the finger moves;
+     * a release that jumps several px is still a fast frame). */
+    var ux = inp.x - s.lx, uy = inp.y - s.ly;
+    if (!(Math.abs(ux) < GESTURE.swipeMinVelPx && Math.abs(uy) < GESTURE.swipeMinVelPx)) {
+      s.gsx += ux; s.gsy += uy;
+    }
     /* Close a started pan stream even when a scroll stole the press. */
     if (s.panning) out.push({type: 'panend', x: inp.x, y: inp.y, dx: dx, dy: dy});
     if (!inp.cancelled) {
@@ -1493,13 +1527,25 @@ function __gestureStep(s, inp) {
         vel = s.vdt > 0 ? dist / s.vdt : 0;
         if (dt < GESTURE.tapMaxMs && dist < GESTURE.tapMovePx) {
           out.push({type: 'tap', x: inp.x, y: inp.y});
-        } else if (dist >= GESTURE.swipeMinPx && vel >= GESTURE.swipeMinVel) {
-          dir = s.dir || __gestureAxisDir(dx, dy);
+        }
+        /* r317: swipe now uses LVGL gesture_sum (per-frame gated) instead of
+         * release-time average velocity -- a long hold before a flick no
+         * longer dilutes the speed into a miss.
+         * r317b PHONE ARBITRATION: once a longpress has won the press the
+         * remaining movement belongs to it, so swipe/tap/pan are all
+         * suppressed (same contract as UILongPressGestureRecognizer with
+         * cancelsTouchesInView / View.onTouchEvent returning true). The
+         * `longpress` event carries the running dx/dy so an app can implement
+         * drag-after-hold itself. LVGL's indev sends both, but its event model
+         * has no tap/pan arbitration either; apps here expect phone rules. */
+        if (Math.abs(s.gsx) >= GESTURE.swipeMinPx || Math.abs(s.gsy) >= GESTURE.swipeMinPx) {
+          dir = s.dir || __gestureAxisDir(s.gsx, s.gsy);
           out.push({type: 'swipe', x: inp.x, y: inp.y, dx: dx, dy: dy, dir: dir});
         }
       }
     }
     s.down = false; s.panning = false; s.dir = null; s.consumed = false; s.vdt = 0;
+    s.gsx = 0; s.gsy = 0; s.moved = false;
     return out;
   }
   return out;
