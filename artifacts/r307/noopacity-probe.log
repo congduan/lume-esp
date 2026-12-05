@@ -1,0 +1,4 @@
+Found 2 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/2] counter            exact= 99.60% mae= 0.15 off=0 on=0 err= d= +1.23pp (6s)
+[ 2/2] launcher_grid      exact= 95.81% mae= 0.40 off=0 on=0 err= d= -1.69pp (18s)
+DONE 2 apps in 18.3s -> /home/ubuntu/lume/artifacts/r307/noopacity-probe.csv

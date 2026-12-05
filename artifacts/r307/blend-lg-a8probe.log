@@ -1,0 +1,3 @@
+Found 1 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/1] launcher_grid      exact= 95.46% mae= 0.56 off=0 on=0 err= d= -2.04pp (8s)
+DONE 1 apps in 8.5s -> /home/ubuntu/lume/artifacts/r307/blend-lg-a8probe.csv

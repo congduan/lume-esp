@@ -1,0 +1,2 @@
+app,off_rc,on_rc,off_err,on_err,off_c0,off_c1,on_c0,on_c1,exact_px,exact_pct,mae,max_delta,unique_off,unique_on,features,wall_s
+launcher_grid,0,0,,,191657584,107755158,115197509,121344200,219942,95.46,0.56,247,396,348,Image;retainPath;retainImage;border;opacity;scroll;Canvas;timer,8.3

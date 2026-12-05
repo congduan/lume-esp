@@ -1,0 +1,8 @@
+bin_len_base=3053504
+bin_len_after=3053504
+total_diff_bytes=74
+outside_appdesc_and_footer=0
+outside_offsets=[]
+payload_sha256_base=ba49b7c96267c2dba151af4918389240fe821acd6c435745c9b39518c3ca903c
+payload_sha256_after=ba49b7c96267c2dba151af4918389240fe821acd6c435745c9b39518c3ca903c
+PAYLOAD_BIT_EXACT=True

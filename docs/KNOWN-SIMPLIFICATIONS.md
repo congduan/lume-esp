@@ -3154,11 +3154,18 @@ for):
   2 px drop shadow under `lv_button` are not rasterised (accounts for ~0.80% on
   `counter`, tab borders on `dashboard`, `EDIT` border on `launcher_grid`, and
   partial diffs on `ipod_music`/`crypto_check`).
+  **Closed in r307**: `LUME_DRAW_BORDER` stroke (outer-minus-inner coverage for
+  rounded boxes), LVGL LIGHT-theme 2 px button drop shadow, and static node
+  opacity are now rasterised in the ON renderer; `wordle` moved 98.99% -> 99.12%.
 - **Hard-edged rounded corners and 1-LSB RGB565 text AA blend rounding.**
   `lume_raster_fill_rounded_rect` uses an exact integer circle span test without
   1 px corner feathering (~0.07% on `counter`), and `lume_raster_blend` blends
   directly in 5/6/5 channels vs LVGL's 8-bit RGB888->RGB565 rounding (~0.75% on
   `counter`, max channel delta <= 9/255).
+  **Closed in r307**: rounded-rect spans now carry a 1 px alpha feather
+  (`lume_raster_round_cov_at`), and solid+mask blending goes through
+  `lume_raster_mix565()` in packed 5/6/5 space (the §1.4 empirical LVGL 9.3.0
+  `lv_color_16_16_mix` domain, not an RGB888 expansion). See `docs/r307-report.md`.
 - **Deferred wire ops still account for 7 of 15 `<90%` apps.**
   `LUME_OP_IMAGE_SOURCE` (`luna` 66.63%, `abc123` 77.07%),
   `LUME_OP_CANVAS_SPRITE_DEFINE/DRAW` (`scroller` 25.37%, `minesweeper` 42.95%,

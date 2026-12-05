@@ -1,0 +1,5 @@
+app,off_rc,on_rc,off_err,on_err,off_c0,off_c1,on_c0,on_c1,exact_px,exact_pct,mae,max_delta,unique_off,unique_on,features,wall_s
+counter,0,0,,,157812244,61654913,105458934,64471662,227682,98.82,0.18,239,136,111,opacity,6.2
+dashboard,0,0,,,216774091,112721090,147932563,118178981,225395,97.83,0.37,239,134,138,border;Arc;Canvas;timer,9.4
+launcher_grid,0,0,,,191657584,107755158,399096889,121427917,220583,95.74,0.22,205,396,372,Image;retainPath;retainImage;border;opacity;scroll;Canvas;timer,12.0
+watchface,0,0,,,370010162,110004800,316274967,120300953,229199,99.48,0.06,202,54,56,Image;retainPath;retainImage;border;Canvas;timer;cjk,14.4

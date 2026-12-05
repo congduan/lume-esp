@@ -1,0 +1,6 @@
+Found 4 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/4] counter            exact= 99.15% mae= 0.43 off=0 on=0 err= d= +0.78pp (7s)
+[ 2/4] dashboard          exact= 98.78% mae= 0.63 off=0 on=0 err= d= +1.56pp (16s)
+[ 3/4] launcher_grid      exact= 96.13% mae= 0.34 off=0 on=0 err= d= -1.37pp (25s)
+[ 4/4] watchface          exact= 99.85% mae= 0.05 off=0 on=0 err= d= +0.39pp (42s)
+DONE 4 apps in 41.8s -> /home/ubuntu/lume/artifacts/r307/blend-opa.csv

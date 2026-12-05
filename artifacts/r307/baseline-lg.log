@@ -1,0 +1,3 @@
+Found 1 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/1] launcher_grid      exact= 97.50% mae= 0.50 off=0 on=0 err= d= -0.00pp (9s)
+DONE 1 apps in 8.5s -> /home/ubuntu/lume/artifacts/r307/baseline-lg.csv

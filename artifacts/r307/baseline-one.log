@@ -1,0 +1,3 @@
+Found 1 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/1] counter            exact= 98.37% mae= 0.46 off=0 on=0 err= d= +0.00pp (6s)
+DONE 1 apps in 6.3s -> /home/ubuntu/lume/artifacts/r307/baseline-one.csv

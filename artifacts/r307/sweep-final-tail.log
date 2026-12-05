@@ -1,0 +1,4 @@
+Found 2 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/2] watchface          exact= 99.49% mae= 0.06 off=0 on=0 err= d= +0.03pp (12s)
+[ 2/2] wordle             exact= 99.12% mae= 0.17 off=0 on=0 err= d=+16.13pp (20s)
+DONE 2 apps in 20.3s -> /home/ubuntu/lume/artifacts/r307/pixel-ab-final-tail.csv
