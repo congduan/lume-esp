@@ -41,12 +41,14 @@ var soundSwitch = lume.ui.shell.Switch({ parent: safe, x: 10, y: 66,
   onChange: function (v) { sound.set(v); } });
 
 /* Slider: brightness 0..100, step 5. Drag maps dx back into the range.
- * r220: uses the default 36px round thumb (graduated from r203 opt-in). */
+ * r220: uses the default 36px round thumb (graduated from r203 opt-in).
+ * r321: animateMs:90 eases only non-drag value changes; dragging stays
+ * finger-tight. Demo only; real-board feel is deferred to roadmap. */
 Text({ parent: safe, text: function () { return 'Brightness ' + bright(); },
   style: { x: 10, y: 128, width: 320, height: 22, fontSize: 16, borderRadius: 0,
     color: '#F2F7FB', scroll: 'none' } });
 var brightSlider = lume.ui.shell.Slider({ parent: safe, x: 10, y: 154,
-  width: 320, height: 48, min: 0, max: 100, step: 5, value: bright,
+  width: 320, height: 48, min: 0, max: 100, step: 5, value: bright, animateMs: 90,
   onChange: function (v) { bright.set(v); } });
 
 /* Progress: simulated charging animation, 0..1 clamped, label above bar. */
