@@ -615,8 +615,8 @@ declare namespace lume.anim {
     | 'ease-in-expo' | 'ease-out-expo' | 'ease-in-out-expo'
     | 'ease-in-bounce' | 'ease-out-bounce' | 'ease-in-out-bounce'
     | 'ease-in-elastic' | 'ease-out-elastic' | 'ease-in-out-elastic';
-  /** `bg` uses a 24-bit `0xRRGGBB` integer; x/y/width/height use integer pixels; opacity uses 0..1. */
-  type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg';
+  /** `bg` uses a 24-bit `0xRRGGBB` integer; x/y/width/height/translate* use pixels; opacity uses 0..1. */
+  type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg' | 'translateX' | 'translateY';
   /** Starts a node/attribute animation and returns its completion token.
    * The four native easings with no extra options start from the rendered value when `from` is omitted.
    * New curves, delay, repeat, and alternate use one shared 16 ms JS timer and require explicit `from`.
@@ -634,6 +634,32 @@ declare namespace lume.anim {
   }): number;
   /** Immediately cancels one node/attribute animation; its onComplete will not run. */
   function cancel(node: lume.ui.Node, attr: Attr): void;
+  /** One keyframe: `offset` in 0..1, `value` in the attribute's units. */
+  interface Keyframe {
+    offset: number;
+    value: number;
+  }
+  /** Animates one attribute through 2+ keyframes in a single `durationMs`.
+   * Offsets must be finite and strictly increasing within 0..1; non-arrays,
+   * fewer than two frames, non-monotonic or out-of-range offsets throw.
+   * `options` matches `to()`: `delayMs`, `repeat`, `direction` and `onComplete`
+   * behave identically and share the same single 16 ms interval (no new timer).
+   * Global progress picks the segment `frames[i].offset <= p <= frames[i+1].offset`
+   * and interpolates its local `t` with `easing` (per-segment, like CSS keyframe
+   * `animation-timing-function`), so repeating/alternating plays reuse one list.
+   * If the first offset > 0, `from` fills the 0..first segment; without `from`
+   * the first frame's value is held. If the last offset < 1 its value is held
+   * to the end. `bg` interpolates R/G/B channels separately from 0xRRGGBB
+   * values; opacity uses 0..1 values (out-of-range frames are allowed and
+   * clamped to 0..1), width/height clamp to >= 0, x/y/translate* may overshoot.
+   * `cancel()` is equivalent to `lume.anim.cancel(node, attr)` and suppresses
+   * `onComplete`. The returned `token` is the same soft-animation token used by
+   * `to()` (tracked until completion or cancellation); a later animation on the
+   * same node/attr replaces this one and suppresses its completion. */
+  function keyframes(node: lume.ui.Node, attr: Attr, frames: Keyframe[], options: {
+    durationMs: number; easing?: Easing; from?: number; delayMs?: number;
+    repeat?: number; direction?: 'normal' | 'alternate'; onComplete?: () => void;
+  }): { cancel(): void; token: number };
   /** One step of a `sequence()`; same as `to()` options without `onComplete`. */
   interface Step {
     node: lume.ui.Node; attr: Attr; from?: number; to: number; durationMs: number;
