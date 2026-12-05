@@ -37,9 +37,14 @@ static const char *TAG = "lume-ui-bridge";
  * (arc polylines included) emits 30..90 records back-to-back from the JS task,
  * so 32 slots was not enough for a dashboard app: the queue filled mid-redraw,
  * post() returned -1 and JS threw "ui queue full" halfway through a refresh.
- * 384 slots x <=128 B = <=48 KB of queue memory, drained every 5 ms.
+ * 1024 slots x <=128 B = <=128 KB of queue memory, drained every 5 ms.
+ * r322: particles emits 220 fillRect + 220 fillColor per frame (440 records),
+ * which overran the old 384-slot queue on every frame: post() retried 8x,
+ * waited for the drain, and the JS tick stretched to 145 ms (8 fps on device
+ * while the same app is smooth in the browser, where no such queue exists).
+ * 1024 keeps a full particles frame plus a comfortable margin for the drain.
  * Long text lives in a separate PSRAM payload, keeping queue records bounded. */
-#define UI_QUEUE_LEN 384
+#define UI_QUEUE_LEN 1024
 #define DRAIN_PERIOD_MS 5
 #define LUME_POST_MAX_ATTEMPTS 8   /* finite retries when Queue A is full */
 /* r181 backpressure: a 20 Hz full-canvas redraw can enqueue draw primitives
