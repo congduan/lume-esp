@@ -4239,3 +4239,9 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   harness 绿，不声称真机验收；未改里程碑 checkbox。
 - **r316（keyframes）未落地**：引擎 429 + resume 派发器 `codebuddy: command not found`
   （exit 127）断链，主题仍开放。
+- **r317c（list_reorder 示例）**：`9a405ce6` 交付 `lume.gesture` 的 `hold`/`holdend` 拖动流
+  + `translateX/translateY` 动画属性 + `examples/list_reorder`（长按抬起、translateY 跟手、
+  松手按行高落位）；随附 host harness `tests/list_reorder.js` 5 PASS，playground 快照脚本化
+  重生成（82 apps）。引擎其后撞 429 限流（20:03:35 重置）未收口，主控收口轮独立复测
+  （146 个 harness 0 FAIL、`npm test` 90 pass）后合入 `ba6eb4c0`。未做真机验收。
+  报告：`docs/r317c-report.md`。
