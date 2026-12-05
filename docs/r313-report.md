@@ -108,6 +108,19 @@ built with the same ON sdkconfig as r313. Both used a temporary `-g0` on the
 vendored QuickJS component because this host's limited RAM made its debug
 assembly stall. The flag affects debug information only and was removed from
 the working source after the builds. No vendored source change is committed.
+The three `idf.py build && idf.py size` commands exited 0. Raw terminal lines:
+
+```
+r312 ON
+[100%] Built target app
+Total image size: 2592979 bytes (.bin may be padded larger)
+r313 ON
+[100%] Built target app
+Total image size: 2594687 bytes (.bin may be padded larger)
+r313 OFF
+[100%] Built target app
+Total image size: 3056667 bytes (.bin may be padded larger)
+```
 
 | Dimension, bytes | r312 ON | r313 ON | Delta |
 | --- | ---: | ---: | ---: |
