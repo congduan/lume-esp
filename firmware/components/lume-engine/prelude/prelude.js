@@ -359,7 +359,20 @@ function signal(value) {
  * (colors win on a path collision) so named style values resolve uniformly. */
 var __theme = signal({colors: {}, radius: undefined, fontScale: 1});
 var __themeFlat = {};        /* key -> #RRGGBB string or finite number */
-var __themeTransitionMs = 0; /* r319: transition intent only, no scheduler */
+var __themeTransitionMs = 0; /* requested duration, reported by transition() */
+/* r320: open only around the synchronous drain that repaints themed colors.
+ * __writeColor() reads this to decide hard cut vs. soft crossfade. */
+var __themeFadeMs = 0;
+function __themeColorChanged(next) {
+  var key;
+  for (key in next) {
+    if (typeof next[key] === 'string' && __themeFlat[key] !== next[key]) return true;
+  }
+  for (key in __themeFlat) {
+    if (typeof __themeFlat[key] === 'string' && !Object.prototype.hasOwnProperty.call(next, key)) return true;
+  }
+  return false;
+}
 lume.theme = {
   set: function (next, options) {
     if (!next || typeof next !== 'object' || Array.isArray(next)) throw new TypeError('lume: theme must be an object');
@@ -404,8 +417,8 @@ lume.theme = {
     var fontScale = next.fontScale === undefined ? 1 : next.fontScale;
     if (typeof fontScale !== 'number' || !isFinite(fontScale) || fontScale <= 0)
       throw new Error('lume: theme fontScale must be positive');
-    /* r319(b): transitionMs is recorded for upper layers; no engine-side
-     * cross-node animation and no new interval. 0 keeps the legacy hard cut. */
+    /* r320: transitionMs drives an engine-side color crossfade during this
+     * synchronous repaint. 0 keeps the legacy hard cut. */
     var transitionMs = 0;
     if (options !== undefined) {
       if (!options || typeof options !== 'object' || Array.isArray(options))
@@ -419,9 +432,13 @@ lume.theme = {
     }
     var snapshot = {colors: colors, radius: radius, fontScale: fontScale};
     if (components !== undefined) snapshot.components = components;
+    var fade = transitionMs > 0 && __themeColorChanged(flat) ? transitionMs : 0;
     __themeFlat = flat;
     __themeTransitionMs = transitionMs;
-    __theme.set(snapshot);
+    var prevFade = __themeFadeMs;  /* a nested set() must not close the outer window */
+    if (fade) __themeFadeMs = fade;
+    try { __theme.set(snapshot); }
+    finally { __themeFadeMs = prevFade; }  /* drain is synchronous: window ends here */
   },
   get: function () {
     var current = __theme();
@@ -447,8 +464,7 @@ lume.theme = {
     __theme();
     return Object.prototype.hasOwnProperty.call(__themeFlat, path) ? __themeFlat[path] : undefined;
   },
-  /* r319(b): the engine records the requested duration; visual crossfade is
-   * the app's job via lume.anim.keyframes()/to(). */
+  /** Last requested duration; 0 means a hard cut. */
   transition: function () { return {transitionMs: __themeTransitionMs}; },
   /* Pure deep merge: arrays replace, undefined patch values are ignored,
    * base is cloned so neither input is mutated. Validation stays in set(). */
@@ -621,6 +637,9 @@ function __lume_shutdown() {
   __allEffects = []; __batch = []; __pressHandlers = {}; __scrollHandlers = {}; __lists = {};
   __gestureStates = {}; __gestureHandlers = {}; __gestureConsumed = {};
   __animCallbacks = {}; __animActive = {}; __animKey = {};
+  /* r320: soft fades do not register a native token, so the native loop above
+   * cannot reach them. Drop the soft table and shadow with the rest of the app. */
+  __animSoft = {}; __animTimer = 0; __colorShadow = {}; __themeFadeMs = 0;
   __ownedEffects = {}; __canvasAlloc = {}; __canvasBytes = 0;
   __active = null; __activeDeps = null; __version = 0;
 }
@@ -660,6 +679,43 @@ function __animBounce(t) {
   if (t < 2.5 / 2.75) { t -= 2.25 / 2.75; return 7.5625 * t * t + 0.9375; }
   t -= 2.625 / 2.75; return 7.5625 * t * t + 0.984375;
 }
+/* r320: all theme color attrs are packed 0xRRGGBB, so one channel lerp serves
+ * every one of them. ARC_TRACK is included for a correct shadow even though no
+ * effect subscribes to it yet. */
+function __animIsColor(attr) {
+  return attr === ATTR_BG_COLOR || attr === ATTR_TEXT_COLOR ||
+         attr === ATTR_BORDER_COLOR || attr === ATTR_ARC_COLOR || attr === ATTR_ARC_TRACK;
+}
+/* Theme crossfade is a soft entry only: it never registers in __animActive's
+ * native token table (colors are JS-paced). Same node+attr overwrite semantics
+ * as anim.to()/keyframes(), so a second theme.set starts from the current
+ * interpolated color rather than stacking a second animation. */
+function __animSoftTo(id, attr, from, to, duration) {
+  var key = id + ':' + attr;
+  lume.nativeAnimateCancel(id, attr);
+  __animForget(key);
+  var token = __animSoftToken--;
+  __animSoft[key] = {node: id, attr: attr, from: from, to: to, duration: duration,
+    ease: __animEases['ease-in-out'], direction: 'normal', repeat: 0,
+    callback: null, start: lume._nowMs(), delayTimer: 0};
+  __animSoftStart();
+  return token;
+}
+/* Last written color per node+attr. Effects carry no node/attr, so this is the
+ * only way to know an old color when the theme signal re-runs them. */
+var __colorShadow = {};
+function __writeColor(id, attr, value, fromAnim) {
+  var key = id + ':' + attr;
+  if (!fromAnim && __themeFadeMs > 0 && __animIsColor(attr)) {
+    var old = __colorShadow[key];
+    if (typeof old === 'number' && old !== value && __animColor(old) && __animColor(value)) {
+      __animSoftTo(id, attr, old, value, __themeFadeMs);
+      return;
+    }
+  }
+  __colorShadow[key] = value;
+  lume.setAttr(id, attr, value);
+}
 function __animSoftTick() {
   var now = lume._nowMs();
   for (var key in __animSoft) {
@@ -678,16 +734,14 @@ function __animSoftTick() {
       value = Math.round(__animEvalKeyframes(a, t));
     } else {
       value = t === 0 ? a.from : t === 1 ? a.to : Math.round(a.from + (a.to - a.from) * eased);
-      if (a.attr === ATTR_BG_COLOR && t !== 0 && t !== 1) {
-        var r = Math.max(0, Math.min(255, Math.round(((a.from >> 16) & 255) + (((a.to >> 16) & 255) - ((a.from >> 16) & 255)) * eased)));
-        var g = Math.max(0, Math.min(255, Math.round(((a.from >> 8) & 255) + (((a.to >> 8) & 255) - ((a.from >> 8) & 255)) * eased)));
-        var b = Math.max(0, Math.min(255, Math.round((a.from & 255) + ((a.to & 255) - (a.from & 255)) * eased)));
-        value = (r << 16) | (g << 8) | b;
-      }
+      if (__animIsColor(a.attr) && t !== 0 && t !== 1) value = __animColorLerp(a.from, a.to, eased);
     }
     if (a.attr === ATTR_OPACITY) value = Math.max(0, Math.min(255, value));
     if (a.attr === ATTR_WIDTH || a.attr === ATTR_HEIGHT) value = Math.max(0, value);
-    lume.setAttr(a.node, a.attr, value);
+    /* Color frames also refresh the shadow: a theme.set mid-fade must start
+     * from the interpolated color, not from the previous theme's endpoint. */
+    if (__animIsColor(a.attr)) __writeColor(a.node, a.attr, value, true);
+    else lume.setAttr(a.node, a.attr, value);
     if (done) { var cb = a.callback; __animForget(key); if (typeof cb === 'function') cb(); }
   }
 }
@@ -725,7 +779,7 @@ function __animKeyframes(frames, attr, from) {
     if (fr.offset <= prev) throw new Error('lume: keyframe offsets must be strictly increasing');
     prev = fr.offset;
     v = attr === ATTR_OPACITY ? Math.round(fr.value * 255) : fr.value;
-    if (attr === ATTR_BG_COLOR && !__animColor(v))
+    if (__animIsColor(attr) && !__animColor(v))
       throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
     out.push({offset: fr.offset, value: v});
   }
@@ -733,7 +787,7 @@ function __animKeyframes(frames, attr, from) {
     v = from === undefined ? out[0].value : from;
     if (typeof v !== 'number' || !isFinite(v)) throw new Error('lume: keyframes from must be finite');
     if (attr === ATTR_OPACITY) v = Math.round(v * 255);
-    if (attr === ATTR_BG_COLOR && !__animColor(v))
+    if (__animIsColor(attr) && !__animColor(v))
       throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
     out.unshift({offset: 0, value: v});
   }
@@ -755,7 +809,7 @@ function __animEvalKeyframes(a, p) {
   var lo = f[i], hi = f[i + 1], span = hi.offset - lo.offset;
   var local = span > 0 ? (p - lo.offset) / span : 1;
   var k = local <= 0 ? 0 : local >= 1 ? 1 : a.ease(local);
-  if (a.attr === ATTR_BG_COLOR) return __animColorLerp(lo.value, hi.value, k);
+  if (__animIsColor(a.attr)) return __animColorLerp(lo.value, hi.value, k);
   return lo.value + (hi.value - lo.value) * k;
 }
 function __animForget(key) {
@@ -982,6 +1036,9 @@ function __dispose(id) {
   delete __gestureStates[id]; delete __gestureHandlers[id]; delete __gestureConsumed[id];
   if (__canvasAlloc[id]) { __canvasBytes -= __canvasAlloc[id]; delete __canvasAlloc[id]; }
   for (var key in __animActive) if (key.indexOf(id + ':') === 0) __animForget(key);
+  /* r320: theme crossfades live only in __animSoft; stop those for this node
+   * as well so a disposed node gets no further setAttr from the shared tick. */
+  for (var softKey in __animSoft) if (softKey.indexOf(id + ':') === 0) __animForget(softKey);
   var ids = __ownedEffects[id];
   if (ids) {
     for (var i = 0; i < ids.length; i++) {
@@ -1118,11 +1175,11 @@ function __applyAttrs(id, p, nodeType) {
   if (bg !== undefined) {
     if (typeof bg === 'function') {
       __ownedEffects[id] = __ownedEffects[id] || [];
-      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_BG_COLOR, color(bg())); }));
+      __ownedEffects[id].push(effect(function () { __writeColor(id, ATTR_BG_COLOR, color(bg())); }));
     } else if (typeof bg === 'string' && bg.charAt(0) !== '#') {
       __ownedEffects[id] = __ownedEffects[id] || [];
-      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_BG_COLOR, color(bg)); }));
-    } else lume.setAttr(id, ATTR_BG_COLOR, color(bg));
+      __ownedEffects[id].push(effect(function () { __writeColor(id, ATTR_BG_COLOR, color(bg)); }));
+    } else __writeColor(id, ATTR_BG_COLOR, color(bg));
   }
   /* r257: Text foreground colour uses the same 0xRRGGBB value channel as
    * background. A named theme token (or a getter) stays bound via an owned
@@ -1132,11 +1189,11 @@ function __applyAttrs(id, p, nodeType) {
     var ink = s.color;
     if (typeof ink === 'function') {
       __ownedEffects[id] = __ownedEffects[id] || [];
-      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_TEXT_COLOR, color(ink())); }));
+      __ownedEffects[id].push(effect(function () { __writeColor(id, ATTR_TEXT_COLOR, color(ink())); }));
     } else if (typeof ink === 'string' && ink.charAt(0) !== '#') {
       __ownedEffects[id] = __ownedEffects[id] || [];
-      __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_TEXT_COLOR, color(ink)); }));
-    } else lume.setAttr(id, ATTR_TEXT_COLOR, color(ink));
+      __ownedEffects[id].push(effect(function () { __writeColor(id, ATTR_TEXT_COLOR, color(ink)); }));
+    } else __writeColor(id, ATTR_TEXT_COLOR, color(ink));
   }
   var w = s.width === undefined ? p.w : s.width;
   var h = s.height === undefined ? p.h : s.height;
@@ -1219,9 +1276,9 @@ function __applyAttrs(id, p, nodeType) {
       __ownedEffects[id] = __ownedEffects[id] || [];
       __ownedEffects[id].push(effect(function () {
         var value = typeof s.borderColor === 'function' ? s.borderColor() : s.borderColor;
-        lume.setAttr(id, ATTR_BORDER_COLOR, color(value));
+        __writeColor(id, ATTR_BORDER_COLOR, color(value));
       }));
-    } else lume.setAttr(id, ATTR_BORDER_COLOR, color(s.borderColor));
+    } else __writeColor(id, ATTR_BORDER_COLOR, color(s.borderColor));
   }
   if (s.opacity !== undefined) numeric('opacity', ATTR_OPACITY, s.opacity, __opacity);
   /* alignTo aligns against another node id (0 = parent); alignOffset shifts
@@ -1298,16 +1355,20 @@ function Arc(props) {
   clean.style = style;
   var id = lume.createNode(NODE_ARC, props.parent || 0);
   __applyAttrs(id, clean);
-  if (typeof ring === 'function') {
+  /* r320: a named token (not just a getter) must subscribe too, otherwise an
+   * Arc ring would hard-cut while every other themed color crossfades. */
+  if (typeof ring === 'function' || (typeof ring === 'string' && ring.charAt(0) !== '#')) {
     __ownedEffects[id] = __ownedEffects[id] || [];
-    __ownedEffects[id].push(effect(function () { lume.setAttr(id, ATTR_ARC_COLOR, __color(ring())); }));
-  } else lume.setAttr(id, ATTR_ARC_COLOR, __color(ring));
+    __ownedEffects[id].push(effect(function () {
+      __writeColor(id, ATTR_ARC_COLOR, __color(typeof ring === 'function' ? ring() : ring));
+    }));
+  } else __writeColor(id, ATTR_ARC_COLOR, __color(ring));
   var start = props.start === undefined ? 135 : props.start;
   var end = props.end === undefined ? 45 : props.end;
   lume.setAttr(id, ATTR_ARC_START, __pixel(start));
   lume.setAttr(id, ATTR_ARC_END, __pixel(end));
   if (props.thickness !== undefined) lume.setAttr(id, ATTR_ARC_THICKNESS, __pixel(props.thickness));
-  if (props.track !== undefined) lume.setAttr(id, ATTR_ARC_TRACK, __color(props.track));
+  if (props.track !== undefined) __writeColor(id, ATTR_ARC_TRACK, __color(props.track));
   var value = props.value === undefined ? 0 : props.value;
   if (typeof value === 'function') {
     __ownedEffects[id] = __ownedEffects[id] || [];

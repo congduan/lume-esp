@@ -40,9 +40,10 @@ const demo = extract('lume_demo_js');
 // r317c: re-pinned after translate* anim attrs and the hold/holdend drag stream.
 // r318: re-pinned after keyframes().
 // r319: re-pinned after component tokens, extend and transition intent.
+// r320: re-pinned after the engine-side theme color crossfade.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === '1147283426e9866f96d1bdd3183a402d69b022a94cb56b45526a104c2d3f8467'
+  return hash === 'e9b094584ba91049ced699160632a8f8d2421c9a9ce338d674bd7f4f8df1d5af'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 
