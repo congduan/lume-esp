@@ -39,12 +39,15 @@ static const char *TAG = "lume-ui-bridge";
  * post() returned -1 and JS threw "ui queue full" halfway through a refresh.
  * 1024 slots x <=128 B = <=128 KB of queue memory, drained every 5 ms.
  * r322: particles emits 220 fillRect + 220 fillColor per frame (440 records),
- * which overran the old 384-slot queue on every frame: post() retried 8x,
- * waited for the drain, and the JS tick stretched to 145 ms (8 fps on device
- * while the same app is smooth in the browser, where no such queue exists).
- * 1024 keeps a full particles frame plus a comfortable margin for the drain.
- * Long text lives in a separate PSRAM payload, keeping queue records bounded. */
-#define UI_QUEUE_LEN 1024
+ * which overruns this queue on every frame: post() retries 8x, waits for the
+ * drain, and the JS tick stretches to 145 ms (8 fps on device while the same
+ * app is smooth in the browser, where no such queue exists).
+ * r323: raising this to 1024 was tried and reverted -- 1024 x 128 B = 128 KB
+ * of contiguous DIRAM does not exist (93,545 B free), so xQueueCreate failed
+ * and the bridge abort()ed on boot. The fix must shrink the per-frame record
+ * count instead of growing the queue. Long text lives in a separate PSRAM
+ * payload, keeping queue records bounded. */
+#define UI_QUEUE_LEN 384
 #define DRAIN_PERIOD_MS 5
 #define LUME_POST_MAX_ATTEMPTS 8   /* finite retries when Queue A is full */
 /* r181 backpressure: a 20 Hz full-canvas redraw can enqueue draw primitives
