@@ -10,6 +10,10 @@ menu "Lume performance experiments"
         int "LVGL refresh period in milliseconds (10, 15, or 33)"
         range 10 33
         default 33
+        help
+          Controls display refresh/frame pacing. The optional Lume renderer
+          samples touch on TP_INT notifications with a 20 ms fallback; this
+          setting no longer controls its touch sampling cadence.
     config LUME_SWITCH_PROFILE
         bool "r46: log per-phase app-switch timing (opt-in measurement, default off)"
         default n

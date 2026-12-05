@@ -60,6 +60,12 @@ static bool s_was_pressed = false;
 static uint32_t s_last_point_log_ms = 0;   /* last throttled point-log tick */
 static bool s_point_log_armed = false;     /* false => first press logs immediately */
 
+static void IRAM_ATTR touch_isr_handler(void *arg)
+{
+    (void)arg;
+    lume_touch_wake_from_isr();
+}
+
 /* Consecutive-read failure budget (esp_lcd_touch.c:315-329 uses the same
  * pattern: a transient bus glitch must not kill an ongoing press, and a
  * persistent bus fault triggers one controller reset, not a storm). */
@@ -223,7 +229,7 @@ static void indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 
     /* Throttled point log: at most one line per TP_LOG_INTERVAL_MS while the
      * finger is down, so touch movement is observable without flooding UART on
-     * every indev read (LV_DEF_REFR_PERIOD=33ms). Raw + transformed coords are
+     * every indev read (LVGL's own input timer). Raw + transformed coords are
      * both emitted so the mirror_y/swap_xy mapping can be checked on a panel.
      * CLICKED keeps its own one-shot log in the ui-bridge press_cb. */
     uint32_t now_ms = lv_tick_get();
@@ -254,9 +260,15 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, lv_display_t *disp)
     const gpio_config_t int_cfg = {
         .mode = GPIO_MODE_INPUT,
         .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
-        .intr_type = GPIO_INTR_DISABLE,  /* M1 polls via LVGL timer; M3 can use the IRQ */
+        .intr_type = GPIO_INTR_NEGEDGE,
     };
     ESP_RETURN_ON_ERROR(gpio_config(&int_cfg), TAG, "TP INT gpio config failed");
+    esp_err_t isr_err = gpio_install_isr_service(0);
+    ESP_RETURN_ON_FALSE(isr_err == ESP_OK || isr_err == ESP_ERR_INVALID_STATE,
+                        isr_err, TAG, "TP INT ISR service install failed");
+    ESP_RETURN_ON_ERROR(gpio_isr_handler_add((gpio_num_t)LUME_PIN_TP_INT,
+                                             touch_isr_handler, NULL),
+                        TAG, "TP INT ISR handler add failed");
 
     tp_probe();
 

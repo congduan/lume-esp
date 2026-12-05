@@ -5,12 +5,36 @@
 #include "driver/i2c_master.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "lume_pins.h"
 #include "lume_board_internal.h"
 #include "lume_touch_raw.h"
 
 static const char *TAG = "lume-touch";
 static i2c_master_dev_handle_t s_tp;
+static int64_t s_last_point_log_us;
+static int64_t s_last_sample_us;
+static uint32_t s_sample_count;
+static uint32_t s_sample_interval_sum_ms;
+
+static void IRAM_ATTR touch_isr_handler(void *arg)
+{
+    (void)arg;
+    lume_touch_wake_from_isr();
+}
+
+static esp_err_t touch_irq_init(void)
+{
+    const gpio_config_t irq = {
+        .mode = GPIO_MODE_INPUT,
+        .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
+        .intr_type = GPIO_INTR_NEGEDGE,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&irq), TAG, "TP INT gpio config failed");
+    esp_err_t err = gpio_install_isr_service(0);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) return err;
+    return gpio_isr_handler_add((gpio_num_t)LUME_PIN_TP_INT, touch_isr_handler, NULL);
+}
 
 #if LUME_TOUCH_CHIP == LUME_TOUCH_CHIP_CST9220
 static esp_err_t tp_reset(void)
@@ -84,8 +108,28 @@ static void raw_map_profile(uint16_t tx, uint16_t ty,
 
 int lume_touch_raw_point_read(lume_touch_raw_point_t *out)
 {
-    return lume_touch_raw_read(raw_frame_read, NULL, raw_map_profile,
-                               LUME_LCD_H_RES, LUME_LCD_V_RES, out);
+    int rc = lume_touch_raw_read(raw_frame_read, NULL, raw_map_profile,
+                                 LUME_LCD_H_RES, LUME_LCD_V_RES, out);
+    if (rc == 0 && out->pressed) {
+        int64_t now_us = esp_timer_get_time();
+        if (s_last_sample_us != 0) {
+            s_sample_interval_sum_ms += (uint32_t)((now_us - s_last_sample_us) / 1000);
+            s_sample_count++;
+        }
+        s_last_sample_us = now_us;
+        if (s_last_point_log_us == 0 || now_us - s_last_point_log_us >= 500000) {
+            ESP_LOGI(TAG, "touch p=(%d,%d) sample_avg=%ums n=%u",
+                     (int)out->x, (int)out->y,
+                     (unsigned)(s_sample_count ? s_sample_interval_sum_ms / s_sample_count : 0),
+                     (unsigned)s_sample_count);
+            s_last_point_log_us = now_us;
+            s_sample_count = 0;
+            s_sample_interval_sum_ms = 0;
+        }
+    } else if (rc == 0) {
+        s_last_sample_us = 0;
+    }
+    return rc;
 }
 
 esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp)
@@ -98,13 +142,8 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp)
     };
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev, &s_tp), TAG, "CST9220 add_device failed");
     ESP_RETURN_ON_ERROR(tp_reset(), TAG, "CST9220 reset failed");
-    const gpio_config_t irq = {
-        .mode = GPIO_MODE_INPUT,
-        .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    ESP_RETURN_ON_ERROR(gpio_config(&irq), TAG, "TP INT gpio config failed");
     tp_probe();
+    ESP_RETURN_ON_ERROR(touch_irq_init(), TAG, "TP INT ISR setup failed");
     ESP_LOGI(TAG, "CST9220 raw touch ready (addr 0x%02x)",
              (unsigned)LUME_I2C_ADDR_CST9220);
     return ESP_OK;
@@ -139,12 +178,7 @@ esp_err_t lume_touch_init(i2c_master_bus_handle_t bus, void *disp)
     };
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev, &s_tp), TAG, "CST816S add_device failed");
     ESP_RETURN_ON_ERROR(lume_io_expander_reset(LUME_IO_EXPANDER_TOUCH_RST), TAG, "CST816S reset failed");
-    const gpio_config_t irq = {
-        .mode = GPIO_MODE_INPUT,
-        .pin_bit_mask = 1ULL << LUME_PIN_TP_INT,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    ESP_RETURN_ON_ERROR(gpio_config(&irq), TAG, "TP INT gpio config failed");
+    ESP_RETURN_ON_ERROR(touch_irq_init(), TAG, "TP INT ISR setup failed");
     return ESP_OK;
 }
 #endif

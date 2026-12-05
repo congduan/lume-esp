@@ -8,7 +8,9 @@ const { prelude } = require('./lib/prelude_runner');
 const board = fs.readFileSync('firmware/components/lume-board/lume_board.c', 'utf8');
 const kconfig = fs.readFileSync('firmware/sdkconfig', 'utf8');
 assert.match(kconfig, /^CONFIG_LUME_REFRESH_PERIOD_MS=33$/m);
-assert.match(board, /next_touch_us = now_us \+ \(int64_t\)CONFIG_LUME_REFRESH_PERIOD_MS \* 1000LL/);
+assert.match(board, /LUME_TOUCH_FALLBACK_MS 20/);
+assert.match(board, /atomic_exchange\(&s_touch_irq_pending, false\)/);
+assert.match(board, /vTaskNotifyGiveFromISR\(task, &woken\)/);
 
 const ctx = vm.createContext({ lume: {} });
 vm.runInContext(prelude, ctx);

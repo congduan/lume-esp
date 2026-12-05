@@ -28,6 +28,8 @@ void lume_display_invalidate_all(void);
  * cross-task request that has no LVGL timer of its own (panel wake/sleep,
  * screen capture, Queue A posts). Safe before task creation (no-op). */
 void lume_lvgl_wake(void);
+/* Called by the touch GPIO ISR; the render task alone performs I2C reads. */
+void lume_touch_wake_from_isr(void);
 /* Screen-capture state machine step: consumes arm/cancel requests and arms
  * (or aborts) the flush_cb shadow copy. LVGL task only (lvgl_task loop).
  * Returns true while a capture is still pending (armed or copying); the

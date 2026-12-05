@@ -115,6 +115,23 @@ static i2c_master_bus_handle_t s_i2c_bus = NULL;
 static lume_render_pause_t s_render;
 static SemaphoreHandle_t s_pause_ack;
 static TaskHandle_t s_lvgl_task;
+#if CONFIG_LUME_RENDER_ENGINE
+static atomic_bool s_touch_irq_pending;
+#define LUME_TOUCH_FALLBACK_MS 20
+#endif
+
+void lume_touch_wake_from_isr(void)
+{
+#if CONFIG_LUME_RENDER_ENGINE
+    atomic_store(&s_touch_irq_pending, true);
+#endif
+    TaskHandle_t task = s_lvgl_task;
+    if (task != NULL) {
+        BaseType_t woken = pdFALSE;
+        vTaskNotifyGiveFromISR(task, &woken);
+        if (woken) portYIELD_FROM_ISR();
+    }
+}
 
 /* LVGL 9 tick source: monotonic milliseconds from esp_timer (already running
  * this early in boot). Registered in lume_board_init() after lv_init(). */
@@ -258,10 +275,9 @@ static void lvgl_task(void *arg)
     /* K6 r289: on-demand event-driven render loop (no LVGL lv_timer_handler
      * 5 ms polling or duplicate LVGL indev timer). Wakes immediately on
      * Queue A post (lume_lvgl_wake), commits on demand or at the exact
-     * remaining frame-pacing deadline, and polls CST9220 at 33 ms cadence
-     * (zero render timer ticks on static pages). */
-    int64_t next_touch_us = esp_timer_get_time() +
-                            (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+     * remaining frame-pacing deadline. The touch IRQ wakes this task for
+     * immediate reads; a 20 ms deadline recovers lost edges and releases. */
+    int64_t next_touch_us = esp_timer_get_time();
 #endif
     for (;;) {
         if (atomic_load(&s_render.frame_paused)) {
@@ -289,9 +305,9 @@ static void lvgl_task(void *arg)
         if (lume_render_take_redraw(&s_render)) lume_render_output_invalidate_all();
         lume_ui_bridge_drain();
         int64_t now_us = esp_timer_get_time();
-        if (now_us >= next_touch_us) {
+        if (atomic_exchange(&s_touch_irq_pending, false) || now_us >= next_touch_us) {
             lume_render_output_tick();
-            next_touch_us = now_us + (int64_t)CONFIG_LUME_REFRESH_PERIOD_MS * 1000LL;
+            next_touch_us = esp_timer_get_time() + LUME_TOUCH_FALLBACK_MS * 1000LL;
         }
         (void)lume_display_capture_tick();
 #if CONFIG_LUME_PERF_PROFILE
