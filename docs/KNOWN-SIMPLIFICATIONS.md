@@ -3511,3 +3511,28 @@ Real-board OTA-FW end-to-end transfer, reboot into the new slot, rollback on
 failed boot, power-loss recovery, and rendering/flash bus interaction remain
 deferred to board bring-up. A migrated partition table requires a USB reflash;
 old LittleFS contents are not automatically migrated.
+
+
+## r311 — ON mask-blend duality and residual anchor AA
+
+- The ON renderer intentionally uses **two RGB565 mask-mix domains**. Text
+  glyph coverage and ON-only border/shadow primitives blend through the
+  LVGL-exact 5-bit `lv_color_16_16_mix` replica (`lume_raster_mix565_lvgl()`),
+  because the LVGL reference frame draws those with
+  `lv_draw_sw_blend_to_rgb565()`. Canvas primitives (arc/circle/line) and
+  image-A8 keep the legacy 8-bit `lume_raster_mix565()`, because the OFF/LVGL
+  bridge rasterises them through the very same `lume_raster_*` source and any
+  change there would desynchronise A/B. Applying the LVGL-exact mix globally
+  raised `counter` to 99.60% / `dashboard` to 99.39% but dropped `clock_round`
+  99.51% -> 96.16% (canvas circle, bbox x[16,464] y[16,464]); the split domain
+  keeps both anchors >=99% with **zero regression across 15 previously >=99%
+  apps**. See `docs/r311-report.md`.
+- `counter` 993 px (0.43%) and `dashboard` 1522 px (0.66%) of residual remain
+  on text AA edges and button shadow/border outlines, all with per-pixel
+  max-channel delta > 2 (structural mask quantisation, not 1-LSB noise). They
+  are accepted under the >=99% gate; no A/B threshold, dataset or reference
+  frame was changed to obtain the numbers.
+- The mix split is gated by `LUME_R311_LVGL_EXACT_MIX`, defined only inside
+  `if(CONFIG_LUME_RENDER_ENGINE)` in `components/lume-render/CMakeLists.txt`.
+  OFF builds see unchanged sources and remain payload-bit-exact (SHA-256
+  `adc999ae...08317`, `outside_appdesc_and_footer=0`).

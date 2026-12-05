@@ -1,0 +1,10 @@
+Found 8 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/8] clock              exact= 99.87% mae= 0.01 off=0 on=0 err= d= +0.31pp (8s)
+[ 2/8] clock_round        exact= 99.52% mae= 0.27 off=0 on=0 err= d= +1.04pp (20s)
+[ 3/8] counter            exact= 99.57% mae= 0.15 off=0 on=0 err= d= +1.20pp (27s)
+[ 4/8] dashboard          exact= 99.34% mae= 0.30 off=0 on=0 err= d= +2.12pp (36s)
+[ 5/8] launcher           exact= 99.77% mae= 0.06 off=0 on=0 err= d= +0.73pp (49s)
+[ 6/8] launcher_grid      exact= 98.67% mae= 0.09 off=0 on=0 err= d= +1.17pp (68s)
+[ 7/8] watchface          exact= 99.90% mae= 0.05 off=0 on=0 err= d= +0.44pp (88s)
+[ 8/8] wordle             exact= 99.69% mae= 0.15 off=0 on=0 err= d=+16.70pp (96s)
+DONE 8 apps in 95.6s -> /home/ubuntu/lume/artifacts/r311/expD-targeted-anchors.csv

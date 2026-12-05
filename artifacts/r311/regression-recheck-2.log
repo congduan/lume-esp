@@ -1,0 +1,5 @@
+Found 3 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/3] clock              exact= 98.87% mae= 0.05 off=0 on=0 err= d= -0.69pp (8s)
+[ 2/3] clock_round        exact= 96.16% mae= 0.39 off=0 on=0 err= d= -2.32pp (20s)
+[ 3/3] launcher           exact= 98.74% mae= 0.10 off=0 on=0 err= d= -0.30pp (28s)
+DONE 3 apps in 27.7s -> /home/ubuntu/lume/artifacts/r311/regression-recheck-2.csv

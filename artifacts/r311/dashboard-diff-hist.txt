@@ -1,0 +1,8 @@
+# dashboard residual-pixel delta magnitude buckets (max-channel abs diff)
+# total_residual=5680 exact_pct=97.53 mae=0.38 max_delta=239
+# bucket	count	pct_of_residual
+delta<=2	0	0.00
+delta=3..8	3650	64.26
+delta=9..32	1415	24.91
+delta>32	615	10.83
+# sum_abs_diff_all_channels=263561

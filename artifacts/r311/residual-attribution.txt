@@ -1,0 +1,16 @@
+=== counter (480x480, total=230400) ===
+old_residual=3546  new_residual=915  fixed=2645  added=14  net=-2631
+changed_ON_pixels=3011
+  top_text_46-93               old= 1256 new=  679 fixed=  587 delta= -577
+  card_text_193-268            old=  825 new=   57 fixed=  768 delta= -768
+  card_edge_118-128+382-392    old=  154 new=   12 fixed=  142 delta= -142
+  button_400-430               old= 1179 new=   85 fixed= 1094 delta=-1094
+  residual_outside_bands=82
+=== dashboard (480x480, total=230400) ===
+old_residual=5680  new_residual=1403  fixed=4277  added=0  net=-4277
+changed_ON_pixels=4904
+  panel1_127-197               old= 1625 new=  127 fixed= 1498 delta=-1498
+  panel2_237-307               old= 1387 new=  138 fixed= 1249 delta=-1249
+  panel3_326-380               old= 1555 new=  819 fixed=  736 delta= -736
+  buttons_371-401              old= 1494 new=  797 fixed=  697 delta= -697
+  residual_outside_bands=-478

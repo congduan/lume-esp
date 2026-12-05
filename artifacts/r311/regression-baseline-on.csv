@@ -1,0 +1,4 @@
+app,off_rc,on_rc,off_err,on_err,off_c0,off_c1,on_c0,on_c1,exact_px,exact_pct,mae,max_delta,unique_off,unique_on,features,wall_s
+clock,0,0,,,207781631,75862489,155167671,79081906,229559,99.63,0.02,16,187,187,opacity;Canvas;timer,7.8
+clock_round,0,0,,,414937626,77514922,376973300,80674114,228714,99.27,0.28,255,273,291,Image;svg;retainPath;retainImage;border;Canvas;timer,12.4
+launcher,0,0,,,174021513,95177958,112750722,107346028,228274,99.08,0.10,223,215,208,,7.4

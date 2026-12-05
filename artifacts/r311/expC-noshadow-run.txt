@@ -1,0 +1,4 @@
+Found 2 executable apps (inventory=artifacts/r287/app-inventory-84.txt)
+[ 1/2] counter            exact= 99.28% mae= 0.37 off=0 on=0 err= d= +0.91pp (6s)
+[ 2/2] dashboard          exact= 99.17% mae= 0.46 off=0 on=0 err= d= +1.95pp (15s)
+DONE 2 apps in 15.5s -> /home/ubuntu/lume/artifacts/r311/expC-noshadow-anchors.csv

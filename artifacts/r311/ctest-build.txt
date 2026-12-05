@@ -1,0 +1,24 @@
+[  3%] Building C object CMakeFiles/lume_render.dir/src/lume_render.c.o
+[  7%] Building C object CMakeFiles/lume_render.dir/src/lume_render_text.c.o
+[ 11%] Linking C static library liblume_render.a
+[ 26%] Built target lume_render
+[ 30%] Building C object CMakeFiles/test_lume_render.dir/tests/lume_render.c.o
+[ 42%] Built target lume_render_host
+[ 46%] Linking C executable test_lume_render_layout
+[ 50%] Linking C executable test_lume_render_text
+[ 53%] Linking C executable test_lume_render_hit
+[ 57%] Built target test_lume_render_text
+[ 61%] Built target test_lume_render_layout
+[ 69%] Building C object CMakeFiles/test_lume_damage_band.dir/tests/lume_damage_band.c.o
+[ 69%] Building C object CMakeFiles/test_lume_render_transition.dir/tests/lume_render_transition.c.o
+[ 73%] Built target test_lume_render_hit
+[ 76%] Linking C executable test_lume_platform
+[ 80%] Linking C executable test_lume_render
+[ 88%] Linking C executable test_lume_render_transition
+[ 88%] Built target test_lume_platform
+[ 88%] Built target test_lume_render
+[ 92%] Linking C executable test_lume_damage_band
+[ 96%] Linking C executable hello_ppm
+[ 96%] Built target test_lume_render_transition
+[ 96%] Built target test_lume_damage_band
+[100%] Built target hello_ppm

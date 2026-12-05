@@ -1,0 +1,12 @@
+=== counter final === residual=993 exact_pct=99.57 mae=0.15 max_delta=239
+  delta<=2    : 0
+  delta=3..8  : 325
+  delta=9..32 : 313
+  delta>32    : 355
+  top row bands: 46-93:705, 400-413:70, 255-265:34, 118-128:28, 331-341:28, 364-370:24, 0-5:16, 474-479:16
+=== dashboard final === residual=1522 exact_pct=99.34 mae=0.30 max_delta=239
+  delta<=2    : 0
+  delta=3..8  : 519
+  delta=9..32 : 398
+  delta>32    : 605
+  top row bands: 371-380:603, 392-401:192, 352-361:114, 328-338:103, 184-194:79, 294-307:77, 112-122:56, 199-209:56
