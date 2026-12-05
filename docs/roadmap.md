@@ -4187,3 +4187,26 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
 - **固件零改动**：`git diff origin/main --stat -- firmware/ runtime/prelude` 为空，未跑
   `idf.py build` / `idf.py size`。CO5300 对比度、Stepper 连打/误触与热区手感 deferred to
   board bring-up，不声称真机验收；未改里程碑 checkbox；未 push。
+
+### r315 result — lume.anim sequence() / stagger() 编排层
+
+基线 `origin/main = f72a7a1c`（r314 缓动扩张 + JS 调度）。实作为 commit
+`7c3fd58d`（engine 产出，已直接进 main），报告 `docs/r315-report.md` 由收口轮补齐。
+
+- **先证后写**：`to()` 单 node/attr 动画、按 node+attr 后发覆盖先发、完成经
+  `__lume_dispatchAnimComplete` 校验 token 后回调；r314 的 16ms 共享
+  `lume.system.setInterval` 是唯一调度源。编排层必须骑在 `to()` 的 onComplete 上，
+  不得新建 interval。
+- **sequence**：按数组顺序接力，第 i 段 onComplete 推进第 i+1 段；`cancel()` 取消当前段
+  并阻止后续、不触发 `onComplete`；外部 cancel 掉某段 → 链路停止（如实反映真实动画已
+  不再发生）。空数组直接 onComplete 一次。
+- **stagger**：每节点 `delayMs += i*eachMs`（默认 40ms，整数 0..60000）一次性发射，复用
+  r314 延迟语义；pending 计数归零触发共享 onComplete 一次；`cancel()` 取消全部在飞节点并
+  清零计数。空数组立即 onComplete。
+- **类型/文档**：`.d.ts` 增 `sequence`/`stagger`/`Step`（JSDoc 说明接力、cancel、
+  eachMs 默认、计数）；`website/api.html` 与 `website/playground/prelude.js` 脚本重生成；
+  `prelude_runner.js` 哈希同步。纯 prelude/JS 改动，无 C 源改动，未跑 `idf.py build/size`。
+- **验证**：`tests/r315_anim_orchestrate.js` 7 PASS（顺序/单次 onComplete/中途 cancel/
+  外部 cancel 停链/错峰/空数组/单 interval 复用）。
+- **未做真机验收**：接力时序、错峰手感、cancel 响应只能上板验收，本轮只证逻辑与
+  harness 绿；不声称真机验收；未改里程碑 checkbox。
