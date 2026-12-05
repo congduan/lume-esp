@@ -444,6 +444,12 @@ declare namespace lume.ui.shell {
      * an even pixel diameter because Canvas.fillCircle takes an integer radius.
      * Ignored when roundThumb is false. */
     knobDiameter?: number;
+    /** Ease the Canvas self-draw thumb towards the controlled value when NOT
+     * dragging, in ms (integer 0..2000, default 0 = immediate follow). During a
+     * pan the thumb always follows the finger with no interpolation. 0 creates
+     * no timer; 60-120 is the recommended feel. Re-targeting restarts from the
+     * currently shown value with ease-out cubic. */
+    animateMs?: number;
     x?: number; y?: number;
   }
   /** Canvas + pan slider. dx from the press start maps back through
@@ -460,6 +466,11 @@ declare namespace lume.ui.shell {
     label?: string | (() => string);
     /** Bar height in px (12..128, default 12) and width in px (default screen - 48). */
     height?: number; width?: number;
+    /** Animate the fill View's pixel ATTR_WIDTH on value changes, in ms
+     * (integer 0..2000, default 0 = immediate). Uses the prelude's declarative
+     * style.transition on the same owned numeric effect (ease-out), not a
+     * second JS driver on the same node/attribute. */
+    transitionMs?: number;
     x?: number; y?: number;
   }
   /** Two-View determinate bar. Value changes only update the fill View's

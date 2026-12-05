@@ -662,6 +662,13 @@
     var value = p.value === undefined ? min : p.value;
     if (typeof value !== 'function' && (typeof value !== 'number' || !isFinite(value)))
       throw new TypeError('lume: Slider value must be a number or a signal function');
+    /* r321: 0 keeps today's immediate thumb follow (the default, so existing
+     * apps keep their feel); positive values ease the DISPLAY value towards
+     * the controlled value outside a drag. 60-120ms is the recommended range. */
+    var animateMs = p.animateMs === undefined ? 0 : p.animateMs;
+    if (typeof animateMs !== 'number' || !isFinite(animateMs) ||
+        Math.floor(animateMs) !== animateMs || animateMs < 0 || animateMs > 2000)
+      throw new RangeError('lume: Slider animateMs must be an integer 0..2000 milliseconds');
     /* r220: round thumb is the default (graduated from r203 opt-in); pass
      * roundThumb:false for the legacy square fillRect draw stream.
      * knobDiameter is floored to an integer radius because the prelude
@@ -687,6 +694,29 @@
       q = Math.round(q * 1e6) / 1e6;                 /* kill float drift */
       return Math.max(min, Math.min(max, q));
     }
+    /* r321: the thumb is Canvas self-draw, so native anim attrs (x/y/width/
+     * height/opacity) cannot touch it. The clean repaint path is a signal read
+     * inside onDraw: the prelude's owned Canvas effect re-runs on every publish.
+     * `display` is that shown value, `easeTo` the last observed target, `raf`
+     * the ONLY interval this component creates (never at animateMs=0). */
+    var display = signal(current());
+    var easeFrom = display(), easeTo = easeFrom, easeStart = 0, raf = 0;
+    var panning = false;
+    function stopEase() {
+      if (raf) { lume.system.clearInterval(raf); raf = 0; }
+    }
+    function tickEase() {
+      var t = (lume.system.time() - easeStart) / animateMs;
+      if (t <= 0) t = 0; else if (t >= 1) t = 1;
+      var eased = 1 - Math.pow(1 - t, 3);              /* ease-out cubic */
+      display.set(easeFrom + (easeTo - easeFrom) * eased);
+      if (t >= 1) stopEase();
+    }
+    function startEase(target) {
+      easeFrom = display(); easeTo = target;
+      easeStart = lume.system.time();
+      if (!raf) raf = lume.system.setInterval(tickEase, 16);
+    }
     var knob = Math.min(24, Math.max(8, Math.floor(height / 2)));
     var mid = Math.floor(height / 2);
     var trackColor = color('surfaceAlt', '#1C3449'), fillColor = color('accent', '#40D8B0');
@@ -696,7 +726,20 @@
         y: p.y === undefined ? 24 : p.y, scroll: 'none' },
       onDraw: function (c) {
         c.clear();
-        var frac = (current() - min) / (max - min);
+        /* Reading current() keeps the owned effect subscribed to the caller's
+         * value signal; reading display() subscribes it to the easing tick. */
+        var target = current(), shown;
+        if (animateMs > 0) {
+          shown = display();
+          if (panning) {
+            /* Drag phase: follow the finger exactly, never interpolate. Render
+             * the target directly; display is synced once on panend. */
+            stopEase(); easeTo = target; shown = target;
+          } else if (target !== easeTo) {
+            startEase(target);
+          }
+        } else shown = target;
+        var frac = (shown - min) / (max - min);
         if (roundThumb) {
           var r = Math.floor(knobDiameter / 2);
           var tx = Math.round(frac * (width - 2 * r));
@@ -718,15 +761,23 @@
      * piano overlay (transparent View + absolute e.x) is kept as a fallback. */
     var offs = [], startValue = min, lastQ = min, active = false;
     offs.push(lume.gesture.on(canvas, 'panstart', function () {
-      active = true; startValue = current(); lastQ = quantize(startValue);
+      active = true; panning = true;
+      stopEase(); startValue = current(); easeTo = startValue; lastQ = quantize(startValue);
     }));
     offs.push(lume.gesture.on(canvas, 'pan', function (e) {
       if (!active) return;
       var q = quantize(startValue + (e.dx || 0) * (max - min) / width);
       if (q !== lastQ) { lastQ = q; if (p.onChange) p.onChange(q); }
     }));
-    offs.push(lume.gesture.on(canvas, 'panend', function () { active = false; }));
+    offs.push(lume.gesture.on(canvas, 'panend', function () {
+      active = false; panning = false;
+      /* The final dragged value is a legitimate non-drag source: keep the
+       * display and the ease baseline in sync so no catch-up animation runs. */
+      easeTo = current();
+      if (display() !== easeTo) display.set(easeTo);
+    }));
     cleanups[canvas] = function () {
+      stopEase();
       offs.forEach(function (off) { off(); });
       lume.removeChild(canvas);
     };
@@ -943,6 +994,14 @@
     var value = p.value === undefined ? 0 : p.value;
     if (typeof value !== 'function' && (typeof value !== 'number' || !isFinite(value)))
       throw new TypeError('lume: Progress value must be a number or a signal function');
+    /* r321: 0 keeps the immediate ATTR_WIDTH write. A positive duration uses
+     * the prelude's declarative style.transition on the same owned numeric
+     * effect -- calling lume.anim.to from here as well would double-drive
+     * node:ATTR_WIDTH against that effect. */
+    var transitionMs = p.transitionMs === undefined ? 0 : p.transitionMs;
+    if (typeof transitionMs !== 'number' || !isFinite(transitionMs) ||
+        Math.floor(transitionMs) !== transitionMs || transitionMs < 0 || transitionMs > 2000)
+      throw new RangeError('lume: Progress transitionMs must be an integer 0..2000 milliseconds');
     function fraction() {
       var v = typeof value === 'function' ? value() : value;
       if (!isFinite(v)) v = 0;
@@ -957,10 +1016,13 @@
     /* width is a bound numeric style: the prelude's owned effect calls
      * setAttr(fill, ATTR_WIDTH=2, px) on every signal change. No Canvas, no
      * pixel budget, and the effect dies with the node on dispose. */
-    nodes.push(View({ parent: root, style: { position: 'absolute', x: 0, y: 0,
+    var fillStyle = { position: 'absolute', x: 0, y: 0,
       height: height, borderRadius: Math.floor(height / 2),
       width: function () { return Math.round(fraction() * width); },
-      background: color('accent', '#40D8B0'), scroll: 'none' } }));
+      background: color('accent', '#40D8B0'), scroll: 'none' };
+    if (transitionMs > 0)
+      fillStyle.transition = { property: 'width', durationMs: transitionMs, easing: 'ease-out' };
+    nodes.push(View({ parent: root, style: fillStyle }));
     if (p.label !== undefined) nodes.push(Text({ parent: p.parent,
       text: typeof p.label === 'function' ? p.label : String(p.label),
       style: { x: p.x === undefined ? 24 : p.x,
