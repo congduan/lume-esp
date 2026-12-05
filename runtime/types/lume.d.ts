@@ -31,7 +31,7 @@ declare namespace lume.ui {
     opacity?: number | (() => number); // 0..1
     x?: number | (() => number);
     y?: number | (() => number);
-    transition?: { property: 'bg' | 'x' | 'y' | 'width' | 'height' | 'opacity'; durationMs: number; easing?: lume.anim.Easing };
+    transition?: { property: 'bg' | 'x' | 'y' | 'width' | 'height' | 'opacity'; durationMs: number; easing?: lume.anim.NativeEasing };
     /** #RRGGBB or a key in lume.theme.get().colors; number keeps the M1 bg path. */
     background?: string | number | (() => string | number);
     /** Pixel, `'0%'`-`'100%'` of the parent content area, or `'auto'` (content size). */
@@ -586,17 +586,53 @@ declare function Canvas(props: lume.ui.CanvasProps): lume.ui.Node;
 declare function signal<T>(initial: T): (() => T) & { set(value: T): void };
 
 declare namespace lume.anim {
-  type Easing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
-  /** `'bg'` animates a 24-bit `0xRRGGBB` integer; other attrs are pixel/opacity numbers. */
+  /** Native paths retain each renderer's existing curve and pixel rounding. */
+  type NativeEasing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+  /** Easing names and motion:
+   * `linear`: moves at constant speed.
+   * `ease-in`: accelerates on the renderer's legacy native path.
+   * `ease-out`: decelerates on the renderer's legacy native path.
+   * `ease-in-out`: accelerates and decelerates on the legacy native path.
+   * `ease-in-out-cubic`: accelerates and decelerates with symmetric cubic halves.
+   * `ease-in-circ`: slowly leaves the start along a circular arc.
+   * `ease-out-circ`: gently approaches the target along a circular arc.
+   * `ease-in-out-circ`: joins two circular arcs at the midpoint.
+   * `ease-in-back`: briefly moves backward before accelerating forward.
+   * `ease-out-back`: passes the target, then settles back.
+   * `ease-in-out-back`: backs up before the midpoint and overshoots near the end.
+   * `ease-in-expo`: starts very slowly, then accelerates exponentially.
+   * `ease-out-expo`: starts quickly, then slows exponentially.
+   * `ease-in-out-expo`: joins exponential acceleration and deceleration.
+   * `ease-in-bounce`: bounces near the start before accelerating.
+   * `ease-out-bounce`: bounces near the target before settling.
+   * `ease-in-out-bounce`: bounces at both ends.
+   * `ease-in-elastic`: oscillates near the start before accelerating.
+   * `ease-out-elastic`: oscillates around the target before settling.
+   * `ease-in-out-elastic`: oscillates at both ends. */
+  type Easing = NativeEasing | 'ease-in-out-cubic'
+    | 'ease-in-circ' | 'ease-out-circ' | 'ease-in-out-circ'
+    | 'ease-in-back' | 'ease-out-back' | 'ease-in-out-back'
+    | 'ease-in-expo' | 'ease-out-expo' | 'ease-in-out-expo'
+    | 'ease-in-bounce' | 'ease-out-bounce' | 'ease-in-out-bounce'
+    | 'ease-in-elastic' | 'ease-out-elastic' | 'ease-in-out-elastic';
+  /** `bg` uses a 24-bit `0xRRGGBB` integer; x/y/width/height use integer pixels; opacity uses 0..1. */
   type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg';
-  /** Starts from the current rendered value unless from is supplied. Returns a completion token.
-   * For `attr: 'bg'`, from/to are integer `0xRRGGBB` colours (0..0xFFFFFF); R/G/B are
-   * interpolated independently with the same easing/rounding as numeric attrs. */
+  /** Starts a node/attribute animation and returns its completion token.
+   * The four native easings with no extra options start from the rendered value when `from` is omitted.
+   * New curves, delay, repeat, and alternate use one shared 16 ms JS timer and require explicit `from`.
+   * `delayMs` waits 0..60000 ms before the first active tick; `repeat` adds 0..1000 whole plays.
+   * `direction: 'alternate'` reverses every odd play; completion runs once after the last play.
+   * A later animation on the same node and attr replaces the earlier one and suppresses its completion.
+   * Every play lands exactly on its endpoint. Overshooting back/elastic values are allowed for x/y;
+   * opacity is clamped to 0..1, width/height to at least zero, and RGB channels to 0..255.
+   * `bg` interpolates R/G/B separately. With ON render interpolation enabled, JS-paced
+   * intermediate SET_ATTR values may be interpolated again by the renderer. */
   function to(node: lume.ui.Node, options: {
     attr: Attr; from?: number; to: number; durationMs: number;
-    easing?: Easing; onComplete?: () => void;
+    easing?: Easing; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
+    onComplete?: () => void;
   }): number;
-  /** Cancels one node/attribute animation; its onComplete will not run. */
+  /** Immediately cancels one node/attribute animation; its onComplete will not run. */
   function cancel(node: lume.ui.Node, attr: Attr): void;
 }
 

@@ -531,6 +531,62 @@ var __lists = {};          /* active virtual lists */
 var __animCallbacks = {};  /* token -> JS callback, engine task only */
 var __animActive = {};     /* node/attr -> token */
 var __animKey = {};        /* token -> node/attr */
+var __animSoft = {}, __animTimer = 0, __animSoftToken = -1;
+var __animEases = {
+  'linear': function (t) { return t; },
+  'ease-in': function (t) { return t * t * t; },
+  'ease-out': function (t) { return 1 - Math.pow(1 - t, 3); },
+  'ease-in-out': function (t) { return 3 * t * t - 2 * t * t * t; },
+  'ease-in-out-cubic': function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+  'ease-in-circ': function (t) { return 1 - Math.sqrt(1 - t * t); },
+  'ease-out-circ': function (t) { return Math.sqrt(1 - Math.pow(t - 1, 2)); },
+  'ease-in-out-circ': function (t) { return t < 0.5 ? (1 - Math.sqrt(1 - 4 * t * t)) / 2 : (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1) / 2; },
+  'ease-in-back': function (t) { return 2.70158 * t * t * t - 1.70158 * t * t; },
+  'ease-out-back': function (t) { return 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2); },
+  'ease-in-out-back': function (t) { return t < 0.5 ? Math.pow(2 * t, 2) * (3.5949095 * 2 * t - 2.5949095) / 2 : (Math.pow(2 * t - 2, 2) * (3.5949095 * (2 * t - 2) + 2.5949095) + 2) / 2; },
+  'ease-in-expo': function (t) { return Math.pow(2, 10 * t - 10); },
+  'ease-out-expo': function (t) { return 1 - Math.pow(2, -10 * t); },
+  'ease-in-out-expo': function (t) { return t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2; },
+  'ease-in-bounce': function (t) { return 1 - __animBounce(1 - t); },
+  'ease-out-bounce': __animBounce,
+  'ease-in-out-bounce': function (t) { return t < 0.5 ? (1 - __animBounce(1 - 2 * t)) / 2 : (1 + __animBounce(2 * t - 1)) / 2; },
+  'ease-in-elastic': function (t) { return -Math.pow(2, 10 * t - 10) * Math.sin((10 * t - 10.75) * (2 * Math.PI / 3)); },
+  'ease-out-elastic': function (t) { return Math.pow(2, -10 * t) * Math.sin((10 * t - 0.75) * (2 * Math.PI / 3)) + 1; },
+  'ease-in-out-elastic': function (t) { return t < 0.5 ? -Math.pow(2, 20 * t - 10) * Math.sin((20 * t - 11.125) * (2 * Math.PI / 4.5)) / 2 : Math.pow(2, -20 * t + 10) * Math.sin((20 * t - 11.125) * (2 * Math.PI / 4.5)) / 2 + 1; }
+};
+function __animBounce(t) {
+  if (t < 1 / 2.75) return 7.5625 * t * t;
+  if (t < 2 / 2.75) { t -= 1.5 / 2.75; return 7.5625 * t * t + 0.75; }
+  if (t < 2.5 / 2.75) { t -= 2.25 / 2.75; return 7.5625 * t * t + 0.9375; }
+  t -= 2.625 / 2.75; return 7.5625 * t * t + 0.984375;
+}
+function __animSoftTick() {
+  var now = lume._nowMs();
+  for (var key in __animSoft) {
+    var a = __animSoft[key];
+    if (now < a.start) continue;
+    var cycle = Math.floor((now - a.start) / a.duration);
+    var done = cycle > a.repeat;
+    if (done) cycle = a.repeat;
+    var t = done ? 1 : (now - a.start - cycle * a.duration) / a.duration;
+    if (a.direction === 'alternate' && cycle % 2) t = 1 - t;
+    var eased = t <= 0 ? 0 : t >= 1 ? 1 : a.ease(t);
+    var value = t === 0 ? a.from : t === 1 ? a.to : Math.round(a.from + (a.to - a.from) * eased);
+    if (a.attr === ATTR_BG_COLOR && t !== 0 && t !== 1) {
+      var r = Math.max(0, Math.min(255, Math.round(((a.from >> 16) & 255) + (((a.to >> 16) & 255) - ((a.from >> 16) & 255)) * eased)));
+      var g = Math.max(0, Math.min(255, Math.round(((a.from >> 8) & 255) + (((a.to >> 8) & 255) - ((a.from >> 8) & 255)) * eased)));
+      var b = Math.max(0, Math.min(255, Math.round((a.from & 255) + ((a.to & 255) - (a.from & 255)) * eased)));
+      value = (r << 16) | (g << 8) | b;
+    }
+    if (a.attr === ATTR_OPACITY) value = Math.max(0, Math.min(255, value));
+    if (a.attr === ATTR_WIDTH || a.attr === ATTR_HEIGHT) value = Math.max(0, value);
+    lume.setAttr(a.node, a.attr, value);
+    if (done) { var cb = a.callback; __animForget(key); if (typeof cb === 'function') cb(); }
+  }
+}
+function __animSoftStart() {
+  if (!__animTimer) __animTimer = lume.system.setInterval(__animSoftTick, 16);
+}
 function __animAttr(name) {
   var attrs = {x: ATTR_X, y: ATTR_Y, width: ATTR_WIDTH, height: ATTR_HEIGHT, opacity: ATTR_OPACITY, bg: ATTR_BG_COLOR};
   if (!Object.prototype.hasOwnProperty.call(attrs, name)) throw new Error('lume: nonnumeric or unsupported animation attr ' + name);
@@ -539,11 +595,18 @@ function __animAttr(name) {
 function __animEasing(name) {
   var names = ['linear', 'ease-in', 'ease-out', 'ease-in-out'];
   var i = names.indexOf(name === undefined ? 'linear' : name);
-  if (i < 0) throw new Error('lume: unsupported easing ' + name);
+  if (i < 0 && !Object.prototype.hasOwnProperty.call(__animEases, name)) throw new Error('lume: unsupported easing ' + name);
   return i;
 }
 function __animForget(key) {
   var old = __animActive[key];
+  if (__animSoft[key]) {
+    if (__animSoft[key].delayTimer) lume.system.clearTimeout(__animSoft[key].delayTimer);
+    delete __animSoft[key];
+    if (__animTimer && Object.keys(__animSoft).length === 0) {
+      lume.system.clearInterval(__animTimer); __animTimer = 0;
+    }
+  }
   if (old !== undefined) { delete __animCallbacks[old]; delete __animKey[old]; delete __animActive[key]; }
 }
 function __animColor(v) {
@@ -573,6 +636,35 @@ lume.anim = {
     var attr = __animAttr(options.attr);
     var to = attr === ATTR_OPACITY ? Math.round(options.to * 255) : options.to;
     var from = options.from === undefined ? null : (attr === ATTR_OPACITY ? Math.round(options.from * 255) : options.from);
+    var easing = options.easing === undefined ? 'linear' : options.easing;
+    var easeCode = __animEasing(easing);
+    var delay = options.delayMs === undefined ? 0 : options.delayMs;
+    var repeat = options.repeat === undefined ? 0 : options.repeat;
+    var direction = options.direction === undefined ? 'normal' : options.direction;
+    if (!Number.isInteger(delay) || delay < 0 || delay > 60000 ||
+        !Number.isInteger(repeat) || repeat < 0 || repeat > 1000 ||
+        (direction !== 'normal' && direction !== 'alternate'))
+      throw new Error('lume: invalid animation delay, repeat or direction');
+    if (easeCode < 0 || delay || repeat || direction === 'alternate') {
+      if (from === null) throw new Error('lume: from is required for JS-paced animation');
+      if (attr === ATTR_BG_COLOR && (!__animColor(to) || !__animColor(from)))
+        throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
+      if (!Number.isInteger(to) || !Number.isInteger(from) ||
+          !Number.isInteger(options.durationMs) || options.durationMs < 1 || options.durationMs > 60000)
+        throw new Error('lume: animation needs integer endpoints and durationMs 1..60000');
+      var key = node + ':' + attr;
+      lume.nativeAnimateCancel(node, attr);
+      __animForget(key);
+      var token = __animSoftToken--;
+      var a = {node: node, attr: attr, from: from, to: to, duration: options.durationMs,
+        ease: __animEases[easing], direction: direction,
+        repeat: repeat, callback: options.onComplete, start: lume._nowMs() + delay, delayTimer: 0};
+      __animActive[key] = token; __animKey[token] = key;
+      __animSoft[key] = a;
+      if (delay) a.delayTimer = lume.system.setTimeout(__animSoftStart, delay);
+      else __animSoftStart();
+      return token;
+    }
     return __animTo(node, attr, from, to, options.durationMs, options.easing, options.onComplete);
   },
   cancel: function (node, attrName) {
@@ -711,7 +803,7 @@ function __applyAttrs(id, p, nodeType) {
   if (tr) {
     if (tr.property !== 'bg') __animAttr(tr.property);
     if (typeof tr.durationMs !== 'number' || !isFinite(tr.durationMs) || Math.floor(tr.durationMs) !== tr.durationMs || tr.durationMs < 1 || tr.durationMs > 60000) throw new Error('lume: transition durationMs must be 1..60000');
-    __animEasing(tr.easing);
+    if (__animEasing(tr.easing) < 0) throw new Error('lume: transition requires a native easing');
   }
   function numeric(name, attr, v, convert) {
     __bindNumeric(id, attr, v, convert, tr && tr.property === name ? tr : null);

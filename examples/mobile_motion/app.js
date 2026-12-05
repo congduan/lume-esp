@@ -880,7 +880,7 @@ function runNativePress(localX, localY, hold) {
   var rx = MM_STAGE_X + localX, ry = MM_STAGE_Y + localY;
   lume.log('MM PRESS NATIVE seq=' + seq + ' hold=' + (hold ? 1 : 0));
   /* Tactile 0.92x dip: native x/y/width/height + opacity */
-  lume.anim.to(nativeBtn, { attr: 'x', from: 134, to: 143, durationMs: 120, easing: 'ease-out' });
+  lume.anim.to(nativeBtn, { attr: 'x', from: 134, to: 143, durationMs: 120, easing: 'ease-out-back' });
   lume.anim.to(nativeBtn, { attr: 'y', from: 181, to: 184, durationMs: 120, easing: 'ease-out' });
   lume.anim.to(nativeBtn, { attr: 'width', from: 212, to: 195, durationMs: 120, easing: 'ease-out' });
   lume.anim.to(nativeBtn, { attr: 'height', from: 78, to: 72, durationMs: 120, easing: 'ease-out' });

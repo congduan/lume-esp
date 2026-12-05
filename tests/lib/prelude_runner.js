@@ -34,9 +34,10 @@ const demo = extract('lume_demo_js');
 // r257: re-pinned after the sanctioned Text ATTR_TEXT_COLOR addition.
 // r302: re-pinned after the sanctioned lume.anim 'bg' attribute addition.
 // r305: re-pinned after the sanctioned __gestureStep late-event dt clamp.
+// r314: re-pinned after the sanctioned lume.anim JS-paced easing additions.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === 'a46e9eb84d9496c43f16673555b209232a715582c0b7e0f0f6f1022941562a18'
+  return hash === '56d40c1557ab1c13cdb230b85103c48f0d8e2d179ac10a029be97bf9f7737556'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 
