@@ -4210,3 +4210,32 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   外部 cancel 停链/错峰/空数组/单 interval 复用）。
 - **未做真机验收**：接力时序、错峰手感、cancel 响应只能上板验收，本轮只证逻辑与
   harness 绿；不声称真机验收；未改里程碑 checkbox。
+
+### r317 result — LVGL 逐帧 swipe 门 + playground 墙钟手势时钟
+
+基线 `origin/main = cfe084f6`。两个缺陷同窗修复，均已进 main：
+
+- **`97edca04`（playground）**：runtime.js 的模拟时钟原按 tick 计数锚定
+  （`simTicks*20 + sub`），主线程卡顿时 `dt=0`，稀释 swipe 速度、让按压像瞬时完成。
+  改为按会话起点墙钟锚定、tick pump 无漂移、pointer move 合并。`verify_gesture_clock.mjs`
+  原 case 1 编码了该 bug（断言卡顿期间时钟冻结），现改为断言时钟前进，longpress 仍成立。
+- **`83b3467d`（框架层，全 app 生效）**：`__gestureStep` 原来用释放时**平均速度**
+  （`dist/s.vdt`，阈值 0.1 px/ms）判 swipe——先停后甩被长停顿稀释到阈值下而丢失。
+  改为 LVGL `gesture_sum` 语义（`lv_indev.c:1714-1725`）：新增 `swipeMinVelPx: 3`
+  （= `LV_INDEV_DEF_GESTURE_MIN_VELOCITY`），**逐帧**位移门，双轴均低于门的慢帧把累计
+  位移清零，故 swipe 只能由连续快帧累积；判定 `|gsx|>=swipeMinPx || |gsy|>=swipeMinPx`
+  （与旧 `>=` 一致；LVGL 用 `>`，仅恰 50px 处差异）。UP 帧同样过门（释放跳跃亦算快帧）；
+  方向取 gesture_sum 主轴，`s.dir`（SWIPEDIR 提示）优先。旧 `swipeMinVel` 保留但标
+  deprecated（不再参与判定）。r305 的 `tickMs` / `__gestureClampStepDt` 不动。
+  仲裁保持手机语义：longpress 赢得按压后不再补发 tap/pan/swipe（LVGL 两者独立，但 app
+  期望手机规则）。
+- **类型**：`runtime/types/lume.d.ts` 的 `lume.gesture.tuning` 增 `swipeMinVelPx`，
+  `swipeMinVel` 标 `@deprecated`。
+- **验证**：`tests/gestures.js` 33 PASS / 0 FAIL（含静置后连甩触发、全慢帧不触发、
+  tick 节拍 ~2.5px/35ms 慢拖不触发、`swipeMinVelPx` 可调、longpress 抑制 tap+swipe）；
+  `playground/build.mjs` prelude 82515 bytes 与固件同步（无 diff）；`r315` harness 7 PASS；
+  `gen_api_docs.py --check` 与 `check_website.py` 绿。纯 prelude/JS 改动，无 C 源改动。
+- **未做真机验收**：swipe 手感、longpress 仲裁、先停后甩只能上板验收；本轮只证逻辑与
+  harness 绿，不声称真机验收；未改里程碑 checkbox。
+- **r316（keyframes）未落地**：引擎 429 + resume 派发器 `codebuddy: command not found`
+  （exit 127）断链，主题仍开放。

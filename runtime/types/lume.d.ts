@@ -1516,7 +1516,19 @@ declare namespace lume.gesture {
   /** Centralized, tunable thresholds (start from vendored LVGL defaults). */
   const tuning: {
     tapMovePx: number; tapMaxMs: number; longpressMs: number;
-    panMinPx: number; swipeMinPx: number; swipeMinVel: number;
+    panMinPx: number;
+    /** Swipe distance threshold in px (= LV_INDEV_DEF_GESTURE_LIMIT). */
+    swipeMinPx: number;
+    /**
+     * r317: per-frame displacement gate in px (= LV_INDEV_DEF_GESTURE_MIN_VELOCITY,
+     * default 3). This is a per-frame MINIMUM, not a speed: a frame whose vector is
+     * under this on BOTH axes wipes the accumulated swipe distance, so a swipe only
+     * builds out of consecutive fast frames (LVGL `gesture_sum`, lv_indev.c:1714).
+     */
+    swipeMinVelPx: number;
+    /** @deprecated r317: release-time average velocity is no longer used for swipe
+     * detection; kept for reader compatibility. Use `swipeMinVelPx`. */
+    swipeMinVel: number;
     tickMs: number;
   };
 }
