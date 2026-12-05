@@ -82,8 +82,8 @@ function lastSet(h, node, attr) {
   `, h.ctx);
   softTick(h, 50);
   assert.equal(lastSet(h, 3, 15), 255, 'opacity above 1 clamps to 255');
-  softTick(h, 75);   // lerp(1.4, -0.3, 0.5) = 0.55 -> 140
-  assert.equal(lastSet(h, 3, 15), 140, 'opacity interpolation uses app-facing 0..1 scale');
+  softTick(h, 75);   // frames scaled to 357 and -76, lerp at 0.5 -> 140.5 -> 141
+  assert.equal(lastSet(h, 3, 15), 141, 'opacity interpolation uses app-facing 0..1 scale');
   softTick(h, 100);
   assert.equal(lastSet(h, 3, 15), 0, 'opacity below 0 clamps to 0');
   for (const c of sets(h)) if (c[1] === 3) assert.ok(c[3] >= 0 && c[3] <= 255, 'opacity always in range');

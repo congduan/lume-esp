@@ -571,12 +571,19 @@ function __animSoftTick() {
     var t = done ? 1 : (now - a.start - cycle * a.duration) / a.duration;
     if (a.direction === 'alternate' && cycle % 2) t = 1 - t;
     var eased = t <= 0 ? 0 : t >= 1 ? 1 : a.ease(t);
-    var value = t === 0 ? a.from : t === 1 ? a.to : Math.round(a.from + (a.to - a.from) * eased);
-    if (a.attr === ATTR_BG_COLOR && t !== 0 && t !== 1) {
-      var r = Math.max(0, Math.min(255, Math.round(((a.from >> 16) & 255) + (((a.to >> 16) & 255) - ((a.from >> 16) & 255)) * eased)));
-      var g = Math.max(0, Math.min(255, Math.round(((a.from >> 8) & 255) + (((a.to >> 8) & 255) - ((a.from >> 8) & 255)) * eased)));
-      var b = Math.max(0, Math.min(255, Math.round((a.from & 255) + ((a.to & 255) - (a.from & 255)) * eased)));
-      value = (r << 16) | (g << 8) | b;
+    var value;
+    if (a.frames) {
+      /* r318: keyframes share this tick; p is the raw play progress so easing
+       * is applied per segment, and repeat/alternate work exactly like to(). */
+      value = Math.round(__animEvalKeyframes(a, t));
+    } else {
+      value = t === 0 ? a.from : t === 1 ? a.to : Math.round(a.from + (a.to - a.from) * eased);
+      if (a.attr === ATTR_BG_COLOR && t !== 0 && t !== 1) {
+        var r = Math.max(0, Math.min(255, Math.round(((a.from >> 16) & 255) + (((a.to >> 16) & 255) - ((a.from >> 16) & 255)) * eased)));
+        var g = Math.max(0, Math.min(255, Math.round(((a.from >> 8) & 255) + (((a.to >> 8) & 255) - ((a.from >> 8) & 255)) * eased)));
+        var b = Math.max(0, Math.min(255, Math.round((a.from & 255) + ((a.to & 255) - (a.from & 255)) * eased)));
+        value = (r << 16) | (g << 8) | b;
+      }
     }
     if (a.attr === ATTR_OPACITY) value = Math.max(0, Math.min(255, value));
     if (a.attr === ATTR_WIDTH || a.attr === ATTR_HEIGHT) value = Math.max(0, value);
@@ -601,6 +608,55 @@ function __animEasing(name) {
   var i = names.indexOf(name === undefined ? 'linear' : name);
   if (i < 0 && !Object.prototype.hasOwnProperty.call(__animEases, name)) throw new Error('lume: unsupported easing ' + name);
   return i;
+}
+/* r318: normalize a keyframe list onto the full [0,1] play timeline. A first
+ * offset > 0 is filled from `from`, or held constant from frame 0 when absent;
+ * a last offset < 1 holds its value to the end. One rule for both ends. */
+function __animKeyframes(frames, attr, from) {
+  if (!Array.isArray(frames)) throw new Error('lume: keyframes needs an array of frames');
+  if (frames.length < 2) throw new Error('lume: keyframes needs at least 2 frames');
+  var out = [], prev = -1, i, fr, v;
+  for (i = 0; i < frames.length; i++) {
+    fr = frames[i];
+    if (!fr || typeof fr.offset !== 'number' || !isFinite(fr.offset) || fr.offset < 0 || fr.offset > 1)
+      throw new Error('lume: keyframe offset 0..1 required');
+    if (typeof fr.value !== 'number' || !isFinite(fr.value))
+      throw new Error('lume: keyframe value must be finite');
+    if (fr.offset <= prev) throw new Error('lume: keyframe offsets must be strictly increasing');
+    prev = fr.offset;
+    v = attr === ATTR_OPACITY ? Math.round(fr.value * 255) : fr.value;
+    if (attr === ATTR_BG_COLOR && !__animColor(v))
+      throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
+    out.push({offset: fr.offset, value: v});
+  }
+  if (out[0].offset > 0) {
+    v = from === undefined ? out[0].value : from;
+    if (typeof v !== 'number' || !isFinite(v)) throw new Error('lume: keyframes from must be finite');
+    if (attr === ATTR_OPACITY) v = Math.round(v * 255);
+    if (attr === ATTR_BG_COLOR && !__animColor(v))
+      throw new Error('lume: bg color must be an integer 0xRRGGBB (0..0xFFFFFF)');
+    out.unshift({offset: 0, value: v});
+  }
+  if (out[out.length - 1].offset < 1) out.push({offset: 1, value: out[out.length - 1].value});
+  return out;
+}
+function __animColorLerp(from, to, k) {
+  var r = Math.max(0, Math.min(255, Math.round(((from >> 16) & 255) + (((to >> 16) & 255) - ((from >> 16) & 255)) * k)));
+  var g = Math.max(0, Math.min(255, Math.round(((from >> 8) & 255) + (((to >> 8) & 255) - ((from >> 8) & 255)) * k)));
+  var b = Math.max(0, Math.min(255, Math.round((from & 255) + ((to & 255) - (from & 255)) * k)));
+  return (r << 16) | (g << 8) | b;
+}
+function __animEvalKeyframes(a, p) {
+  var f = a.frames, n = f.length;
+  if (p <= 0) return f[0].value;
+  if (p >= 1) return f[n - 1].value;
+  var i = 0;
+  while (i < n - 2 && p > f[i + 1].offset) i++;
+  var lo = f[i], hi = f[i + 1], span = hi.offset - lo.offset;
+  var local = span > 0 ? (p - lo.offset) / span : 1;
+  var k = local <= 0 ? 0 : local >= 1 ? 1 : a.ease(local);
+  if (a.attr === ATTR_BG_COLOR) return __animColorLerp(lo.value, hi.value, k);
+  return lo.value + (hi.value - lo.value) * k;
 }
 function __animForget(key) {
   var old = __animActive[key];
@@ -670,6 +726,37 @@ lume.anim = {
       return token;
     }
     return __animTo(node, attr, from, to, options.durationMs, options.easing, options.onComplete);
+  },
+  /* r318: one attribute driven by 2+ keyframes inside a single play. Uses the
+   * same soft entry, tick and interval as to(); no second scheduler. */
+  keyframes: function (node, attrName, frames, options) {
+    if (!options) throw new Error('lume: animation options required');
+    var attr = __animAttr(attrName);
+    __animEasing(options.easing);
+    var delay = options.delayMs === undefined ? 0 : options.delayMs;
+    var repeat = options.repeat === undefined ? 0 : options.repeat;
+    var direction = options.direction === undefined ? 'normal' : options.direction;
+    if (!Number.isInteger(delay) || delay < 0 || delay > 60000 ||
+        !Number.isInteger(repeat) || repeat < 0 || repeat > 1000 ||
+        (direction !== 'normal' && direction !== 'alternate'))
+      throw new Error('lume: invalid animation delay, repeat or direction');
+    if (!Number.isInteger(options.durationMs) || options.durationMs < 1 || options.durationMs > 60000)
+      throw new Error('lume: animation needs integer endpoints and durationMs 1..60000');
+    var norm = __animKeyframes(frames, attr, options.from);
+    var key = node + ':' + attr;
+    lume.nativeAnimateCancel(node, attr);
+    __animForget(key);
+    var token = __animSoftToken--;
+    var a = {node: node, attr: attr, from: norm[0].value, to: norm[norm.length - 1].value,
+      duration: options.durationMs,
+      ease: __animEases[options.easing === undefined ? 'linear' : options.easing],
+      direction: direction, repeat: repeat, callback: options.onComplete,
+      start: lume._nowMs() + delay, delayTimer: 0, frames: norm};
+    __animActive[key] = token; __animKey[token] = key;
+    __animSoft[key] = a;
+    if (delay) a.delayTimer = lume.system.setTimeout(__animSoftStart, delay);
+    else __animSoftStart();
+    return {cancel: function () { lume.anim.cancel(node, attrName); }, token: token};
   },
   cancel: function (node, attrName) {
     var attr = __animAttr(attrName), key = node + ':' + attr;
