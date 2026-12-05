@@ -695,6 +695,12 @@ declare namespace lume.theme {
   interface Theme {
     /** Named colors used by Style.background and Style.borderColor. */
     colors?: Record<string, `#${string}`>;
+    /** Optional component-level tokens: component -> token name -> `#RRGGBB` or finite number.
+     * Two levels only (a token value may not be an object or array); token names may contain
+     * dots, so `button: {'primary.bg': '#40D8B0'}` yields the path `button.primary.bg`.
+     * These tokens share one flat lookup table with `colors` (a `colors` key wins on a path
+     * collision) and can be read with `token()` or used as named style values. */
+    components?: Record<string, Record<string, `#${string}` | number>>;
     /** Default borderRadius for styles without an explicit borderRadius. */
     radius?: number;
     /** With runtime/shell.js imported: default View padding and gap in px when omitted; explicit values win. */
@@ -702,10 +708,30 @@ declare namespace lume.theme {
     /** Multiplies fontSize before selecting a bundled font face. */
     fontScale?: number;
   }
-  /** Replaces the whole theme and repaints styles that read its named colors. */
-  function set(theme: Theme): void;
-  /** Returns an isolated snapshot of the current theme. */
+  /** Replaces the whole theme (no merge) and repaints styles that read its named colors.
+   * Omitted keys are reset: `set({colors:{}})` clears all colors. Use `extend()` to derive
+   * a partial variant. `options.transitionMs` must be an integer 0..2000 (default 0, legacy
+   * hard cut). Capability boundary (r319): the engine only records the requested duration;
+   * it does not animate nodes across a theme change. Apps/shell are responsible for the
+   * visual crossfade via `lume.anim.to()` / `lume.anim.keyframes()`; query the last request
+   * with `transition()`. */
+  function set(theme: Theme, options?: { transitionMs?: number }): void;
+  /** Returns an isolated deep copy of the current theme, including `components` when set. */
   function get(): Theme;
+  /** Reads the current value of a token path: `token('card.bg')` resolves
+   * `components.card.bg`, `token('text')` resolves `colors.text`. Returns `undefined` when
+   * the path is unknown. Calling this inside a style effect subscribes that effect to
+   * theme changes, just like a named style color. */
+  function token(path: string): `#${string}` | number | undefined;
+  /** Pure deep merge of `base` and `patch`; neither input is mutated and `set()` is NOT
+   * called. Objects merge recursively, arrays replace wholesale, and `undefined` patch
+   * values are ignored. Unlike `set()` (whole-theme replacement, where `colors:{}` clears
+   * all colors), `extend(base, {colors:{}})` keeps every base color. Pass the result to
+   * `set()` to install it, e.g. `lume.theme.set(lume.theme.extend(get(), {colors:{text:'#FFFFFF'}}))`. */
+  function extend(base: Theme, patch: Theme): Theme;
+  /** Returns the transition intent recorded by the last `set()`: `{transitionMs}` where
+   * 0 means the legacy hard cut. No animation is started or owned by the theme engine. */
+  function transition(): { transitionMs: number };
 }
 
 declare namespace lume.system {

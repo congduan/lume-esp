@@ -3568,3 +3568,23 @@ old LittleFS contents are not automatically migrated.
   polarity, deassertion after reading `0xD000`, jitter under render/DMA load,
   physical touch feel, and on-board sample intervals remain deferred to board
   bring-up. See `docs/archive/r313-report.md`.
+
+## r319 - component tokens, inheritance and transition intent
+
+- `lume.theme.components` adds two-level namespace tokens (`card.bg`,
+  `button.primary.bg`) to the same flat lookup table as `colors`; `colors`
+  wins on a path collision. `token()` is the public reader, and named style
+  values now resolve through that table. `extend()` is a pure deep merge,
+  while `set()` still replaces the whole snapshot (`colors:{}` clears colors
+  there but keeps them in `extend`). Both rules are validated in JS only.
+- `set(theme, {transitionMs})` validates 0..2000 and `transition()` reports
+  the last requested duration, but the engine performs **no visual theme
+  transition**: style effects subscribe to `__theme` without exposing a
+  node/attr map, and theme colors drive `ATTR_BG_COLOR`, `ATTR_TEXT_COLOR`,
+  `ATTR_BORDER_COLOR`, `ATTR_ARC_COLOR` and Canvas while `anim.to()` only
+  supports `bg`/`opacity` attributes. Cross-node colour interpolation would
+  require a second scheduler or a new effect protocol, so the visible
+  crossfade is left to app/shell code via `lume.anim.to()` /
+  `lume.anim.keyframes()`. No interval or timer is created by theme changes.
+- Theme appearance and transition feel still require on-board acceptance;
+  this round proves only JS logic, host harnesses, CLI check and compilation.
