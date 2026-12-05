@@ -126,4 +126,4 @@ Flash Code 1834416 / Flash Data 646868 / DIRAM 181735 (53.18%) / IRAM 16384 (100
 
 基线对照：`artifacts/r322/build-on-perf.log` 同为 `lume.bin binary size 0x280660`；IRAM 仍为 16384/16384，未超 16384 上限。构建目录 `firmware/build-r323-on-perf/` 在收口前删除。
 
-**并行改动声明**：会话期间主仓工作树出现一处**非本轮**的未提交改动（`firmware/components/lume-ui-bridge/lume_ui_bridge.c`，`UI_QUEUE_LEN` 384 → 1024，注释指向 r322 的 fillColor/fillRect 队列压力）。本轮未读取、未修改、未暂存、未提交该文件；上面的 ON + PERF 构建不编译该 OFF 路径文件，故不受影响。推送前如该改动已被他人提交，按 `git fetch origin && git merge --ff-only origin/main` 纳入。
+**并行改动声明**：会话期间主仓出现一处**非本轮**改动（`firmware/components/lume-ui-bridge/lume_ui_bridge.c`，`UI_QUEUE_LEN` 384 → 1024，注释指向 r322 的 fillColor/fillRect 队列压力），已由他人提交为 `47b218ee`，位于本轮三个提交之前。本轮未修改、未暂存、未提交该文件；上面的 ON + PERF 构建不编译该 OFF 路径文件，故不受影响。推送前 `git fetch origin` 发现 remote 前进到 fw-sync 提交 `4bad51e8`（基线 `06727c25` 的后继，但与本地已分叉，`--ff-only` 不可用），以普通 merge 纳入。
