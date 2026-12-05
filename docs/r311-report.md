@@ -2,6 +2,8 @@
 
 基线 `origin/main` `7dc2870e`（r310 已 push）。开工 `git fetch origin`，`HEAD..origin/main` 为空，无 fw-sync 自动 commit 需 ff-only merge。全程主仓 `main`，未遇 429、未切模型。原始输出落在 `artifacts/r311/`，未跟踪的 `artifacts/r309-otafw/` 为既有文件、本轮未动。
 
+> r312 注记：本报告 §2.2 指出 `lume_raster_mix565()` 的注释错误声称「bit-exact replica … 0 mismatches」。r312 已把该注释与 `lume_render.c` 的两处同类措辞更正为诚实描述（仅改注释/文档，不动可执行代码，像素/构建字节不变）。见 `docs/KNOWN-SIMPLIFICATIONS.md` 的 r312 条目。
+
 ## 1. 诊断：残余像素热图（先诊断，未改代码）
 
 ### 1.1 取帧方法

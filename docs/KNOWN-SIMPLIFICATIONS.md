@@ -3536,3 +3536,24 @@ old LittleFS contents are not automatically migrated.
   `if(CONFIG_LUME_RENDER_ENGINE)` in `components/lume-render/CMakeLists.txt`.
   OFF builds see unchanged sources and remain payload-bit-exact (SHA-256
   `adc999ae...08317`, `outside_appdesc_and_footer=0`).
+
+
+## r312 — legacy `lume_raster_mix565()` comment honesty pass
+
+- `lume_raster_mix565()` (the shared Canvas/OFF raster blend) is an 8-bit
+  per-channel `(fg*a + bg*(256-a) + 128) >> 8` mix in packed 5/6/5 space. Its
+  comment previously claimed it was a "bit-exact replica of LVGL 9.3.0
+  lv_color_16_16_mix() ... verified ... 0 mismatches". **That claim was
+  wrong** and is now corrected: the vendored `lv_color_16_16_mix()`
+  (`firmware/components/lvgl/src/misc/lv_color.c:316-334`) first quantises
+  8-bit alpha with `(a+4)>>3` and mixes in packed 5/6/5, so it disagrees with
+  the legacy function on ~67-74% of colour/alpha inputs (r312 host sweep: 11
+  colours x 11 colours x 256 alpha = 30976 combos, 20621 mismatches; single
+  fg/bg set 2816 combos, 2092 mismatches).
+- r312 is a **comment/doc-only** change: the function bodies, macros and
+  constants are untouched, so build/size and OFF/ON pixel bytes are
+  unchanged from r311. The LVGL-exact ON text/border/shadow path remains
+  `lume_raster_mix565_lvgl()` (r311). Canvas primitives and the OFF/LVGL
+  bridge keep the legacy mix for OFF/ON byte parity — that is the intended
+  duality, not a bug. See `docs/r311-report.md` and this r312 note.
+
