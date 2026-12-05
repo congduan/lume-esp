@@ -12,6 +12,10 @@ if(CONFIG_LUME_RENDER_ENGINE)
             "${LUME_RENDER_EXT}/include"
             "${LUME_RENDER_EXT}/include/lume"
     )
+    # r311: opt the ON-only draw-list into the LVGL-exact 5/6/5 mask mix.
+    # Defined only for CONFIG_LUME_RENDER_ENGINE builds; the OFF/LVGL bridge
+    # compiles the legacy mix565 and remains byte-identical.
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE LUME_R311_LVGL_EXACT_MIX=1)
 else()
     idf_component_register()
 endif()
