@@ -242,6 +242,21 @@ $ git diff --stat -- firmware/
 
 本轮只证明**逻辑与 harness**：颜色影子表、四色 24-bit 通道插值、同步 drain 窗口、连续 set 覆盖、软调度复用与清理。渐变观感、切换流畅度/掉帧、AMOLED 实际颜色与功耗**均未在板上验收**，留主控轮或用户接板验证。`docs/KNOWN-SIMPLIFICATIONS.md` 的 r320 段已记录该 deferred 状态。
 
-## 6. 战报
+## 6. 战报（run log）
 
-见末尾 run log（`engine_exit=0` 摘要：pass/fail 数、是否 push、commit 列表）。
+```
+baseline      b2d27e0e -> ff-only 2f5428e0 (fw-sync auto commit)
+r320 harness  8/8 PASS (ALL R320 THEME TRANSITION CASES PASSED)
+full tests    149 files, FAIL=0
+npm test      90 pass / 0 fail
+lume check    PASS (bundle 37418 bytes, --no-emu)
+site scripts  gen_api_docs --check PASS, check_website PASS
+hygiene       manual non-ASCII added=0; generated charset unchanged; firmware C diff=0
+emu           skipped (esp32sim binary missing at /tmp/esp32sim)
+push          origin/main 2f5428e0..6328db4f main -> main (pushed)
+commits       88f3170c feat(r320): engine-side theme color crossfade on the shared soft scheduler
+              32675b70 feat(r320): document color transition, refresh color_demo and generated snapshots
+              6328db4f docs(r320): implementation report with raw verification output
+              <report addendum> docs(r320): append run log summary
+engine_exit=0
+```
