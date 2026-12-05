@@ -90,6 +90,7 @@ typedef struct {
 typedef struct {
     lume_layout_node_t node;
     uint16_t bg, fg, radius;
+    uint16_t border_color; /* r307: app borderColor, default LVGL LIGHT_COLOR_GREY */
     uint32_t bg_hex; /* r302: last exact 0xRRGGBB, used as bg anim from-value */
     uint8_t has_bg, present, parent;
     uint8_t arc_value, arc_width;
@@ -496,6 +497,9 @@ static lume_render_dirty_t node_paint_bbox(const out_node_t *o, const lume_layou
     int32_t x1 = r->x + r->w, y1 = r->y + r->h;
     if (o->node.kind == LUME_LAYOUT_NODE_ARC) {
         x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
+    } else if (o->node.kind == LUME_LAYOUT_NODE_BUTTON) {
+        /* r307: LVGL default button drop shadow extends 2 px below the box. */
+        y1 += 2;
     } else if (o->node.kind == LUME_LAYOUT_NODE_CANVAS && o->canvas) {
         if (o->canvas_w > r->w) x1 = r->x + o->canvas_w;
         if (o->canvas_h > r->h) y1 = r->y + o->canvas_h;
@@ -1114,6 +1118,10 @@ static void apply_attr(const lume_ui_msg_t *m)
         case LUME_ATTR_MARGIN_BOTTOM: n->margin_bottom = v; s_pool->node_dirty[id] = 1; s_layout_dirty = true; s_dirty = true; break;
         case LUME_ATTR_MARGIN_LEFT: n->margin_left = v; s_pool->node_dirty[id] = 1; s_layout_dirty = true; s_dirty = true; break;
         case LUME_ATTR_BORDER_WIDTH: n->border_width = v; s_pool->node_dirty[id] = 1; s_layout_dirty = true; s_dirty = true; break;
+        case LUME_ATTR_BORDER_COLOR:
+            o->border_color = rgb565((uint32_t)v);
+            s_pool->node_dirty[id] = 1; s_dirty = true;
+            break;
         case LUME_ATTR_ALIGN:
             if (v >= 0 && v <= LUME_ALIGN_OUT_RIGHT_BOTTOM) {
                 n->align = (lume_layout_anchor_t)v;
@@ -1241,6 +1249,7 @@ static void apply_create(const lume_ui_msg_t *m)
     o->present = 1;
     o->parent = (uint8_t)m->parent_id;
     o->fg = OUT_WHITE;
+    o->border_color = rgb565(0xEEEEEEu); /* lv_palette_lighten(GREY,2) */
     o->opacity = 255;
     o->arc_start = 135;
     o->arc_end = 45;
@@ -1782,6 +1791,39 @@ static void push_rect(const lume_layout_rect_t *r, uint16_t color, int32_t radiu
         ESP_LOGW(TAG, "draw list full (%u cmds)", OUT_CMDS);
 }
 
+/* r307: border stroke and LVGL-default button drop shadow. Both reuse the
+ * r306 per-command scissor, so they are clipped by the parent node chain and
+ * the current dirty band exactly like every other primitive. */
+static void push_border(const lume_layout_rect_t *r, uint16_t color, int32_t radius,
+                        int32_t bw, uint8_t opacity, const lume_render_dirty_t *nc)
+{
+    if (bw <= 0) return;
+    lume_draw_cmd_t c = {0};
+    c.kind = LUME_DRAW_BORDER;
+    c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+    c.radius = radius; c.color = color; c.border_width = bw;
+    c.opacity = opacity == 255 ? 0u : (uint16_t)(opacity * 256u / 255u + 1u);
+    apply_cmd_clip(&c, r->x, r->y, r->x + r->w, r->y + r->h, nc);
+    if (lume_render_push(&s_list, c) != 0)
+        ESP_LOGW(TAG, "draw list full (border)");
+}
+
+static void push_shadow(const lume_layout_rect_t *r, int32_t radius,
+                        uint8_t opacity, const lume_render_dirty_t *nc)
+{
+    uint8_t opa = (uint8_t)((128u * (uint32_t)opacity) / 255u);
+    if (!opa) return;
+    lume_draw_cmd_t c = {0};
+    c.kind = LUME_DRAW_SHADOW;
+    c.x = r->x; c.y = r->y; c.w = r->w; c.h = r->h;
+    c.radius = radius;
+    c.color = rgb565(0x9E9E9Eu); /* lv_palette_main(LV_PALETTE_GREY) */
+    c.opacity = opa == 255 ? 0u : (uint16_t)(opa * 256u / 255u + 1u);
+    apply_cmd_clip(&c, r->x, r->y, r->x + r->w, r->y + r->h + 2, nc);
+    if (lume_render_push(&s_list, c) != 0)
+        ESP_LOGW(TAG, "draw list full (shadow)");
+}
+
 static void expand(const lume_damage_bands_t *bands)
 {
     const lume_layout_rect_t *rects = s_pool->rects;
@@ -1803,15 +1845,17 @@ static void expand(const lume_damage_bands_t *bands)
             }
         }
         const char *utf8 = o->node.utf8;
-        uint8_t node_opacity = o->opacity_render ? o->opacity : 255u;
+        uint8_t node_opacity = o->opacity; /* r307: honor static opacity like LVGL lv_obj_set_style_opa */
         uint16_t opacity = node_opacity == 255 ? 0u :
                            (uint16_t)(node_opacity * 256u / 255u + 1u);
         switch (n->kind) {
             case LUME_LAYOUT_NODE_VIEW:
                 if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity, nc);
+                push_border(r, o->border_color, o->radius, n->border_width, node_opacity, nc);
                 break;
             case LUME_LAYOUT_NODE_TEXT: {
                 if (o->has_bg) push_rect(r, o->bg, o->radius, node_opacity, nc);
+                push_border(r, o->border_color, o->radius, n->border_width, node_opacity, nc);
                 int32_t il = n->pad_left + n->border_width;
                 int32_t ir = n->pad_right + n->border_width;
                 int32_t it = n->pad_top + n->border_width;
@@ -1832,8 +1876,10 @@ static void expand(const lume_damage_bands_t *bands)
                 break;
             }
             case LUME_LAYOUT_NODE_BUTTON:
+                push_shadow(r, o->radius, node_opacity, nc);
                 push_rect(r, o->has_bg ? o->bg : rgb565(0x2196F3u), o->radius,
                           node_opacity, nc);
+                push_border(r, o->border_color, o->radius, n->border_width, node_opacity, nc);
                 if (utf8) {
                     const lume_font_t *f = n->font ? n->font : lume_font_for_size(14);
                     int32_t lh = f->line_height;
