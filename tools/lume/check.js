@@ -11,6 +11,7 @@ import {
 import { hasLayoutSpec, runLayout, LAYOUT_SPEC_PATH } from './check_layout.js';
 import { imageFreshness, formatFreshnessWarning } from './fwimage.js';
 import { checkComposition } from './composition.js';
+import { checkContract, filterAppContractProblems } from './contract.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const RUN_SH = join(ROOT, 'tools/emu/run.sh');
@@ -288,18 +289,21 @@ export async function check(appDir, options = {}, deps = {}) {
     runVisual: defaultRunVisual,
     checkFwImage: () => imageFreshness({ repoRoot: ROOT }),
     checkComposition: () => checkComposition(),
+    checkContract: () => checkContract(),
     warn: msg => process.stderr.write(msg + '\n'),
     ...deps,
   };
   const {
     noEmu = false, timeout = 120, visual = false, requireFreshImage = false,
     allocGate = 'auto', allocThreshold = ALLOC_THRESHOLD_BYTES,
-    composition = 'auto',
+    composition = 'auto', contract = 'auto',
   } = options;
   const allocMode = allocGate === true ? 'strict'
     : (allocGate === false ? 'off' : allocGate);
   const compMode = composition === true ? 'strict'
     : (composition === false ? 'off' : composition);
+  const contractMode = contract === true ? 'strict'
+    : (contract === false ? 'off' : contract);
   const skipEmu = noEmu || visual;
   const timeoutMs = Math.max(1, Number(timeout) || 120) * 1000;
 
@@ -362,6 +366,44 @@ export async function check(appDir, options = {}, deps = {}) {
           ...(ownProblems.length ? { error: ownProblems[0] } : {}),
         });
       }
+    }
+  }
+
+  /* 3. JS <-> .d.ts contract drift gate (r347; pure file check, runs even with --no-emu) */
+  if (contractMode === 'off') {
+    result.steps.push({ step: 'contract', skipped: '--no-contract' });
+  } else {
+    const c = await io.checkContract();
+    const formatProblem = p => (typeof p === 'string' ? p : `${p.code} ${p.path}: ${p.detail}`);
+    for (const w of c.warnings || []) io.warn(`[WARN] contract: ${formatProblem(w)}`);
+    if (contractMode === 'strict') {
+      result.steps.push({
+        step: 'contract',
+        ok: c.ok,
+        mode: 'strict',
+        problems: c.problems,
+        ...(c.warnings?.length ? { warnings: c.warnings } : {}),
+        summary: c.summary,
+        ...(c.ok ? {} : { error: `${c.problems.length} contract problem(s)` }),
+      });
+    } else {
+      let ownProblems = [];
+      let otherProblems = [];
+      if (c.problems.length) {
+        const sources = await io.appSources(appDir);
+        ({ ownProblems, otherProblems } = filterAppContractProblems(c.problems, sources));
+        for (const w of otherProblems) io.warn(`[WARN] contract: ${formatProblem(w)}`);
+      }
+      const allWarnings = [...otherProblems, ...(c.warnings || [])];
+      result.steps.push({
+        step: 'contract',
+        ok: ownProblems.length === 0,
+        mode: 'auto',
+        problems: ownProblems,
+        ...(allWarnings.length ? { warnings: allWarnings } : {}),
+        summary: c.summary,
+        ...(ownProblems.length ? { error: formatProblem(ownProblems[0]) } : {}),
+      });
     }
   }
 
@@ -528,6 +570,12 @@ function stepSummary(step) {
     const s = step.stats;
     return s ? `${s.playground} playground (${s.round} round + ${s.square} square), 0 problems` : '0 problems';
   }
+  if (step.step === 'contract') {
+    const n = step.problems?.length ?? 0;
+    if (!step.ok) return `${n} problem(s)`;
+    const s = step.summary;
+    return s ? `${s.namespaces} namespaces (${s.jsMembers} JS, ${s.dtsMembers} d.ts), 0 problems` : '0 problems';
+  }
   if (step.step === 'layout') {
     return ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']
       .map(r => `${r} ${step.rules?.[r] ?? '-'}`).join('  ');
@@ -559,11 +607,12 @@ export function render(result, { json = false } = {}) {
     }
     lines.push(`[${step.ok ? 'PASS' : 'FAIL'}] ${label} ${stepSummary(step)}`.trimEnd());
     if (!step.ok) {
-      if (step.error && !(step.problems?.length === 1 && step.problems[0] === step.error)) {
+      const fmt = p => (typeof p === 'string' ? p : `${p.code} ${p.path}: ${p.detail}`);
+      if (step.error && !(step.problems?.length === 1 && fmt(step.problems[0]) === step.error)) {
         lines.push(`       error: ${step.error}`);
       }
       if (step.problems?.length) {
-        for (const p of step.problems) lines.push(`       - ${p}`);
+        for (const p of step.problems) lines.push(`       - ${fmt(p)}`);
       }
       if (step.expression) lines.push(`       expression: ${step.expression}${step.line != null ? ` (line ${step.line})` : ''}`);
       else if (step.line != null) lines.push(`       line: ${step.line}`);
