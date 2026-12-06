@@ -1778,6 +1778,48 @@ declare namespace lume.raycast {
   function render(id: lume.ui.Node, px: number, py: number, angle: number, hp?: number, sprites?: Float32Array): void;
 }
 
+/** Profile-only engine observability namespace (r140 + r327).
+ * Present ONLY in firmware built with CONFIG_LUME_PERF_PROFILE=y; undefined on
+ * default firmware builds and in the browser playground. Guard every access
+ * with `if (lume.perf && typeof lume.perf.onFrame === 'function')`. */
+declare namespace lume.perf {
+  /** Snapshot delivered once per engine inner-loop tick to an onFrame observer.
+   * The firmware reuses a single null-prototype object across ticks to avoid
+   * per-tick heap allocations; copy numeric fields instead of retaining the
+   * sample reference. */
+  interface FrameSample {
+    /** Monotonic uint32 tick sequence number (starts at 1 per runtime; wraps
+     * modulo 2^32 after 4,294,967,295 ticks). */
+    tick: number;
+    /** Wall-clock microseconds spent inside this tick's dispatch work
+     * (event handling, removals, __lume_tick timers, and Promise jobs;
+     * esp_timer_get_time() delta, >= 0). */
+    costUs: number;
+    /** Microseconds between actual tick dispatch start and the nominal
+     * scheduled start derived from the previous tick (>= 0). */
+    lateUs: number;
+    /** Free bytes in MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM at dispatch end. */
+    heapFree: number;
+    /** Largest contiguous free block in MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM. */
+    heapLargest: number;
+    /** Current live QuickJS PSRAM allocation count (engine s_alloc_live). */
+    live: number;
+  }
+  /** r140: read-only snapshot of the profile OOM fault-injection window. */
+  function oomState(): { active: boolean; denials: number };
+  /** r140: read-only snapshot of QuickJS PSRAM net bytes and live allocation count. */
+  function allocStats(): { net: number; live: number };
+  /** r327: register (or unregister with null) a per-tick frame-budget observer.
+   * Profile-only: absent on non-profile builds. Invoked at most once per engine
+   * tick on the engine task; pass null to unregister (idempotent). Returns 0 on
+   * success, -1 on invalid argument type, or -2 on internal allocation failure.
+   * Keep the callback lightweight (do not log or allocate every tick): if a
+   * callback throws, the exception is cleared and subsequent ticks continue; if
+   * a callback exceeds 200 ms, the next tick skips the observer callback so the
+   * engine continues servicing input and timers without backlog. */
+  function onFrame(cb: ((sample: FrameSample) => void) | null): number;
+}
+
 declare namespace lume {
   const math: typeof lume.math;
   const fft: typeof lume.fft;
@@ -1785,6 +1827,8 @@ declare namespace lume {
   const crypto: typeof lume.crypto;
   const compress: typeof lume.compress;
   const raycast: typeof lume.raycast;
+  /** Profile-only namespace; undefined on non-profile builds. */
+  const perf: typeof lume.perf | undefined;
   const ui: typeof lume.ui;
   const system: typeof lume.system;
   const app: typeof lume.app;
