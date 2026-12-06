@@ -1432,6 +1432,297 @@
     cleanups[root] = function () { if (bar !== null) dispose(bar); dispose(edge); };
     return root;
   }
+  /* r336: composable view layer over the prelude's virtualised List().
+   * Adds sections with sticky headers, centered empty state, and debounced
+   * onEndReached pagination while delegating all windowing, spacer sizing,
+   * overscan clamping and removal-ack queuing to List() itself.
+   *
+   * Row encoding: sections are flattened into uniform-height entries
+   * ({ kind: 'header', sectionIndex, title, key } or
+   *  { kind: 'item', sectionIndex, item, index }) where `index` is the global
+   * data index across sections (headers excluded). Because List() lays every
+   * row at ATTR_Y = i * itemHeight with ATTR_HEIGHT = itemHeight, section
+   * headers share itemHeight with data rows.
+   *
+   * Scroll interception: List() installs its scroll handler on
+   * __scrollHandlers[listId] (prelude.js:1452, 1569). ListView wraps that
+   * handler (same idiom as examples/inbox_swipe/app.js:146-152) and aliases
+   * __scrollHandlers[root] so scroll events targeting either node drive
+   * sticky header updates, onScroll and onEndReached. */
+  function ListView(p) {
+    p = p || {};
+    if (typeof p.renderItem !== 'function') throw new TypeError('lume: ListView needs renderItem');
+    callback('ListView renderHeader', p.renderHeader);
+    callback('ListView onEndReached', p.onEndReached);
+    callback('ListView onScroll', p.onScroll);
+    var itemHeight = p.itemHeight;
+    if (typeof itemHeight !== 'number' || !isFinite(itemHeight) ||
+        Math.floor(itemHeight) !== itemHeight || itemHeight < 1)
+      throw new RangeError('lume: ListView itemHeight must be a positive integer');
+    var style = p.style || {};
+    var viewport = style.height;
+    if (typeof viewport !== 'number' || !isFinite(viewport) ||
+        Math.floor(viewport) !== viewport || viewport < 1)
+      throw new RangeError('lume: ListView needs pixel style.height');
+    if (p.overscan !== undefined) {
+      if (typeof p.overscan !== 'number' || !isFinite(p.overscan) ||
+          Math.floor(p.overscan) !== p.overscan || p.overscan < 0 || p.overscan > 20)
+        throw new RangeError('lume: ListView overscan must be 0..20');
+    }
+    var hasSections = p.sections !== undefined, hasItems = p.items !== undefined;
+    if (!hasSections && !hasItems) throw new TypeError('lume: ListView needs sections or items');
+    if (hasSections && hasItems) throw new TypeError('lume: ListView accepts either sections or items, not both');
+    if (hasSections && typeof p.sections !== 'function' && !Array.isArray(p.sections))
+      throw new TypeError('lume: ListView sections must be an array or a signal function');
+    if (hasItems && typeof p.items !== 'function' && !Array.isArray(p.items))
+      throw new TypeError('lume: ListView items must be an array or a signal function');
+    var emptyProp = p.emptyText === undefined ? 'NO ITEMS' : p.emptyText;
+    if (typeof emptyProp !== 'string' && typeof emptyProp !== 'function')
+      throw new TypeError('lume: ListView emptyText must be a string or a signal function');
+    var threshold = p.endReachedThresholdPx === undefined ? itemHeight * 3 : p.endReachedThresholdPx;
+    if (typeof threshold !== 'number' || !isFinite(threshold) || threshold < 0)
+      throw new RangeError('lume: ListView endReachedThresholdPx must be >= 0');
+
+    var innerWidth = style.width !== undefined ? style.width : '100%';
+    var rootStyle = {}, k;
+    for (k in style) {
+      if (k !== 'scrollbar') rootStyle[k] = style[k];
+    }
+    rootStyle.padding = 0;
+    rootStyle.gap = 0;
+    rootStyle.scroll = 'none';
+
+    var listStyle = {
+      x: 0, y: 0, width: innerWidth, height: viewport,
+      padding: 0, gap: 0, borderWidth: 0,
+      borderRadius: style.borderRadius !== undefined ? style.borderRadius : 0
+    };
+    if (style.background !== undefined) listStyle.background = style.background;
+    if (style.scrollbar !== undefined) listStyle.scrollbar = style.scrollbar;
+
+    function readFlat() {
+      var rows = [], headers = [], itemCount = 0;
+      if (hasSections) {
+        var secs = typeof p.sections === 'function' ? p.sections() : p.sections;
+        if (!Array.isArray(secs)) throw new TypeError('lume: ListView sections must be an array');
+        var secLists = [];
+        for (var s = 0; s < secs.length; s++) {
+          var sec = secs[s];
+          if (!sec || typeof sec !== 'object' || Array.isArray(sec))
+            throw new TypeError('lume: ListView section must be an object');
+          var arr = typeof sec.items === 'function' ? sec.items() : sec.items;
+          if (!Array.isArray(arr)) throw new TypeError('lume: ListView section items must be an array');
+          var title = sec.title === undefined ? undefined :
+            String(typeof sec.title === 'function' ? sec.title() : sec.title);
+          secLists.push({ key: sec.key, title: title, items: arr, sectionIndex: s });
+          itemCount += arr.length;
+        }
+        if (itemCount > 0) {
+          var globalIdx = 0;
+          for (var i = 0; i < secLists.length; i++) {
+            var entry = secLists[i];
+            if (entry.title !== undefined) {
+              var rowIdx = rows.length;
+              headers.push({ rowIndex: rowIdx, y: rowIdx * itemHeight, title: entry.title, sectionIndex: entry.sectionIndex });
+              rows.push({ kind: 'header', sectionIndex: entry.sectionIndex, title: entry.title, key: entry.key });
+            }
+            for (var j = 0; j < entry.items.length; j++) {
+              rows.push({ kind: 'item', sectionIndex: entry.sectionIndex, item: entry.items[j], index: globalIdx++ });
+            }
+          }
+        }
+      } else {
+        var flat = typeof p.items === 'function' ? p.items() : p.items;
+        if (!Array.isArray(flat)) throw new TypeError('lume: ListView items must be an array');
+        itemCount = flat.length;
+        for (var idx = 0; idx < flat.length; idx++) {
+          rows.push({ kind: 'item', sectionIndex: 0, item: flat[idx], index: idx });
+        }
+      }
+      return { rows: rows, headers: headers, itemCount: itemCount, rowCount: rows.length };
+    }
+
+    var dividerY = Math.max(0, itemHeight - 1);
+    var headerTextH = Math.max(16, Math.min(24, itemHeight - 4));
+    var headerTextY = Math.max(0, Math.floor((dividerY - headerTextH) / 2));
+    var headerTextW = typeof innerWidth === 'number' ? Math.max(16, innerWidth - 24) : '100%';
+
+    function defaultHeader(title) {
+      return View({ style: {
+        width: innerWidth, height: itemHeight,
+        background: color('surfaceAlt', '#1C3449'),
+        padding: 0, gap: 0, borderRadius: 0
+      } }, [
+        Text({ text: title, style: {
+          x: 12, y: headerTextY, width: headerTextW, height: headerTextH,
+          fontSize: 14, color: color('accent', '#40D8B0'), scroll: 'none'
+        } }),
+        View({ style: {
+          x: 0, y: dividerY, width: innerWidth, height: 1,
+          background: color('textDim', '#2A4056'),
+          padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+        } })
+      ]);
+    }
+
+    var root = View({ parent: p.parent, style: rootStyle }, []);
+    var listId = List({
+      parent: root,
+      style: listStyle,
+      itemHeight: itemHeight,
+      overscan: p.overscan,
+      items: function () { return readFlat().rows; },
+      renderItem: function (row) {
+        if (row.kind === 'header') {
+          return p.renderHeader ? p.renderHeader(row.title, row.sectionIndex) : defaultHeader(row.title);
+        }
+        return p.renderItem(row.item, row.index);
+      }
+    });
+
+    var listScroll = (typeof __scrollHandlers === 'object' && typeof __scrollHandlers[listId] === 'function')
+      ? __scrollHandlers[listId] : null;
+
+    var stickyText = Text({ text: '', style: {
+      x: 12, y: headerTextY, width: headerTextW, height: headerTextH,
+      fontSize: 14, color: color('accent', '#40D8B0'), scroll: 'none'
+    } });
+    var stickyDivider = View({ style: {
+      x: 0, y: dividerY, width: innerWidth, height: 1,
+      background: color('textDim', '#2A4056'),
+      padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+    } });
+    var stickyBar = View({ parent: root, visible: false, style: {
+      position: 'absolute', x: 0, y: 0, width: innerWidth, height: itemHeight,
+      background: color('surfaceAlt', '#1C3449'),
+      padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+    } }, [stickyText, stickyDivider]);
+
+    var emptyH = 28;
+    var emptyY = Math.max(0, Math.floor((viewport - emptyH) / 2));
+    var emptyNode = Text({
+      parent: root,
+      visible: false,
+      text: typeof emptyProp === 'function' ? emptyProp : String(emptyProp),
+      style: {
+        position: 'absolute', x: 0, y: emptyY, width: innerWidth, height: emptyH,
+        fontSize: 16, color: color('textDim', '#9EB3C6'),
+        textAlign: 'center', scroll: 'none'
+      }
+    });
+
+    var state = {
+      rows: [], headers: [], itemCount: 0, rowCount: 0,
+      scrollY: 0, endFired: false
+    };
+    var stickyVisible = false, stickyTitle = '', stickyY = 0;
+    var emptyVisible = false;
+    var initialized = false;
+
+    function updateSticky() {
+      var headers = state.headers;
+      if (!headers.length || state.itemCount === 0 || state.scrollY <= 0) {
+        if (stickyVisible) {
+          stickyVisible = false;
+          lume.setAttr(stickyBar, 5, 0);
+        }
+        return;
+      }
+      var active = null, nextH = null;
+      for (var i = 0; i < headers.length; i++) {
+        if (headers[i].y <= state.scrollY) active = headers[i];
+        else { nextH = headers[i]; break; }
+      }
+      if (!active) {
+        if (stickyVisible) {
+          stickyVisible = false;
+          lume.setAttr(stickyBar, 5, 0);
+        }
+        return;
+      }
+      var nextY = 0;
+      if (nextH && nextH.y - state.scrollY < itemHeight) {
+        nextY = (nextH.y - state.scrollY) - itemHeight;
+      }
+      if (!stickyVisible) {
+        stickyVisible = true;
+        lume.setAttr(stickyBar, 5, 1);
+      }
+      if (active.title !== stickyTitle) {
+        stickyTitle = active.title;
+        lume.setAttr(stickyText, 0, stickyTitle);
+      }
+      if (nextY !== stickyY) {
+        stickyY = nextY;
+        lume.setAttr(stickyBar, 19, stickyY);
+      }
+    }
+
+    function updateEmpty() {
+      var isEmpty = state.itemCount === 0;
+      if (isEmpty !== emptyVisible) {
+        emptyVisible = isEmpty;
+        lume.setAttr(emptyNode, 5, isEmpty ? 1 : 0);
+      }
+    }
+
+    function checkEndReached(offset) {
+      if (!p.onEndReached) return;
+      if (state.itemCount === 0 || state.rowCount === 0) return;
+      var contentHeight = state.rowCount * itemHeight;
+      var triggerY = contentHeight - viewport - threshold;
+      if (offset >= triggerY && !state.endFired) {
+        state.endFired = true;
+        p.onEndReached();
+      }
+    }
+
+    function onListScroll(rawOffset) {
+      var maxScroll = Math.max(0, state.rowCount * itemHeight - viewport);
+      var y = rawOffset < 0 ? 0 : (rawOffset > maxScroll ? maxScroll : rawOffset);
+      state.scrollY = y;
+      if (listScroll) listScroll(y);
+      updateSticky();
+      if (p.onScroll) p.onScroll(y);
+      checkEndReached(y);
+    }
+
+    if (typeof __scrollHandlers === 'object') {
+      __scrollHandlers[listId] = onListScroll;
+      __scrollHandlers[root] = onListScroll;
+    }
+
+    __ownedEffects[root] = __ownedEffects[root] || [];
+    __ownedEffects[root].push(effect(function () {
+      var next = readFlat();
+      var lengthChanged = initialized &&
+        (next.rowCount !== state.rowCount || next.itemCount !== state.itemCount);
+      state.rows = next.rows;
+      state.headers = next.headers;
+      state.itemCount = next.itemCount;
+      state.rowCount = next.rowCount;
+      if (lengthChanged) {
+        state.endFired = false;
+        var prevY = state.scrollY;
+        var maxScroll = Math.max(0, state.rowCount * itemHeight - viewport);
+        var nextY = prevY > maxScroll ? maxScroll : prevY;
+        state.scrollY = nextY;
+        if (nextY > 0) {
+          if (listScroll) listScroll(nextY);
+          lume.setAttr(listId, 22, nextY);
+        } else {
+          lume.setAttr(listId, 22, 0);
+        }
+        if (p.onScroll && nextY !== prevY) p.onScroll(nextY);
+      }
+      initialized = true;
+      updateEmpty();
+      updateSticky();
+    }));
+
+    cleanups[root] = function () { lume.removeChild(root); };
+    return root;
+  }
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
@@ -1452,6 +1743,7 @@
   shell.IconButton = IconButton;
   shell.EdgeNavigation = EdgeNavigation;
   shell.Launcher = Launcher;
+  shell.ListView = ListView;
   shell.Dialog = Dialog;
   shell.Toast = Toast;
   shell.dispose = dispose;
