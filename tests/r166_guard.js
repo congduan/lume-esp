@@ -23,7 +23,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r290 adds 14 ON-only renderer/codec files + 2 ON sdkconfig snapshots via r290_allow.js.
   // r296 adds the lume-render-ext submodule gitlink via r290_allow.js.
   // r299/r300 add six audited ON renderer and TE paths.
-  assert.equal(ALLOWED.length, 114);
+  // r329 adds tools/lume/fwimage.js (firmware image freshness guard, f9a5942b).
+  assert.equal(ALLOWED.length, 115);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 

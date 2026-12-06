@@ -151,6 +151,8 @@ const ALLOWED = [
   // r309: full-image OTA firmware transport and Waveshare dual-slot layout.
   ...require('./r309_allow'),
   ...require('./r313_allow'),
+  // r329: firmware image freshness guard (pure tools/lume CLI, commit f9a5942b).
+  'tools/lume/fwimage.js',
 ];
 
 function gitChanged(base, paths) {
