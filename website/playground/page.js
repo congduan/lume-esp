@@ -87,6 +87,7 @@
     ['tabs_demo','TB','Tabs','分段页签','Three-page segmented container with tap, pan and cached content','三页分段容器：点按、横划与内容缓存','square'],
     ['range_slider_demo','RS','Range Slider','双臂区间滑块','Controlled two-arm price range through shell.RangeSlider with arm pick, minSpan, commit and an ease toggle','通过 shell.RangeSlider 实现受控双臂价格区间，支持抓臂、最小间距、提交回调与缓动对照','square'],
     ['spinner_demo','SN','Spinner','加载指示器','Configurable loading indicator with speed presets and visible-driven frame stopping','可配置加载指示器：速度档位与可见性驱动的停帧/复启','square'],
+    ['prefs_demo','PF','Prefs Demo','偏好存储','Typed NVS preferences with cycle, reset and return code','基于 NVS 的类型化偏好存储：轮换写入、重置与返回码','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
