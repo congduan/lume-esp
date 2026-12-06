@@ -73,7 +73,200 @@
     Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
     return Button({parent:p.parent,title:p.title || '',style:style,onPress:p.onPress});
   }
-  var dialogs = [], toast = null;
+  var dialogs = [], toast = null, actionSheet = null;
+  function closeActionSheet(entry) {
+    if (!entry || entry.closed) return;
+    entry.closed = true;
+    if (actionSheet === entry) actionSheet = null;
+    lume.removeChild(entry.mask);
+    lume.removeChild(entry.card);
+    if (entry.onClose) entry.onClose();
+  }
+  function ActionSheet(p) {
+    p = p || {};
+    if (!Array.isArray(p.items)) throw new TypeError('lume: ActionSheet items must be an array');
+    if (p.items.length < 1 || p.items.length > 8)
+      throw new RangeError('lume: ActionSheet items must have 1..8 entries');
+    var seenKeys = {}, normalized = [];
+    for (var i = 0; i < p.items.length; i++) {
+      var item = p.items[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item))
+        throw new TypeError('lume: ActionSheet item must be an object');
+      if (typeof item.key !== 'string' || !item.key)
+        throw new TypeError('lume: ActionSheet item key must be a nonempty string');
+      if (Object.prototype.hasOwnProperty.call(seenKeys, item.key))
+        throw new TypeError('lume: ActionSheet item keys must be unique');
+      seenKeys[item.key] = true;
+      if (typeof item.label !== 'string' || !item.label)
+        throw new TypeError('lume: ActionSheet item label must be a nonempty string');
+      var st = item.style === undefined ? 'plain' : item.style;
+      if (st !== 'plain' && st !== 'danger')
+        throw new TypeError('lume: ActionSheet item style must be plain or danger');
+      if (item.disabled !== undefined && typeof item.disabled !== 'boolean')
+        throw new TypeError('lume: ActionSheet item disabled must be a boolean');
+      normalized.push({ key: item.key, label: item.label, style: st, disabled: item.disabled === true });
+    }
+    var shapeProp = p.shape === undefined ? 'auto' : p.shape;
+    if (shapeProp !== 'auto' && shapeProp !== 'square' && shapeProp !== 'round')
+      throw new TypeError('lume: ActionSheet shape must be auto, square or round');
+    var anchorProp = p.anchor === undefined ? 'auto' : p.anchor;
+    var anchorIsPoint = anchorProp && typeof anchorProp === 'object' && !Array.isArray(anchorProp);
+    if (anchorIsPoint) {
+      if (typeof anchorProp.x !== 'number' || !isFinite(anchorProp.x) ||
+          typeof anchorProp.y !== 'number' || !isFinite(anchorProp.y))
+        throw new TypeError('lume: ActionSheet anchor point must have finite numeric x and y');
+    } else if (anchorProp !== 'auto' && anchorProp !== 'bottom' && anchorProp !== 'center') {
+      throw new TypeError('lume: ActionSheet anchor must be auto, bottom, center or {x, y}');
+    }
+    if (p.modal !== undefined && typeof p.modal !== 'boolean')
+      throw new TypeError('lume: ActionSheet modal must be a boolean');
+    if (p.cancelLabel !== undefined && p.cancelLabel !== null && typeof p.cancelLabel !== 'string')
+      throw new TypeError('lume: ActionSheet cancelLabel must be a string or null');
+    callback('ActionSheet onSelect', p.onSelect);
+    callback('ActionSheet onClose', p.onClose);
+
+    if (actionSheet) closeActionSheet(actionSheet);
+
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : { w: 480, h: 480 };
+    var sw = screen.w > 0 ? screen.w : 480;
+    var sh = screen.h > 0 ? screen.h : 480;
+    var resolvedShape = shapeProp;
+    if (resolvedShape === 'auto') {
+      if (screen.shape === 'round' || screen.shape === 'square') resolvedShape = screen.shape;
+      else resolvedShape = (sw === 466 && sh === 466) ? 'round' : 'square';
+    }
+    var isRound = resolvedShape === 'round';
+    var safeLeft, safeTop, safeRight, safeBottom;
+    if (isRound) {
+      var insets = safeInsets('round', Math.min(sw, sh));
+      var rMargin = 8;
+      safeLeft = insets.left + rMargin;
+      safeTop = insets.top + rMargin;
+      safeRight = sw - insets.right - rMargin;
+      safeBottom = sh - insets.bottom - rMargin;
+    } else {
+      var sMargin = 16;
+      safeLeft = sMargin;
+      safeTop = sMargin;
+      safeRight = sw - sMargin;
+      safeBottom = sh - sMargin;
+    }
+    var safeW = Math.max(1, safeRight - safeLeft);
+    var safeH = Math.max(1, safeBottom - safeTop);
+
+    var themeObj = lume.theme.get();
+    var radius = typeof themeObj.radius === 'number' ? themeObj.radius : 12;
+    var rowRadius = Math.max(0, Math.min(radius, 8));
+    var pad = 12, gap = 8, rowH = 48, rowGap = 6;
+    var hasTitle = p.title !== undefined && p.title !== null && String(p.title) !== '';
+    var hasMessage = p.message !== undefined && p.message !== null && String(p.message) !== '';
+    var headerH = 0;
+    if (hasTitle) headerH += 24;
+    if (hasMessage) headerH += (headerH ? 4 : 0) + 20;
+    var hasCancel = p.cancelLabel !== null;
+    var cancelText = p.cancelLabel === undefined ? 'CANCEL' : p.cancelLabel;
+    var chromeH = pad * 2 + (headerH ? headerH + gap : 0) + (hasCancel ? gap + rowH : 0);
+    var fullRowsH = normalized.length * rowH + Math.max(0, normalized.length - 1) * rowGap;
+    var visibleCount = Math.min(normalized.length, 4);
+    var fourRowsH = visibleCount * rowH + Math.max(0, visibleCount - 1) * rowGap;
+    var maxListH = Math.max(rowH, safeH - chromeH);
+    var needsScroll = normalized.length > 4 || fullRowsH > maxListH;
+    var listH = Math.min(fourRowsH, maxListH);
+    var cardH = Math.min(safeH, chromeH + listH);
+
+    var resolvedAnchor = anchorIsPoint ? anchorProp : (anchorProp === 'auto' ? (isRound ? 'center' : 'bottom') : anchorProp);
+    var cardW = anchorIsPoint ? Math.min(safeW, 280) : (isRound ? safeW : Math.min(safeW, sw - 48));
+    var cardX, cardY;
+    if (resolvedAnchor === 'bottom') {
+      cardX = Math.floor((sw - cardW) / 2);
+      cardY = safeBottom - cardH;
+    } else if (resolvedAnchor === 'center') {
+      cardX = Math.floor((sw - cardW) / 2);
+      cardY = Math.floor((sh - cardH) / 2);
+    } else {
+      cardX = Math.round(resolvedAnchor.x);
+      cardY = Math.round(resolvedAnchor.y);
+    }
+    var maxX = Math.max(safeLeft, safeRight - cardW);
+    var maxY = Math.max(safeTop, safeBottom - cardH);
+    if (cardX < safeLeft) cardX = safeLeft;
+    if (cardX > maxX) cardX = maxX;
+    if (cardY < safeTop) cardY = safeTop;
+    if (cardY > maxY) cardY = maxY;
+
+    var entry = { closed: false, onClose: p.onClose };
+    entry.mask = View({
+      style: {
+        x: 0, y: 0, width: sw, height: sh, background: '#000000',
+        opacity: 0.65, borderRadius: 0, padding: 0, gap: 0, scroll: 'none',
+      },
+      onPress: function () {
+        if (p.modal !== false && actionSheet === entry) closeActionSheet(entry);
+      },
+    });
+    var children = [];
+    if (hasTitle) children.push(Text({
+      text: String(p.title),
+      style: { fontSize: 18, color: color('text', '#F2F7FB') },
+    }));
+    if (hasMessage) children.push(Text({
+      text: String(p.message),
+      style: { fontSize: 14, color: color('textDim', '#9EB3C6'), longMode: 'wrap' },
+    }));
+    var itemNodes = [];
+    for (var j = 0; j < normalized.length; j++) {
+      (function (it) {
+        var labelColor = it.disabled
+          ? color('textDim', '#9EB3C6')
+          : (it.style === 'danger' ? color('danger', '#FF6B79') : color('text', '#F2F7FB'));
+        var rowStyle = {
+          width: '100%', height: rowH, display: 'flex', alignItems: 'center',
+          justifyContent: 'center', background: color('surfaceAlt', '#1C3449'),
+          borderRadius: rowRadius, padding: 0, gap: 0, scroll: 'none',
+        };
+        if (it.disabled) rowStyle.opacity = 0.45;
+        itemNodes.push(View({
+          style: rowStyle,
+          onPress: function () {
+            if (it.disabled || actionSheet !== entry) return;
+            closeActionSheet(entry);
+            if (p.onSelect) p.onSelect(it.key);
+          },
+        }, [Text({ text: it.label, style: { fontSize: 16, color: labelColor, textAlign: 'center' } })]));
+      })(normalized[j]);
+    }
+    children.push(View({
+      style: {
+        width: '100%', height: listH, display: 'flex', flexDirection: 'column',
+        alignItems: 'stretch', padding: 0, gap: rowGap,
+        scroll: needsScroll ? 'vertical' : 'none',
+        scrollbar: needsScroll ? 'auto' : 'off',
+      },
+    }, itemNodes));
+    if (hasCancel) {
+      children.push(View({
+        style: {
+          width: '100%', height: rowH, display: 'flex', alignItems: 'center',
+          justifyContent: 'center', background: color('primary', '#07111D'),
+          borderRadius: rowRadius, padding: 0, gap: 0, scroll: 'none',
+        },
+        onPress: function () {
+          if (actionSheet === entry) closeActionSheet(entry);
+        },
+      }, [Text({ text: cancelText, style: { fontSize: 16, color: color('textDim', '#9EB3C6'), textAlign: 'center' } })]));
+    }
+    entry.card = View({
+      style: {
+        x: cardX, y: cardY, width: cardW, height: cardH, display: 'flex',
+        flexDirection: 'column', alignItems: 'stretch',
+        background: color('surface', '#132435'), borderRadius: radius,
+        padding: pad, gap: gap, scroll: 'none',
+      },
+      onPress: function () {},
+    }, children);
+    actionSheet = entry;
+    return function () { closeActionSheet(entry); };
+  }
   function closeDialog(entry) {
     if (entry.closed) return;
     entry.closed = true;
@@ -133,7 +326,7 @@
       current.fade = lume.system.setTimeout(function () { if (toast === current) clearToast(); },180);
     },duration);
   }};
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); });
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -1745,6 +1938,7 @@
   shell.Launcher = Launcher;
   shell.ListView = ListView;
   shell.Dialog = Dialog;
+  shell.ActionSheet = ActionSheet;
   shell.Toast = Toast;
   shell.dispose = dispose;
   lume.ui = lume.ui || {};
