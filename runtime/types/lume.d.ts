@@ -477,6 +477,50 @@ declare namespace lume.ui.shell {
    * publish rewrites attributes without rebuilding nodes. The cursor and all
    * glyphs are printable ASCII (r64); no native input method is involved. */
   function TextField(props?: TextFieldProps): lume.ui.Node;
+  /** DateValue is a printable-ASCII string: 'YYYY-MM-DD' in date mode,
+   * 'HH:MM' in time mode. The seconds wheel is visible but not serialised. */
+  type DateValue = string;
+  /** Three-column wheel date/time picker props (r339). Pure JS shell overlay:
+   * no Canvas, no bridge ATTR/OP and no prelude change. Every glyph is ASCII. */
+  interface DatePickerProps {
+    parent?: lume.ui.Node;
+    /** Initial selection, or a signal getter returning one. A getter is read
+     * at open() (never snapshotted at construction), so reopening picks up the
+     * app's current value. Out-of-range values clamp to min/max on open. */
+    value?: DateValue | (() => DateValue);
+    /** Inclusive lower bound. Defaults to '1970-01-01' (date) / '00:00' (time). */
+    min?: DateValue;
+    /** Inclusive upper bound. Defaults to '2100-12-31' (date) / '23:59' (time). */
+    max?: DateValue;
+    /** 'date' (default) shows YEAR/MONTH/DAY; 'time' shows HOUR/MIN/SEC. */
+    mode?: 'date' | 'time';
+    /** Optional printable-ASCII heading. */
+    title?: string;
+    /** Screen shape override: 'auto' (default; honors __lumeScreen.shape or
+     * 466x466 round geometry), 'square' or 'round'. Reuses shell.safeInsets. */
+    shape?: 'auto' | 'square' | 'round';
+    /** Called once on OK with the padded selection ('YYYY-MM-DD' or 'HH:MM').
+     * Dragging or tapping a wheel alone never calls it. */
+    onChange?: (next: DateValue) => void;
+    /** Called exactly once when the picker closes by any path (OK, CANCEL,
+     * backdrop tap, replacement, close(), or lume.app PAUS). On OK the order
+     * is fixed: onChange(next) first, then onClose(). */
+    onClose?: () => void;
+  }
+  /** Controlled three-column wheel picker. year/month values converge the day
+   * to the real month length (including the 4/100/400 leap-year rule), and
+   * min/max hide out-of-range rows so no column can step past a bound. The
+   * selected row is accent-coloured and neighbouring rows fade. A stable
+   * hidden `root` node is returned and registered with shell.dispose();
+   * open() mounts a singleton modal overlay (mask + card + three strips),
+   * close() is idempotent, and lume.app.onPause clears an active picker. */
+  function DatePicker(props?: DatePickerProps): {
+    open(): lume.ui.Node;
+    close(): void;
+    value(): DateValue;
+    dispose(): void;
+    root: lume.ui.Node;
+  };
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
