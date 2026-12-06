@@ -407,6 +407,54 @@ declare namespace lume.ui.shell {
    * dispose(node) 移除 root、三个段与三个文本节点。CO5300 对比度、连打与
    * 误触手感 deferred to board bring-up。 */
   function Stepper(props?: StepperProps): lume.ui.Node;
+  /** Swipe-to-reveal action row props (r325). Horizontal left-pan slides
+   * `content` to expose the trailing action button while letting vertical
+   * drags pass through to a scrollable ancestor. */
+  interface SwipeRowProps {
+    parent?: lume.ui.Node;
+    /** Row width in px (integer 1..16384, default Math.max(40, screen.w - 88)). */
+    width?: number;
+    /** Row height in px (integer 1..480, default 56). */
+    height?: number;
+    /** Revealed action button width in px (integer 1..(width - 1), default Math.min(96, width - 1)). */
+    actionWidth?: number;
+    /** Revealed action button text (non-empty ASCII string, default 'DELETE'; empty or non-string throws TypeError). */
+    actionLabel?: string;
+    /** Action button background color (#RRGGBB or theme token, default '#B4232F'). */
+    actionBackground?: string | number;
+    /** Row container background color (#RRGGBB or theme token, default theme 'surfaceAlt'). */
+    background?: string | number;
+    /** Foreground node(s) mounted inside the sliding content layer. */
+    content?: lume.ui.Node | lume.ui.Node[];
+    /** Invoked with no arguments when the revealed action button is tapped; the row closes afterward. */
+    onAction?: () => void;
+  }
+  /** Imperative handle returned by shell.SwipeRow(). */
+  interface SwipeRowHandle {
+    /** Outer row container node (registered with shell.dispose()). */
+    row: lume.ui.Node;
+    /** Foreground View node that translates horizontally during swipe. */
+    content: lume.ui.Node;
+    /** Underlying trailing action View node revealed on left swipe. */
+    action: lume.ui.Node;
+    /** Current translateX in px (0 = closed, -actionWidth = fully open). */
+    offset(): number;
+    /** true when the row is settled in the open state. */
+    isOpen(): boolean;
+    /** Animate back to closed (offset 0) without firing onAction. */
+    close(): void;
+    /** Unbind gestures, unregister from the one-open group, and remove nodes. */
+    dispose(): void;
+  }
+  /** Swipe-to-reveal list row with one-open exclusivity: settling a row open
+   * automatically closes any other open SwipeRow. Call `SwipeRow.closeAll()`
+   * on scroll or page transitions to close all live rows. Touch feel and
+   * CO5300 contrast remain deferred to board bring-up. */
+  function SwipeRow(props?: SwipeRowProps): SwipeRowHandle;
+  namespace SwipeRow {
+    /** Close every live SwipeRow without firing onAction (call on scroll/page change). */
+    function closeAll(): void;
+  }
   /** 复选框 props（r261）。与 Switch/Stepper 同族：受控组件，value 由 app
    * 持有，组件不保存状态副本。 */
   interface CheckboxProps {
