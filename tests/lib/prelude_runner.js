@@ -412,6 +412,7 @@ function runApp(script, options = {}) {
     const isTypedArray = v =>
       ArrayBuffer.isView(v) && Object.prototype.toString.call(v) !== '[object DataView]';
     const isUint8 = v => Object.prototype.toString.call(v) === '[object Uint8Array]';
+    const isUint32 = v => Object.prototype.toString.call(v) === '[object Uint32Array]';
     const digest = (alg, minLen) => (data, out) => {
       if (!isTypedArray(data) || !isUint8(out)) return -1;
       if (out.byteLength < minLen) return -2;
@@ -421,10 +422,63 @@ function runApp(script, options = {}) {
       for (let i = 0; i < minLen; i++) dst[i] = d[i];
       return 0;
     };
+    // r334: streaming digestInit/Update/Final backed by node:crypto with the
+    // exact 16-slot pool and Uint32Array(4) handle contract of lume_crypto.c.
+    const DIGEST_SLOTS = 16;
+    const DIGEST_MAGIC = 0x4C554D44;
+    const DIGEST_SIZES = { sha256: 32, md5: 16, sha1: 20 };
+    const pool = Array.from({ length: DIGEST_SLOTS }, () => ({ active: false, gen: 0, size: 0, hash: null }));
+    let nextGen = 0;
+    function resolveHandle(h) {
+      if (!isUint32(h) || h.length !== 4 || h[0] !== DIGEST_MAGIC) return { err: -1 };
+      const idx = h[1], gen = h[2], state = h[3];
+      if (idx >= DIGEST_SLOTS || gen === 0) return { err: -1 };
+      if (state === 0) return { err: -6 };
+      if (state !== 1) return { err: -1 };
+      const slot = pool[idx];
+      if (!slot.active || slot.gen !== gen) return { err: -6 };
+      return { err: 0, slot };
+    }
+    function digestInit(alg) {
+      if (typeof alg !== 'string' || !Object.prototype.hasOwnProperty.call(DIGEST_SIZES, alg)) return -1;
+      const idx = pool.findIndex(s => !s.active);
+      if (idx < 0) return -5;
+      nextGen = (nextGen + 1) >>> 0;
+      if (nextGen === 0) nextGen = 1;
+      pool[idx] = { active: true, gen: nextGen, size: DIGEST_SIZES[alg], hash: createHash(alg) };
+      return new Uint32Array([DIGEST_MAGIC, idx, nextGen, 1]);
+    }
+    function digestUpdate(h, chunk) {
+      const r = resolveHandle(h);
+      if (r.err !== 0) return r.err;
+      if (!isTypedArray(chunk)) return -1;
+      if (chunk.byteLength > 0) {
+        r.slot.hash.update(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+      }
+      return 0;
+    }
+    function digestFinal(h, out) {
+      const r = resolveHandle(h);
+      if (r.err !== 0) return r.err;
+      if (!isUint8(out)) return -1;
+      if (out.byteLength < r.slot.size) return -2;
+      const d = r.slot.hash.digest();
+      const dst = new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
+      const sz = r.slot.size;
+      r.slot.active = false;
+      r.slot.hash = null;
+      r.slot.size = 0;
+      h[3] = 0;
+      for (let i = 0; i < sz; i++) dst[i] = d[i];
+      return 0;
+    }
     return {
       sha256: unsupported('sha256'),
       md5: digest('md5', 16),
       sha1: digest('sha1', 20),
+      digestInit,
+      digestUpdate,
+      digestFinal,
       hmacSha256: unsupported('hmacSha256'),
       crc32: unsupported('crc32'),
       aesCtr: unsupported('aesCtr'),

@@ -1783,14 +1783,18 @@ declare namespace lume.imgscale {
   function scale(src: Uint16Array, sw: number, sh: number, dst: Uint16Array, dw: number, dh: number, mode?: 'nearest' | 'bilinear'): number;
 }
 
-/** Native crypto primitives backed by ESP-IDF mbedTLS (r91; md5/sha1 r332).
+/** Native crypto primitives backed by ESP-IDF mbedTLS (r91; md5/sha1 r332;
+ * streaming digestInit/Update/Final r334).
  * Inputs are borrowed zero-copy typed arrays (subarray byteOffsets are
  * honoured) and no JS callback runs while a backing-store pointer is in use.
  * All outputs are written into a caller-owned Uint8Array. Return codes:
  * 0 success, -1 bad argument type, -2 invalid key/iv/output length,
- * -3 internal failure, -4 algorithm disabled at compile time.
+ * -3 internal failure, -4 algorithm disabled at compile time,
+ * -5 streaming digest slot pool full, -6 streaming handle closed/stale,
+ * < -6 verbatim negative mbedTLS error code (streaming digest calls).
  * Browser playground / host prelude stubs return -3 (unsupported) for
- * sha256/hmacSha256/crc32/aesCtr and provide contract-equivalent md5/sha1. */
+ * sha256/hmacSha256/crc32/aesCtr and provide contract-equivalent md5/sha1
+ * and streaming digestInit/digestUpdate/digestFinal. */
 declare namespace lume.crypto {
   /** SHA-256 digest of data into out (a Uint8Array with >= 32 bytes; its
    * byteOffset is honoured). Returns 0, -1 for a non-typed-array/non-Uint8Array
@@ -1810,6 +1814,30 @@ declare namespace lume.crypto {
    * -2 if out is shorter than 20 bytes, -3 on internal mbedTLS failure, or
    * -4 if MBEDTLS_SHA1_C is disabled in this firmware build. */
   function sha1(data: ArrayBufferView, out: Uint8Array): number;
+  /** Initialize a streaming digest context for 'sha256', 'md5', or 'sha1'
+   * (r334). Returns a JS-owned opaque Uint32Array handle (no raw pointers,
+   * backed by a fixed 16-slot native pool) on success, or a negative error
+   * code: -1 bad argument type or unrecognized algorithm, -3 internal failure,
+   * -4 algorithm disabled at compile time, -5 slot pool full (all 16 slots
+   * active), or < -6 verbatim negative mbedTLS error. Always pair with
+   * digestFinal() to recycle the slot; live slots are also freed on runtime
+   * reset / hot reload. */
+  function digestInit(algorithm: 'sha256' | 'md5' | 'sha1'): Uint32Array | number;
+  /** Feed a chunk (any typed array; borrowed zero-copy with subarray
+   * byteOffset honoured, zero native malloc) into an active streaming digest
+   * handle. Avoid feeding large chunks on the UI tick. Returns 0 on success,
+   * -1 for a bad handle/chunk type, -6 if the handle was already finalized or
+   * invalidated by a runtime reset, or < -6 verbatim negative mbedTLS error. */
+  function digestUpdate(handle: Uint32Array, chunk: ArrayBufferView): number;
+  /** Finalize an active streaming digest handle, write the digest into
+   * caller-owned Uint8Array out (minimum length: 32 for sha256, 16 for md5,
+   * 20 for sha1; byteOffset honoured, zero native malloc), invalidate handle,
+   * and recycle its native slot. Returns 0 on success, -1 for a bad
+   * handle/out type, -2 if out is shorter than the algorithm digest length
+   * (out is untouched and handle stays active), -6 if the handle was already
+   * finalized or stale (out is untouched), or < -6 verbatim negative mbedTLS
+   * error (slot is freed and handle invalidated). */
+  function digestFinal(handle: Uint32Array, out: Uint8Array): number;
   /** HMAC-SHA256 of data under key into out (>= 32 bytes). Returns 0, -1 for a
    * bad argument type, or -2 if out is shorter than 32 bytes. */
   function hmacSha256(key: ArrayBufferView, data: ArrayBufferView, out: Uint8Array): number;

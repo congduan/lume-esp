@@ -575,6 +575,65 @@
     const isTypedArray = v =>
       ArrayBuffer.isView(v) && Object.prototype.toString.call(v) !== '[object DataView]';
     const isUint8 = v => Object.prototype.toString.call(v) === '[object Uint8Array]';
+    const isUint32 = v => Object.prototype.toString.call(v) === '[object Uint32Array]';
+    const SHA256_K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    function sha256Bytes(src) {
+      const len = src.length;
+      const padLen = ((len + 8) >> 6) * 64 + 64;
+      const buf = new Uint8Array(padLen);
+      buf.set(src);
+      buf[len] = 0x80;
+      const lo = (len << 3) >>> 0;
+      const hi = Math.floor(len / 0x20000000) >>> 0;
+      buf[padLen - 8] = (hi >>> 24) & 0xff; buf[padLen - 7] = (hi >>> 16) & 0xff;
+      buf[padLen - 6] = (hi >>> 8) & 0xff; buf[padLen - 5] = hi & 0xff;
+      buf[padLen - 4] = (lo >>> 24) & 0xff; buf[padLen - 3] = (lo >>> 16) & 0xff;
+      buf[padLen - 2] = (lo >>> 8) & 0xff; buf[padLen - 1] = lo & 0xff;
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Uint32Array(64);
+      const ror = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = off + i * 4;
+          w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0;
+        }
+        for (let i = 16; i < 64; i++) {
+          const s0 = ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ror(e, 6) ^ ror(e, 11) ^ ror(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+          const S0 = ror(a, 2) ^ ror(a, 13) ^ ror(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      const out = new Uint8Array(32);
+      const st = [h0, h1, h2, h3, h4, h5, h6, h7];
+      for (let i = 0; i < 8; i++) {
+        out[i * 4] = (st[i] >>> 24) & 0xff; out[i * 4 + 1] = (st[i] >>> 16) & 0xff;
+        out[i * 4 + 2] = (st[i] >>> 8) & 0xff; out[i * 4 + 3] = st[i] & 0xff;
+      }
+      return out;
+    }
     const MD5_K = [
       0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
       0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
@@ -685,10 +744,76 @@
       for (let i = 0; i < minLen; i++) dst[i] = d[i];
       return 0;
     };
+    // r334: streaming digestInit/Update/Final matching native C contract.
+    const DIGEST_SLOTS = 16;
+    const DIGEST_MAGIC = 0x4C554D44;
+    const DIGEST_SPEC = {
+      sha256: { size: 32, fn: sha256Bytes },
+      md5: { size: 16, fn: md5Bytes },
+      sha1: { size: 20, fn: sha1Bytes },
+    };
+    const pool = Array.from({ length: DIGEST_SLOTS }, () => ({ active: false, gen: 0, spec: null, chunks: null, total: 0 }));
+    let nextGen = 0;
+    function resolveHandle(h) {
+      if (!isUint32(h) || h.length !== 4 || h[0] !== DIGEST_MAGIC) return { err: -1 };
+      const idx = h[1], gen = h[2], state = h[3];
+      if (idx >= DIGEST_SLOTS || gen === 0) return { err: -1 };
+      if (state === 0) return { err: -6 };
+      if (state !== 1) return { err: -1 };
+      const slot = pool[idx];
+      if (!slot.active || slot.gen !== gen) return { err: -6 };
+      return { err: 0, slot };
+    }
+    function digestInit(alg) {
+      if (typeof alg !== 'string' || !Object.prototype.hasOwnProperty.call(DIGEST_SPEC, alg)) return -1;
+      const idx = pool.findIndex(s => !s.active);
+      if (idx < 0) return -5;
+      nextGen = (nextGen + 1) >>> 0;
+      if (nextGen === 0) nextGen = 1;
+      pool[idx] = { active: true, gen: nextGen, spec: DIGEST_SPEC[alg], chunks: [], total: 0 };
+      return new Uint32Array([DIGEST_MAGIC, idx, nextGen, 1]);
+    }
+    function digestUpdate(h, chunk) {
+      const r = resolveHandle(h);
+      if (r.err !== 0) return r.err;
+      if (!isTypedArray(chunk)) return -1;
+      if (chunk.byteLength > 0) {
+        const copy = new Uint8Array(chunk.byteLength);
+        copy.set(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+        r.slot.chunks.push(copy);
+        r.slot.total += copy.length;
+      }
+      return 0;
+    }
+    function digestFinal(h, out) {
+      const r = resolveHandle(h);
+      if (r.err !== 0) return r.err;
+      if (!isUint8(out)) return -1;
+      if (out.byteLength < r.slot.spec.size) return -2;
+      const merged = new Uint8Array(r.slot.total);
+      let off = 0;
+      for (let i = 0; i < r.slot.chunks.length; i++) {
+        merged.set(r.slot.chunks[i], off);
+        off += r.slot.chunks[i].length;
+      }
+      const d = r.slot.spec.fn(merged);
+      const dst = new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
+      const sz = r.slot.spec.size;
+      r.slot.active = false;
+      r.slot.spec = null;
+      r.slot.chunks = null;
+      r.slot.total = 0;
+      h[3] = 0;
+      for (let i = 0; i < sz; i++) dst[i] = d[i];
+      return 0;
+    }
     return {
       sha256: unsupported('sha256'),
       md5: digest(md5Bytes, 16),
       sha1: digest(sha1Bytes, 20),
+      digestInit,
+      digestUpdate,
+      digestFinal,
       hmacSha256: unsupported('hmacSha256'),
       crc32: unsupported('crc32'),
       aesCtr: unsupported('aesCtr'),
