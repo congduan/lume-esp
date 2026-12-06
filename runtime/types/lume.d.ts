@@ -575,6 +575,56 @@ declare namespace lume.ui.shell {
    * component: no Canvas, no bridge ATTR/OP and no prelude change. Board
    * touch feel and CO5300 contrast remain deferred to hardware bring-up. */
   function Tabs(props?: TabsProps): TabsInstance;
+  /** One collapsible section descriptor for shell.Accordion (r345). Keep
+   * titles printable ASCII (r64: non-ASCII glyphs render as tofu in firmware). */
+  interface AccordionItem {
+    /** Plain ASCII section heading shown in the 48px header row. */
+    title: string;
+    /** Lazy content factory invoked once on first expand and cached across
+     * subsequent collapse/expand cycles (a pre-built node id is also accepted). */
+    content: (() => lume.ui.Node) | lume.ui.Node;
+    /** Initial expanded state (default false). When allowMultiple is false,
+     * only the first item with open:true starts expanded. */
+    open?: boolean;
+    /** When true, renders the heading/chevron dimmed and ignores presses. */
+    disabled?: boolean;
+  }
+  /** Collapsible section container props (r345). */
+  interface AccordionProps {
+    parent?: lume.ui.Node;
+    /** Section descriptors (required; non-array throws TypeError; empty array
+     * renders an empty container without throwing). */
+    items: AccordionItem[];
+    /** true allows multiple sections open at once; false (default) enforces
+     * mutually exclusive expansion. */
+    allowMultiple?: boolean;
+    /** Called with the sorted ascending array of open section indices on every
+     * real state change (never fired during initial mount). */
+    onChange?: (openIndices: number[]) => void;
+    /** Container width in px (default safe screen width); height in px (omitted
+     * uses auto height; numeric height enables vertical scrolling). */
+    width?: number; height?: number;
+    x?: number; y?: number;
+    /** Theme colour token name or #RRGGBB hex string for heading text
+     * (default 'text'), expanded body fill (default 'surfaceAlt'), and
+     * chevron indicator (default 'accent'). */
+    titleColor?: string; bodyColor?: string; chevronColor?: string;
+    /** Expand/collapse height ease duration in ms (integer 0..2000, default
+     * 180; 0 switches instantaneously with no interval timer). */
+    animateMs?: number;
+    style?: lume.ui.Style;
+  }
+  /** Collapsible vertical section container (r345). Pure View/Text + signal +
+   * single shared 16ms ease-out cubic interval -- no Canvas, no bridge ATTR/OP
+   * and no firmware change. Each section reuses Card's surface/12px radius
+   * visual baseline with a 48px pressable header row and a two-state ASCII
+   * chevron ('>' collapsed / '\/' expanded). Content is lazily built on first
+   * expand and cached; collapsing hides the body without removeChild so child
+   * bindings survive re-opening. Multiple instances may coexist (no global
+   * singleton). Returns the root node for shell.dispose(node), which stops the
+   * animation timer, disposes built child shell nodes and removes the subtree.
+   * On-device touch feel and CO5300 contrast remain deferred to bring-up. */
+  function Accordion(props?: AccordionProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
