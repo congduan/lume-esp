@@ -12,17 +12,39 @@ board is required; CI and AI agents rely on its exit code and `--json` output.
 ```bash
 node tools/lume/lume.js check examples/counter
 node tools/lume/lume.js check examples/counter --json          # machine-readable
-node tools/lume/lume.js check my-app --no-emu                  # fast bundle-only check
+node tools/lume/lume.js check my-app --no-emu                  # fast host-only check (bundle + composition)
+node tools/lume/lume.js check my-app --composition             # fail on any repo-wide registration drift
+node tools/lume/lume.js check my-app --no-composition          # skip composition step
 node tools/lume/lume.js check my-app --alloc-gate              # fail if alloc profile samples are absent
 node tools/lume/lume.js check my-app --no-alloc-gate           # disable allocator steady-state gate
 node tools/lume/lume.js check my-app --timeout 180             # emu step limit (seconds, default 120)
+node tools/lume/lume.js composition [--json]                   # standalone repo-wide registration audit
 ```
 
 Steps, in order:
 
 1. **bundle** — esbuild via `tools/lume/bundle.js`; a syntax/size failure stops
    the run (fail fast). Reports bytes and elapsed ms.
-2. **eval** — `tools/emu/run.sh` produces `tft.png` + `serial.log` under
+2. **composition** -- app composition and registration integrity gate (`r346`,
+   `tools/lume/composition.js`). Cross-checks `examples/*/app.js`,
+   `tools/playground/build.mjs`, `website/playground/page.js`,
+   `website/examples.html`, the count guards (`tests/design_token_audit.js`,
+   `tests/ws_echo.js`), and `tests/lib/r166_guard.js` / `tests/r166_guard.js`
+   for orphan apps, ghost apps, build/page drift, live round/square count
+   mismatches, allowlist integrity, gallery card drift, and duplicates.
+   Because this is a pure file check with no firmware/emulator dependency, it
+   **still runs under `--no-emu` and `--visual`**. Three-state flag control:
+   - default (auto): checks repo example apps under `examples/` -- fails on
+     problems affecting the target app itself and prints unrelated repo issues
+     as warnings on stderr (apps outside `examples/` skip with
+     `app outside examples/`);
+   - `--composition`: strict repo-wide mode -- any problem across the repo
+     fails the check;
+   - `--no-composition`: skips the step (`skipped: '--no-composition'`).
+   In `--json` output, the step includes `problems: string[]` and `stats`.
+   Run `node tools/lume/lume.js composition [--json]` for the standalone
+   repo-wide audit (exit 0 when clean, 1 on any problem).
+3. **eval** -- `tools/emu/run.sh` produces `tft.png` + `serial.log` under
    `artifacts/check/<app>/`; pass requires two `lume-engine: app eval ok`
    markers (one home boot, one reloaded app) and no `JS exception` /
    `reload/launch eval failed` / `RELOAD ERR`. On failure the raw message, the
@@ -30,12 +52,12 @@ Steps, in order:
    nearest-neighbour spelling hint from `runtime/types/lume.d.ts` are reported
    (e.g. `did you mean lume.ai.chat? (available: setKey, chat)`). A timeout is
    a FAIL and includes the serial-log tail.
-3. **layout** — only when `tools/emu/layout_expectations.json` has an entry for
-   the app: `check_layout.py <tft.png> <spec> --app <name>` collects R1–R7.
+4. **layout** -- only when `tools/emu/layout_expectations.json` has an entry for
+   the app: `check_layout.py <tft.png> <spec> --app <name>` collects R1-R7.
    Skipped with a reason when there is no spec or `--no-emu` was used.
-4. **perf** — collects `lume-perf:` profile lines when present; otherwise
+5. **perf** -- collects `lume-perf:` profile lines when present; otherwise
    skipped as `profile disabled`. Never blocks.
-5. **alloc** -- steady-state QuickJS allocator growth gate (`r344`). Parses
+6. **alloc** -- steady-state QuickJS allocator growth gate (`r344`). Parses
    `alloc.net=<N> alloc.live=<M>` lines emitted after the last `app eval ok`
    marker, drops the first warmup sample, and asserts `net[last] - net[first] < 32768`
    (threshold and strict `<` comparison aligned with `tools/emu/check_alloc_leak.py`,

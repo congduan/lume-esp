@@ -3643,3 +3643,9 @@ old LittleFS contents are not automatically migrated.
 - 未实现「用返回矩形裁剪 back buffer 的 clear / draw 指令」：返回值在 `onDraw` 结束后才 emit，而绘制指令已先行入队；按上一帧并集裁剪会裁掉移动到新位置的像素，按本帧并集裁剪需要整帧 staging 缓冲（新增常驻内存）。在光栅已被裁剪的前提下，该改动无收益且有视觉回归风险。
 - app 仍应对自己发出的 draw call 与返回的脏矩形一致性负责：返回矩形之外的绘制不会发布到屏幕，也不会被契约追溯裁剪。`particles` 已用 1+PN（<250）个 draw call 且只清并集，不作为「JS 全画布重绘」的证据。
 - emu 不模拟真实 SPI 时序；本轮两次百帧窗口读数完全一致（8.37 fps / 119,468 μs tick 间隔），这不构成真机帧率改善，也未完成板级验收。
+
+## r346 - `lume check --composition` 组合/注册完整性闸门（纯工具链，零固件改动）
+
+- **4 个显式非 playground 示例 (`KNOWN_NON_PLAYGROUND_APPS`)**：实证 `examples/` 下有 102 个子目录，其中 `examples/games/` 无 `app.js`（仅为 `shared.js` 公共库），101 个含 `app.js`；playground 注册清单（`tools/playground/build.mjs` / `website/playground/page.js` / `website/examples.html`）为 97 个（39 round + 58 square）。其余 4 个（`launcher`、`net_check`、`nettest_open`、`typewriter_min`）已在 `docs/KNOWN-SIMPLIFICATIONS.md:2487-2488` 与 `docs/roadmap.md:3332,3350-3355` 实证记录为有意不入 playground 的设备端/模拟器测试应用。`tools/lume/composition.js` 显式列出这 4 个名称并在其中任一被注册进 `build.mjs` 时告警，除此之外任何 `examples/<name>/app.js` 缺席 `build.mjs` 均判为孤儿 app 失败。
+- **12 条 `tests/lib/r166_guard.js` 历史退役路径 (`KNOWN_RETIRED_R166_PATHS`)**：实证 `tests/lib/r166_guard.js` 的 `ALLOWED` 并非 `tests/*.js` harness 白名单（`tests/` 下 171 个 `.js` 文件中仅 `tests/ws_echo.js` 在内），而是相对基线 `3514c76` / `94f5d4e` 的 `firmware/`、`runtime/`、`tools/lume/` 变更路径白名单（共 123 项，与 `tests/r166_guard.js:30` 的 `ALLOWED.length` 强绑定）。其中 12 条历史条目在磁盘上已不存在（r296 迁入子模块 `lume-render-ext` 的 11 个旧 `lume-render` 文件 + 已归档至 `docs/archive/` 的 `docs/r243-report.md`）。`composition.js` 显式登记这 12 条历史退役路径，同时对其它任何不存在于磁盘的 `ALLOWED` 条目、任何 `ALLOWED` 重复项、`ALLOWED.length` 漂移、以及任何未登记进 `ALLOWED` 的 `firmware/`/`runtime/`/`tools/lume/` 变更路径一律判 FAIL。
+- **验证口径**：本轮仅涉及 `tools/lume/`、`tests/` 与文档，未修改任何固件、`runtime/`、`examples/` 或脚本生成器；未跑 esp32sim emu，也未进行任何真机验收。
