@@ -416,6 +416,147 @@ function runApp(script, options = {}) {
       ...(options.crypto || {}),
     };
   }
+  // r331: pure-JS RFC 4648 base64 matching the native C contract in
+  // firmware/components/lume-crypto/lume_crypto.c (and website/playground/runtime.js).
+  // Pure computation with no hardware dependency; pass options.base64 to override.
+  function base64Stub() {
+    const B64_ENC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const MAX_ENCODE_INPUT = 0x5FFFFFFD;
+    const MAX_DECODE_INPUT = 8 * 1024 * 1024;
+    const isTypedArray = v =>
+      ArrayBuffer.isView(v) && Object.prototype.toString.call(v) !== '[object DataView]';
+    const isUint8 = v => Object.prototype.toString.call(v) === '[object Uint8Array]';
+    const asBytes = v => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+    const overlaps = (a, b) =>
+      a.buffer === b.buffer &&
+      a.byteOffset < b.byteOffset + b.byteLength &&
+      b.byteOffset < a.byteOffset + a.byteLength;
+    const b64Val = (c, urlSafe) => {
+      if (c >= 65 && c <= 90) return c - 65;
+      if (c >= 97 && c <= 122) return c - 71;
+      if (c >= 48 && c <= 57) return c + 4;
+      if (c === 43) return 62;
+      if (c === 47) return 63;
+      if (urlSafe) {
+        if (c === 45) return 62;
+        if (c === 95) return 63;
+      }
+      return -1;
+    };
+    const decodeBytes = (srcLen, readByte, out, urlSafe) => {
+      if (srcLen > MAX_DECODE_INPUT) return -2;
+      const q = [0, 0, 0, 0];
+      let qlen = 0, pad = 0, o = 0, overflow = false;
+      for (let i = 0; i < srcLen; i++) {
+        const c = readByte(i);
+        if (c === 32 || c === 9 || c === 13 || c === 10) continue;
+        if (c === 61) {
+          if (pad === 0) {
+            if (qlen < 2) return -2;
+            pad = 1;
+          } else if (pad === 1 && qlen === 2) {
+            pad = 2;
+          } else {
+            return -2;
+          }
+          continue;
+        }
+        const v = b64Val(c, urlSafe);
+        if (v < 0) return -1;
+        if (pad > 0) return -2;
+        q[qlen++] = v;
+        if (qlen === 4) {
+          if (overflow || o + 3 > out.length) {
+            overflow = true;
+          } else {
+            out[o++] = ((q[0] << 2) | (q[1] >> 4)) & 255;
+            out[o++] = (((q[1] & 15) << 4) | (q[2] >> 2)) & 255;
+            out[o++] = (((q[2] & 3) << 6) | q[3]) & 255;
+          }
+          qlen = 0;
+        }
+      }
+      if (qlen === 1) return -2;
+      if (pad > 0 && qlen + pad !== 4) return -2;
+      if (qlen === 2) {
+        if (overflow || o + 1 > out.length) overflow = true;
+        else out[o++] = ((q[0] << 2) | (q[1] >> 4)) & 255;
+      } else if (qlen === 3) {
+        if (overflow || o + 2 > out.length) overflow = true;
+        else {
+          out[o++] = ((q[0] << 2) | (q[1] >> 4)) & 255;
+          out[o++] = (((q[1] & 15) << 4) | (q[2] >> 2)) & 255;
+        }
+      }
+      return overflow ? -3 : o;
+    };
+    return {
+      encodedLength(n) {
+        if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > MAX_ENCODE_INPUT) return -1;
+        return n === 0 ? 0 : Math.floor((n + 2) / 3) * 4;
+      },
+      encode(src, out) {
+        if (!isTypedArray(src) || !isUint8(out)) return -1;
+        const bytes = asBytes(src);
+        const len = bytes.length;
+        if (len === 0) return 0;
+        if (len > MAX_ENCODE_INPUT) return -2;
+        const needed = Math.floor((len + 2) / 3) * 4;
+        if (out.length < needed) return -3;
+        if (overlaps(bytes, out)) return -2;
+        let i = 0, o = 0;
+        while (i + 3 <= len) {
+          const v = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+          out[o++] = B64_ENC.charCodeAt((v >>> 18) & 63);
+          out[o++] = B64_ENC.charCodeAt((v >>> 12) & 63);
+          out[o++] = B64_ENC.charCodeAt((v >>> 6) & 63);
+          out[o++] = B64_ENC.charCodeAt(v & 63);
+          i += 3;
+        }
+        const rem = len - i;
+        if (rem === 1) {
+          const v = bytes[i] << 16;
+          out[o++] = B64_ENC.charCodeAt((v >>> 18) & 63);
+          out[o++] = B64_ENC.charCodeAt((v >>> 12) & 63);
+          out[o++] = 61;
+          out[o++] = 61;
+        } else if (rem === 2) {
+          const v = (bytes[i] << 16) | (bytes[i + 1] << 8);
+          out[o++] = B64_ENC.charCodeAt((v >>> 18) & 63);
+          out[o++] = B64_ENC.charCodeAt((v >>> 12) & 63);
+          out[o++] = B64_ENC.charCodeAt((v >>> 6) & 63);
+          out[o++] = 61;
+        }
+        return o;
+      },
+      decode(src, out, opts) {
+        let urlSafe = false;
+        if (opts !== undefined && opts !== null) {
+          if (typeof opts !== 'object' || Array.isArray(opts)) return -1;
+          let us;
+          try { us = opts.urlSafe; } catch (_) { return -1; }
+          if (us !== undefined) {
+            if (typeof us !== 'boolean') return -1;
+            urlSafe = us;
+          }
+        }
+        if (!isUint8(out)) return -1;
+        if (typeof src === 'string') {
+          return decodeBytes(src.length, i => {
+            const code = src.charCodeAt(i);
+            return code < 128 ? code : 255;
+          }, out, urlSafe);
+        }
+        if (!isTypedArray(src)) return -1;
+        const bytes = asBytes(src);
+        if (bytes.length > 0 && !(bytes.buffer === out.buffer && bytes.byteOffset === out.byteOffset) && overlaps(bytes, out)) {
+          return -2;
+        }
+        return decodeBytes(bytes.length, i => bytes[i], out, urlSafe);
+      },
+      ...(options.base64 || {}),
+    };
+  }
   // r92: no synchronous DEFLATE decoder is wired into the host prelude. Keep
   // the lume.compress shape and return -3 (unsupported); pass options.compress
   // to inject an implementation. The authoritative path is the native build.
@@ -434,6 +575,7 @@ function runApp(script, options = {}) {
     imgscale: imgscaleStub(),
     math: mathStub(options),
     crypto: cryptoStub(),
+    base64: base64Stub(),
     compress: compressStub(),
     // r96: no real OTA channel in the host runner; status() mirrors net.otaStatus.
     ota: {

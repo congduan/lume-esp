@@ -24,7 +24,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r296 adds the lume-render-ext submodule gitlink via r290_allow.js.
   // r299/r300 add six audited ON renderer and TE paths.
   // r329 adds tools/lume/fwimage.js (firmware image freshness guard, f9a5942b).
-  assert.equal(ALLOWED.length, 115);
+  // r331 adds lume-crypto lume_crypto.c and include/lume_crypto.h (lume.base64).
+  assert.equal(ALLOWED.length, 117);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 
