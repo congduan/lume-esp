@@ -101,9 +101,10 @@ function phaseName(p){return LU_NAMES[Math.floor(luWrap(p*360+22.5)/45)];}
 function terminatorLon(phase,rot){return luWrap(rot+90-phase*360);}
 /* 27.55455-day anomalistic cycle, anchored at the 2024 April perigee window. */
 function moonDistance(jd){return 381600-25100*Math.cos(2*LU_PI*(jd-2460407.5)/27.55455);}
-function luDecode(b64){var chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',lut={},out=new Uint8Array(65536),n=0,v=0,bits=0;for(var i=0;i<chars.length;i++)lut[chars[i]]=i;for(i=0;i<b64.length;i++){var q=lut[b64[i]];if(q===undefined)break;v=(v<<6)|q;bits+=6;if(bits>=8){bits-=8;out[n++]=(v>>bits)&255;}}return out;}
-var luTexBytes=luDecode(MOON_TEX.base64),luTex=new Uint16Array(256*128);
-for(var luI=0;luI<luTex.length;luI++)luTex[luI]=luTexBytes[luI*2]|luTexBytes[luI*2+1]<<8;
+function luDecodeJS(b64,out){var chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',lut={},n=0,v=0,bits=0;for(var i=0;i<chars.length;i++)lut[chars[i]]=i;for(i=0;i<b64.length;i++){var q=lut[b64[i]];if(q===undefined)break;v=(v<<6)|q;bits+=6;if(bits>=8){bits-=8;if(n<out.length)out[n++]=(v>>bits)&255;}}return n;}
+function luDecode(b64){var out=new Uint8Array(65536),n=-1;if(typeof lume!=='undefined'&&lume.base64&&typeof lume.base64.decode==='function')n=lume.base64.decode(b64,out);if(n<0)n=luDecodeJS(b64,out);return out.subarray(0,n);}
+var luTexBytes=luDecode(MOON_TEX.base64),luTexCount=Math.min(256*128,luTexBytes.length>>1),luTex=new Uint16Array(256*128);
+for(var luI=0;luI<luTexCount;luI++)luTex[luI]=luTexBytes[luI*2]|luTexBytes[luI*2+1]<<8;
 function luSample(lon,lat){
  var fx=luWrap(lon+180)*MOON_TEX.w/360,fy=luClamp((90-lat)*MOON_TEX.h/180,0,MOON_TEX.h-1.001);
  var x0=Math.floor(fx),y0=Math.floor(fy),x1=(x0+1)%MOON_TEX.w,y1=Math.min(y0+1,MOON_TEX.h-1),a=fx-x0,b=fy-y0;
