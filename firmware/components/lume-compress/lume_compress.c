@@ -1,9 +1,10 @@
-/* lume.compress - native DEFLATE decompression via vendored miniz tinfl (r92).
+/* lume.compress - native DEFLATE decompression and compression via vendored
+ * miniz 3.1.0 tinfl (r92) and tdefl (r335).
  *
- * Contract (mirrors lume.fft / lume.imgscale / lume.crypto):
+ * Contract (mirrors lume.fft / lume.imgscale / lume.crypto / lume.base64):
  *   - typed arrays are borrowed zero-copy via JS_GetTypedArrayBuffer; the
- *     ArrayBuffer value is held alive until decompression finishes, and no
- *     JS call happens while a backing-store pointer is in use;
+ *     ArrayBuffer value is held alive until the call finishes, and no JS call
+ *     happens while a backing-store pointer is in use;
  *   - subarray()/byteOffset views are honoured on src and out;
  *   - inflate(src, out, format?) writes the decompressed bytes into the
  *     caller-owned `out` view and returns the number of bytes written
@@ -11,12 +12,22 @@
  *       -1 bad argument type / bad format string,
  *       -2 malformed, truncated or checksum-mismatched input stream,
  *       -3 output buffer too small for the decompressed data.
+ *   - deflate(src, out, level?, format?) compresses src into the caller-owned
+ *     `out` view and returns the number of compressed bytes written (>= 0).
+ *     level is an integer 0..9 (default 6; 0 = stored raw blocks, 1 = fastest,
+ *     9 = best). format is "raw" (RFC 1951, default) or "zlib" (RFC 1950).
+ *     Errors are negative:
+ *       -1 bad argument type / level out of 0..9 or non-integer / bad format,
+ *       -2 internal compressor error (OOM or overlapping src/out views),
+ *       -3 output buffer too small for the compressed data.
  *
- * The inflate algorithm is the vendored public-domain miniz 3.1.0 tinfl
- * coroutine (`miniz_tinfl.c`, included below). We do not implement inflate
- * ourselves and add no build dependency. zlib mode uses tinfl's built-in
- * header validation (CMF/FLG, FDICT rejection) and Adler-32 verification, so
- * no separate adler32 primitive is exposed.
+ * Both algorithms are vendored public-domain miniz 3.1.0 single-file subsets
+ * (`miniz_tinfl.c` and `miniz_tdef.c`, included below) with no new ESP-IDF
+ * build dependency. zlib mode uses tinfl/tdefl's built-in header and Adler-32
+ * handling. Output is streamed directly into `out` with zero heap output
+ * allocation; `tdefl_compressor` (~167 KiB with TDEFL_LESS_MEMORY=1) is
+ * allocated transiently via js_malloc/js_free (PSRAM on ESP32-S3) to stay
+ * within the 24 KiB engine task stack without consuming internal DIRAM BSS.
  */
 
 #include <stdint.h>
@@ -24,8 +35,13 @@
 #include <string.h>
 #include "quickjs.h"
 
-/* Single-file vendored inflate (types, flags, struct + verbatim coroutine). */
+/* Single-file vendored inflate and deflate (types, structs + verbatim cores).
+ * Isolate tinfl_decompress from ESP32-S3 mask ROM (esp32s3.rom.ld:83), whose
+ * miniz 1.x tinfl_decompressor struct (10,988 B) is 2.6 KiB larger than
+ * vendored miniz 3.1.0's struct (8,384 B) and otherwise smashes the stack. */
+#define tinfl_decompress lume_tinfl_decompress
 #include "miniz_tinfl.c"
+#include "miniz_tdef.c"
 
 #define LUME_COMPRESS_ERR_TYPE (-1)
 #define LUME_COMPRESS_ERR_DATA (-2)
@@ -133,10 +149,140 @@ done:
     return JS_NewInt32(ctx, err);
 }
 
+/* Fixed-capacity output sink backed directly by the caller's Uint8Array view. */
+typedef struct {
+    uint8_t *data;
+    size_t cap;
+    size_t written;
+    int overflow;
+} deflate_sink_t;
+
+static mz_bool deflate_put_buf(const void *buf, int len, void *user)
+{
+    deflate_sink_t *sink = (deflate_sink_t *)user;
+    if (len < 0) return MZ_FALSE;
+    size_t n = (size_t)len;
+    if (n > sink->cap - sink->written) {
+        sink->overflow = 1;
+        return MZ_FALSE;
+    }
+    if (n > 0) {
+        memcpy(sink->data + sink->written, buf, n);
+        sink->written += n;
+    }
+    return MZ_TRUE;
+}
+
+/* deflate(src, out, level?, format?): compress src into out.
+ * level is integer 0..9 (default 6). format is "raw" (default) or "zlib".
+ * Returns compressed bytes written (>= 0) or a negative error code.
+ * Never throws a JS exception. */
+static JSValue compress_deflate(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    bytes_view_t src, out;
+    int err = 0;
+    int level = 6;
+    int window_bits = -15;
+    tdefl_compressor *comp = NULL;
+
+    if (argc < 2) return JS_NewInt32(ctx, LUME_COMPRESS_ERR_TYPE);
+    if (bytes_view(ctx, argv[0], &src)) return JS_NewInt32(ctx, LUME_COMPRESS_ERR_TYPE);
+    err = uint8_view(ctx, argv[1], &out);
+    if (err) {
+        JS_FreeValue(ctx, src.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+
+    if (argc >= 3 && !JS_IsUndefined(argv[2]) && !JS_IsNull(argv[2])) {
+        double lv = 0.0;
+        if (!JS_IsNumber(argv[2]) || JS_ToFloat64(ctx, &lv, argv[2]) < 0 ||
+            !(lv >= 0.0 && lv <= 9.0) || (double)(int)lv != lv) {
+            err = LUME_COMPRESS_ERR_TYPE;
+            goto done;
+        }
+        level = (int)lv;
+    }
+
+    if (argc >= 4 && !JS_IsUndefined(argv[3]) && !JS_IsNull(argv[3])) {
+        if (!JS_IsString(argv[3])) {
+            err = LUME_COMPRESS_ERR_TYPE;
+            goto done;
+        }
+        const char *format = JS_ToCString(ctx, argv[3]);
+        if (!format) {
+            err = LUME_COMPRESS_ERR_TYPE;
+            goto done;
+        }
+        if (!strcmp(format, "zlib"))
+            window_bits = 15;
+        else if (strcmp(format, "raw")) {
+            JS_FreeCString(ctx, format);
+            err = LUME_COMPRESS_ERR_TYPE;
+            goto done;
+        }
+        JS_FreeCString(ctx, format);
+    }
+
+    /* Reject overlapping src/out byte ranges; disjoint subarrays are allowed. */
+    if (src.length > 0 && out.length > 0 &&
+        src.data < out.data + out.length &&
+        out.data < src.data + src.length) {
+        err = LUME_COMPRESS_ERR_DATA;
+        goto done;
+    }
+
+    comp = (tdefl_compressor *)js_malloc(ctx, sizeof(tdefl_compressor));
+    if (!comp) {
+        err = LUME_COMPRESS_ERR_DATA;
+        goto done;
+    }
+
+    {
+        deflate_sink_t sink;
+        sink.data = out.data;
+        sink.cap = out.length;
+        sink.written = 0;
+        sink.overflow = 0;
+
+        mz_uint flags = tdefl_create_comp_flags_from_zip_params(
+            level, window_bits, MZ_DEFAULT_STRATEGY);
+        if (tdefl_init(comp, deflate_put_buf, &sink, (int)flags) != TDEFL_STATUS_OKAY) {
+            err = LUME_COMPRESS_ERR_DATA;
+            goto done;
+        }
+
+        const uint8_t empty_src = 0;
+        const uint8_t *src_ptr = src.length ? src.data : &empty_src;
+        tdefl_status status = tdefl_compress_buffer(comp, src_ptr, src.length, TDEFL_FINISH);
+        if (status != TDEFL_STATUS_DONE) {
+            err = sink.overflow ? LUME_COMPRESS_ERR_LEN : LUME_COMPRESS_ERR_DATA;
+            goto done;
+        }
+        if (sink.written > (size_t)INT32_MAX) {
+            err = LUME_COMPRESS_ERR_DATA;
+            goto done;
+        }
+
+        js_free(ctx, comp);
+        JS_FreeValue(ctx, out.buffer);
+        JS_FreeValue(ctx, src.buffer);
+        return JS_NewInt32(ctx, (int32_t)sink.written);
+    }
+
+done:
+    if (comp) js_free(ctx, comp);
+    JS_FreeValue(ctx, out.buffer);
+    JS_FreeValue(ctx, src.buffer);
+    return JS_NewInt32(ctx, err);
+}
+
 void lume_compress_register(JSContext *ctx, JSValue lume)
 {
     JSValue compress = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, compress, "inflate",
                       JS_NewCFunction(ctx, compress_inflate, "inflate", 3));
+    JS_SetPropertyStr(ctx, compress, "deflate",
+                      JS_NewCFunction(ctx, compress_deflate, "deflate", 4));
     JS_SetPropertyStr(ctx, lume, "compress", compress);
 }
