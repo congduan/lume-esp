@@ -4253,3 +4253,11 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
 - **示例与目录**：新增第 90 个示例 `examples/actionsheet_demo/app.js`（r230 圆/方自适应 shim、`shell.Card` 长按传入绝对屏幕坐标 `{ x: e.x, y: e.y }`、`OPEN`/`PIN`/`RENAME` Toast 回执、`DELETE` 二次 `shell.Dialog` 确认），同步注册 playground / gallery 与目录计数守卫（89 -> 90，39 round + 51 square）。
 - **验证**：`node tests/r337_actionsheet.js` 12/12 PASS；全量 `tests/*.js` 164/164 PASS（0 FAIL，含 `design_token_audit` 90 apps 0 violations）；`npm test --prefix tools/lume` 90/90 PASS；`lume check examples/actionsheet_demo --no-emu` 与 `counter --no-emu` 均 PASS；`playground/build.mjs` 两轮幂等；`git diff -- firmware/` 为空；手工代码行非 ASCII 为 0。
 - **未做真机验收**：本轮未跑 emu 亦未上板，长按手感、面板显示对比度与真机性能留待板级 bring-up。报告：`docs/r337-report.md`。
+
+### r338 result - `lume.ui.shell.TextField` (runtime + app + harness + docs, zero firmware changes)
+
+- **Component**: added controlled `shell.TextField(props)` in `runtime/shell.js`. The app owns the text via `value`; each input calls `onChange(next)` with no internal state copy. `shell.Keyboard` is the only character source, reused as a modal mask + keyboard overlay with singleton focus, mask-tap dismissal, PAUS teardown and an idempotent dispose chain that also removes the keyboard root.
+- **Types and docs**: added `TextFieldProps` / `TextField` JSDoc declarations in `runtime/types/lume.d.ts`; regenerated `website/api.html` (200 entries) and verified `gen_api_docs.py --check` plus `check_website.py`.
+- **Example and catalog**: added the 91st example `examples/text_field_demo/app.js` (r230 adaptive shim, name + read-only fields, clear button, char counter, profile guard) and registered it across playground/gallery with count guards updated 90 -> 91 (39 round + 52 square).
+- **Verification**: `node tests/r338_textfield.js` 9/9 PASS; all `tests/*.js` 165/165 PASS (0 FAIL); `npm test --prefix tools/lume` 90/90 PASS; both `lume check ... --no-emu` runs PASS; playground build idempotent; `git diff --stat -- firmware/` empty; zero new non-ASCII lines in manual code.
+- **No on-device acceptance**: no emulator or board run; caret legibility, keyboard placement and touch feel remain deferred to physical board bring-up. Report: `docs/r338-report.md`.
