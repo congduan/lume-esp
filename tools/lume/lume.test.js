@@ -636,12 +636,13 @@ test('check: success path aggregates bundle/eval/layout/perf', async () => {
     runLayout: async () => ({ ok: true, rules: RULES_PASS, failed: [], error: null }),
   });
   assert.equal(result.ok, true);
-  assert.deepEqual(result.steps.map(s => s.step), ['bundle', 'eval', 'layout', 'perf']);
+  assert.deepEqual(result.steps.map(s => s.step), ['bundle', 'eval', 'layout', 'perf', 'alloc']);
   assert.equal(result.steps[0].bytes, 2160);
   assert.equal(result.steps[1].ok, true);
   assert.equal(result.steps[1].evalOkCount, 2);
   assert.equal(result.steps[2].rules.R7, 'PASS');
   assert.equal(result.steps[3].skipped, 'profile disabled');
+  assert.equal(result.steps[4].skipped, 'profile disabled or insufficient samples');
   assert.equal(result.screenshot, 'artifacts/check/counter/tft.png');
   assert.match(render(result), /RESULT: PASS/);
 });
@@ -713,7 +714,7 @@ test('check: --no-emu skips emu/layout/perf but keeps the bundle check', async (
     runLayout: async () => { throw new Error('must not run'); },
   });
   assert.equal(result.ok, true);
-  assert.equal(result.steps.filter(s => 'skipped' in s).length, 3);
+  assert.equal(result.steps.filter(s => 'skipped' in s).length, 4);
 });
 
 test('check: visual mode aggregates browser result and skips emulator', async () => {
@@ -741,7 +742,7 @@ test('check: CLI --json is valid JSON and exit codes are 0 (pass) / 1 (fail)', a
   const parsed = JSON.parse(ok.stdout);          // throws if not valid JSON
   assert.equal(parsed.ok, true);
   assert.equal(parsed.app, 'examples/counter');
-  assert.ok(Array.isArray(parsed.steps) && parsed.steps.length === 4);
+  assert.ok(Array.isArray(parsed.steps) && parsed.steps.length === 5);
 
   const parent = await mkdtemp(join(tmpdir(), 'lume-check-empty-'));
   try {
