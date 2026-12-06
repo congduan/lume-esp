@@ -635,6 +635,22 @@ declare namespace lume.anim {
     | 'ease-in-expo' | 'ease-out-expo' | 'ease-in-out-expo'
     | 'ease-in-bounce' | 'ease-out-bounce' | 'ease-in-out-bounce'
     | 'ease-in-elastic' | 'ease-out-elastic' | 'ease-in-out-elastic';
+  /** Custom JS easing curve mapping raw progress `t` in 0..1 to eased progress.
+   * Always runs on the shared 16 ms JS-paced soft scheduler (no new timer):
+   * `to()` requires explicit `from` and integer endpoints. `style.transition`
+   * accepts only `NativeEasing` and rejects function easings. */
+  type EasingFn = (t: number) => number;
+  /** CSS `cubic-bezier(x1, y1, x2, y2)` easing factory with P0=(0,0) and P3=(1,1).
+   * Returns a pure zero-allocation `EasingFn` (Newton-Raphson + bisection fallback,
+   * 1e-6 x-tolerance) usable as `easing` in `to()`, `keyframes()`, `sequence()`
+   * and `stagger()`. `x1` and `x2` must be finite numbers in 0..1; `y1` and `y2`
+   * may be any finite number (overshoot allowed; opacity/width/height clamping is
+   * enforced by the soft tick). Non-finite values or out-of-range `x1`/`x2` throw.
+   * For evaluation, `t <= 0` or non-finite `t` returns 0 and `t >= 1` returns 1.
+   * Follows JS-paced semantics: `to()` requires explicit `from` and integer
+   * endpoints, shares the single 16 ms soft interval (no new timer), and
+   * `style.transition` does not accept function easings. */
+  function easingCubicBezier(x1: number, y1: number, x2: number, y2: number): EasingFn;
   /** `bg` uses a 24-bit `0xRRGGBB` integer; x/y/width/height/translate* use pixels; opacity uses 0..1. */
   type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg' | 'translateX' | 'translateY';
   /** Starts a node/attribute animation and returns its completion token.
@@ -649,7 +665,7 @@ declare namespace lume.anim {
    * intermediate SET_ATTR values may be interpolated again by the renderer. */
   function to(node: lume.ui.Node, options: {
     attr: Attr; from?: number; to: number; durationMs: number;
-    easing?: Easing; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
+    easing?: Easing | EasingFn; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
     onComplete?: () => void;
   }): number;
   /** Immediately cancels one node/attribute animation; its onComplete will not run. */
@@ -677,13 +693,13 @@ declare namespace lume.anim {
    * `to()` (tracked until completion or cancellation); a later animation on the
    * same node/attr replaces this one and suppresses its completion. */
   function keyframes(node: lume.ui.Node, attr: Attr, frames: Keyframe[], options: {
-    durationMs: number; easing?: Easing; from?: number; delayMs?: number;
+    durationMs: number; easing?: Easing | EasingFn; from?: number; delayMs?: number;
     repeat?: number; direction?: 'normal' | 'alternate'; onComplete?: () => void;
   }): { cancel(): void; token: number };
   /** One step of a `sequence()`; same as `to()` options without `onComplete`. */
   interface Step {
     node: lume.ui.Node; attr: Attr; from?: number; to: number; durationMs: number;
-    easing?: Easing; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
+    easing?: Easing | EasingFn; delayMs?: number; repeat?: number; direction?: 'normal' | 'alternate';
   }
   /** Runs steps in order; each starts when the previous one completes.
    * `onComplete` runs once after the last step; the returned `cancel()` stops the
