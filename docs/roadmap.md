@@ -4245,3 +4245,11 @@ size、host harness、全量回归、门禁原始输出）。基线取 fire 时 
   重生成（82 apps）。引擎其后撞 429 限流（20:03:35 重置）未收口，主控收口轮独立复测
   （146 个 harness 0 FAIL、`npm test` 90 pass）后合入 `ba6eb4c0`。未做真机验收。
   报告：`docs/r317c-report.md`。
+
+### r337 result — `lume.ui.shell.ActionSheet`（纯 runtime + app + harness + docs，零固件改动）
+
+- **组件实现**：在 `runtime/shell.js` 新增 `lume.ui.shell.ActionSheet(props)` 并导出至 `lume.ui.shell`。复用 `Dialog`/`Toast` 同款顶层 mask+card overlay 模型（模块级单例、再开先关旧面板、返回幂等 `close()`、`onClose` 单次回调、`onSelect` 先关后调、并入既有 `lume.app.onPause` PAUS 清场）。支持 `anchor: 'auto' | 'bottom' | 'center' | { x, y }` 安全区夹紧放置、圆屏 `auto -> center`（按 `__lumeScreen.shape` 或 466x466 口径复用 `safeInsets('round')` + 8px 边距）、以及 `>4` 项固定高度垂直滚动视图。
+- **类型与文档**：`runtime/types/lume.d.ts` 补齐 `ActionSheetItem` / `ActionSheetProps` / `ActionSheet` 声明与 JSDoc，`website/api.html` 重生成至 199 条目并过 `gen_api_docs.py --check` 与 `check_website.py`。
+- **示例与目录**：新增第 90 个示例 `examples/actionsheet_demo/app.js`（r230 圆/方自适应 shim、`shell.Card` 长按传入绝对屏幕坐标 `{ x: e.x, y: e.y }`、`OPEN`/`PIN`/`RENAME` Toast 回执、`DELETE` 二次 `shell.Dialog` 确认），同步注册 playground / gallery 与目录计数守卫（89 -> 90，39 round + 51 square）。
+- **验证**：`node tests/r337_actionsheet.js` 12/12 PASS；全量 `tests/*.js` 164/164 PASS（0 FAIL，含 `design_token_audit` 90 apps 0 violations）；`npm test --prefix tools/lume` 90/90 PASS；`lume check examples/actionsheet_demo --no-emu` 与 `counter --no-emu` 均 PASS；`playground/build.mjs` 两轮幂等；`git diff -- firmware/` 为空；手工代码行非 ASCII 为 0。
+- **未做真机验收**：本轮未跑 emu 亦未上板，长按手感、面板显示对比度与真机性能留待板级 bring-up。报告：`docs/r337-report.md`。
