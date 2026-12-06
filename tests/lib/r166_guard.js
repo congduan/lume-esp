@@ -154,8 +154,7 @@ const ALLOWED = [
   // r329: firmware image freshness guard (pure tools/lume CLI, commit f9a5942b).
   'tools/lume/fwimage.js',
   // r331: native lume.base64 encode/decode primitive in lume-crypto.
-  'firmware/components/lume-crypto/lume_crypto.c',
-  'firmware/components/lume-crypto/include/lume_crypto.h',
+  ...require('./r331_allow'),
 ];
 
 function gitChanged(base, paths) {

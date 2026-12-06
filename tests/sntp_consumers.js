@@ -45,6 +45,7 @@ const R129_ALLOWLIST = [
   'firmware/components/lume-engine/include/lume_engine.h',
   ...require('./lib/r309_allow.js'),
   ...require('./lib/r313_allow.js'),
+  ...require('./lib/r331_allow.js'),
 // r254: MP3 APIC cover parsing + binding.
   'firmware/components/mp3_decoder/id3v2.c',
   'firmware/components/mp3_decoder/include/id3v2.h',

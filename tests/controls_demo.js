@@ -66,6 +66,7 @@ const R173_FIRMWARE = [
   // r309: complete firmware OTA is outside this app's shell contract.
   ...require('./lib/r309_allow'),
   ...require('./lib/r313_allow'),
+  ...require('./lib/r331_allow'),
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main
 
 const app = read('examples/controls_demo/app.js');
