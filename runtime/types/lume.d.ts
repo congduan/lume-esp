@@ -1783,17 +1783,33 @@ declare namespace lume.imgscale {
   function scale(src: Uint16Array, sw: number, sh: number, dst: Uint16Array, dw: number, dh: number, mode?: 'nearest' | 'bilinear'): number;
 }
 
-/** Native crypto primitives backed by ESP-IDF mbedTLS (r91). Inputs are
- * borrowed zero-copy typed arrays (subarray byteOffsets are honoured) and no
- * JS callback runs while a backing-store pointer is in use. All outputs are
- * written into a caller-owned Uint8Array. Return codes: 0 success, -1 bad
- * argument type, -2 invalid key/iv/output length, -3 internal failure.
- * Browser playground / host prelude stubs return -3 (unsupported). */
+/** Native crypto primitives backed by ESP-IDF mbedTLS (r91; md5/sha1 r332).
+ * Inputs are borrowed zero-copy typed arrays (subarray byteOffsets are
+ * honoured) and no JS callback runs while a backing-store pointer is in use.
+ * All outputs are written into a caller-owned Uint8Array. Return codes:
+ * 0 success, -1 bad argument type, -2 invalid key/iv/output length,
+ * -3 internal failure, -4 algorithm disabled at compile time.
+ * Browser playground / host prelude stubs return -3 (unsupported) for
+ * sha256/hmacSha256/crc32/aesCtr and provide contract-equivalent md5/sha1. */
 declare namespace lume.crypto {
   /** SHA-256 digest of data into out (a Uint8Array with >= 32 bytes; its
    * byteOffset is honoured). Returns 0, -1 for a non-typed-array/non-Uint8Array
    * argument, or -2 if out is shorter than 32 bytes. */
   function sha256(data: ArrayBufferView, out: Uint8Array): number;
+  /** MD5 digest of data (borrowed zero-copy typed array; subarray byteOffset
+   * honoured) into caller-owned out (a Uint8Array with >= 16 bytes; its
+   * byteOffset is honoured). Avoid hashing large payloads on the UI tick.
+   * Returns 0 on success, -1 for a non-typed-array/non-Uint8Array argument,
+   * -2 if out is shorter than 16 bytes, -3 on internal mbedTLS failure, or
+   * -4 if MBEDTLS_MD5_C is disabled in this firmware build. */
+  function md5(data: ArrayBufferView, out: Uint8Array): number;
+  /** SHA-1 digest of data (borrowed zero-copy typed array; subarray byteOffset
+   * honoured) into caller-owned out (a Uint8Array with >= 20 bytes; its
+   * byteOffset is honoured). Avoid hashing large payloads on the UI tick.
+   * Returns 0 on success, -1 for a non-typed-array/non-Uint8Array argument,
+   * -2 if out is shorter than 20 bytes, -3 on internal mbedTLS failure, or
+   * -4 if MBEDTLS_SHA1_C is disabled in this firmware build. */
+  function sha1(data: ArrayBufferView, out: Uint8Array): number;
   /** HMAC-SHA256 of data under key into out (>= 32 bytes). Returns 0, -1 for a
    * bad argument type, or -2 if out is shorter than 32 bytes. */
   function hmacSha256(key: ArrayBufferView, data: ArrayBufferView, out: Uint8Array): number;

@@ -564,15 +564,131 @@
     };
   }
   // r91: mbedTLS does not exist in the browser. Keep the lume.crypto shape
-  // and return -3 (internal/unsupported) instead of faking cryptographic
-  // results; pass options.crypto to inject a host implementation.
+  // and return -3 (internal/unsupported) for sha256/hmacSha256/crc32/aesCtr;
+  // r332 adds pure-JS md5/sha1 matching the native C contract.
+  // Pass options.crypto to inject or override any member.
   function cryptoStub() {
     const unsupported = name => () => {
       options.onWarn?.(`lume.crypto.${name} unsupported in browser (no mbedTLS); returning -3`);
       return -3;
     };
+    const isTypedArray = v =>
+      ArrayBuffer.isView(v) && Object.prototype.toString.call(v) !== '[object DataView]';
+    const isUint8 = v => Object.prototype.toString.call(v) === '[object Uint8Array]';
+    const MD5_K = [
+      0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+      0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+      0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+      0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+      0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+      0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+      0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+      0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
+    const MD5_S = [
+      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+      5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20,
+      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+    function md5Bytes(src) {
+      const len = src.length;
+      const padLen = ((len + 8) >> 6) * 64 + 64;
+      const buf = new Uint8Array(padLen);
+      buf.set(src);
+      buf[len] = 0x80;
+      const lo = (len << 3) >>> 0;
+      const hi = Math.floor(len / 0x20000000) >>> 0;
+      buf[padLen - 8] = lo & 0xff; buf[padLen - 7] = (lo >>> 8) & 0xff;
+      buf[padLen - 6] = (lo >>> 16) & 0xff; buf[padLen - 5] = (lo >>> 24) & 0xff;
+      buf[padLen - 4] = hi & 0xff; buf[padLen - 3] = (hi >>> 8) & 0xff;
+      buf[padLen - 2] = (hi >>> 16) & 0xff; buf[padLen - 1] = (hi >>> 24) & 0xff;
+      let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+      const m = new Uint32Array(16);
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = off + i * 4;
+          m[i] = (buf[j] | (buf[j + 1] << 8) | (buf[j + 2] << 16) | (buf[j + 3] << 24)) >>> 0;
+        }
+        let a = a0, b = b0, c = c0, d = d0;
+        for (let i = 0; i < 64; i++) {
+          let f, g;
+          if (i < 16) { f = (b & c) | (~b & d); g = i; }
+          else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) & 15; }
+          else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) & 15; }
+          else { f = c ^ (b | ~d); g = (7 * i) & 15; }
+          const t = (a + f + MD5_K[i] + m[g]) >>> 0;
+          const s = MD5_S[i];
+          a = d; d = c; c = b;
+          b = (b + (((t << s) | (t >>> (32 - s))) >>> 0)) >>> 0;
+        }
+        a0 = (a0 + a) >>> 0; b0 = (b0 + b) >>> 0; c0 = (c0 + c) >>> 0; d0 = (d0 + d) >>> 0;
+      }
+      const out = new Uint8Array(16);
+      const st = [a0, b0, c0, d0];
+      for (let i = 0; i < 4; i++) {
+        out[i * 4] = st[i] & 0xff; out[i * 4 + 1] = (st[i] >>> 8) & 0xff;
+        out[i * 4 + 2] = (st[i] >>> 16) & 0xff; out[i * 4 + 3] = (st[i] >>> 24) & 0xff;
+      }
+      return out;
+    }
+    function sha1Bytes(src) {
+      const len = src.length;
+      const padLen = ((len + 8) >> 6) * 64 + 64;
+      const buf = new Uint8Array(padLen);
+      buf.set(src);
+      buf[len] = 0x80;
+      const lo = (len << 3) >>> 0;
+      const hi = Math.floor(len / 0x20000000) >>> 0;
+      buf[padLen - 8] = (hi >>> 24) & 0xff; buf[padLen - 7] = (hi >>> 16) & 0xff;
+      buf[padLen - 6] = (hi >>> 8) & 0xff; buf[padLen - 5] = hi & 0xff;
+      buf[padLen - 4] = (lo >>> 24) & 0xff; buf[padLen - 3] = (lo >>> 16) & 0xff;
+      buf[padLen - 2] = (lo >>> 8) & 0xff; buf[padLen - 1] = lo & 0xff;
+      let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+      const w = new Uint32Array(80);
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = off + i * 4;
+          w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) >>> 0;
+        }
+        for (let i = 16; i < 80; i++) {
+          const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+          w[i] = ((v << 1) | (v >>> 31)) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (let i = 0; i < 80; i++) {
+          let f, k;
+          if (i < 20) { f = (b & c) | (~b & d); k = 0x5a827999; }
+          else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+          else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+          else { f = b ^ c ^ d; k = 0xca62c1d6; }
+          const t = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + w[i]) >>> 0;
+          e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = t;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+        h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+      }
+      const out = new Uint8Array(20);
+      const st = [h0, h1, h2, h3, h4];
+      for (let i = 0; i < 5; i++) {
+        out[i * 4] = (st[i] >>> 24) & 0xff; out[i * 4 + 1] = (st[i] >>> 16) & 0xff;
+        out[i * 4 + 2] = (st[i] >>> 8) & 0xff; out[i * 4 + 3] = st[i] & 0xff;
+      }
+      return out;
+    }
+    const digest = (fn, minLen) => (data, out) => {
+      if (!isTypedArray(data) || !isUint8(out)) return -1;
+      if (out.byteLength < minLen) return -2;
+      const src = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      const dst = new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
+      const d = fn(src);
+      for (let i = 0; i < minLen; i++) dst[i] = d[i];
+      return 0;
+    };
     return {
       sha256: unsupported('sha256'),
+      md5: digest(md5Bytes, 16),
+      sha1: digest(sha1Bytes, 20),
       hmacSha256: unsupported('hmacSha256'),
       crc32: unsupported('crc32'),
       aesCtr: unsupported('aesCtr'),

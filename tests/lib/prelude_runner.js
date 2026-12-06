@@ -401,15 +401,30 @@ function runApp(script, options = {}) {
   let currentApp = options.currentApp || '';
   let bootPin = options.bootPin || '';
   // r91: mbedTLS does not exist in the host prelude. Keep the lume.crypto
-  // shape and return -3 (internal/unsupported) instead of faking
-  // cryptographic results; pass options.crypto to inject an implementation.
+  // shape and return -3 (internal/unsupported) for sha256/hmacSha256/crc32/
+  // aesCtr; r332 adds contract-equivalent md5/sha1 backed by node:crypto.
+  // Pass options.crypto to inject or override any member.
   function cryptoStub() {
     const unsupported = name => () => {
       options.onWarn?.(`lume.crypto.${name} unsupported in host (no mbedTLS); returning -3`);
       return -3;
     };
+    const isTypedArray = v =>
+      ArrayBuffer.isView(v) && Object.prototype.toString.call(v) !== '[object DataView]';
+    const isUint8 = v => Object.prototype.toString.call(v) === '[object Uint8Array]';
+    const digest = (alg, minLen) => (data, out) => {
+      if (!isTypedArray(data) || !isUint8(out)) return -1;
+      if (out.byteLength < minLen) return -2;
+      const src = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      const dst = new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
+      const d = createHash(alg).update(src).digest();
+      for (let i = 0; i < minLen; i++) dst[i] = d[i];
+      return 0;
+    };
     return {
       sha256: unsupported('sha256'),
+      md5: digest('md5', 16),
+      sha1: digest('sha1', 20),
       hmacSha256: unsupported('hmacSha256'),
       crc32: unsupported('crc32'),
       aesCtr: unsupported('aesCtr'),
