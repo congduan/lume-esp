@@ -3409,6 +3409,176 @@ static JSValue js_perf_alloc_stats(JSContext *ctx, JSValueConst this_val,
                       JS_NewInt64(ctx, (int64_t)live));
     return obj;
 }
+
+/* r327: profile-only per-tick frame-budget observer (`lume.perf.onFrame`).
+ * Engine-task-owned state (sole thread, no locks in hot path). Reuses a single
+ * null-prototype sample object and pre-interned property atoms created at
+ * registration so per-tick dispatch allocates zero JS objects and emits zero
+ * serial logs. */
+#define LUME_PERF_FRAME_CB_BUDGET_US 200000LL
+
+static JSContext *s_frame_ctx;
+static JSValue    s_frame_cb = JS_UNDEFINED;
+static JSValue    s_frame_sample = JS_UNDEFINED;
+static JSAtom     s_frame_atom_tick = JS_ATOM_NULL;
+static JSAtom     s_frame_atom_cost_us = JS_ATOM_NULL;
+static JSAtom     s_frame_atom_late_us = JS_ATOM_NULL;
+static JSAtom     s_frame_atom_heap_free = JS_ATOM_NULL;
+static JSAtom     s_frame_atom_heap_largest = JS_ATOM_NULL;
+static JSAtom     s_frame_atom_live = JS_ATOM_NULL;
+static uint32_t   s_frame_tick;
+static int64_t    s_frame_due_us;
+static bool       s_frame_skip_next;
+
+static void perf_frame_set_prop(JSContext *ctx, JSValue obj, JSAtom atom, JSValue val)
+{
+    if (JS_SetProperty(ctx, obj, atom, val) < 0) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+    }
+}
+
+static void perf_frame_free_sample(JSContext *ctx)
+{
+    if (!JS_IsUndefined(s_frame_sample)) {
+        JS_FreeValue(ctx, s_frame_sample);
+        s_frame_sample = JS_UNDEFINED;
+    }
+    if (s_frame_atom_tick != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_tick); s_frame_atom_tick = JS_ATOM_NULL; }
+    if (s_frame_atom_cost_us != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_cost_us); s_frame_atom_cost_us = JS_ATOM_NULL; }
+    if (s_frame_atom_late_us != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_late_us); s_frame_atom_late_us = JS_ATOM_NULL; }
+    if (s_frame_atom_heap_free != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_heap_free); s_frame_atom_heap_free = JS_ATOM_NULL; }
+    if (s_frame_atom_heap_largest != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_heap_largest); s_frame_atom_heap_largest = JS_ATOM_NULL; }
+    if (s_frame_atom_live != JS_ATOM_NULL) { JS_FreeAtom(ctx, s_frame_atom_live); s_frame_atom_live = JS_ATOM_NULL; }
+}
+
+static void perf_frame_release(JSContext *ctx)
+{
+    if (!JS_IsUndefined(s_frame_cb)) {
+        JS_FreeValue(ctx, s_frame_cb);
+        s_frame_cb = JS_UNDEFINED;
+    }
+    perf_frame_free_sample(ctx);
+    s_frame_ctx = NULL;
+    s_frame_tick = 0;
+    s_frame_due_us = 0;
+    s_frame_skip_next = false;
+}
+
+static bool perf_frame_ensure_sample(JSContext *ctx)
+{
+    if (!JS_IsUndefined(s_frame_sample)) return true;
+    JSValue obj = JS_NewObjectProto(ctx, JS_NULL);
+    if (JS_IsException(obj)) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+        return false;
+    }
+    s_frame_atom_tick = JS_NewAtom(ctx, "tick");
+    s_frame_atom_cost_us = JS_NewAtom(ctx, "costUs");
+    s_frame_atom_late_us = JS_NewAtom(ctx, "lateUs");
+    s_frame_atom_heap_free = JS_NewAtom(ctx, "heapFree");
+    s_frame_atom_heap_largest = JS_NewAtom(ctx, "heapLargest");
+    s_frame_atom_live = JS_NewAtom(ctx, "live");
+    if (s_frame_atom_tick == JS_ATOM_NULL || s_frame_atom_cost_us == JS_ATOM_NULL ||
+        s_frame_atom_late_us == JS_ATOM_NULL || s_frame_atom_heap_free == JS_ATOM_NULL ||
+        s_frame_atom_heap_largest == JS_ATOM_NULL || s_frame_atom_live == JS_ATOM_NULL) {
+        JS_FreeValue(ctx, obj);
+        perf_frame_free_sample(ctx);
+        return false;
+    }
+    perf_frame_set_prop(ctx, obj, s_frame_atom_tick, JS_NewUint32(ctx, 0));
+    perf_frame_set_prop(ctx, obj, s_frame_atom_cost_us, JS_NewInt64(ctx, 0));
+    perf_frame_set_prop(ctx, obj, s_frame_atom_late_us, JS_NewInt64(ctx, 0));
+    perf_frame_set_prop(ctx, obj, s_frame_atom_heap_free, JS_NewInt64(ctx, 0));
+    perf_frame_set_prop(ctx, obj, s_frame_atom_heap_largest, JS_NewInt64(ctx, 0));
+    perf_frame_set_prop(ctx, obj, s_frame_atom_live, JS_NewInt64(ctx, 0));
+    s_frame_sample = obj;
+    return true;
+}
+
+static JSValue js_perf_on_frame(JSContext *ctx, JSValueConst this_val,
+                                int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    if (argc < 1) return JS_NewInt32(ctx, -1);
+    if (JS_IsNull(argv[0])) {
+        if (!JS_IsUndefined(s_frame_cb)) {
+            JS_FreeValue(ctx, s_frame_cb);
+            s_frame_cb = JS_UNDEFINED;
+        }
+        perf_frame_free_sample(ctx);
+        s_frame_ctx = NULL;
+        s_frame_skip_next = false;
+        return JS_NewInt32(ctx, 0);
+    }
+    if (!JS_IsFunction(ctx, argv[0])) {
+        return JS_NewInt32(ctx, -1);
+    }
+    if (!perf_frame_ensure_sample(ctx)) {
+        return JS_NewInt32(ctx, -2);
+    }
+    JSValue next = JS_DupValue(ctx, argv[0]);
+    if (!JS_IsUndefined(s_frame_cb)) {
+        JS_FreeValue(ctx, s_frame_cb);
+    }
+    s_frame_cb = next;
+    s_frame_ctx = ctx;
+    s_frame_skip_next = false;
+    return JS_NewInt32(ctx, 0);
+}
+
+static void perf_frame_dispatch(JSContext *ctx, int64_t frame_t0,
+                                int64_t frame_t1, int64_t period_us)
+{
+    uint32_t tick = ++s_frame_tick;
+    int64_t cost_us = (frame_t1 > frame_t0) ? (frame_t1 - frame_t0) : 0;
+    int64_t late_us = (s_frame_due_us > 0 && frame_t0 > s_frame_due_us)
+                          ? (frame_t0 - s_frame_due_us) : 0;
+    s_frame_due_us = frame_t0 + period_us;
+
+    if (JS_IsUndefined(s_frame_cb) || JS_IsUndefined(s_frame_sample) || s_frame_ctx != ctx) {
+        return;
+    }
+    if (s_frame_skip_next) {
+        /* Backpressure cooldown: skip one observer callback after an >200 ms
+         * callback overrun so the engine loop keeps servicing input/timers. */
+        s_frame_skip_next = false;
+        return;
+    }
+
+    size_t heap_free = heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM);
+    size_t heap_largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM);
+    size_t live = s_alloc_live;
+
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_tick, JS_NewUint32(ctx, tick));
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_cost_us, JS_NewInt64(ctx, cost_us));
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_late_us, JS_NewInt64(ctx, late_us));
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_heap_free, JS_NewInt64(ctx, (int64_t)heap_free));
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_heap_largest, JS_NewInt64(ctx, (int64_t)heap_largest));
+    perf_frame_set_prop(ctx, s_frame_sample, s_frame_atom_live, JS_NewInt64(ctx, (int64_t)live));
+
+    /* Hold local refs across JS_Call so re-registering or unregistering inside
+     * the callback cannot release the active function or sample object. */
+    JSValue cb = JS_DupValue(ctx, s_frame_cb);
+    JSValue sample = JS_DupValue(ctx, s_frame_sample);
+    int64_t cb_t0 = esp_timer_get_time();
+    JSValue ret = JS_Call(ctx, cb, JS_UNDEFINED, 1, &sample);
+    if (JS_IsException(ret)) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+    } else {
+        JS_FreeValue(ctx, ret);
+    }
+    int64_t cb_t1 = esp_timer_get_time();
+    JS_FreeValue(ctx, sample);
+    JS_FreeValue(ctx, cb);
+
+    if (cb_t1 - cb_t0 > LUME_PERF_FRAME_CB_BUDGET_US) {
+        s_frame_skip_next = true;
+        s_frame_due_us = cb_t1 + period_us;
+    }
+}
 #endif /* CONFIG_LUME_PERF_PROFILE */
 
 static void register_bindings(JSContext *ctx)
@@ -3437,6 +3607,9 @@ static void register_bindings(JSContext *ctx)
     JS_SetPropertyStr(ctx, perf, LUME_PERF_ALLOC_STATS_NAME,
                       JS_NewCFunction(ctx, js_perf_alloc_stats,
                                       LUME_PERF_ALLOC_STATS_NAME, 0));
+    /* r327: profile-only per-tick frame-budget observer. */
+    JS_SetPropertyStr(ctx, perf, "onFrame",
+                      JS_NewCFunction(ctx, js_perf_on_frame, "onFrame", 1));
     JS_SetPropertyStr(ctx, lume, LUME_PERF_NS_NAME, perf);
 #endif
     JSValue raycast = JS_NewObject(ctx);
@@ -4719,6 +4892,9 @@ static void engine_task(void *arg)
                 ESP_LOGE(TAG, "UI reset after eval failure failed");
             s_rt = NULL;
             s_ctx = NULL;
+#if CONFIG_LUME_PERF_PROFILE
+            perf_frame_release(ctx);
+#endif
             raycast_release(ctx);
             JS_FreeContext(ctx);
             lume_svg_cache_reset();  /* r183: cache is scoped to this runtime */
@@ -4813,6 +4989,9 @@ static void engine_task(void *arg)
         bool job_limit_warned = false;
 #if CONFIG_LUME_PERF_PROFILE
         int64_t last_heap_sample = 0;
+        s_frame_tick = 0;
+        s_frame_due_us = 0;
+        s_frame_skip_next = false;
 #endif
         for (;;) {
             /* r71: non-blocking LAN web request pump. Runs on this task so
@@ -4837,10 +5016,24 @@ static void engine_task(void *arg)
             /* Bounded wait instead of portMAX_DELAY (r4 P2): the timeout is
              * the poll tick for latched removal notifications. */
             TickType_t event_wait = pdMS_TO_TICKS(20);
-#if CONFIG_LUME_RENDER_ENGINE
-            if (s_fast_js_tick) event_wait = pdMS_TO_TICKS(5);
+#if CONFIG_LUME_PERF_PROFILE
+            int64_t frame_period_us = 20000LL;
 #endif
+#if CONFIG_LUME_RENDER_ENGINE
+            if (s_fast_js_tick) {
+                event_wait = pdMS_TO_TICKS(5);
+#if CONFIG_LUME_PERF_PROFILE
+                frame_period_us = 5000LL;
+#endif
+            }
+#endif
+#if CONFIG_LUME_PERF_PROFILE
+            BaseType_t got_evt = xQueueReceive(s_evt_queue, &evt, event_wait);
+            int64_t frame_t0 = esp_timer_get_time();
+            if (got_evt == pdTRUE) {
+#else
             if (xQueueReceive(s_evt_queue, &evt, event_wait) == pdTRUE) {
+#endif
                 if (evt.type == LUME_EVT_RELOAD) {
                     ESP_LOGI(TAG, "engine recv RELOAD -> recycle runtime");
                     reload = true;
@@ -4939,6 +5132,10 @@ static void engine_task(void *arg)
                     job_limit_warned = true;
                 }
             }
+#if CONFIG_LUME_PERF_PROFILE
+            int64_t frame_t1 = esp_timer_get_time();
+            perf_frame_dispatch(ctx, frame_t0, frame_t1, frame_period_us);
+#endif
         }
 
         /* r46 Task A: an app switch is starting (teardown now + rebuild on
@@ -5011,6 +5208,9 @@ static void engine_task(void *arg)
         s_rt = NULL;
         s_ctx = NULL;
         lume_perf_switch_mark(LUME_SW_PRE_FREE);
+#if CONFIG_LUME_PERF_PROFILE
+        perf_frame_release(ctx);
+#endif
         raycast_release(ctx);
         JS_FreeContext(ctx);
         lume_perf_switch_mark(LUME_SW_POST_FREECTX);
