@@ -159,6 +159,9 @@ const ALLOWED = [
   ...require('./r335_allow'),
   // r344: alloc-gate unit tests (pure tools/lume CLI, commit 591d8b6c).
   'tools/lume/check.test.js',
+  // r346: app composition integrity gate (pure tools/lume CLI).
+  'tools/lume/composition.js',
+  'tools/lume/composition.test.js',
 ];
 
 function gitChanged(base, paths) {

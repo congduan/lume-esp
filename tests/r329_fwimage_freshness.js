@@ -308,7 +308,7 @@ async function main() {
     const parsed = JSON.parse(jsonRun.stdout);
     assert.equal(parsed.ok, true);
     assert.equal(parsed.app, 'examples/counter');
-    assert.equal(parsed.steps.length, 5);
+    assert.equal(parsed.steps.length, 6);
     assert.ok(parsed.fwImage && typeof parsed.fwImage === 'object');
     assert.equal(parsed.fwImage.stale, realState.stale);
     assert.equal(typeof parsed.fwImage.reason, 'string');

@@ -636,13 +636,15 @@ test('check: success path aggregates bundle/eval/layout/perf', async () => {
     runLayout: async () => ({ ok: true, rules: RULES_PASS, failed: [], error: null }),
   });
   assert.equal(result.ok, true);
-  assert.deepEqual(result.steps.map(s => s.step), ['bundle', 'eval', 'layout', 'perf', 'alloc']);
+  assert.deepEqual(result.steps.map(s => s.step), ['bundle', 'composition', 'eval', 'layout', 'perf', 'alloc']);
   assert.equal(result.steps[0].bytes, 2160);
   assert.equal(result.steps[1].ok, true);
-  assert.equal(result.steps[1].evalOkCount, 2);
-  assert.equal(result.steps[2].rules.R7, 'PASS');
-  assert.equal(result.steps[3].skipped, 'profile disabled');
-  assert.equal(result.steps[4].skipped, 'profile disabled or insufficient samples');
+  assert.deepEqual(result.steps[1].problems, []);
+  assert.equal(result.steps[2].ok, true);
+  assert.equal(result.steps[2].evalOkCount, 2);
+  assert.equal(result.steps[3].rules.R7, 'PASS');
+  assert.equal(result.steps[4].skipped, 'profile disabled');
+  assert.equal(result.steps[5].skipped, 'profile disabled or insufficient samples');
   assert.equal(result.screenshot, 'artifacts/check/counter/tft.png');
   assert.match(render(result), /RESULT: PASS/);
 });
@@ -742,7 +744,7 @@ test('check: CLI --json is valid JSON and exit codes are 0 (pass) / 1 (fail)', a
   const parsed = JSON.parse(ok.stdout);          // throws if not valid JSON
   assert.equal(parsed.ok, true);
   assert.equal(parsed.app, 'examples/counter');
-  assert.ok(Array.isArray(parsed.steps) && parsed.steps.length === 5);
+  assert.ok(Array.isArray(parsed.steps) && parsed.steps.length === 6);
 
   const parent = await mkdtemp(join(tmpdir(), 'lume-check-empty-'));
   try {

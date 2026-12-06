@@ -27,7 +27,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r331 adds lume-crypto lume_crypto.c and include/lume_crypto.h (lume.base64).
   // r335 adds lume-compress lume_compress.c, miniz_tdef.c, VENDOR.md (lume.compress.deflate).
   // r344 adds tools/lume/check.test.js (alloc-gate CLI unit tests, 591d8b6c).
-  assert.equal(ALLOWED.length, 121);
+  // r346 adds tools/lume/composition.js and tools/lume/composition.test.js.
+  assert.equal(ALLOWED.length, 123);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 
