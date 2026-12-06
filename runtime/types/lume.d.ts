@@ -1811,6 +1811,32 @@ declare namespace lume.crypto {
   function aesCtr(key: ArrayBufferView, iv: ArrayBufferView, data: ArrayBufferView, out: Uint8Array): number;
 }
 
+/** Native RFC 4648 base64 encode/decode primitives (r331). Typed array inputs
+ * are borrowed zero-copy (subarray byteOffsets are honoured), no native heap
+ * allocation occurs, and no JS callback runs while a backing-store pointer is
+ * live. Output is written into a caller-owned Uint8Array; avoid encoding or
+ * decoding huge payloads on the UI tick. Host prelude_runner and browser
+ * playground ship a matching pure-JS implementation with the same contract. */
+declare namespace lume.base64 {
+  /** Encode src (any typed array; byteOffset honoured) as standard RFC 4648
+   * base64 with '=' padding. Writes ASCII bytes into out (must be a Uint8Array)
+   * and returns the number of bytes written (= 4*ceil(len/3), 0 for empty).
+   * Returns -1 for a bad argument type, -2 for an overlapping src/out view or
+   * length overflow, or -3 if out is too small (out is not written on -3). */
+  function encode(src: ArrayBufferView, out: Uint8Array): number;
+  /** Decode standard RFC 4648 base64 (or URL-safe '-'/'_' in addition to
+   * '+'/'/' when opts.urlSafe is true) from src (any typed array or ASCII
+   * string) into out (must be a Uint8Array). ASCII whitespace (space, tab, CR,
+   * LF) is skipped and '=' padding is optional. Returns decoded bytes written
+   * (>= 0), -1 for a bad argument type or unknown/non-ASCII character, -2 for
+   * a malformed stream (bad padding placement, length % 4 == 1, input > 8 MiB,
+   * or partial src/out overlap), or -3 if out is too small. */
+  function decode(src: ArrayBufferView | string, out: Uint8Array, opts?: { urlSafe?: boolean }): number;
+  /** Exact encoded ASCII byte length for n source bytes: 4*ceil(n/3) (0 for 0).
+   * Returns -1 if n is not a non-negative integer within the supported range. */
+  function encodedLength(n: number): number;
+}
+
 /** Native DEFLATE decompression via vendored miniz tinfl (r92). Inputs are
  * borrowed zero-copy typed arrays (subarray byteOffsets are honoured) and no
  * JS callback runs while a backing-store pointer is in use. The result is
@@ -1891,6 +1917,7 @@ declare namespace lume {
   const fft: typeof lume.fft;
   const imgscale: typeof lume.imgscale;
   const crypto: typeof lume.crypto;
+  const base64: typeof lume.base64;
   const compress: typeof lume.compress;
   const raycast: typeof lume.raycast;
   /** Profile-only namespace; undefined on non-profile builds. */
