@@ -116,6 +116,14 @@ const ACCEPTED = [
     match: f => f.h >= 48 && f.w === 44 && /^[A-Z]$/.test(f.text),
     reason: '10x48=480 leaves no gap/padding/margin on 480px screen; keyHeight=48, keySize=44 (geometry exemption)',
   },
+  // r338: shell.TextField's clear control is a full 48x48 IconButton whose
+  // printable ASCII 'X' glyph is the specified clear label (r64 forbids
+  // Unicode glyphs). It is a labelled clear action, not an icon placeholder.
+  {
+    app: 'text_field_demo', rule: 'letter-icon', scope: 'square',
+    match: f => f.text === 'X',
+    reason: "ASCII 'X' clear glyph on shell.TextField, not an icon placeholder",
+  },
 ];
 
 function findAccepted(finding) {
@@ -135,11 +143,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 90 apps (39 round + 51 square)', () => {
+check('catalog has 91 apps (39 round + 52 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 90 && roundCount === 39 && squareCount === 51,
-    `expected 90 (39+51), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 91 && roundCount === 39 && squareCount === 52,
+    `expected 91 (39+52), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -438,7 +446,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 90, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 91, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
