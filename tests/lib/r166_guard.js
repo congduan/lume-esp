@@ -155,6 +155,8 @@ const ALLOWED = [
   'tools/lume/fwimage.js',
   // r331: native lume.base64 encode/decode primitive in lume-crypto.
   ...require('./r331_allow'),
+  // r335: native lume.compress.deflate primitive in lume-compress.
+  ...require('./r335_allow'),
 ];
 
 function gitChanged(base, paths) {

@@ -102,6 +102,7 @@ const guardOut = execFileSync('git', [
   ...require('./lib/r309_allow').map(f => ':!' + f),
   ...require('./lib/r313_allow').map(f => ':!' + f),
   ...require('./lib/r331_allow').map(f => ':!' + f),
+  ...require('./lib/r335_allow').map(f => ':!' + f),
   // r75 raster and refresh changes are already present on origin/main.
   ':!firmware/components/lume-svg/lume_svg.c',
   ':!firmware/components/lvgl/lv_conf.h',

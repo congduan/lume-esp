@@ -67,6 +67,7 @@ const R173_FIRMWARE = [
   ...require('./lib/r309_allow'),
   ...require('./lib/r313_allow'),
   ...require('./lib/r331_allow'),
+  ...require('./lib/r335_allow'),
   'firmware/sdkconfig.defaults']; // r173 companion P1, r75 and r179 already on main
 
 const app = read('examples/controls_demo/app.js');

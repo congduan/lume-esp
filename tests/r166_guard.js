@@ -25,7 +25,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r299/r300 add six audited ON renderer and TE paths.
   // r329 adds tools/lume/fwimage.js (firmware image freshness guard, f9a5942b).
   // r331 adds lume-crypto lume_crypto.c and include/lume_crypto.h (lume.base64).
-  assert.equal(ALLOWED.length, 117);
+  // r335 adds lume-compress lume_compress.c, miniz_tdef.c, VENDOR.md (lume.compress.deflate).
+  assert.equal(ALLOWED.length, 120);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 
