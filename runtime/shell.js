@@ -1576,6 +1576,197 @@
     };
     return canvas;
   }
+  /* r341: two-arm range slider on ONE Canvas. Reuses Slider's Canvas self-draw
+   * + signal-owned repaint + step quantisation + single 16ms ease interval;
+   * no bridge ATTR/OP and no prelude/firmware change. */
+  function RangeSlider(p) {
+    p = p || {};
+    callback('RangeSlider onChange', p.onChange);
+    callback('RangeSlider onCommit', p.onCommit);
+    var screen = typeof __lumeScreen === 'object' ? __lumeScreen : {w:480,h:480};
+    var width = positive('RangeSlider width', p.width, Math.max(40, screen.w - 48), 16384);
+    var height = p.height === undefined ? 40 : p.height;
+    if (!isFinite(height) || Math.floor(height) !== height || height < 40 || height > 128)
+      throw new RangeError('lume: RangeSlider height must be 40..128 pixels');
+    var min = p.min === undefined ? 0 : p.min, max = p.max === undefined ? 100 : p.max;
+    if (!isFinite(min) || !isFinite(max) || max <= min)
+      throw new RangeError('lume: RangeSlider requires finite min < max');
+    var step = p.step === undefined ? 1 : p.step;
+    if (!isFinite(step) || step <= 0 || (max - min) / step > 4096)
+      throw new RangeError('lume: RangeSlider step must be positive and yield <=4096 steps');
+    var value = p.value === undefined ? [min, max] : p.value;
+    if (typeof value !== 'function' && (!Array.isArray(value) || value.length < 2 ||
+        !isFinite(value[0]) || !isFinite(value[1])))
+      throw new TypeError('lume: RangeSlider value must be a [lo,hi] array or a signal function');
+    var animateMs = p.animateMs === undefined ? 0 : p.animateMs;
+    if (typeof animateMs !== 'number' || !isFinite(animateMs) ||
+        Math.floor(animateMs) !== animateMs || animateMs < 0 || animateMs > 2000)
+      throw new RangeError('lume: RangeSlider animateMs must be an integer 0..2000 milliseconds');
+    var minSpan = p.minSpan === undefined ? step : p.minSpan;
+    if (!isFinite(minSpan) || minSpan < 0 || minSpan > max - min)
+      throw new RangeError('lume: RangeSlider minSpan must be 0..(max-min)');
+    minSpan = Math.round(minSpan / step) * step;
+    minSpan = Math.round(minSpan * 1e6) / 1e6;
+    var maxKnob = Math.min(height, 64), knobDiameter = 36;
+    if (p.knobDiameter !== undefined) {
+      if (!isFinite(p.knobDiameter) || Math.floor(p.knobDiameter) !== p.knobDiameter ||
+          p.knobDiameter < 32 || p.knobDiameter > maxKnob)
+        throw new RangeError('lume: RangeSlider knobDiameter must be 32..' + maxKnob + ' pixels');
+      knobDiameter = p.knobDiameter;
+    }
+    function current() {
+      var v = typeof value === 'function' ? value() : value;
+      var lo = min, hi = max;
+      if (v && typeof v === 'object' && isFinite(v[0]) && isFinite(v[1])) {
+        lo = Math.max(min, Math.min(max, v[0]));
+        hi = Math.max(min, Math.min(max, v[1]));
+        if (lo > hi) { var t = lo; lo = hi; hi = t; }   /* auto lo <= hi */
+      }
+      return [lo, hi];
+    }
+    function quantize(raw) {
+      if (!isFinite(raw)) raw = min;
+      var q = min + Math.round((raw - min) / step) * step;
+      q = Math.round(q * 1e6) / 1e6;                   /* kill float drift */
+      return Math.max(min, Math.min(max, q));
+    }
+    /* Two numeric display signals, not one array signal: signal.set() uses ===,
+     * so an array would repaint on every tick even when both arms are idle. */
+    var init = current();
+    var externalLo = init[0], externalHi = init[1];
+    var internalLo = init[0], internalHi = init[1], overridden = false;
+    var displayLo = signal(init[0]), displayHi = signal(init[1]);
+    var easeFromLo = init[0], easeToLo = init[0];
+    var easeFromHi = init[1], easeToHi = init[1];
+    var easeStart = 0, raf = 0, panning = false, active = false;
+    function stopEase() { if (raf) { lume.system.clearInterval(raf); raf = 0; } }
+    function tickEase() {
+      var t = (lume.system.time() - easeStart) / animateMs;
+      if (t <= 0) t = 0; else if (t >= 1) t = 1;
+      var eased = 1 - Math.pow(1 - t, 3);              /* ease-out cubic */
+      displayLo.set(easeFromLo + (easeToLo - easeFromLo) * eased);
+      displayHi.set(easeFromHi + (easeToHi - easeFromHi) * eased);
+      if (t >= 1) stopEase();
+    }
+    function startEase(lo, hi) {
+      easeFromLo = displayLo(); easeToLo = lo;
+      easeFromHi = displayHi(); easeToHi = hi;
+      easeStart = lume.system.time();
+      if (!raf) raf = lume.system.setInterval(tickEase, 16);
+    }
+    var r = Math.floor(knobDiameter / 2), span = width - 2 * r;
+    var mid = Math.floor(height / 2);
+    ['trackColor', 'fillColor', 'thumbColor'].forEach(function (key) {
+      if (p[key] !== undefined && typeof p[key] !== 'string')
+        throw new TypeError('lume: RangeSlider ' + key + ' must be a named colour token');
+    });
+    var trackColor = color(p.trackColor === undefined ? 'surfaceAlt' : p.trackColor, '#1C3449');
+    var fillColor = color(p.fillColor === undefined ? 'accent' : p.fillColor, '#40D8B0');
+    var knobColor = color(p.thumbColor === undefined ? 'text' : p.thumbColor, '#F2F7FB');
+    function thumbX(frac) { return Math.round(frac * span) + r; }
+    var canvas = Canvas({ parent: p.parent, width: width, height: height,
+      style: { x: p.x === undefined ? Math.floor((screen.w - width) / 2) : p.x,
+        y: p.y === undefined ? 24 : p.y, scroll: 'none' },
+      onDraw: function (c) {
+        c.clear();
+        /* current() is read on every repaint so the owned Canvas effect stays
+         * subscribed to the caller's value signal, exactly like Slider. */
+        var ext = current();
+        if (ext[0] !== externalLo || ext[1] !== externalHi) {
+          externalLo = ext[0]; externalHi = ext[1];
+          overridden = false; internalLo = ext[0]; internalHi = ext[1];
+        }
+        var lo = overridden ? internalLo : externalLo;
+        var hi = overridden ? internalHi : externalHi;
+        var shownLo, shownHi;
+        if (animateMs > 0) {
+          if (panning) {
+            stopEase(); easeToLo = lo; easeToHi = hi;
+            shownLo = lo; shownHi = hi;
+          } else {
+            shownLo = displayLo(); shownHi = displayHi();
+            if (lo !== easeToLo || hi !== easeToHi) startEase(lo, hi);
+          }
+        } else {
+          /* Read the pair at animateMs=0 too: the pan handler publishes the
+           * dragged arms here, and that write is what repaints this canvas. */
+          displayLo(); displayHi();
+          shownLo = lo; shownHi = hi;
+        }
+        var xLo = thumbX((shownLo - min) / (max - min));
+        var xHi = thumbX((shownHi - min) / (max - min));
+        c.fillColor(trackColor()); c.fillRect(0, mid - 2, width, 4);
+        c.fillColor(fillColor()); c.fillRect(xLo, mid - 2, xHi - xLo, 4);
+        c.fillCircle(xLo, mid, r, knobColor());
+        c.fillCircle(xHi, mid, r, knobColor());
+      } });
+    /* panstart.x is the finger's CURRENT absolute position (>= panMinPx past
+     * DOWN), so e.x - e.dx reconstructs the true press point. Choose the nearer
+     * thumb in pixel space. Overlapping thumbs start as 'lo'; the first right
+     * drag latches onto 'hi' so the pair splits instead of one arm crossing. */
+    var offs = [], panStartLo = min, panStartHi = max, arm = 'lo';
+    var overlap = false, flipped = false, lastQLo = min, lastQHi = max;
+    var commitLo = min, commitHi = max;
+    offs.push(lume.gesture.on(canvas, 'panstart', function (e) {
+      var ext = current();
+      if (ext[0] !== externalLo || ext[1] !== externalHi) {
+        externalLo = ext[0]; externalHi = ext[1];
+        overridden = false; internalLo = ext[0]; internalHi = ext[1];
+      }
+      panStartLo = overridden ? internalLo : externalLo;
+      panStartHi = overridden ? internalHi : externalHi;
+      commitLo = panStartLo; commitHi = panStartHi;
+      lastQLo = panStartLo; lastQHi = panStartHi;
+      var pressX = (e && typeof e.x === 'number' ? e.x : 0) - ((e && e.dx) || 0);
+      var xLo = thumbX((panStartLo - min) / (max - min));
+      var xHi = thumbX((panStartHi - min) / (max - min));
+      overlap = xLo === xHi;
+      arm = overlap ? 'lo' : (Math.abs(pressX - xLo) <= Math.abs(pressX - xHi) ? 'lo' : 'hi');
+      flipped = false;
+      active = true; panning = true;
+      stopEase(); easeToLo = panStartLo; easeToHi = panStartHi;
+    }));
+    offs.push(lume.gesture.on(canvas, 'pan', function (e) {
+      if (!active) return;
+      var raw = quantize((arm === 'lo' ? panStartLo : panStartHi) +
+        ((e && e.dx) || 0) * (max - min) / width);
+      var nLo = panStartLo, nHi = panStartHi;
+      if (overlap && raw > panStartLo) { arm = 'hi'; flipped = true; }
+      if (overlap && flipped) {
+        nLo = panStartLo;
+        nHi = Math.max(panStartLo + minSpan, Math.min(max, raw));
+      } else if (arm === 'lo') {
+        nLo = Math.max(min, Math.min(panStartHi - minSpan, raw));
+      } else {
+        nHi = Math.max(panStartLo + minSpan, Math.min(max, raw));
+      }
+      internalLo = nLo; internalHi = nHi; overridden = true;
+      displayLo.set(nLo); displayHi.set(nHi);              /* repaint at any animateMs */
+      if (nLo !== lastQLo || nHi !== lastQHi) {
+        lastQLo = nLo; lastQHi = nHi;
+        if (p.onChange) p.onChange(nLo, nHi);
+      }
+    }));
+    offs.push(lume.gesture.on(canvas, 'panend', function () {
+      if (!active) return;
+      active = false; panning = false;
+      var lo = overridden ? internalLo : externalLo;
+      var hi = overridden ? internalHi : externalHi;
+      easeToLo = lo; easeToHi = hi;
+      if (displayLo() !== lo) displayLo.set(lo);
+      if (displayHi() !== hi) displayHi.set(hi);
+      if (p.onCommit && (lo !== commitLo || hi !== commitHi)) p.onCommit(lo, hi);
+    }));
+    var closed = false;
+    var offPause = lume.app.onPause(function () { if (!closed) dispose(canvas); });
+    cleanups[canvas] = function () {
+      if (closed) return;
+      closed = true; offPause(); stopEase();
+      offs.forEach(function (off) { off(); });
+      lume.removeChild(canvas);
+    };
+    return canvas;
+  }
   /* r340: inline segmented page container. Tap a header or pan the content
    * area horizontally to switch pages. Pure View/Text/gesture/anim -- no
    * Canvas, no bridge ATTR/OP and no prelude change. The header reuses
@@ -2529,6 +2720,7 @@
   shell.hsvToHex = hsvToHex;
   shell.hexToHsv = hexToHsv;
   shell.Slider = Slider;
+  shell.RangeSlider = RangeSlider;
   shell.Progress = Progress;
   shell.Sparkline = Sparkline;
   shell.SafeArea = SafeArea;
