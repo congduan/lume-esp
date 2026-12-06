@@ -651,6 +651,56 @@ declare namespace lume.anim {
    * endpoints, shares the single 16 ms soft interval (no new timer), and
    * `style.transition` does not accept function easings. */
   function easingCubicBezier(x1: number, y1: number, x2: number, y2: number): EasingFn;
+  /** Physical parameters for `lume.anim.easingSpring()`. All fields are optional. */
+  interface SpringOptions {
+    /** Spring stiffness `k` (1/s^2, typical 1..1000). Finite number > 0. Default: `170`. */
+    stiffness?: number;
+    /** Viscous damping `c` (1/s). Finite number >= 0 (`0` = undamped, hits 10000 ms cap). Default: `26`. */
+    damping?: number;
+    /** Attached mass `m`. Finite number > 0. Default: `1`. */
+    mass?: number;
+    /** Initial velocity in normalized full-span per second (`1.0` covers 0->1 in 1 s). Finite number. Default: `0`. */
+    velocity?: number;
+    /** Settling threshold on displacement and velocity; finite number in (0, 1). Default: `0.005`. */
+    precision?: number;
+    /** Explicit integer duration override in ms (`1..60000`); omit to auto-derive settling time (capped at 10000 ms). */
+    durationMs?: number;
+  }
+  /** Result of `lume.anim.easingSpring()`: pure easing function plus derived or overridden duration. */
+  interface SpringEasing {
+    /** Pure zero-allocation `EasingFn` mapping normalized progress `t` in 0..1 to spring displacement. */
+    fn: EasingFn;
+    /** Settling duration in milliseconds (`1..10000` when auto-derived, or `1..60000` when overridden). */
+    durationMs: number;
+  }
+  /** Damped harmonic oscillator easing factory solving `m*x'' + c*x' + k*(x - 1) = 0`
+   * analytically across underdamped (`zeta < 1`), critically damped (`|zeta - 1| <= 1e-6`),
+   * and overdamped (`zeta > 1`) branches, where `w0 = sqrt(k/m)` and `zeta = c / (2*sqrt(k*m))`.
+   * Unlike `easingCubicBezier()` (which maps a caller-chosen duration onto a fixed curve and
+   * returns a bare `EasingFn`), a spring's natural settling time is determined by its physics,
+   * so `easingSpring()` returns `{ fn, durationMs }`: settling duration is computed once in the
+   * factory (1/240 s step up to 10000 ms cap) and `fn(t)` runs pure scalar arithmetic with zero
+   * per-tick allocations on the shared 16 ms JS-paced soft scheduler.
+   * For evaluation, `t <= 0` or non-finite `t` returns exact `0` and `t >= 1` returns exact `1`
+   * (overshoot is preserved for `0 < t < 1` on x/y/translate*; opacity/width/height clamping is
+   * enforced at the attribute layer). Invalid options throw `Error('lume: easingSpring ...')`.
+   * Pass `sp.fn` (not the `{ fn, durationMs }` wrapper) as `easing` to `to()`, `keyframes()`,
+   * `sequence()`, or `stagger()`; `style.transition` accepts only `NativeEasing`.
+   *
+   * Example 1 (auto-derived duration with `to()`):
+   * ```js
+   * var sp = lume.anim.easingSpring({ stiffness: 180, damping: 18, mass: 1 });
+   * lume.anim.to(node, { attr: 'x', from: 0, to: 200, durationMs: sp.durationMs, easing: sp.fn });
+   * ```
+   *
+   * Example 2 (reusing `sp.fn` inside `keyframes()` or `sequence()`):
+   * ```js
+   * var snappy = lume.anim.easingSpring({ stiffness: 320, damping: 22, mass: 0.8 });
+   * lume.anim.keyframes(node, 'translateY', [
+   *   { offset: 0, value: 0 }, { offset: 1, value: -40 }
+   * ], { durationMs: snappy.durationMs, easing: snappy.fn });
+   * ``` */
+  function easingSpring(opts?: SpringOptions): SpringEasing;
   /** `bg` uses a 24-bit `0xRRGGBB` integer; x/y/width/height/translate* use pixels; opacity uses 0..1. */
   type Attr = 'x' | 'y' | 'width' | 'height' | 'opacity' | 'bg' | 'translateX' | 'translateY';
   /** Starts a node/attribute animation and returns its completion token.
