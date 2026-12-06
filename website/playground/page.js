@@ -78,6 +78,7 @@
     ['inbox_swipe','IB','Inbox Swipe','收件箱滑动','Scrollable inbox with shell.SwipeRow swipe-to-archive','基于 shell.SwipeRow 的滚动收件箱左滑归档','square'],
     ['frame_budget','FB','Frame Budget','帧预算监视器','Profile-only per-tick frame cost, jitter and heap monitor','profile-only 每拍帧耗时、抖动与堆内存监视器','square'],
     ['bezier_picker','BZ','Bezier Picker','缓动曲线','Compare four cubic-bezier easing curves side by side','同屏对比四条 cubic-bezier 自定义缓动曲线','square'],
+    ['spring_tuner','SG','Spring Tuner','弹簧缓动','Tune stiffness, damping and mass for physics spring easing','调节刚度、阻尼与质量，实时预览物理弹簧缓动曲线','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
