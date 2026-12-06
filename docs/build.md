@@ -12,13 +12,16 @@ board is required; CI and AI agents rely on its exit code and `--json` output.
 ```bash
 node tools/lume/lume.js check examples/counter
 node tools/lume/lume.js check examples/counter --json          # machine-readable
-node tools/lume/lume.js check my-app --no-emu                  # fast host-only check (bundle + composition)
+node tools/lume/lume.js check my-app --no-emu                  # fast host-only check (bundle + composition + contract)
 node tools/lume/lume.js check my-app --composition             # fail on any repo-wide registration drift
 node tools/lume/lume.js check my-app --no-composition          # skip composition step
+node tools/lume/lume.js check my-app --contract                # fail on any repo-wide JS <-> .d.ts drift
+node tools/lume/lume.js check my-app --no-contract             # skip contract step
 node tools/lume/lume.js check my-app --alloc-gate              # fail if alloc profile samples are absent
 node tools/lume/lume.js check my-app --no-alloc-gate           # disable allocator steady-state gate
 node tools/lume/lume.js check my-app --timeout 180             # emu step limit (seconds, default 120)
 node tools/lume/lume.js composition [--json]                   # standalone repo-wide registration audit
+node tools/lume/lume.js contract [--json]                      # standalone repo-wide JS <-> .d.ts contract audit
 ```
 
 Steps, in order:
@@ -44,7 +47,23 @@ Steps, in order:
    In `--json` output, the step includes `problems: string[]` and `stats`.
    Run `node tools/lume/lume.js composition [--json]` for the standalone
    repo-wide audit (exit 0 when clean, 1 on any problem).
-3. **eval** -- `tools/emu/run.sh` produces `tft.png` + `serial.log` under
+3. **contract** -- bidirectional JS implementation <-> `runtime/types/lume.d.ts`
+   contract drift gate (`r347`, `tools/lume/contract.js`). Parses `lume.d.ts`
+   using the same namespace/function state machine as `scripts/gen_api_docs.py`
+   and loads Group A JS sources (`prelude.js`, `runtime/shell.js`) in an
+   isolated `node:vm` sandbox to detect `MISSING_DECLARATION`, `MISSING_IMPL`,
+   `DUPLICATE_MEMBER`, `DTS_SELF_INCONSISTENT`, and `UNREFERENCED_INTERFACE`
+   (warn-only). Pure file check, so it **still runs under `--no-emu` and
+   `--visual`**. Three-state flag control:
+   - default (auto): fails on problems touching symbols referenced by the target
+     app and logs unrelated repo drift or `UNREFERENCED_INTERFACE` as warnings
+     on stderr;
+   - `--contract`: strict repo-wide mode -- any problem across the repo fails
+     the check (warnings remain non-fatal);
+   - `--no-contract`: skips the step (`skipped: '--no-contract'`).
+   Run `node tools/lume/lume.js contract [--json]` for the standalone
+   repo-wide audit (exit 0 when clean, 1 on any problem).
+4. **eval** -- `tools/emu/run.sh` produces `tft.png` + `serial.log` under
    `artifacts/check/<app>/`; pass requires two `lume-engine: app eval ok`
    markers (one home boot, one reloaded app) and no `JS exception` /
    `reload/launch eval failed` / `RELOAD ERR`. On failure the raw message, the
@@ -52,12 +71,12 @@ Steps, in order:
    nearest-neighbour spelling hint from `runtime/types/lume.d.ts` are reported
    (e.g. `did you mean lume.ai.chat? (available: setKey, chat)`). A timeout is
    a FAIL and includes the serial-log tail.
-4. **layout** -- only when `tools/emu/layout_expectations.json` has an entry for
+5. **layout** -- only when `tools/emu/layout_expectations.json` has an entry for
    the app: `check_layout.py <tft.png> <spec> --app <name>` collects R1-R7.
    Skipped with a reason when there is no spec or `--no-emu` was used.
-5. **perf** -- collects `lume-perf:` profile lines when present; otherwise
+6. **perf** -- collects `lume-perf:` profile lines when present; otherwise
    skipped as `profile disabled`. Never blocks.
-6. **alloc** -- steady-state QuickJS allocator growth gate (`r344`). Parses
+7. **alloc** -- steady-state QuickJS allocator growth gate (`r344`). Parses
    `alloc.net=<N> alloc.live=<M>` lines emitted after the last `app eval ok`
    marker, drops the first warmup sample, and asserts `net[last] - net[first] < 32768`
    (threshold and strict `<` comparison aligned with `tools/emu/check_alloc_leak.py`,
