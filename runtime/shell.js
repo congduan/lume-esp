@@ -2165,6 +2165,77 @@
     cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
     return root;
   }
+  /* r342: loading indicator on ONE Canvas. No Unicode spin glyph, no emoji
+   * (r64): the rotation is a native AA annulus arc advanced by a single shared
+   * 16ms interval. Pure JS -- no profile build, no bridge ATTR/OP, no C change.
+   * The track is one 0..360 arc (prelude.js:1776-1783 documents that a full
+   * sweep draws a ring), not 24 sampled segments. */
+  function Spinner(p) {
+    p = p || {};
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : {w:480,h:480};
+    function dim(name, value, fallback, lo, hi) {
+      var n = value === undefined ? fallback : value;
+      if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < lo || n > hi)
+        throw new RangeError('lume: Spinner ' + name + ' must be an integer ' + lo + '..' + hi);
+      return n;
+    }
+    var size = dim('size', p.size, 48, 32, 160);
+    var thickness = dim('thickness', p.thickness, 4, 2, 16);
+    var speed = dim('speed', p.speed, 900, 300, 3000);
+    function tone(name, value, fallback) {
+      var v = value === undefined ? fallback : value;
+      if (typeof v !== 'string' || !v)
+        throw new TypeError('lume: Spinner ' + name + ' must be a colour token or #RRGGBB string');
+      return /^#[0-9A-Fa-f]{6}$/.test(v) ? function () { return v; } : color(v, fallback);
+    }
+    var ink = tone('color', p.color, '#40D8B0');
+    var track = tone('track', p.track, '#1C3449');
+    var visible = p.visible === undefined ? function () { return 1; }
+      : (typeof p.visible === 'function' ? p.visible : function () { return p.visible; });
+    if (typeof visible !== 'function')
+      throw new TypeError('lume: Spinner visible must be a number or a signal getter');
+    if (p.label !== undefined && typeof p.label !== 'string' && typeof p.label !== 'function')
+      throw new TypeError('lume: Spinner label must be a string or a signal getter');
+    var x = p.x === undefined ? Math.floor((screen.w - size) / 2) : p.x;
+    var y = p.y === undefined ? Math.floor((screen.h - size) / 2) : p.y;
+    if (![x,y].every(function (n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }))
+      throw new RangeError('lume: Spinner x/y must be integer pixels');
+    var cx = Math.floor(size / 2), cy = Math.floor(size / 2);
+    var radius = Math.max(1, cx - Math.floor(thickness / 2) - 1);
+    var stepDeg = 360 * 16 / speed;
+    var angle = signal(0), deg = 0, timer = 0, closed = false, lastShown = null;
+    function stopSpin() { if (timer) { lume.system.clearInterval(timer); timer = 0; } }
+    function tickSpin() { deg = (deg + stepDeg) % 360; angle.set(deg); }
+    var nodes = [];
+    var canvas = Canvas({ parent: p.parent, width: size, height: size,
+      style: { position: 'absolute', x: x, y: y, scroll: 'none' },
+      onDraw: function (c) {
+        c.clear();
+        var shown = angle();                 /* owned effect repaints on every tick */
+        var vis = visible();                 /* same owned effect observes visibility */
+        var on = vis !== 0;
+        if (on !== lastShown) {
+          lastShown = on;
+          lume.setAttr(c.nodeId, 5, on ? 1 : 0);   /* ATTR_VISIBLE, prelude.js:224 */
+          if (on && !timer) timer = lume.system.setInterval(tickSpin, 16);
+          else if (!on && timer) stopSpin();
+        }
+        c.arc(cx, cy, radius, 0, 360, thickness, track());
+        c.arc(cx, cy, radius, shown, shown + 270, thickness, ink());
+      } });
+    nodes.push(canvas);
+    if (p.label !== undefined) nodes.push(Text({ parent: p.parent,
+      text: typeof p.label === 'function' ? p.label : String(p.label),
+      style: { x: x + cx - 80, y: y + size + 8, width: 160, height: 24,
+        fontSize: 14, color: color('textDim', '#9EB3C6'), scroll: 'none' } }));
+    var offPause = lume.app.onPause(function () { if (!closed) dispose(canvas); });
+    cleanups[canvas] = function () {
+      if (closed) return;
+      closed = true; offPause(); stopSpin();
+      nodes.forEach(function (id) { lume.removeChild(id); });
+    };
+    return canvas;
+  }
   /* r193: compact mint sparkline. Like the r151 form primitives, the data
    * lives in the caller's signal: pass a getter as `data` / `series` and read
    * it inside Canvas.onDraw, so the prelude's owned effect repaints on every
@@ -2722,6 +2793,7 @@
   shell.Slider = Slider;
   shell.RangeSlider = RangeSlider;
   shell.Progress = Progress;
+  shell.Spinner = Spinner;
   shell.Sparkline = Sparkline;
   shell.SafeArea = SafeArea;
   shell.safeInsets = safeInsets;
