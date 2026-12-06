@@ -326,7 +326,7 @@
       current.fade = lume.system.setTimeout(function () { if (toast === current) clearToast(); },180);
     },duration);
   }};
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); });
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (activeTextField) activeTextField.close(); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -988,6 +988,121 @@
         width: Math.max(1, labelWidth - 12), height: height, fontSize: 16,
         color: ink, scroll: 'none' } }));
     cleanups[root] = function () { nodes.forEach(function (id) { lume.removeChild(id); }); };
+    return root;
+  }
+  /* r338: controlled single-line text field. The text lives in the app's signal
+   * (or as a plain string); the component never stores a copy. The ONLY source
+   * of characters is shell.Keyboard, reused verbatim as a modal overlay: a
+   * top-level mask plus the Keyboard root, mirroring the r337 ActionSheet
+   * overlay model. Display text and ink are bound getters, so a signal publish
+   * rewrites ATTR_TEXT / ATTR_TEXT_COLOR in place -- no node rebuild. The
+   * cursor, clear glyph and every default label are printable ASCII (r64).
+   * Touch feel and CO5300 contrast stay deferred to board bring-up. */
+  var activeTextField = null;
+  function textValue(name, value) {
+    if (value === undefined) return '';
+    if (typeof value !== 'function' && typeof value !== 'string')
+      throw new TypeError('lume: ' + name + ' must be a string or a signal function');
+    return value;
+  }
+  function TextField(p) {
+    p = p || {};
+    callback('TextField onChange', p.onChange);
+    callback('TextField onSubmit', p.onSubmit);
+    var value = textValue('TextField value', p.value);
+    /* No value prop means there is nothing to write back, so the field is a
+     * non-controlled read-only display: keyboard never opens and no callback
+     * fires. Explicit readOnly:true has the same effect with a real value. */
+    var locked = p.readOnly === true || p.value === undefined;
+    var placeholder = p.placeholder === undefined ? 'Enter text' : p.placeholder;
+    if (typeof placeholder !== 'string' || !/^[\x20-\x7E]*$/.test(placeholder))
+      throw new TypeError('lume: TextField placeholder must be a printable ASCII string');
+    var maxLength = p.maxLength === undefined ? 64 : p.maxLength;
+    if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > 256)
+      throw new RangeError('lume: TextField maxLength must be 1..256');
+    ['clearable', 'readOnly', 'autoFocus'].forEach(function (key) {
+      if (p[key] !== undefined && typeof p[key] !== 'boolean')
+        throw new TypeError('lume: TextField ' + key + ' must be a boolean');
+    });
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : { w: 480, h: 480 };
+    var width = positive('TextField width', p.width, Math.max(40, screen.w - 48), 16384);
+    var height = p.height === undefined ? 56 : p.height;
+    if (!Number.isInteger(height) || height < 40 || height > 128)
+      throw new RangeError('lume: TextField height must be 40..128 pixels');
+    var clearable = (p.clearable === undefined ? true : p.clearable) && !locked;
+    var clearSize = Math.min(48, height);
+    var textInk = color('text', '#F2F7FB'), dimInk = color('textDim', '#9EB3C6');
+    function current() {
+      var v = typeof value === 'function' ? value() : value;
+      return typeof v === 'string' ? v : '';
+    }
+    function emit(next) { if (!locked && p.onChange) p.onChange(next); }
+    function append(ch) {
+      var now = current();
+      if (now.length >= maxLength) return;   /* overlong input: silent ignore */
+      emit(now + ch);
+    }
+    function backspace() {
+      var now = current();
+      if (now.length) emit(now.slice(0, -1));
+    }
+    /* Left truncation keeps the tail, which is the part being edited. The
+     * marker costs 3 glyphs; cap is floored at 8 so at least 5 stay visible. */
+    function displayText() {
+      var raw = current();
+      var shown = raw || placeholder;
+      var cap = Math.max(8, Math.floor((width - 24) / 10) - 1);
+      if (shown.length > cap) shown = '...' + shown.slice(-(cap - 3));
+      return shown + '|';
+    }
+    var field = { closed: false, mask: 0, keyboard: 0 };
+    field.close = function () {
+      if (activeTextField !== field || field.closed) return;
+      field.closed = true;
+      activeTextField = null;
+      lume.removeChild(field.mask);
+      lume.removeChild(field.keyboard);
+      /* Keyboard only registers its rows/keys in the cleanup chain, so remove
+       * its root here as well -- otherwise the overlay leaks a bare View. */
+      dispose(field.keyboard);
+    };
+    function openKeyboard() {
+      if (locked || activeTextField === field) return;
+      if (activeTextField) activeTextField.close();
+      field.closed = false;
+      field.mask = View({ style: { x: 0, y: 0, width: screen.w, height: screen.h,
+        background: '#000000', opacity: 0.65, borderRadius: 0, padding: 0,
+        gap: 0, scroll: 'none' }, onPress: field.close });
+      field.keyboard = Keyboard({
+        onKey: append,
+        onBackspace: backspace,
+        onSubmit: function () { if (p.onSubmit) p.onSubmit(current()); },
+      });
+      activeTextField = field;
+    }
+    var rootStyle = {
+      x: p.x === undefined ? Math.floor((screen.w - width) / 2) : p.x,
+      y: p.y === undefined ? 24 : p.y, width: width, height: height,
+      display: 'flex', flexDirection: 'row', alignItems: 'center',
+      background: color('surface', '#132435'), borderRadius: 8,
+      padding: 0, gap: 0, scroll: 'none' };
+    Object.keys(p.style || {}).forEach(function (key) { rootStyle[key] = p.style[key]; });
+    var root = View({ parent: p.parent, style: rootStyle, onPress: openKeyboard }, []);
+    var nodes = [root];
+    nodes.push(Text({ parent: root, text: displayText,
+      style: { position: 'absolute', x: 12, y: 0, width: width - (clearable ? 80 : 24),
+        height: height, fontSize: 18, color: function () {
+          return current() ? textInk() : dimInk();
+        }, scroll: 'none' } }));
+    if (clearable) nodes.push(IconButton({ parent: root, title: 'X', size: clearSize,
+      style: { position: 'absolute', x: width - clearSize - 8,
+        y: Math.floor((height - clearSize) / 2), borderRadius: Math.floor(clearSize / 2) },
+      onPress: function () { emit(''); } }));
+    cleanups[root] = function () {
+      nodes.forEach(function (id) { lume.removeChild(id); });
+      field.close();
+    };
+    if (p.autoFocus === true) openKeyboard();
     return root;
   }
   function Slider(p) {
@@ -1923,6 +2038,7 @@
   shell.Stepper = Stepper;
   shell.SwipeRow = SwipeRow;
   shell.Checkbox = Checkbox;
+  shell.TextField = TextField;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
