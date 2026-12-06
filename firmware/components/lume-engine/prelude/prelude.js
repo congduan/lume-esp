@@ -758,6 +758,7 @@ function __animAttr(name) {
   return attrs[name];
 }
 function __animEasing(name) {
+  if (typeof name === 'function') return -1;
   var names = ['linear', 'ease-in', 'ease-out', 'ease-in-out'];
   var i = names.indexOf(name === undefined ? 'linear' : name);
   if (i < 0 && !Object.prototype.hasOwnProperty.call(__animEases, name)) throw new Error('lume: unsupported easing ' + name);
@@ -871,7 +872,7 @@ lume.anim = {
       __animForget(key);
       var token = __animSoftToken--;
       var a = {node: node, attr: attr, from: from, to: to, duration: options.durationMs,
-        ease: __animEases[easing], direction: direction,
+        ease: typeof easing === 'function' ? easing : __animEases[easing], direction: direction,
         repeat: repeat, callback: options.onComplete, start: lume._nowMs() + delay, delayTimer: 0};
       __animActive[key] = token; __animKey[token] = key;
       __animSoft[key] = a;
@@ -903,7 +904,7 @@ lume.anim = {
     var token = __animSoftToken--;
     var a = {node: node, attr: attr, from: norm[0].value, to: norm[norm.length - 1].value,
       duration: options.durationMs,
-      ease: __animEases[options.easing === undefined ? 'linear' : options.easing],
+      ease: typeof options.easing === 'function' ? options.easing : __animEases[options.easing === undefined ? 'linear' : options.easing],
       direction: direction, repeat: repeat, callback: options.onComplete,
       start: lume._nowMs() + delay, delayTimer: 0, frames: norm};
     __animActive[key] = token; __animKey[token] = key;
@@ -994,6 +995,44 @@ lume.anim = {
       running = {};
       pending = 0;
     }};
+  },
+  /* r328: CSS cubic-bezier(x1, y1, x2, y2) easing factory (WebKit UnitBezier
+   * Newton-Raphson + bisection fallback). Zero per-call allocations; pure
+   * arithmetic for the shared 16 ms JS-paced soft tick. */
+  easingCubicBezier: function (x1, y1, x2, y2) {
+    if (typeof x1 !== 'number' || !isFinite(x1) || x1 < 0 || x1 > 1 ||
+        typeof x2 !== 'number' || !isFinite(x2) || x2 < 0 || x2 > 1 ||
+        typeof y1 !== 'number' || !isFinite(y1) ||
+        typeof y2 !== 'number' || !isFinite(y2))
+      throw new Error('lume: easingCubicBezier requires finite numbers with x1, x2 in 0..1');
+    var cx = 3 * x1;
+    var bx = 3 * (x2 - x1) - cx;
+    var ax = 1 - cx - bx;
+    var cy = 3 * y1;
+    var by = 3 * (y2 - y1) - cy;
+    var ay = 1 - cy - by;
+    return function (t) {
+      if (typeof t !== 'number' || !isFinite(t) || t <= 0) return 0;
+      if (t >= 1) return 1;
+      var u = t, i, err, d;
+      for (i = 0; i < 8; i++) {
+        err = ((ax * u + bx) * u + cx) * u - t;
+        if (err > -1e-6 && err < 1e-6) return ((ay * u + by) * u + cy) * u;
+        d = (3 * ax * u + 2 * bx) * u + cx;
+        if (d > -1e-6 && d < 1e-6) break;
+        u -= err / d;
+        if (u < 0 || u > 1) break;
+      }
+      var lo = 0, hi = 1;
+      for (i = 0; i < 20; i++) {
+        u = 0.5 * (lo + hi);
+        err = ((ax * u + bx) * u + cx) * u - t;
+        if (err > -1e-6 && err < 1e-6) break;
+        if (err < 0) lo = u;
+        else hi = u;
+      }
+      return ((ay * u + by) * u + cy) * u;
+    };
   }
 };
 function __lume_dispatchAnimComplete(token) {

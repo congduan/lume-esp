@@ -41,9 +41,10 @@ const demo = extract('lume_demo_js');
 // r318: re-pinned after keyframes().
 // r319: re-pinned after component tokens, extend and transition intent.
 // r320: re-pinned after the engine-side theme color crossfade.
+// r328: re-pinned after lume.anim.easingCubicBezier() and function easing support.
 function preludeChangesSince3514c76() {
   const hash = createHash('sha256').update(fs.readFileSync(path.join(scriptDir, 'prelude.js'))).digest('hex');
-  return hash === 'e9b094584ba91049ced699160632a8f8d2421c9a9ce338d674bd7f4f8df1d5af'
+  return hash === 'b8bf9b1a45b9f14bc8da163f2bc1d65f90eecd92e18bd8cb101083a6005bf0da'
     ? [] : ['firmware/components/lume-engine/prelude/prelude.js'];
 }
 
