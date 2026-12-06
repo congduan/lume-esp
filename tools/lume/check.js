@@ -9,6 +9,7 @@ import {
   findUnknownMembers, suggest, readCatalog,
 } from './check_suggest.js';
 import { hasLayoutSpec, runLayout, LAYOUT_SPEC_PATH } from './check_layout.js';
+import { imageFreshness, formatFreshnessWarning } from './fwimage.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const RUN_SH = join(ROOT, 'tools/emu/run.sh');
@@ -234,9 +235,11 @@ export async function check(appDir, options = {}, deps = {}) {
     hasLayoutSpec: name => hasLayoutSpec(name, LAYOUT_SPEC_PATH),
     runLayout,
     runVisual: defaultRunVisual,
+    checkFwImage: () => imageFreshness({ repoRoot: ROOT }),
+    warn: msg => process.stderr.write(msg + '\n'),
     ...deps,
   };
-  const { noEmu = false, timeout = 120, visual = false } = options;
+  const { noEmu = false, timeout = 120, visual = false, requireFreshImage = false } = options;
   const skipEmu = noEmu || visual;
   const timeoutMs = Math.max(1, Number(timeout) || 120) * 1000;
 
@@ -245,7 +248,8 @@ export async function check(appDir, options = {}, deps = {}) {
   const app = rel.startsWith('..') ? appDir : (rel || basename(abs));
   const appName = basename(abs);
   const outDir = join(CHECK_ROOT, appName);
-  const result = { ok: false, app, steps: [], screenshot: null };
+  const fwImage = await io.checkFwImage();
+  const result = { ok: false, app, steps: [], screenshot: null, fwImage };
   let emu = null;
 
   /* 1. syntax / bundle check (fail fast) */
@@ -257,6 +261,34 @@ export async function check(appDir, options = {}, deps = {}) {
     return result;
   }
   result.steps.push({ step: 'bundle', ok: true, bytes: bytes.length, ms: Date.now() - t0 });
+
+  /* fw image freshness diagnostic (runs before emu/layout/visual) */
+  const fwWarn = formatFreshnessWarning(fwImage);
+  if (fwWarn) io.warn(fwWarn);
+  if (requireFreshImage) {
+    if (fwImage && fwImage.stale === true) {
+      result.steps.push({
+        step: 'fwImage',
+        ok: false,
+        error: fwImage.reason,
+        imageBase: fwImage.imageBase,
+        head: fwImage.head,
+        changed: fwImage.preludeChangedSinceImage,
+      });
+    } else if (fwImage && fwImage.stale === false) {
+      result.steps.push({
+        step: 'fwImage',
+        ok: true,
+        imageBase: fwImage.imageBase,
+        head: fwImage.head,
+      });
+    } else {
+      result.steps.push({
+        step: 'fwImage',
+        skipped: fwImage ? fwImage.reason : 'git unavailable',
+      });
+    }
+  }
 
   /* 2. emulator render + eval verification */
   if (skipEmu) {
@@ -357,6 +389,7 @@ function stepSummary(step) {
   if (step.step === 'eval') return `${step.evalOkCount}x "app eval ok; entering event loop"`;
   if (step.step === 'perf') return perfSummary(step);
   if (step.step === 'visual') return `${step.frames} frames: ${step.file}`;
+  if (step.step === 'fwImage') return `base ${step.imageBase} matches HEAD ${step.head}`;
   return 'ok';
 }
 

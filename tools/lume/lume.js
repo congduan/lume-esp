@@ -15,10 +15,10 @@ import { scan, scanDevice, renderScan } from './scan.js';
 import { context, renderContext } from './context.js';
 
 const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
-const usage = `lume ${pkg.version}\nUsage:\n  lume create <name>\n  lume dev <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> --host <ip> --token <t> [--ota-port <n>] [--id <app-id>] [--source]\n  lume apps list|launch <id>|remove <id>|home [--port <path>]\n  lume fput <local> <sd:/path|fs:/path> [--port <path>]\n  lume fls <sd:/dir|fs:/dir> [--port <path>]\n  lume fdel <sd:/path|fs:/path> [--port <path>]\n  lume repl [--port <path>] [--eval "expr"] [--host <ip> --token <t>]\n  lume screenshot [file.bmp] [--port <path>] | --ota <ip> --token <t>\n  lume screenshot --scan <N> <app-dir> [--json]\n  lume screenshot --scan <N> (--port <path> | --host <ip> --token <t>) [app-dir|spec] [--json]\n  lume check <app-dir> [--json] [--no-emu] [--visual] [--timeout <s>]\n  lume context [--json] [--skip-check] [--strict]
+const usage = `lume ${pkg.version}\nUsage:\n  lume create <name>\n  lume dev <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> --host <ip> --token <t> [--ota-port <n>] [--id <app-id>] [--source]\n  lume apps list|launch <id>|remove <id>|home [--port <path>]\n  lume fput <local> <sd:/path|fs:/path> [--port <path>]\n  lume fls <sd:/dir|fs:/dir> [--port <path>]\n  lume fdel <sd:/path|fs:/path> [--port <path>]\n  lume repl [--port <path>] [--eval "expr"] [--host <ip> --token <t>]\n  lume screenshot [file.bmp] [--port <path>] | --ota <ip> --token <t>\n  lume screenshot --scan <N> <app-dir> [--json]\n  lume screenshot --scan <N> (--port <path> | --host <ip> --token <t>) [app-dir|spec] [--json]\n  lume check <app-dir> [--json] [--no-emu] [--visual] [--require-fresh-image] [--timeout <s>]\n  lume context [--json] [--skip-check] [--strict]
   lume examples [name] [--json]\n  lume mcp   (MCP stdio server for MCP clients; see docs/r206-report.md)
   lume token <32hex> [--port <path>]
-  lume --help | --version\n\nNode >=18. dev: p=pause, r=resume, b=back, Ctrl+C=exit.\n  check bundles the app, boots it under the esp32s3 emulator, verifies eval,\n  runs layout assertions (R1-R7) and prints a perf summary in one shot.\n  --json emits machine-readable output; exit 0 = all pass, 1 = any fail.\n  --visual captures browser frames at 1/3/6s and checks pixels/draws; it\n  skips the firmware emulator and needs Playwright.\n  --no-emu skips the emulator (fast bundle-only check); --timeout sets the\n  emulator step limit in seconds (default 120).
+  lume --help | --version\n\nNode >=18. dev: p=pause, r=resume, b=back, Ctrl+C=exit.\n  check bundles the app, boots it under the esp32s3 emulator, verifies eval,\n  runs layout assertions (R1-R7) and prints a perf summary in one shot.\n  --json emits machine-readable output; exit 0 = all pass, 1 = any fail.\n  --visual captures browser frames at 1/3/6s and checks pixels/draws; it\n  skips the firmware emulator and needs Playwright.\n  --no-emu skips the emulator (fast bundle-only check); --timeout sets the\n  emulator step limit in seconds (default 120).\n  --require-fresh-image fails the run (exit 1) when website/wasm/fw/lume.json\n  is stale relative to runtime sources at HEAD (warn-only by default; unknown\n  when git is unavailable never fails).
   context prints a machine-readable repo snapshot (version, repo, head,
   branch, manifest, examples, unregistered, harnesses, api, check, env).
   --json emits one compact line; --skip-check skips the sentinel check;
@@ -29,10 +29,11 @@ const APP_COMMANDS = new Set(['list', 'launch', 'remove', 'home']);
 function parse(args) {
   const [command, ...rest] = args;
   if (command === '--help' || command === '-h' || !command) return { command: 'help' };
+  if (command === 'check' && (rest.includes('--help') || rest.includes('-h'))) return { command: 'help' };
   if (command === '--version' || command === '-v') return { command: 'version' };
   if (!['create', 'dev', 'deploy', 'apps', 'screenshot', 'check', 'context', 'examples', 'mcp', 'token', 'repl', 'fput', 'fls', 'fdel'].includes(command)) throw new Error(`unknown command: ${command}\n${usage}`);
   let dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr = null, ephemeral = false, bytecode = true, devicePath;
-  let json = false, noEmu = false, visual = false, timeout = 120, scanN = null, skipCheck = false, strict = false;
+  let json = false, noEmu = false, visual = false, requireFreshImage = false, timeout = 120, scanN = null, skipCheck = false, strict = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--port' && command !== 'create' && rest[i + 1]) port = rest[++i];
@@ -50,6 +51,7 @@ function parse(args) {
     else if (a === '--scan' && command === 'screenshot' && rest[i + 1]) scanN = rest[++i];
     else if (a === '--no-emu' && command === 'check') noEmu = true;
     else if (a === '--visual' && command === 'check') visual = true;
+    else if (a === '--require-fresh-image' && command === 'check') requireFreshImage = true;
     else if (a === '--timeout' && command === 'check' && rest[i + 1]) timeout = rest[++i];
     else if (!a.startsWith('-') && command === 'apps' && !sub) sub = a;
     else if (!a.startsWith('-') && command === 'apps' && !subArg) subArg = a;
@@ -112,7 +114,7 @@ function parse(args) {
       throw new Error(`invalid app id: ${subArg}`);
     }
   }
-  return { command, dir: dir ?? '.', devicePath, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, timeout, scanN, skipCheck, strict };
+  return { command, dir: dir ?? '.', devicePath, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, timeout, scanN, skipCheck, strict };
 }
 
 async function runFileCommand(options) {
@@ -415,7 +417,7 @@ async function runDev(dir, portPath, id, ephemeral, bytecode) {
 
 try {
   const opts = parse(process.argv.slice(2));
-  const { command, dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, timeout, scanN, skipCheck, strict } = opts;
+  const { command, dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, timeout, scanN, skipCheck, strict } = opts;
   if (command === 'help') process.stdout.write(usage);
   else if (command === 'version') process.stdout.write(pkg.version + '\n');
   else if (command === 'create') process.stdout.write(`Created ${await create(dir)}\n`);
@@ -442,7 +444,7 @@ try {
   }
   else if (command === 'screenshot') await runScreenshot(dir && dir !== '.' ? dir : 'screenshot.bmp', { port, ota, token, otaPort });
   else if (command === 'check') {
-    const result = await check(dir, { noEmu, timeout, visual });
+    const result = await check(dir, { noEmu, timeout, visual, requireFreshImage });
     process.stdout.write(render(result, { json }));
     process.exitCode = result.ok ? 0 : 1;
   }
