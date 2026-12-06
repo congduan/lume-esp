@@ -1455,6 +1455,47 @@ declare namespace lume.storage.kv {
   function clear(): number;
 }
 
+/**
+ * Typed preference layer over lume.storage.kv (r343). Pure JS wrapper
+ * bundled via runtime/shell.js (no C / firmware changes). All operations are
+ * synchronous (NVS writes commit immediately via lume.storage.kv) and never
+ * throw: read failures, missing keys, invalid keys, and corrupt/type-mismatched
+ * payloads degrade to `fallback`; write/remove failures return a negative error
+ * code (-1 invalid key/value/serialization, -2 driver/kv error, -3 kv unavailable).
+ *
+ * Key namespace: every key is stored under the internal prefix `p:` so prefs
+ * entries never collide with raw lume.storage.kv keys. Because NVS caps full
+ * keys at 15 bytes (LUME_KV_KEY_MAX), user keys must be non-empty UTF-8 strings
+ * of at most 13 bytes with no embedded NUL. `keys()` strips the `p:` prefix and
+ * returns a lexicographically sorted string[].
+ *
+ * Encoding: strings are stored verbatim, finite numbers as String(n), booleans
+ * as "1"/"0" (reads also accept "true"/"false"), and JSON via JSON.stringify.
+ * Do not store values >= 4000 bytes (NVS single-page value cap).
+ */
+declare namespace lume.storage.prefs {
+  /** Synchronous string read; degrades to fallback on missing/invalid/error; keep values < 4000 bytes. */
+  function getString(key: string, fallback: string): string;
+  /** Synchronous finite-number read from String(n) encoding; non-finite or corrupt returns fallback. */
+  function getNumber(key: string, fallback: number): number;
+  /** Synchronous boolean read; accepts only "1"/"0" and "true"/"false", otherwise returns fallback. */
+  function getBool(key: string, fallback: boolean): boolean;
+  /** Synchronous string write under prefix "p:"; 0 or negative error; do not store values >= 4000 bytes. */
+  function setString(key: string, value: string): number;
+  /** Synchronous finite-number write encoded as String(n); rejects NaN/Infinity with -1; < 4000 bytes. */
+  function setNumber(key: string, value: number): number;
+  /** Synchronous boolean write encoded as "1"/"0" under prefix "p:"; 0 or negative error. */
+  function setBool(key: string, value: boolean): number;
+  /** Synchronous JSON read with type check (objects non-null, arrays Array); parse/type failure returns fallback. */
+  function getJSON<T>(key: string, fallback: T): T;
+  /** Synchronous JSON.stringify write under prefix "p:"; serialization failure or >= 4000 bytes returns -1. */
+  function setJSON(key: string, value: unknown): number;
+  /** Synchronous idempotent delete under prefix "p:"; 0 (including missing key) or negative error. */
+  function remove(key: string): number;
+  /** Synchronous lexicographically sorted pref keys with "p:" stripped; optional prefix filter; [] on error. */
+  function keys(prefix?: string): string[];
+}
+
 /** LittleFS storage partition (M2 / r12). Paths are root-relative and may
  * start with '/'. Empty, '.', '..', repeated slash, trailing slash, embedded
  * NUL, and paths longer than 240 bytes are rejected with -1. No automatic
