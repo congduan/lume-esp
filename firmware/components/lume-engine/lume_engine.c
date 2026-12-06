@@ -52,6 +52,7 @@
 #include "lume_image.h"
 #include "lume_svg.h"
 #include "lume_svg_cache.h"  /* r183: SVG raster-result cache */
+#include "lume_crypto.h"     /* r334: lume_crypto_digest_reset on teardown */
 #include "lume_raycast.h"
 #include "lume_pins.h"       /* r27: display geometry from the board profile */
 #include "quickjs.h"
@@ -4792,6 +4793,7 @@ static void engine_task(void *arg)
         if (ctx == NULL) {
             ESP_LOGE(TAG, "JS_NewContext failed");
             lume_svg_cache_reset();
+            lume_crypto_digest_reset();
             JS_FreeRuntime(rt);
             abort();
         }
@@ -4900,6 +4902,7 @@ static void engine_task(void *arg)
             raycast_release(ctx);
             JS_FreeContext(ctx);
             lume_svg_cache_reset();  /* r183: cache is scoped to this runtime */
+            lume_crypto_digest_reset();
             JS_FreeRuntime(rt);
             const bool attempted_home = cand_is_home && cand_src == NULL;
             if (cand_src != NULL) {            /* discard the bad candidate */
@@ -5217,6 +5220,7 @@ static void engine_task(void *arg)
         JS_FreeContext(ctx);
         lume_perf_switch_mark(LUME_SW_POST_FREECTX);
         lume_svg_cache_reset();  /* r183: cache is scoped to this runtime */
+        lume_crypto_digest_reset();
         JS_FreeRuntime(rt);
         lume_perf_switch_mark(LUME_SW_POST_FREERT);
 

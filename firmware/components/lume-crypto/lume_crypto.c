@@ -7,7 +7,10 @@
  *   - subarray()/byteOffset views are honoured;
  *   - every function returns 0 on success and a negative code on failure:
  *       -1 bad argument type, -2 invalid key/iv/length, -3 internal failure,
- *       -4 algorithm unavailable in this build (compile-time disabled).
+ *       -4 algorithm unavailable in this build (compile-time disabled),
+ *       -5 streaming digest slot pool full, -6 streaming handle closed/stale;
+ *       streaming digest calls pass through negative mbedTLS error codes
+ *       verbatim (< -6, disjoint from -1..-6) instead of swallowing them.
  *
  * CRC-32 is table-free (8 shifts/byte) and implemented here: mbedTLS 3.x
  * dropped mbedtls_crc32 and ESP-IDF's esp_crc32_le is a ROM wrapper that
@@ -38,6 +41,89 @@
 #define LUME_CRYPTO_ERR_LEN (-2)
 #define LUME_CRYPTO_ERR_INTERNAL (-3)
 #define LUME_CRYPTO_ERR_UNAVAILABLE (-4)
+#define LUME_CRYPTO_ERR_FULL (-5)
+#define LUME_CRYPTO_ERR_STATE (-6)
+
+/* Streaming digest pool (r334):
+ * mbedtls_md_context_t contains internal heap pointers allocated by
+ * mbedtls_md_setup() and freed by mbedtls_md_free(), so it cannot be stored
+ * raw inside a JS-owned TypedArray (unlike pure-numeric dsp_iir_state).
+ * Instead, digestInit() returns a JS-owned Uint32Array(4) handle carrying
+ * [magic, slot_index, generation, active_flag] with no raw pointers, backed
+ * by a fixed-capacity static C pool of LUME_CRYPTO_DIGEST_SLOTS entries.
+ * Slots are released on digestFinal() and on lume_crypto_digest_reset()
+ * (runtime teardown / hot-reload). */
+#define LUME_CRYPTO_DIGEST_SLOTS 16
+#define LUME_CRYPTO_DIGEST_MAGIC 0x4C554D44u /* "LUMD" */
+#define LUME_CRYPTO_DIGEST_HANDLE_WORDS 4
+
+typedef struct {
+    mbedtls_md_context_t md_ctx;
+    uint32_t gen;
+    uint8_t digest_size;
+    uint8_t active;
+} digest_slot_t;
+
+static digest_slot_t s_digest_pool[LUME_CRYPTO_DIGEST_SLOTS];
+static uint32_t s_digest_gen = 0;
+
+void lume_crypto_digest_reset(void)
+{
+    for (int i = 0; i < LUME_CRYPTO_DIGEST_SLOTS; i++) {
+        if (s_digest_pool[i].active) {
+            mbedtls_md_free(&s_digest_pool[i].md_ctx);
+            s_digest_pool[i].active = 0;
+            s_digest_pool[i].digest_size = 0;
+            s_digest_pool[i].gen = 0;
+        }
+    }
+}
+
+/* Pass through negative mbedTLS error codes verbatim (-0x0073..-0x5200,
+ * disjoint from Lume codes -1..-6); map any unexpected positive error to -3. */
+static int mbedtls_err_code(int ret)
+{
+    return ret < 0 ? ret : LUME_CRYPTO_ERR_INTERNAL;
+}
+
+typedef struct {
+    JSValue buffer;
+    uint32_t *words;
+} u32_handle_view_t;
+
+static int digest_handle_view(JSContext *ctx, JSValueConst value, u32_handle_view_t *out)
+{
+    if (JS_GetTypedArrayType(value) != JS_TYPED_ARRAY_UINT32) return LUME_CRYPTO_ERR_TYPE;
+    size_t offset, bytes, element, size;
+    JSValue buffer = JS_GetTypedArrayBuffer(ctx, value, &offset, &bytes, &element);
+    if (JS_IsException(buffer)) return LUME_CRYPTO_ERR_TYPE;
+    uint8_t *base = JS_GetArrayBuffer(ctx, &size, buffer);
+    if (!base || element != sizeof(uint32_t) ||
+        bytes != LUME_CRYPTO_DIGEST_HANDLE_WORDS * sizeof(uint32_t) ||
+        offset > size || bytes > size - offset ||
+        (offset % sizeof(uint32_t)) != 0) {
+        JS_FreeValue(ctx, buffer);
+        return LUME_CRYPTO_ERR_TYPE;
+    }
+    out->buffer = buffer;
+    out->words = (uint32_t *)(void *)(base + offset);
+    return LUME_CRYPTO_OK;
+}
+
+static int digest_resolve_slot(const uint32_t *words, digest_slot_t **slot_out)
+{
+    if (words[0] != LUME_CRYPTO_DIGEST_MAGIC) return LUME_CRYPTO_ERR_TYPE;
+    uint32_t idx = words[1];
+    uint32_t gen = words[2];
+    uint32_t state = words[3];
+    if (idx >= LUME_CRYPTO_DIGEST_SLOTS || gen == 0) return LUME_CRYPTO_ERR_TYPE;
+    if (state == 0) return LUME_CRYPTO_ERR_STATE;
+    if (state != 1) return LUME_CRYPTO_ERR_TYPE;
+    digest_slot_t *slot = &s_digest_pool[idx];
+    if (!slot->active || slot->gen != gen) return LUME_CRYPTO_ERR_STATE;
+    *slot_out = slot;
+    return LUME_CRYPTO_OK;
+}
 
 /* A borrowed typed-array view. `buffer` owns the backing store; `data` is
  * base + view offset and is valid only while `buffer` is alive. */
@@ -293,12 +379,190 @@ static JSValue crypto_aes_ctr(JSContext *ctx, JSValueConst this_val, int argc, J
     return JS_NewInt32(ctx, ret == 0 ? LUME_CRYPTO_OK : LUME_CRYPTO_ERR_INTERNAL);
 }
 
+/* digestInit(algorithm): initialize a streaming digest context for 'sha256',
+ * 'md5', or 'sha1'. Returns a JS-owned Uint32Array(4) handle on success, or a
+ * negative error code:
+ *   -1 bad argument type or unrecognized algorithm name
+ *   -3 internal failure (digest metadata or handle allocation failure)
+ *   -4 algorithm disabled at compile time
+ *   -5 fixed streaming slot pool full (LUME_CRYPTO_DIGEST_SLOTS = 16 active)
+ *   < -6 verbatim negative mbedTLS error from mbedtls_md_setup/starts. */
+static JSValue crypto_digest_init(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    if (argc < 1 || !JS_IsString(argv[0])) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    const char *alg = JS_ToCString(ctx, argv[0]);
+    if (!alg) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+
+    mbedtls_md_type_t md_type = MBEDTLS_MD_NONE;
+    int compiled = 0;
+    if (strcmp(alg, "sha256") == 0) {
+        md_type = MBEDTLS_MD_SHA256;
+#if defined(MBEDTLS_SHA256_C)
+        compiled = 1;
+#endif
+    } else if (strcmp(alg, "md5") == 0) {
+        md_type = MBEDTLS_MD_MD5;
+#if defined(MBEDTLS_MD5_C)
+        compiled = 1;
+#endif
+    } else if (strcmp(alg, "sha1") == 0) {
+        md_type = MBEDTLS_MD_SHA1;
+#if defined(MBEDTLS_SHA1_C)
+        compiled = 1;
+#endif
+    } else {
+        JS_FreeCString(ctx, alg);
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    }
+    JS_FreeCString(ctx, alg);
+
+    if (!compiled) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_UNAVAILABLE);
+    const mbedtls_md_info_t *info = mbedtls_md_info_from_type(md_type);
+    if (!info) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_UNAVAILABLE);
+    unsigned char dsize = mbedtls_md_get_size(info);
+    if (dsize == 0 || dsize > MBEDTLS_MD_MAX_SIZE) {
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_INTERNAL);
+    }
+
+    int idx = -1;
+    for (int i = 0; i < LUME_CRYPTO_DIGEST_SLOTS; i++) {
+        if (!s_digest_pool[i].active) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_FULL);
+
+    digest_slot_t *slot = &s_digest_pool[idx];
+    mbedtls_md_init(&slot->md_ctx);
+    int ret = mbedtls_md_setup(&slot->md_ctx, info, 0);
+    if (ret != 0) {
+        mbedtls_md_free(&slot->md_ctx);
+        return JS_NewInt32(ctx, mbedtls_err_code(ret));
+    }
+    ret = mbedtls_md_starts(&slot->md_ctx);
+    if (ret != 0) {
+        mbedtls_md_free(&slot->md_ctx);
+        return JS_NewInt32(ctx, mbedtls_err_code(ret));
+    }
+
+    if (++s_digest_gen == 0) s_digest_gen = 1;
+    uint32_t words[LUME_CRYPTO_DIGEST_HANDLE_WORDS] = {
+        LUME_CRYPTO_DIGEST_MAGIC,
+        (uint32_t)idx,
+        s_digest_gen,
+        1u
+    };
+    JSValue buffer = JS_NewArrayBufferCopy(ctx, (const uint8_t *)words, sizeof(words));
+    if (JS_IsException(buffer)) {
+        mbedtls_md_free(&slot->md_ctx);
+        return buffer;
+    }
+    JSValue view = JS_NewTypedArray(ctx, 1, &buffer, JS_TYPED_ARRAY_UINT32);
+    JS_FreeValue(ctx, buffer);
+    if (JS_IsException(view)) {
+        mbedtls_md_free(&slot->md_ctx);
+        return view;
+    }
+
+    slot->gen = s_digest_gen;
+    slot->digest_size = (uint8_t)dsize;
+    slot->active = 1;
+    return view;
+}
+
+/* digestUpdate(handle, chunk): feed a zero-copy typed-array view (byteOffset
+ * honoured, zero malloc) into an active streaming digest handle.
+ * Returns:
+ *   0 success
+ *   -1 bad argument type (invalid handle shape/magic or non-TypedArray chunk)
+ *   -6 handle already finalized or stale
+ *   < -6 verbatim negative mbedTLS error from mbedtls_md_update. */
+static JSValue crypto_digest_update(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    if (argc < 2) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    u32_handle_view_t hv;
+    if (digest_handle_view(ctx, argv[0], &hv)) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    digest_slot_t *slot = NULL;
+    int err = digest_resolve_slot(hv.words, &slot);
+    if (err != 0) {
+        JS_FreeValue(ctx, hv.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+    bytes_view_t chunk;
+    if (bytes_view(ctx, argv[1], &chunk)) {
+        JS_FreeValue(ctx, hv.buffer);
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    }
+    int ret = 0;
+    if (chunk.length > 0) {
+        ret = mbedtls_md_update(&slot->md_ctx, chunk.data, chunk.length);
+    }
+    JS_FreeValue(ctx, chunk.buffer);
+    JS_FreeValue(ctx, hv.buffer);
+    return JS_NewInt32(ctx, ret == 0 ? LUME_CRYPTO_OK : mbedtls_err_code(ret));
+}
+
+/* digestFinal(handle, out): finalize the streaming digest, write bytes into
+ * caller-owned Uint8Array out (byteOffset honoured, zero malloc), invalidate
+ * handle, and recycle the slot. Invalid out type (-1) or short out (-2) does
+ * not touch out and leaves handle active.
+ * Returns:
+ *   0 success
+ *   -1 bad argument type (invalid handle shape/magic or non-Uint8Array out)
+ *   -2 out.byteLength shorter than algorithm digest length (32/16/20)
+ *   -6 handle already finalized or stale
+ *   < -6 verbatim negative mbedTLS error from mbedtls_md_finish. */
+static JSValue crypto_digest_final(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    if (argc < 2) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    u32_handle_view_t hv;
+    if (digest_handle_view(ctx, argv[0], &hv)) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    digest_slot_t *slot = NULL;
+    int err = digest_resolve_slot(hv.words, &slot);
+    if (err != 0) {
+        JS_FreeValue(ctx, hv.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+    bytes_view_t out;
+    err = uint8_view(ctx, argv[1], &out);
+    if (err != 0) {
+        JS_FreeValue(ctx, hv.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+    if (out.length < slot->digest_size) {
+        JS_FreeValue(ctx, out.buffer);
+        JS_FreeValue(ctx, hv.buffer);
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_LEN);
+    }
+    uint8_t digest[MBEDTLS_MD_MAX_SIZE];
+    uint8_t dsize = slot->digest_size;
+    int ret = mbedtls_md_finish(&slot->md_ctx, digest);
+    mbedtls_md_free(&slot->md_ctx);
+    slot->active = 0;
+    slot->digest_size = 0;
+    hv.words[3] = 0;
+    if (ret == 0) {
+        memcpy(out.data, digest, dsize);
+    }
+    JS_FreeValue(ctx, out.buffer);
+    JS_FreeValue(ctx, hv.buffer);
+    return JS_NewInt32(ctx, ret == 0 ? LUME_CRYPTO_OK : mbedtls_err_code(ret));
+}
+
 void lume_crypto_register(JSContext *ctx, JSValue lume)
 {
+    lume_crypto_digest_reset();
     JSValue crypto = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, crypto, "sha256", JS_NewCFunction(ctx, crypto_sha256, "sha256", 2));
     JS_SetPropertyStr(ctx, crypto, "md5", JS_NewCFunction(ctx, crypto_md5, "md5", 2));
     JS_SetPropertyStr(ctx, crypto, "sha1", JS_NewCFunction(ctx, crypto_sha1, "sha1", 2));
+    JS_SetPropertyStr(ctx, crypto, "digestInit", JS_NewCFunction(ctx, crypto_digest_init, "digestInit", 1));
+    JS_SetPropertyStr(ctx, crypto, "digestUpdate", JS_NewCFunction(ctx, crypto_digest_update, "digestUpdate", 2));
+    JS_SetPropertyStr(ctx, crypto, "digestFinal", JS_NewCFunction(ctx, crypto_digest_final, "digestFinal", 2));
     JS_SetPropertyStr(ctx, crypto, "hmacSha256", JS_NewCFunction(ctx, crypto_hmac_sha256, "hmacSha256", 3));
     JS_SetPropertyStr(ctx, crypto, "crc32", JS_NewCFunction(ctx, crypto_crc32, "crc32", 2));
     JS_SetPropertyStr(ctx, crypto, "aesCtr", JS_NewCFunction(ctx, crypto_aes_ctr, "aesCtr", 4));
