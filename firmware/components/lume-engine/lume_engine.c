@@ -3580,6 +3580,166 @@ static void perf_frame_dispatch(JSContext *ctx, int64_t frame_t0,
         s_frame_due_us = cb_t1 + period_us;
     }
 }
+
+/* r348: profile-only JS-side runtime snapshot (`lume.perf.jsStats()`).
+ * Single implementation path gated strictly by CONFIG_LUME_PERF_PROFILE so
+ * default non-profile firmware builds have 0-byte size delta (prelude.js is
+ * untouched and lume_scripts.inc stays byte-identical).
+ *
+ * - `tick` reads `s_frame_tick` directly (same uint32 source as onFrame).
+ * - `timers` reads `__perf_last_timers` recorded in-loop by the profile-only
+ *   `__lume_tick` shim evaluated right after prelude (reuses the existing
+ *   `Object.keys(__timers)` snapshot, zero extra tick walks or logging).
+ * - `timersLive`, `anims`, and `apps` are computed lazily on call from live
+ *   JS tables (`__timers`, `__animActive` U `__animSoft`, `lume.apps.entries`).
+ * - Pure read-only snapshot; returns a fresh null-prototype object. */
+static uint32_t perf_count_own_keys(JSContext *ctx, JSValueConst val)
+{
+    if (!JS_IsObject(val)) return 0;
+    JSPropertyEnum *props = NULL;
+    uint32_t count = 0;
+    if (JS_GetOwnPropertyNames(ctx, &props, &count, val,
+                               JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) < 0) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+        return 0;
+    }
+    JS_FreePropertyEnum(ctx, props, count);
+    return count;
+}
+
+static uint32_t perf_count_anims(JSContext *ctx, JSValueConst active, JSValueConst soft)
+{
+    uint32_t total = perf_count_own_keys(ctx, active);
+    if (!JS_IsObject(soft)) return total;
+    JSPropertyEnum *props = NULL;
+    uint32_t soft_count = 0;
+    if (JS_GetOwnPropertyNames(ctx, &props, &soft_count, soft,
+                               JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) < 0) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+        return total;
+    }
+    bool active_is_obj = JS_IsObject(active);
+    for (uint32_t i = 0; i < soft_count; i++) {
+        if (active_is_obj) {
+            int own = JS_GetOwnProperty(ctx, NULL, active, props[i].atom);
+            if (own < 0) {
+                JSValue ex = JS_GetException(ctx);
+                JS_FreeValue(ctx, ex);
+                continue;
+            }
+            if (own > 0) continue; /* already counted in __animActive */
+        }
+        total++;
+    }
+    JS_FreePropertyEnum(ctx, props, soft_count);
+    return total;
+}
+
+static uint32_t perf_count_apps(JSContext *ctx, JSValueConst global)
+{
+    uint32_t count = 0;
+    JSValue lume_obj = JS_GetPropertyStr(ctx, global, "lume");
+    if (!JS_IsObject(lume_obj)) {
+        if (JS_IsException(lume_obj)) JS_FreeValue(ctx, JS_GetException(ctx));
+        else JS_FreeValue(ctx, lume_obj);
+        return 0;
+    }
+    JSValue apps_obj = JS_GetPropertyStr(ctx, lume_obj, "apps");
+    JS_FreeValue(ctx, lume_obj);
+    if (!JS_IsObject(apps_obj)) {
+        if (JS_IsException(apps_obj)) JS_FreeValue(ctx, JS_GetException(ctx));
+        else JS_FreeValue(ctx, apps_obj);
+        return 0;
+    }
+    JSValue entries_fn = JS_GetPropertyStr(ctx, apps_obj, "entries");
+    if (JS_IsException(entries_fn)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        JS_FreeValue(ctx, apps_obj);
+        return 0;
+    }
+    if (JS_IsFunction(ctx, entries_fn)) {
+        JSValue res = JS_Call(ctx, entries_fn, apps_obj, 0, NULL);
+        if (JS_IsException(res)) {
+            JS_FreeValue(ctx, JS_GetException(ctx));
+        } else if (JS_IsObject(res)) {
+            JSValue len_v = JS_GetPropertyStr(ctx, res, "length");
+            if (JS_IsException(len_v)) {
+                JS_FreeValue(ctx, JS_GetException(ctx));
+            } else {
+                uint32_t n = 0;
+                if (JS_ToUint32(ctx, &n, len_v) == 0) {
+                    count = n;
+                } else {
+                    JS_FreeValue(ctx, JS_GetException(ctx));
+                }
+                JS_FreeValue(ctx, len_v);
+            }
+            JS_FreeValue(ctx, res);
+        } else {
+            JS_FreeValue(ctx, res);
+        }
+    }
+    JS_FreeValue(ctx, entries_fn);
+    JS_FreeValue(ctx, apps_obj);
+    return count;
+}
+
+static JSValue js_perf_js_stats(JSContext *ctx, JSValueConst this_val,
+                                int argc, JSValueConst *argv)
+{
+    (void)this_val; (void)argc; (void)argv;
+    JSValue obj = JS_NewObjectProto(ctx, JS_NULL);
+    if (JS_IsException(obj)) return obj;
+
+    JSValue global = JS_GetGlobalObject(ctx);
+
+    uint32_t timers_fired = 0;
+    JSValue v_last = JS_GetPropertyStr(ctx, global, "__perf_last_timers");
+    if (JS_IsException(v_last)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+    } else {
+        if (JS_IsNumber(v_last)) {
+            uint32_t n = 0;
+            if (JS_ToUint32(ctx, &n, v_last) == 0) timers_fired = n;
+            else JS_FreeValue(ctx, JS_GetException(ctx));
+        }
+        JS_FreeValue(ctx, v_last);
+    }
+
+    JSValue v_timers = JS_GetPropertyStr(ctx, global, "__timers");
+    if (JS_IsException(v_timers)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        v_timers = JS_UNDEFINED;
+    }
+    uint32_t timers_live = perf_count_own_keys(ctx, v_timers);
+    JS_FreeValue(ctx, v_timers);
+
+    JSValue v_active = JS_GetPropertyStr(ctx, global, "__animActive");
+    if (JS_IsException(v_active)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        v_active = JS_UNDEFINED;
+    }
+    JSValue v_soft = JS_GetPropertyStr(ctx, global, "__animSoft");
+    if (JS_IsException(v_soft)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        v_soft = JS_UNDEFINED;
+    }
+    uint32_t anims = perf_count_anims(ctx, v_active, v_soft);
+    JS_FreeValue(ctx, v_soft);
+    JS_FreeValue(ctx, v_active);
+
+    uint32_t apps = perf_count_apps(ctx, global);
+    JS_FreeValue(ctx, global);
+
+    JS_SetPropertyStr(ctx, obj, "tick", JS_NewUint32(ctx, s_frame_tick));
+    JS_SetPropertyStr(ctx, obj, "timers", JS_NewUint32(ctx, timers_fired));
+    JS_SetPropertyStr(ctx, obj, "timersLive", JS_NewUint32(ctx, timers_live));
+    JS_SetPropertyStr(ctx, obj, "anims", JS_NewUint32(ctx, anims));
+    JS_SetPropertyStr(ctx, obj, "apps", JS_NewUint32(ctx, apps));
+    return obj;
+}
 #endif /* CONFIG_LUME_PERF_PROFILE */
 
 static void register_bindings(JSContext *ctx)
@@ -3613,6 +3773,9 @@ static void register_bindings(JSContext *ctx)
     /* r327: profile-only per-tick frame-budget observer. */
     JS_SetPropertyStr(ctx, perf, "onFrame",
                       JS_NewCFunction(ctx, js_perf_on_frame, "onFrame", 1));
+    /* r348: profile-only JS-side counters snapshot. */
+    JS_SetPropertyStr(ctx, perf, "jsStats",
+                      JS_NewCFunction(ctx, js_perf_js_stats, "jsStats", 0));
     JS_SetPropertyStr(ctx, lume, LUME_PERF_NS_NAME, perf);
 #endif
     JSValue raycast = JS_NewObject(ctx);
@@ -4851,6 +5014,31 @@ static void engine_task(void *arg)
                 "})();";
             ok = eval_buf(ctx, k_static_layer_shim, sizeof(k_static_layer_shim) - 1,
                           "<lume-static-layer>");
+        }
+#endif
+#if CONFIG_LUME_PERF_PROFILE
+        if (ok) {
+            /* r348: profile-only __lume_tick counter shim. Reuses the single
+             * Object.keys(__timers) snapshot already in prelude.js:602-613 to
+             * count due timers without touching prelude.js or adding a walk. */
+            static const char k_perf_js_tick_shim[] =
+                "var __perf_last_timers=0;"
+                "function __lume_tick(){"
+                "__perf_last_timers=0;"
+                "if(__appClosed||__appPaused)return;"
+                "var now=lume._nowMs(),ids=Object.keys(__timers);"
+                "for(var key in __lists)__lists[key].flush();"
+                "for(var i=0;i<ids.length;i++){"
+                "var id=ids[i],t=__timers[id];"
+                "if(!t||now<t.due)continue;"
+                "if(t.repeat)t.due=now+t.period;"
+                "else delete __timers[id];"
+                "__perf_last_timers++;"
+                "t.cb();"
+                "}"
+                "}";
+            ok = eval_buf(ctx, k_perf_js_tick_shim, sizeof(k_perf_js_tick_shim) - 1,
+                          "<lume-perf-tick>");
         }
 #endif
         lume_perf_switch_mark(LUME_SW_POST_PRELUDE);
