@@ -74,6 +74,7 @@
     return Button({parent:p.parent,title:p.title || '',style:style,onPress:p.onPress});
   }
   var dialogs = [], toast = null, actionSheet = null;
+  var activeDatePicker = null;
   function closeActionSheet(entry) {
     if (!entry || entry.closed) return;
     entry.closed = true;
@@ -326,7 +327,7 @@
       current.fade = lume.system.setTimeout(function () { if (toast === current) clearToast(); },180);
     },duration);
   }};
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (activeTextField) activeTextField.close(); });
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -1104,6 +1105,338 @@
     };
     if (p.autoFocus === true) openKeyboard();
     return root;
+  }
+  /* r339: three-column wheel date/time picker. Columns are native View/Text/
+   * Button nodes driven by the shared lume.gesture pan primitives (the same
+   * panstart/pan/panend contract Slider and SwipeRow use) -- no Canvas, no new
+   * bridge ATTR/OP, no prelude edit. One inner View per column holds every
+   * option row; a single ATTR_Y write slides the whole strip so a drag reads
+   * as a wheel, while bound Text colours highlight the centre row and fade
+   * its neighbours. Invalid calendar days and out-of-range values are hidden
+   * AND ignored by press, so the wheel cannot land on an illegal value. The
+   * overlay follows the r337 ActionSheet lifecycle; `root` is a stable hidden
+   * anchor owned by the shell dispose chain. All glyphs are ASCII (r64). */
+  function pad2Date(n) { return ('0' + n).slice(-2); }
+  function pad4Date(n) { return ('0000' + n).slice(-4); }
+  function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysInMonth(y, m) {
+    if (m === 2) return isLeapYear(y) ? 29 : 28;
+    return (m === 4 || m === 6 || m === 9 || m === 11) ? 30 : 31;
+  }
+  function parseDateValue(s) {
+    var m = typeof s === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(s) : null;
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null;
+    return { y: y, m: mo, d: d };
+  }
+  function dateOrdinal(v) { return v.y * 10000 + v.m * 100 + v.d; }
+  function parseTimeValue(s) {
+    var m = typeof s === 'string' ? /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s) : null;
+    if (!m) return null;
+    var h = +m[1], mi = +m[2], sec = m[3] === undefined ? 0 : +m[3];
+    if (h > 23 || mi > 59 || sec > 59) return null;
+    return { h: h, mi: mi, s: sec };
+  }
+  function timeOrdinal(v) { return (v.h * 60 + v.mi) * 60 + v.s; }
+  function rangeValues(from, to) {
+    var out = [];
+    for (var i = from; i <= to; i++) out.push(i);
+    return out;
+  }
+  function DatePicker(p) {
+    p = p || {};
+    callback('DatePicker onChange', p.onChange);
+    callback('DatePicker onClose', p.onClose);
+    var mode = p.mode === undefined ? 'date' : p.mode;
+    if (mode !== 'date' && mode !== 'time')
+      throw new TypeError('lume: DatePicker mode must be date or time');
+    var isDate = mode === 'date';
+    var parseValue = isDate ? parseDateValue : parseTimeValue;
+    var ordinal = isDate ? dateOrdinal : timeOrdinal;
+    var minText = p.min === undefined ? (isDate ? '1970-01-01' : '00:00') : p.min;
+    var maxText = p.max === undefined ? (isDate ? '2100-12-31' : '23:59') : p.max;
+    var min = parseValue(minText), max = parseValue(maxText);
+    if (!min) throw new TypeError('lume: DatePicker min must be ' + (isDate ? 'YYYY-MM-DD' : 'HH:MM'));
+    if (!max) throw new TypeError('lume: DatePicker max must be ' + (isDate ? 'YYYY-MM-DD' : 'HH:MM'));
+    /* A minute-precision max ('23:59') must still allow second 59; the
+     * serialised value stays HH:MM, so only the internal bound is widened. */
+    if (!isDate && max && /^\d{2}:\d{2}$/.test(maxText)) max.s = 59;
+    if (ordinal(min) > ordinal(max)) throw new RangeError('lume: DatePicker min must not exceed max');
+    var value = p.value === undefined ? minText : p.value;
+    if (typeof value !== 'string' && typeof value !== 'function')
+      throw new TypeError('lume: DatePicker value must be a string or a signal function');
+    var title = p.title === undefined ? '' : p.title;
+    if (typeof title !== 'string' || !/^[\x20-\x7E]*$/.test(title))
+      throw new TypeError('lume: DatePicker title must be printable ASCII');
+
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : { w: 480, h: 480 };
+    var sw = screen.w > 0 ? screen.w : 480, sh = screen.h > 0 ? screen.h : 480;
+    var shape = p.shape === undefined ? 'auto' : p.shape;
+    if (shape !== 'auto' && shape !== 'square' && shape !== 'round')
+      throw new TypeError('lume: DatePicker shape must be auto, square or round');
+    if (shape === 'auto') {
+      if (screen.shape === 'round' || screen.shape === 'square') shape = screen.shape;
+      else shape = (sw === 466 && sh === 466) ? 'round' : 'square';
+    }
+    var safeLeft, safeTop, safeRight, safeBottom;
+    if (shape === 'round') {
+      var insets = safeInsets('round', Math.min(sw, sh)), edge = 8;
+      safeLeft = insets.left + edge; safeTop = insets.top + edge;
+      safeRight = sw - insets.right - edge; safeBottom = sh - insets.bottom - edge;
+    } else {
+      safeLeft = 16; safeTop = 16; safeRight = sw - 16; safeBottom = sh - 16;
+    }
+    var safeW = Math.max(1, safeRight - safeLeft), safeH = Math.max(1, safeBottom - safeTop);
+    var pad = 12, gap = 8, colHeaderH = 28, footerH = 48;
+    var hasTitle = title !== '';
+    var fixedH = pad * 2 + gap * 2 + colHeaderH + footerH + (hasTitle ? 24 + gap : 0);
+    var rowH = Math.max(16, Math.min(40, Math.floor((safeH - fixedH) / 5)));
+    var wheelH = rowH * 5, centerY = 2 * rowH;
+    var panelW = Math.max(1, Math.min(safeW, 420));
+    var panelH = fixedH + wheelH;
+    var cardX = Math.floor((sw - panelW) / 2), cardY = Math.floor((sh - panelH) / 2);
+    if (cardX < safeLeft) cardX = safeLeft;
+    if (cardX > safeRight - panelW) cardX = safeRight - panelW;
+    if (cardY < safeTop) cardY = safeTop;
+    if (cardY > safeBottom - panelH) cardY = safeBottom - panelH;
+    var colW = Math.max(1, Math.floor((panelW - 2 * pad - 2 * gap) / 3));
+    var themeRadius = lume.theme.get().radius;
+    var radius = typeof themeRadius === 'number' ? themeRadius : 12;
+
+    var columns = [], parts = [0, 0, 0], entry = null, drag = null;
+    function clone(v) { return { y: v.y, m: v.m, d: v.d, h: v.h, mi: v.mi, s: v.s }; }
+    function buildColumns(v) {
+      /* Clamp BEFORE mapping to column indices: an out-of-range initial value
+       * must never index before the first (or past the last) option. */
+      if (ordinal(v) < ordinal(min)) v = clone(min);
+      else if (ordinal(v) > ordinal(max)) v = clone(max);
+      if (isDate) {
+        columns = [
+          { label: 'YEAR', values: rangeValues(min.y, max.y) },
+          { label: 'MONTH', values: rangeValues(1, 12) },
+          { label: 'DAY', values: rangeValues(1, 31) },
+        ];
+        parts = [v.y - min.y, v.m - 1, v.d - 1];
+      } else {
+        columns = [
+          { label: 'HOUR', values: rangeValues(0, 23) },
+          { label: 'MIN', values: rangeValues(0, 59) },
+          { label: 'SEC', values: rangeValues(0, 59) },
+        ];
+        parts = [v.h, v.mi, v.s];
+      }
+    }
+    function visible(ci, i) {
+      if (isDate) {
+        var y = columns[0].values[parts[0]], m = columns[1].values[parts[1]];
+        if (ci === 0) return true;
+        if (ci === 1) {
+          if (y === min.y && m < min.m) return false;
+          if (y === max.y && m > max.m) return false;
+          return true;
+        }
+        var d = columns[2].values[i];
+        if (d > daysInMonth(y, m)) return false;
+        if (y === min.y && m === min.m && d < min.d) return false;
+        if (y === max.y && m === max.m && d > max.d) return false;
+        return true;
+      }
+      var h = parts[0], mi = ci === 1 ? i : parts[1];
+      if (ci === 0) return h >= min.h && h <= max.h;
+      if (ci === 1) {
+        if (h === min.h && mi < min.mi) return false;
+        if (h === max.h && mi > max.mi) return false;
+      }
+      return true;
+    }
+    function nearestVisible(ci, idx) {
+      var n = columns[ci].values.length;
+      if (idx < 0) idx = 0;
+      if (idx >= n) idx = n - 1;
+      if (visible(ci, idx)) return idx;
+      for (var step = 1; step < n; step++) {
+        if (idx - step >= 0 && visible(ci, idx - step)) return idx - step;
+        if (idx + step < n && visible(ci, idx + step)) return idx + step;
+      }
+      return idx;
+    }
+    function currentValue() {
+      if (isDate) return { y: columns[0].values[parts[0]], m: columns[1].values[parts[1]],
+        d: columns[2].values[parts[2]] };
+      return { h: parts[0], mi: parts[1], s: parts[2] };
+    }
+    function format() {
+      var v = currentValue();
+      return isDate ? pad4Date(v.y) + '-' + pad2Date(v.m) + '-' + pad2Date(v.d)
+        : pad2Date(v.h) + ':' + pad2Date(v.mi);
+    }
+    function normalize() {
+      var v = currentValue();
+      if (ordinal(v) < ordinal(min)) v = clone(min);
+      else if (ordinal(v) > ordinal(max)) v = clone(max);
+      if (isDate) {
+        var last = daysInMonth(v.y, v.m);
+        if (v.d > last) v.d = last;
+        parts = [v.y - min.y, v.m - 1, v.d - 1];
+      } else parts = [v.h, v.mi, v.s];
+      for (var ci = 0; ci < 3; ci++) parts[ci] = nearestVisible(ci, parts[ci]);
+    }
+    function sync() {
+      for (var ci = 0; ci < 3; ci++) {
+        var col = columns[ci];
+        if (!col.sel) continue;
+        col.sel.set(parts[ci]);
+        lume.setAttr(col.inner, 19, centerY - parts[ci] * rowH);
+        for (var i = 0; i < col.rows.length; i++)
+          lume.setAttr(col.rows[i].node, 5, visible(ci, i) ? 1 : 0);
+      }
+    }
+    function select(ci, idx) {
+      if (!entry || entry.closed) return;
+      parts[ci] = nearestVisible(ci, idx);
+      normalize();
+      sync();
+    }
+    function closeEntry(fireClose) {
+      if (!entry || entry.closed) return;
+      entry.closed = true;
+      if (activeDatePicker === api) activeDatePicker = null;
+      for (var i = 0; i < entry.offs.length; i++) {
+        try { entry.offs[i](); } catch (err) {}
+      }
+      lume.removeChild(entry.mask);
+      lume.removeChild(entry.card);
+      if (fireClose && p.onClose) p.onClose();
+    }
+    function confirm() {
+      if (!entry || entry.closed) return;
+      var next = format();
+      closeEntry(false);
+      if (p.onChange) p.onChange(next);
+      if (p.onClose) p.onClose();
+    }
+    function buildOverlay(v) {
+      buildColumns(v);
+      normalize();
+      entry = { closed: false, offs: [] };
+      entry.mask = View({ style: { x: 0, y: 0, width: sw, height: sh,
+        background: '#000000', opacity: 0.65, borderRadius: 0, padding: 0,
+        gap: 0, scroll: 'none' }, onPress: function () {
+          if (activeDatePicker === api) api.close();
+        } });
+      var children = [], y = pad;
+      if (hasTitle) {
+        children.push(Text({ text: title, style: { fontSize: 16,
+          color: color('text', '#F2F7FB') } }));
+        y += 24 + gap;
+      }
+      var wheelY = y + colHeaderH + 4;
+      children.push(View({ style: { position: 'absolute', x: pad, y: wheelY + centerY,
+        width: panelW - 2 * pad, height: rowH, background: color('surfaceAlt', '#1C3449'),
+        opacity: 0.35, borderRadius: 8, padding: 0, gap: 0, scroll: 'none' } }));
+      for (var ci = 0; ci < 3; ci++) {
+        (function (colIndex) {
+          var col = columns[colIndex], colX = pad + colIndex * (colW + gap);
+          children.push(View({ style: { position: 'absolute', x: colX, y: y,
+            width: colW, height: colHeaderH, display: 'flex', flexDirection: 'row',
+            alignItems: 'center', justifyContent: 'space-between', padding: 0,
+            gap: 0, scroll: 'none' } }, [
+            Button({ title: '-', style: { width: 28, height: 28, fontSize: 14,
+              borderRadius: 6, background: color('surface', '#132435'),
+              padding: 0, gap: 0 }, onPress: function () { select(colIndex, parts[colIndex] - 1); } }),
+            Text({ text: col.label, style: { fontSize: 13,
+              color: color('textDim', '#9EB3C6') } }),
+            Button({ title: '+', style: { width: 28, height: 28, fontSize: 14,
+              borderRadius: 6, background: color('surface', '#132435'),
+              padding: 0, gap: 0 }, onPress: function () { select(colIndex, parts[colIndex] + 1); } }),
+          ]));
+          var outer = View({ style: { position: 'absolute', x: colX, y: wheelY,
+            width: colW, height: wheelH, background: color('primary', '#07111D'),
+            borderRadius: 8, padding: 0, gap: 0, scroll: 'none' } }, []);
+          var inner = View({ parent: outer, style: { position: 'absolute', x: 0, y: 0,
+            width: '100%', height: col.values.length * rowH, display: 'flex',
+            flexDirection: 'column', padding: 0, gap: 0, scroll: 'none' } }, []);
+          col.inner = inner; col.rows = []; col.sel = signal(parts[colIndex]);
+          for (var i = 0; i < col.values.length; i++) {
+            (function (index) {
+              var label = isDate && colIndex === 0 ? pad4Date(col.values[index]) : pad2Date(col.values[index]);
+              col.rows.push({ node: View({ parent: inner, style: { width: '100%', height: rowH,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: 0, gap: 0, scroll: 'none' }, onPress: function () {
+                  if (visible(colIndex, index)) select(colIndex, index);
+                } }, [Text({ text: label, style: { fontSize: isDate && colIndex === 0 ? 16 : 18,
+                  color: function () {
+                    var distance = Math.abs(col.sel() - index);
+                    if (distance === 0) return color('accent', '#40D8B0')();
+                    if (distance === 1) return color('text', '#F2F7FB')();
+                    return color('textDim', '#9EB3C6')();
+                  } } })]) });
+            })(i);
+          }
+          var baseIndex = 0, previewIndex = 0, dragging = false;
+          entry.offs.push(lume.gesture.on(outer, 'panstart', function () {
+            if (!entry || entry.closed) return;
+            dragging = true;
+            baseIndex = parts[colIndex];
+            previewIndex = baseIndex;
+          }));
+          entry.offs.push(lume.gesture.on(outer, 'pan', function (e) {
+            if (!dragging || !entry || entry.closed) return;
+            var shifted = centerY - baseIndex * rowH + (e.dy || 0);
+            lume.setAttr(inner, 19, Math.round(shifted));
+            previewIndex = nearestVisible(colIndex, Math.round((centerY - shifted) / rowH));
+            col.sel.set(previewIndex);
+          }));
+          entry.offs.push(lume.gesture.on(outer, 'panend', function () {
+            if (!dragging) return;
+            dragging = false;
+            select(colIndex, previewIndex);
+          }));
+          children.push(outer);
+        })(ci);
+      }
+      var footerY = wheelY + wheelH + gap;
+      var cancelW = Math.floor((panelW - 2 * pad - gap) * 0.4);
+      children.push(Button({ title: 'CANCEL', style: { position: 'absolute', x: pad,
+        y: footerY, width: cancelW, height: footerH, borderRadius: 8,
+        background: color('surfaceAlt', '#1C3449'), fontSize: 14 },
+        onPress: function () { if (activeDatePicker === api) api.close(); } }));
+      children.push(Button({ title: 'OK', style: { position: 'absolute',
+        x: pad + cancelW + gap, y: footerY, width: panelW - 2 * pad - cancelW - gap,
+        height: footerH, borderRadius: 8, background: color('accent', '#40D8B0'),
+        fontSize: 16 }, onPress: confirm }));
+      entry.card = View({ style: { x: cardX, y: cardY, width: panelW, height: panelH,
+        display: 'flex', flexDirection: 'column', alignItems: 'stretch',
+        background: color('surface', '#132435'), borderRadius: radius,
+        padding: pad, gap: gap, scroll: 'none' }, onPress: function () {} }, children);
+      sync();
+    }
+
+    var api = {
+      root: View({ parent: p.parent, style: { width: 1, height: 1, visible: false,
+        padding: 0, gap: 0, scroll: 'none' } }),
+      /** Current wheel selection in the contract format ('YYYY-MM-DD' / 'HH:MM'). */
+      value: function () { return columns.length ? format() : ''; },
+      open: function () {
+        if (activeDatePicker && activeDatePicker !== api) activeDatePicker.close();
+        if (entry && !entry.closed) return api.root;
+        var raw = typeof value === 'function' ? value() : value;
+        buildOverlay(parseValue(raw) || min);
+        activeDatePicker = api;
+        return api.root;
+      },
+      close: function () { closeEntry(true); },
+      dispose: function () {
+        if (api.disposed) return;
+        api.disposed = true;
+        closeEntry(false);
+        delete cleanups[api.root];
+        lume.removeChild(api.root);
+      },
+    };
+    cleanups[api.root] = api.dispose;
+    return api;
   }
   function Slider(p) {
     p = p || {};
@@ -2039,6 +2372,7 @@
   shell.SwipeRow = SwipeRow;
   shell.Checkbox = Checkbox;
   shell.TextField = TextField;
+  shell.DatePicker = DatePicker;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
