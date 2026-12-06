@@ -80,6 +80,7 @@
     ['bezier_picker','BZ','Bezier Picker','缓动曲线','Compare four cubic-bezier easing curves side by side','同屏对比四条 cubic-bezier 自定义缓动曲线','square'],
     ['spring_tuner','SG','Spring Tuner','弹簧缓动','Tune stiffness, damping and mass for physics spring easing','调节刚度、阻尼与质量，实时预览物理弹簧缓动曲线','square'],
     ['compress_roundtrip','DF','Compress Roundtrip','压缩回环','Native DEFLATE level 1/6/9 round-trip with inflate verify','原生 DEFLATE 1/6/9 档压缩与 inflate 逐字节回环校验','square'],
+    ['contacts_list','CL','Contacts List','通讯录分组','Grouped contacts with shell.ListView sticky headers and filter','基于 shell.ListView 的分组通讯录：吸顶段头、动态追加与空态过滤','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
