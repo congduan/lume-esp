@@ -704,6 +704,42 @@ declare namespace lume.ui.shell {
   /** Two-View determinate bar. Value changes only update the fill View's
    * ATTR_WIDTH via a bound numeric style (no Canvas, no pixel budget). */
   function Progress(props?: ProgressProps): lume.ui.Node;
+  interface SpinnerProps {
+    parent?: lume.ui.Node;
+    /** Ring diameter in px (integer 32..160, default 48). Allocates one
+     * size*size canvas; four default spinners cost 36864 bytes of the
+     * SW*SH*4 PSRAM budget. */
+    size?: number;
+    /** Ring width in px (integer 2..16, default 4). */
+    thickness?: number;
+    /** Spinning-arc colour: a named theme token or a #RRGGBB string
+     * (default 'accent'). Plain strings, not numeric colours. */
+    color?: string;
+    /** Low-contrast full-ring colour: a named theme token or a #RRGGBB
+     * string (default 'surfaceAlt'). */
+    track?: string;
+    /** Milliseconds for one full turn (integer 300..3000, default 900);
+     * rotation advances 360*16/speed degrees per 16ms frame. */
+    speed?: number;
+    /** Optional text below the ring: a plain string or a signal getter.
+     * ASCII and Chinese labels are both accepted. Omitted means no label. */
+    label?: string | (() => string);
+    /** 0 hides the spinner and stops its 16ms frame loop; any non-zero value
+     * shows it and resumes. A plain number or a signal getter; omitted means
+     * always shown. The transition is idempotent: no timer is created or
+     * cleared on every frame. */
+    visible?: number | (() => number);
+    /** Absolute canvas position in px (default: centred on the screen for
+     * both round and square displays). */
+    x?: number; y?: number;
+  }
+  /** One Canvas drawn as a low-contrast full arc plus a 270-degree arc that
+   * rotates by 360*16/speed degrees every 16ms. Pure JS: identical in profile
+   * and non-profile firmware, no lume.perf dependency, no bridge ATTR/OP and
+   * no firmware change. Returns a node for shell.dispose(node), which stops
+   * the interval, releases the canvas PSRAM budget and removes the node; app
+   * pause disposes it too. A `visible` getter of 0 stops the frame loop. */
+  function Spinner(props?: SpinnerProps): lume.ui.Node;
   interface SparklineSeries {
     /** Sample values; an array or a signal getter read on every repaint. */
     data: number[] | (() => number[]);
