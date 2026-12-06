@@ -2372,10 +2372,11 @@ declare namespace lume.raycast {
   function render(id: lume.ui.Node, px: number, py: number, angle: number, hp?: number, sprites?: Float32Array): void;
 }
 
-/** Profile-only engine observability namespace (r140 + r327).
+/** Profile-only engine observability namespace (r140 + r327 + r348).
  * Present ONLY in firmware built with CONFIG_LUME_PERF_PROFILE=y; undefined on
  * default firmware builds and in the browser playground. Guard every access
- * with `if (lume.perf && typeof lume.perf.onFrame === 'function')`. */
+ * with `if (lume.perf && typeof lume.perf.onFrame === 'function')` or
+ * `if (lume.perf && typeof lume.perf.jsStats === 'function')`. */
 declare namespace lume.perf {
   /** Snapshot delivered once per engine inner-loop tick to an onFrame observer.
    * The firmware reuses a single null-prototype object across ticks to avoid
@@ -2399,6 +2400,27 @@ declare namespace lume.perf {
     /** Current live QuickJS PSRAM allocation count (engine s_alloc_live). */
     live: number;
   }
+  /** r348: read-only snapshot of JS-side runtime counters returned by
+   * `lume.perf.jsStats()`. Each call returns a fresh null-prototype snapshot;
+   * treat it as a point-in-time reading and do not retain references across
+   * ticks. */
+  interface JsStats {
+    /** Monotonic uint32 tick counter from the exact same engine source as
+     * `FrameSample.tick` (`s_frame_tick`; wraps modulo 2^32). Equal to
+     * `sample.tick` when sampled inside an `onFrame` callback. */
+    tick: number;
+    /** Count of due timers dispatched during the most recent `__lume_tick()`
+     * pass (fired timers only, not table size). */
+    timers: number;
+    /** Current live timer entries in the prelude timer table (`__timers`). */
+    timersLive: number;
+    /** Current in-flight animations across native (`__animActive`) and
+     * JS-paced soft (`__animSoft`) tables (distinct node:attr entries). */
+    anims: number;
+    /** Registered multi-app count from `lume.apps.entries().length`, or 0 when
+     * `lume.apps.entries` is unavailable. */
+    apps: number;
+  }
   /** r140: read-only snapshot of the profile OOM fault-injection window. */
   function oomState(): { active: boolean; denials: number };
   /** r140: read-only snapshot of QuickJS PSRAM net bytes and live allocation count. */
@@ -2412,6 +2434,12 @@ declare namespace lume.perf {
    * a callback exceeds 200 ms, the next tick skips the observer callback so the
    * engine continues servicing input and timers without backlog. */
   function onFrame(cb: ((sample: FrameSample) => void) | null): number;
+  /** r348: read-only snapshot of JS-side runtime counters (timers fired on the
+   * latest tick, live timers, in-flight animations, registered apps, and the
+   * engine tick sequence shared with `onFrame`). Profile-only: absent on
+   * non-profile builds and in the browser playground. Pure snapshot with zero
+   * side effects; do not hold the returned object across ticks. */
+  function jsStats(): JsStats;
 }
 
 declare namespace lume {
