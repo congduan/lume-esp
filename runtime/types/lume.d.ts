@@ -553,6 +553,56 @@ declare namespace lume.ui.shell {
   /** Returns the left edge node; dispose(id) unregisters both edge targets. */
   function EdgeNavigation(props?: EdgeNavigationProps): lume.ui.Node;
   function Launcher(props: LauncherProps): lume.ui.Node;
+  /** One titled (or untitled) section inside shell.ListView (r336). */
+  interface ListViewSection<T> {
+    key?: string;
+    /** Optional section header title, or a signal getter; omit for no header row. */
+    title?: string | (() => string);
+    /** Section items, or a signal getter returning an array. */
+    items: T[] | (() => T[]);
+  }
+  /** Props for shell.ListView: composable view layer over prelude List() (r336). */
+  interface ListViewProps<T> {
+    parent?: lume.ui.Node;
+    /** Container style; requires a positive pixel `height` for the viewport. */
+    style: lume.ui.Style & { height: number };
+    /** Uniform pixel height of every row (section headers and data rows share
+     * this height because prelude List() lays every row at i * itemHeight). */
+    itemHeight: number;
+    /** Extra rows rendered above and below the viewport; forwarded to List()
+     * (default 3, max 20). */
+    overscan?: number;
+    /** Grouped sections, or a signal getter; mutually exclusive with `items`. */
+    sections?: ListViewSection<T>[] | (() => ListViewSection<T>[]);
+    /** Flat item list (equivalent to one untitled section), or a signal getter;
+     * mutually exclusive with `sections`. */
+    items?: T[] | (() => T[]);
+    /** Renders one data row. `index` is the 0-based global item index across
+     * all sections, excluding section header rows. */
+    renderItem(item: T, index: number): lume.ui.Node;
+    /** Optional custom section header renderer; defaults to a themed Text + 1px
+     * divider row of height `itemHeight`. */
+    renderHeader?(title: string, sectionIndex: number): lume.ui.Node;
+    /** Centered empty-state label (or signal getter) shown when total item count
+     * is 0; defaults to 'NO ITEMS'. */
+    emptyText?: string | (() => string);
+    /** Called once when scroll reaches `contentHeight - viewport - threshold`.
+     * Deduplicated within the same data length; resets when row or item count
+     * changes. Never called while empty. */
+    onEndReached?: () => void;
+    /** Distance from bottom in px that triggers `onEndReached` (default `itemHeight * 3`). */
+    endReachedThresholdPx?: number;
+    /** Optional scroll offset callback receiving clamped vertical offset in px. */
+    onScroll?: (offset: number) => void;
+  }
+  /** Composable grouped/virtualised list over prelude List(). Flattens sections
+   * into uniform-height header/item rows while delegating windowing, spacer
+   * extent and overscan validation to List(). Pins the active section title as
+   * a sticky top overlay while scrolled, shows centered `emptyText` when empty,
+   * clamps scroll offset when data shrinks, and deduplicates `onEndReached` per
+   * data length. Returns the root node for shell.dispose(node). Touch feel and
+   * scrolling ergonomics are deferred to board bring-up. */
+  function ListView<T>(props: ListViewProps<T>): lume.ui.Node;
   /** Idempotent cleanup for timers and gesture subscriptions before removing a component. */
   function dispose(node: lume.ui.Node): void;
 }
