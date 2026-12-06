@@ -644,6 +644,48 @@ declare namespace lume.ui.shell {
    * panend ends the drag without an extra emit. Gesture unsubscribers run on
    * dispose. Touch calibration is deferred to board bring-up. */
   function Slider(props?: SliderProps): lume.ui.Node;
+  interface RangeSliderProps {
+    parent?: lume.ui.Node;
+    min?: number; max?: number; step?: number;
+    /** Controlled [lo,hi] pair, or a signal getter; each arm clamped to
+     * [min,max] and ordered so lo <= hi. Defaults to [min, max]. */
+    value?: [number, number] | (() => [number, number]);
+    /** Called with both step-quantised arms when either changes during a
+     * drag (no per-move jitter). A drag still moves the drawn arms when this
+     * is omitted; the next external value update realigns them. */
+    onChange?: (lo: number, hi: number) => void;
+    /** Called once on panend when the pair differs from its panstart value;
+     * never called for a stationary press. */
+    onCommit?: (lo: number, hi: number) => void;
+    /** Track width in px (default screen width - 48); height in px (40..128, default 40). */
+    width?: number; height?: number;
+    /** Round thumb diameter in px (32..min(height,64), default 36), floored to
+     * an integer radius because Canvas.fillCircle takes an integer radius. */
+    knobDiameter?: number;
+    /** Minimum distance between the two arms in value units (default = step);
+     * a drag clamps the grabbed arm to [min, hi-minSpan] or [lo+minSpan, max]. */
+    minSpan?: number;
+    /** Named colour tokens: track defaults to surfaceAlt, the lo..hi fill to
+     * accent, both thumbs to text. */
+    trackColor?: string; fillColor?: string; thumbColor?: string;
+    /** Ease both Canvas self-draw arms towards the controlled value when NOT
+     * dragging, in ms (integer 0..2000, default 0 = immediate follow). During a
+     * pan the arms always follow the finger. 0 creates no timer; 60-120 is the
+     * recommended feel. The single 16ms interval is shared and stopped at the
+     * target, on panstart and on dispose. */
+    animateMs?: number;
+    x?: number; y?: number;
+  }
+  /** One Canvas with a track, a lo..hi fill and two round thumbs. Panstart
+   * picks the nearer thumb by press point (reconstructed as e.x - e.dx);
+   * overlapping thumbs start as lo and the first rightward drag latches onto
+   * hi so the pair splits. dx from the press start maps back through
+   * startValue + dx*(max-min)/width, rounded to `step`. onChange fires only
+   * when a quantised arm changes; onCommit fires once on a changed panend.
+   * Returns a node for shell.dispose(node), which unsubscribes the three
+   * gesture listeners, stops the ease interval and removes the node; app
+   * pause disposes it too. No bridge ATTR/OP and no firmware change. */
+  function RangeSlider(props?: RangeSliderProps): lume.ui.Node;
   interface ProgressProps {
     parent?: lume.ui.Node;
     /** 0..1 fraction, or a signal getter; clamped. Emits nothing. */
