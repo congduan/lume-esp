@@ -98,25 +98,29 @@ function __A_List(p) {
 /** Crypto checksum / digest diagnostic: lume.crypto on one static screen.
  *
  *  Shows, for a switchable built-in payload: SHA-256 digest (hex), HMAC-SHA256
- *  token (hex, echoing the r132 OTA token), CRC-32 (unsigned decimal) and an
+ *  token (hex, echoing the r132 OTA token), CRC-32 (unsigned decimal), an
  *  AES-CTR encrypt -> decrypt loopback (OK / MISMATCH plus the first 8 bytes
- *  of ciphertext as hex). A single Button cycles 3 payloads (short text /
- *  longer text / empty string) so every primitive sees both data and no data.
+ *  of ciphertext as hex), and (r332) MD5 + SHA-1 digests. A single Button
+ *  cycles 3 payloads (short text / longer text / empty string) so every
+ *  primitive sees both data and no data.
  *
- *  RETURN-CODE DISCIPLINE: sha256 / hmacSha256 / aesCtr return 0 on success
- *  and a NEGATIVE code on failure; crc32 returns an UNSIGNED u32 value, or -1
- *  for a bad argument. All failures are tested numerically (v < 0), never by
- *  truthiness. -3 is the host / browser stub unsupported answer and is
- *  rendered as ASCII "UNSUPPORTED" rather than swallowed as an exception;
- *  every other negative code renders as "ERR <code>".
+ *  RETURN-CODE DISCIPLINE: sha256 / md5 / sha1 / hmacSha256 / aesCtr return 0
+ *  on success and a NEGATIVE code on failure; crc32 returns an UNSIGNED u32
+ *  value, or -1 for a bad argument. All failures are tested numerically
+ *  (v < 0), never by truthiness. -3 is the host / browser stub unsupported
+ *  answer and is rendered as ASCII "UNSUPPORTED" rather than swallowed as an
+ *  exception; every other negative code renders as "ERR <code>". Missing md5 /
+ *  sha1 functions render "md5 n/a" / "sha1 n/a" without throwing.
  *
- *  HEX TRUNCATION: each 32-byte digest renders its FIRST 16 bytes (32 hex chars)
- *  followed by "...".
+ *  HEX TRUNCATION: SHA-256, HMAC-SHA256 and SHA-1 render their FIRST 16 bytes
+ *  (32 hex chars) followed by "..."; MD5 is 16 bytes total so all 32 hex chars
+ *  render without truncation.
  *
  *  NODE BUDGET: the firmware node table is LUME_MAX_NODES = 128 slots. This
- *  app builds ONE static tree of 19 nodes inside the [76, 404] round AMOLED
- *  safe square (root + dial bezel + safeBox + header Text + NEXT Button +
- *  payload card + 4 grouped diagnostic cards) and creates nothing at runtime.
+ *  app builds ONE static tree of 25 nodes inside the [76, 404] round AMOLED
+ *  safe square (root + dial bezel + vertical-scroll safeBox + header Text +
+ *  NEXT Button + payload card + 6 grouped diagnostic cards) and creates
+ *  nothing at runtime.
  *
  *  ASCII-only UI copy (r64). Plain global var/function script.
  *  Real-device acceptance (mbedTLS on target, touch feel) stays deferred.
@@ -141,6 +145,7 @@ lume.theme.set(theme);
 
 var payloadDisplay = signal(''), shaDisplay = signal(''), tokenDisplay = signal('');
 var crcDisplay = signal(''), aesDisplay = signal('');
+var md5Display = signal(''), sha1Display = signal('');
 
 function bytesOf(str) {
   var out = new Uint8Array(str.length);
@@ -197,6 +202,22 @@ function aesText(data) {
   return (ok ? 'OK' : 'MISMATCH') + (cipherHex ? ' ' + cipherHex : '');
 }
 
+function md5Text(data) {
+  if (typeof lume.crypto.md5 !== 'function') return 'md5 n/a';
+  var out = new Uint8Array(16);
+  var rc = crypto.md5(data, out);
+  if (rc !== 0) return errText(rc);
+  return hexOf(out, 16);
+}
+
+function sha1Text(data) {
+  if (typeof lume.crypto.sha1 !== 'function') return 'sha1 n/a';
+  var out = new Uint8Array(20);
+  var rc = crypto.sha1(data, out);
+  if (rc !== 0) return errText(rc);
+  return hexOf(out, 16) + '...';
+}
+
 function measure() {
   var data = bytesOf(PAYLOADS[idx]);
   var state = {
@@ -206,13 +227,17 @@ function measure() {
     sha: digestText(data),
     token: tokenText(data),
     crc: crcText(data),
-    aes: aesText(data)
+    aes: aesText(data),
+    md5: md5Text(data),
+    sha1: sha1Text(data)
   };
   payloadDisplay.set('PAYLOAD ' + (idx + 1) + '/' + PAYLOADS.length + '  ' + data.length + 'B');
   shaDisplay.set(state.sha);
   tokenDisplay.set(state.token);
   crcDisplay.set(state.crc);
   aesDisplay.set(state.aes);
+  md5Display.set(state.md5);
+  sha1Display.set(state.sha1);
   return state;
 }
 
@@ -236,7 +261,7 @@ function diagCard(y, h, label, sig, colFn) {
 function valColor(sig, okCol) {
   return function () {
     var s = sig();
-    if (s === 'UNSUPPORTED') return '#FFD78E';
+    if (s === 'UNSUPPORTED' || s === 'md5 n/a' || s === 'sha1 n/a') return '#FFD78E';
     if (s.indexOf('ERR') === 0 || s.indexOf('MISMATCH') === 0) return '#FF6B79';
     return okCol;
   };
@@ -250,7 +275,7 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
   } }),
   __A_View({ style: {
     position: 'absolute', x: 76, y: 76, width: 328, height: 328,
-    background: '#09101A', scroll: 'none'
+    background: '#09101A', scroll: 'vertical', scrollbar: 'auto'
   } }, [
     __A_Text({ text: 'Crypto Check', style: {
       position: 'absolute', x: 4, y: 10, width: 204, height: 28,
@@ -271,7 +296,9 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     diagCard(90, 54, 'SHA-256 DIGEST', shaDisplay, valColor(shaDisplay, '#F2F7FB')),
     diagCard(150, 54, 'HMAC-SHA256 TOKEN', tokenDisplay, valColor(tokenDisplay, '#F2F7FB')),
     diagCard(210, 54, 'CRC-32 (U32)', crcDisplay, valColor(crcDisplay, '#40D8B0')),
-    diagCard(270, 54, 'AES-128-CTR LOOPBACK', aesDisplay, valColor(aesDisplay, '#40D8B0'))
+    diagCard(270, 54, 'AES-128-CTR LOOPBACK', aesDisplay, valColor(aesDisplay, '#40D8B0')),
+    diagCard(330, 54, 'MD5 DIGEST', md5Display, valColor(md5Display, '#F2F7FB')),
+    diagCard(390, 54, 'SHA-1 DIGEST', sha1Display, valColor(sha1Display, '#F2F7FB'))
   ])
 ]);
 

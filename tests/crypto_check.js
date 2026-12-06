@@ -95,7 +95,7 @@ const asciiOnly = s => {
 };
 const errBranch = s => s.includes("code === -3 ? 'UNSUPPORTED' : 'ERR ' + code") &&
   s.includes('c1 < 0') && s.includes('if (rc !== 0)');
-const digestTrunc = s => (s.match(/hexOf\(out, 16\) \+ '\.\.\.'/g) || []).length === 2;
+const digestTrunc = s => (s.match(/hexOf\(out, 16\) \+ '\.\.\.'/g) || []).length === 3;
 const crcUnsigned = s => s.includes('String(c2 >>> 0)') && s.includes('if (c1 < 0)');
 const budgetDecl = s => /LUME_MAX_NODES = 128/.test(s) && /NODE BUDGET/.test(s);
 const plainGlobal = s => !/\bimport\b|\bexport\b/.test(s);
@@ -223,9 +223,9 @@ check('header declares LUME_MAX_NODES budget and app is plain global script', ()
   assert.ok(budgetDecl(source));
   assert.ok(plainGlobal(source));
 });
-check('static tree <= 20 nodes', () => {
+check('static tree <= 26 nodes', () => {
   const ui = runApp(source, { crypto: injected });
-  assert.ok(ui.messages.filter(m => m[0] === 'create').length <= 20,
+  assert.ok(ui.messages.filter(m => m[0] === 'create').length <= 26,
     String(ui.messages.filter(m => m[0] === 'create').length));
 });
 check('playground manifest includes crypto_check', () => {
