@@ -5,8 +5,8 @@ const {spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const {buildHostBinary} = require('./lib/qjs_host_build');
 const root = path.resolve(__dirname, '..');
-const qjs = path.join(root, 'firmware/components/quickjs-ng');
 const scratchRoot = path.join(root, 'artifacts/r92');
 fs.mkdirSync(scratchRoot, {recursive: true});
 
@@ -62,19 +62,16 @@ try {
   const allJs = path.join(scratch, 'all.js');
   fs.writeFileSync(allJs, fixturesJs + '\n' + casesJs);
 
-  const cc = process.env.CC || 'cc';
-  const args = ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char',
-    `-I${path.join(__dirname, 'lib')}`,
-    `-I${qjs}`,
-    path.join(__dirname, 'compress_host.c'),
-    path.join(root, 'firmware/components/lume-compress/lume_compress.c'),
-    ...['quickjs.c', 'dtoa.c', 'libregexp.c', 'libunicode.c'].map(p => path.join(qjs, p)),
-    '-o', path.join(scratch, 'compress_host'), '-lm', '-lpthread', '-ldl'];
-  let r = spawnSync(cc, args, {stdio: 'inherit'});
-  if (r.status !== 0) {
-    process.exitCode = r.status || 1;
-  } else {
-    r = spawnSync(path.join(scratch, 'compress_host'), [allJs], {stdio: 'inherit'});
+  const built = buildHostBinary({
+    name: 'compress_host',
+    driverPath: path.join(__dirname, 'compress_host.c'),
+    sources: [path.join(root, 'firmware/components/lume-compress/lume_compress.c')],
+    cflags: ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char'],
+    includeDirs: [path.join(__dirname, 'lib')],
+    ldflags: ['-lm', '-lpthread', '-ldl'],
+  });
+  try {
+    const r = spawnSync(built.binPath, [allJs], {stdio: 'inherit'});
     if (r.status !== 0) process.exitCode = r.status || 1;
 
     // Node zlib baseline (itself native C; a host reference, not a JS inflate).
@@ -87,6 +84,8 @@ try {
                 `random=${Buffer.from(fixtures.payloads.random.raw, 'hex').length}B ` +
                 `big=${Buffer.from(fixtures.payloads.big.raw, 'hex').length}B ` +
                 `big-zlib=${Buffer.from(fixtures.payloads.big.zlib, 'hex').length}B`);
+  } finally {
+    built.cleanup();
   }
 } finally {
   fs.rmSync(scratch, {recursive: true, force: true});

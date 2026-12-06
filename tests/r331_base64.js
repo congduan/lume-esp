@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
+const { buildHostBinary, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
 const { buildSync } = require('../tools/lume/node_modules/esbuild');
 
 const root = path.resolve(__dirname, '..');
@@ -330,9 +331,9 @@ check('prelude_runner: decode > 8 MiB string returns -2', () => {
 
 // --- Part B: Real firmware C implementation compiled with QuickJS-NG ---
 check('native C (lume_crypto.c + QuickJS-NG): full contract + 200 Buffer oracle cases + luna texture', () => {
-  const qjs = path.join(root, 'firmware/components/quickjs-ng');
-  const mb = process.env.LUME_MBEDTLS_ROOT || '/opt/esp/esp-idf/components/mbedtls/mbedtls';
+  const mb = resolveMbedtlsRoot();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-r331-b64-'));
+  let built = null;
   try {
     const driverC = `
 #include <stdio.h>
@@ -383,10 +384,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 `;
-    const driverPath = path.join(scratch, 'b64_host.c');
     const jsPath = path.join(scratch, 'b64_cases.js');
-    const binPath = path.join(scratch, 'b64_host');
-    fs.writeFileSync(driverPath, driverC);
 
     // Include string > 8 MiB check and lume.crypto non-regression check in C QuickJS too.
     const cScript =
@@ -403,24 +401,24 @@ int main(int argc, char **argv) {
 `;
     fs.writeFileSync(jsPath, cScript);
 
-    const cc = process.env.CC || 'cc';
-    const args = [
-      '-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char',
-      '-DMBEDTLS_CONFIG_FILE="r91_crypto_mbedtls_config.h"',
-      `-I${path.join(__dirname, 'lib')}`,
-      `-I${qjs}`,
-      `-I${path.join(mb, 'include')}`,
-      driverPath,
-      path.join(root, 'firmware/components/lume-crypto/lume_crypto.c'),
-      ...['sha256.c', 'md.c', 'aes.c', 'platform_util.c', 'constant_time.c'].map(p => path.join(mb, 'library', p)),
-      ...['quickjs.c', 'dtoa.c', 'libregexp.c', 'libunicode.c'].map(p => path.join(qjs, p)),
-      '-o', binPath, '-lm', '-lpthread', '-ldl',
-    ];
-    let r = spawnSync(cc, args, { stdio: 'inherit' });
-    assert.equal(r.status, 0, 'compile native C base64 host binary');
-    r = spawnSync(binPath, [jsPath], { stdio: 'inherit' });
+    built = buildHostBinary({
+      name: 'r331_b64_host',
+      driverSource: driverC,
+      driverFilename: 'b64_host.c',
+      sources: [path.join(root, 'firmware/components/lume-crypto/lume_crypto.c')],
+      cflags: ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char'],
+      mbedtls: {
+        root: mb,
+        configFile: 'r91_crypto_mbedtls_config.h',
+        configIncludeDirs: [path.join(__dirname, 'lib')],
+        sources: ['sha256.c', 'md.c', 'aes.c', 'platform_util.c', 'constant_time.c'],
+      },
+      ldflags: ['-lm', '-lpthread', '-ldl'],
+    });
+    const r = spawnSync(built.binPath, [jsPath], { stdio: 'inherit' });
     assert.equal(r.status, 0, 'run native C base64 host cases');
   } finally {
+    if (built) built.cleanup();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 });

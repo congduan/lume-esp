@@ -11,29 +11,25 @@
  * other tests/*.js harnesses).
  */
 const assert = require('node:assert/strict');
-const os = require('node:os');
 const path = require('node:path');
-const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
-
-const root = path.resolve(__dirname, '..');
-const qjs = path.join(root, 'firmware/components/quickjs-ng');
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-alloc-inject-'));
+const { buildHostBinary } = require('./lib/qjs_host_build');
 
 function run() {
-  const cc = process.env.CC || 'cc';
-  const args = ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char',
-    `-I${qjs}`,
-    path.join(__dirname, 'alloc_inject_host.c'),
-    ...['quickjs.c', 'dtoa.c', 'libregexp.c', 'libunicode.c'].map((p) => path.join(qjs, p)),
-    '-o', path.join(scratch, 'alloc_inject_host'),
-    '-lm', '-lpthread', '-ldl'];
-  const build = spawnSync(cc, args, { encoding: 'utf8' });
-  if (build.status !== 0) {
-    process.stderr.write(build.stderr || '');
-    throw new Error(`compile failed (exit ${build.status})`);
+  const built = buildHostBinary({
+    name: 'alloc_inject_host',
+    driverPath: path.join(__dirname, 'alloc_inject_host.c'),
+    sources: [],
+    cflags: ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char'],
+    ldflags: ['-lm', '-lpthread', '-ldl'],
+    stdio: 'pipe',
+  });
+  let exe;
+  try {
+    exe = spawnSync(built.binPath, [], { encoding: 'utf8' });
+  } finally {
+    built.cleanup();
   }
-  const exe = spawnSync(path.join(scratch, 'alloc_inject_host'), [], { encoding: 'utf8' });
   process.stdout.write(exe.stdout || '');
   process.stderr.write(exe.stderr || '');
   const out = (exe.stdout || '') + (exe.stderr || '');
@@ -59,6 +55,4 @@ try {
 } catch (err) {
   console.error(`FAIL alloc_inject: ${err.message}`);
   process.exitCode = 1;
-} finally {
-  fs.rmSync(scratch, { recursive: true, force: true });
 }

@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
+const { buildHostBinary, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
 
 const root = path.resolve(__dirname, '..');
 
@@ -361,9 +362,9 @@ check('website/playground/runtime.js: md5 & sha1 pure-JS stub matches full contr
 
 // --- Part C: Real firmware C (lume_crypto.c + QuickJS-NG + ESP-IDF mbedTLS) ---
 function compileAndRunC(tag, enableMd5Sha1, jsBody) {
-  const qjs = path.join(root, 'firmware/components/quickjs-ng');
-  const mb = process.env.LUME_MBEDTLS_ROOT || '/opt/esp/esp-idf/components/mbedtls/mbedtls';
+  const mb = resolveMbedtlsRoot();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-r332-digest-'));
+  let built = null;
   try {
     const driverC = `
 #include <stdio.h>
@@ -412,45 +413,38 @@ int main(int argc, char **argv) {
     return 0;
 }
 `;
-    const driverPath = path.join(scratch, 'digest_host.c');
     const jsPath = path.join(scratch, 'digest_cases.js');
-    const binPath = path.join(scratch, 'digest_host');
-    fs.writeFileSync(driverPath, driverC);
     fs.writeFileSync(jsPath, jsBody);
 
-    let cfgFlag = '-DMBEDTLS_CONFIG_FILE="r91_crypto_mbedtls_config.h"';
-    const extraIncludes = [`-I${path.join(__dirname, 'lib')}`];
     const mbSources = ['sha256.c', 'md.c', 'aes.c', 'platform_util.c', 'constant_time.c'];
+    const mbedtlsOpts = {
+      root: mb,
+      configFile: 'r91_crypto_mbedtls_config.h',
+      configIncludeDirs: [path.join(__dirname, 'lib')],
+      sources: mbSources,
+    };
     if (enableMd5Sha1) {
-      const cfgPath = path.join(scratch, 'r332_crypto_mbedtls_config.h');
-      fs.writeFileSync(cfgPath,
+      mbedtlsOpts.configFile = 'r332_crypto_mbedtls_config.h';
+      mbedtlsOpts.configContent =
         '#include "r91_crypto_mbedtls_config.h"\n' +
         '#define MBEDTLS_MD5_C\n' +
-        '#define MBEDTLS_SHA1_C\n'
-      );
-      cfgFlag = '-DMBEDTLS_CONFIG_FILE="r332_crypto_mbedtls_config.h"';
-      extraIncludes.unshift(`-I${scratch}`);
+        '#define MBEDTLS_SHA1_C\n';
       mbSources.push('md5.c', 'sha1.c');
     }
 
-    const cc = process.env.CC || 'cc';
-    const args = [
-      '-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char',
-      cfgFlag,
-      ...extraIncludes,
-      `-I${qjs}`,
-      `-I${path.join(mb, 'include')}`,
-      driverPath,
-      path.join(root, 'firmware/components/lume-crypto/lume_crypto.c'),
-      ...mbSources.map(p => path.join(mb, 'library', p)),
-      ...['quickjs.c', 'dtoa.c', 'libregexp.c', 'libunicode.c'].map(p => path.join(qjs, p)),
-      '-o', binPath, '-lm', '-lpthread', '-ldl',
-    ];
-    let r = spawnSync(cc, args, { stdio: 'inherit' });
-    assert.equal(r.status, 0, 'compile native C digest host binary (' + tag + ')');
-    r = spawnSync(binPath, [jsPath], { stdio: 'inherit' });
+    built = buildHostBinary({
+      name: enableMd5Sha1 ? 'r332_digest_enabled' : 'r332_digest_disabled',
+      driverSource: driverC,
+      driverFilename: 'digest_host.c',
+      sources: [path.join(root, 'firmware/components/lume-crypto/lume_crypto.c')],
+      cflags: ['-O2', '-std=gnu11', '-D_GNU_SOURCE', '-DQUICKJS_NG_BUILD', '-funsigned-char'],
+      mbedtls: mbedtlsOpts,
+      ldflags: ['-lm', '-lpthread', '-ldl'],
+    });
+    const r = spawnSync(built.binPath, [jsPath], { stdio: 'inherit' });
     assert.equal(r.status, 0, 'run native C digest host cases (' + tag + ')');
   } finally {
+    if (built) built.cleanup();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 }
