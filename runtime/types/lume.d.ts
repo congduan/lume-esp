@@ -521,6 +521,60 @@ declare namespace lume.ui.shell {
     dispose(): void;
     root: lume.ui.Node;
   };
+  /** One page of a Tabs container. `content` is invoked at most once per
+   * index (on first mount) and must return a node id; keep labels printable
+   * ASCII (r64: non-ASCII glyphs render as tofu in the firmware font). */
+  interface TabDescriptor {
+    label: string | (() => string);
+    content: (() => lume.ui.Node) | lume.ui.Node;
+  }
+  /** Inline Tabs props (r340). 2..5 pages are the intended range; empty and
+   * single-page arrays are tolerated and never throw. */
+  interface TabsProps {
+    parent?: lume.ui.Node;
+    /** Page descriptors in bar order. Fewer than two pages hides the
+     * indicator; no page means no headers and no content node is created. */
+    tabs: TabDescriptor[];
+    /** Initial selected index (number or signal getter). Floored and clamped
+     * to [0, tabs.length - 1]; defaults to 0. */
+    index?: number | (() => number);
+    /** Called with the new index only when it actually changes. A throwing
+     * callback is logged and swallowed so the render path continues. */
+    onChange?: (index: number) => void;
+    /** Tab bar + content height in px; defaults to about 70% of the safe
+     * screen height (minimum 160). */
+    height?: number;
+    x?: number; y?: number; width?: number;
+    style?: lume.ui.Style;
+  }
+  /** Imperative handle returned by Tabs(). */
+  interface TabsInstance {
+    /** View node to insert into the parent (or pass `parent` in props). */
+    root: lume.ui.Node;
+    /** Programmatic switch: clamps to [0, n-1], is a no-op for the current
+     * index and returns 0. Returns 0 after dispose as well. */
+    setIndex(index: number): 0;
+    /** Currently selected index. */
+    getIndex(): number;
+    /** Idempotent: unbinds gestures then removes the root once, taking every
+     * cached content node with it. Repeated calls do nothing. */
+    dispose(): void;
+  }
+  /** Inline segmented page container (r340). A View/Text header row with a
+   * sliding accent indicator sits above one content host. Switching happens
+   * on a header tap or on a horizontal pan of the content area: a pan commits
+   * once per gesture when |dx| >= 40px and |dx| >= |dy|. The indicator uses
+   * lume.anim.to on ATTR_X with a 180ms ease-out (instant setAttr when anim
+   * is unavailable); its width is derived from equal page division, never
+   * from text measurement. Content mounts lazily on first access and is
+   * cached: switching away parks the node in a hidden sibling rather than
+   * calling removeChild (which would delete it and kill its bindings), and
+   * switching back re-parents the SAME node so its state survives. On round
+   * screens the container reuses shell.safeInsets('round') plus an 8px
+   * margin, keeping the bar clear of the status area. Pure JS shell
+   * component: no Canvas, no bridge ATTR/OP and no prelude change. Board
+   * touch feel and CO5300 contrast remain deferred to hardware bring-up. */
+  function Tabs(props?: TabsProps): TabsInstance;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
