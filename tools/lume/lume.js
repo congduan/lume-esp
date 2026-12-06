@@ -11,14 +11,15 @@ import { openPort } from './transport.js';
 import { openOta, OTA_PORT_DEFAULT } from './ota.js';
 import { bmpFromRgb565 } from './shot.js';
 import { check, render } from './check.js';
+import { checkComposition, renderComposition } from './composition.js';
 import { scan, scanDevice, renderScan } from './scan.js';
 import { context, renderContext } from './context.js';
 
 const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
-const usage = `lume ${pkg.version}\nUsage:\n  lume create <name>\n  lume dev <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> --host <ip> --token <t> [--ota-port <n>] [--id <app-id>] [--source]\n  lume apps list|launch <id>|remove <id>|home [--port <path>]\n  lume fput <local> <sd:/path|fs:/path> [--port <path>]\n  lume fls <sd:/dir|fs:/dir> [--port <path>]\n  lume fdel <sd:/path|fs:/path> [--port <path>]\n  lume repl [--port <path>] [--eval "expr"] [--host <ip> --token <t>]\n  lume screenshot [file.bmp] [--port <path>] | --ota <ip> --token <t>\n  lume screenshot --scan <N> <app-dir> [--json]\n  lume screenshot --scan <N> (--port <path> | --host <ip> --token <t>) [app-dir|spec] [--json]\n  lume check <app-dir> [--json] [--no-emu] [--visual] [--require-fresh-image] [--alloc-gate|--no-alloc-gate] [--timeout <s>]\n  lume context [--json] [--skip-check] [--strict]
+const usage = `lume ${pkg.version}\nUsage:\n  lume create <name>\n  lume dev <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> [--port <path>] [--id <app-id>] [--ephemeral] [--source]\n  lume deploy <dir> --host <ip> --token <t> [--ota-port <n>] [--id <app-id>] [--source]\n  lume apps list|launch <id>|remove <id>|home [--port <path>]\n  lume fput <local> <sd:/path|fs:/path> [--port <path>]\n  lume fls <sd:/dir|fs:/dir> [--port <path>]\n  lume fdel <sd:/path|fs:/path> [--port <path>]\n  lume repl [--port <path>] [--eval "expr"] [--host <ip> --token <t>]\n  lume screenshot [file.bmp] [--port <path>] | --ota <ip> --token <t>\n  lume screenshot --scan <N> <app-dir> [--json]\n  lume screenshot --scan <N> (--port <path> | --host <ip> --token <t>) [app-dir|spec] [--json]\n  lume check <app-dir> [--json] [--no-emu] [--visual] [--require-fresh-image] [--composition|--no-composition] [--alloc-gate|--no-alloc-gate] [--timeout <s>]\n  lume composition [--json]\n  lume context [--json] [--skip-check] [--strict]
   lume examples [name] [--json]\n  lume mcp   (MCP stdio server for MCP clients; see docs/r206-report.md)
   lume token <32hex> [--port <path>]
-  lume --help | --version\n\nNode >=18. dev: p=pause, r=resume, b=back, Ctrl+C=exit.\n  check bundles the app, boots it under the esp32s3 emulator, verifies eval,\n  runs layout assertions (R1-R7) and prints a perf summary in one shot.\n  --json emits machine-readable output; exit 0 = all pass, 1 = any fail.\n  --visual captures browser frames at 1/3/6s and checks pixels/draws; it\n  skips the firmware emulator and needs Playwright.\n  --no-emu skips the emulator (fast bundle-only check); --timeout sets the\n  emulator step limit in seconds (default 120).\n  --require-fresh-image fails the run (exit 1) when website/wasm/fw/lume.json\n  is stale relative to runtime sources at HEAD (warn-only by default; unknown\n  when git is unavailable never fails).\n  --alloc-gate / --no-alloc-gate control the allocator steady-state growth\n  gate (32768 B threshold; default skips when profile samples are absent,\n  --alloc-gate fails on insufficient samples, --no-alloc-gate disables it).
+  lume --help | --version\n\nNode >=18. dev: p=pause, r=resume, b=back, Ctrl+C=exit.\n  check bundles the app, boots it under the esp32s3 emulator, verifies eval,\n  runs layout assertions (R1-R7) and prints a perf summary in one shot.\n  --json emits machine-readable output; exit 0 = all pass, 1 = any fail.\n  --visual captures browser frames at 1/3/6s and checks pixels/draws; it\n  skips the firmware emulator and needs Playwright.\n  --no-emu skips the emulator (fast bundle-only check); --timeout sets the\n  emulator step limit in seconds (default 120).\n  --require-fresh-image fails the run (exit 1) when website/wasm/fw/lume.json\n  is stale relative to runtime sources at HEAD (warn-only by default; unknown\n  when git is unavailable never fails).\n  --alloc-gate / --no-alloc-gate control the allocator steady-state growth\n  gate (32768 B threshold; default skips when profile samples are absent,\n  --alloc-gate fails on insufficient samples, --no-alloc-gate disables it).\n  --composition / --no-composition control the app composition integrity gate\n  (pure file check, runs even with --no-emu; default fails on target app\n  registration problems and warns on unrelated repo issues, --composition\n  enforces repo-wide strict mode, --no-composition skips it).\n  composition runs the repo-wide app registration integrity check across\n  examples/, build.mjs, page.js, examples.html, count guards and r166_guard;\n  --json emits structured JSON, exit 0 = clean, 1 = any problem.
   context prints a machine-readable repo snapshot (version, repo, head,
   branch, manifest, examples, unregistered, harnesses, api, check, env).
   --json emits one compact line; --skip-check skips the sentinel check;
@@ -29,11 +30,11 @@ const APP_COMMANDS = new Set(['list', 'launch', 'remove', 'home']);
 function parse(args) {
   const [command, ...rest] = args;
   if (command === '--help' || command === '-h' || !command) return { command: 'help' };
-  if (command === 'check' && (rest.includes('--help') || rest.includes('-h'))) return { command: 'help' };
+  if ((command === 'check' || command === 'composition') && (rest.includes('--help') || rest.includes('-h'))) return { command: 'help' };
   if (command === '--version' || command === '-v') return { command: 'version' };
-  if (!['create', 'dev', 'deploy', 'apps', 'screenshot', 'check', 'context', 'examples', 'mcp', 'token', 'repl', 'fput', 'fls', 'fdel'].includes(command)) throw new Error(`unknown command: ${command}\n${usage}`);
+  if (!['create', 'dev', 'deploy', 'apps', 'screenshot', 'check', 'composition', 'context', 'examples', 'mcp', 'token', 'repl', 'fput', 'fls', 'fdel'].includes(command)) throw new Error(`unknown command: ${command}\n${usage}`);
   let dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr = null, ephemeral = false, bytecode = true, devicePath;
-  let json = false, noEmu = false, visual = false, requireFreshImage = false, allocGateStrict = false, noAllocGate = false, timeout = 120, scanN = null, skipCheck = false, strict = false;
+  let json = false, noEmu = false, visual = false, requireFreshImage = false, allocGateStrict = false, noAllocGate = false, compositionStrict = false, noComposition = false, timeout = 120, scanN = null, skipCheck = false, strict = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--port' && command !== 'create' && rest[i + 1]) port = rest[++i];
@@ -45,13 +46,15 @@ function parse(args) {
     else if (a === '--ephemeral' && (command === 'dev' || command === 'deploy')) ephemeral = true;
     else if (a === '--bytecode' && (command === 'deploy' || command === 'dev')) bytecode = true;
     else if (a === '--source' && (command === 'deploy' || command === 'dev')) bytecode = false;
-    else if (a === '--json' && (command === 'check' || command === 'screenshot' || command === 'context' || command === 'examples')) json = true;
+    else if (a === '--json' && (command === 'check' || command === 'composition' || command === 'screenshot' || command === 'context' || command === 'examples')) json = true;
     else if (a === '--skip-check' && command === 'context') skipCheck = true;
     else if (a === '--strict' && command === 'context') strict = true;
     else if (a === '--scan' && command === 'screenshot' && rest[i + 1]) scanN = rest[++i];
     else if (a === '--no-emu' && command === 'check') noEmu = true;
     else if (a === '--visual' && command === 'check') visual = true;
     else if (a === '--require-fresh-image' && command === 'check') requireFreshImage = true;
+    else if (a === '--composition' && command === 'check') compositionStrict = true;
+    else if (a === '--no-composition' && command === 'check') noComposition = true;
     else if (a === '--alloc-gate' && command === 'check') allocGateStrict = true;
     else if (a === '--no-alloc-gate' && command === 'check') noAllocGate = true;
     else if (a === '--timeout' && command === 'check' && rest[i + 1]) timeout = rest[++i];
@@ -84,11 +87,17 @@ function parse(args) {
     if (allocGateStrict && noAllocGate) {
       throw new Error(`--alloc-gate and --no-alloc-gate are mutually exclusive\n${usage}`);
     }
+    if (compositionStrict && noComposition) {
+      throw new Error(`--composition and --no-composition are mutually exclusive\n${usage}`);
+    }
     const seconds = Number(timeout);
     if (!Number.isFinite(seconds) || seconds <= 0) {
       throw new Error(`--timeout must be a positive number of seconds (got ${timeout})`);
     }
     timeout = seconds;
+  }
+  if (command === 'composition' && dir) {
+    throw new Error(`composition takes no positional arguments (got ${dir})\n${usage}`);
   }
   if (scanN !== null) {
     const n = Number(scanN);
@@ -120,7 +129,8 @@ function parse(args) {
     }
   }
   const allocGate = noAllocGate ? 'off' : (allocGateStrict ? 'strict' : 'auto');
-  return { command, dir: dir ?? '.', devicePath, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, allocGate, timeout, scanN, skipCheck, strict };
+  const composition = noComposition ? 'off' : (compositionStrict ? 'strict' : 'auto');
+  return { command, dir: dir ?? '.', devicePath, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, allocGate, composition, timeout, scanN, skipCheck, strict };
 }
 
 async function runFileCommand(options) {
@@ -423,7 +433,7 @@ async function runDev(dir, portPath, id, ephemeral, bytecode) {
 
 try {
   const opts = parse(process.argv.slice(2));
-  const { command, dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, allocGate, timeout, scanN, skipCheck, strict } = opts;
+  const { command, dir, port, ota, token, otaPort, id, sub, subArg, tokenHex, evalExpr, ephemeral, bytecode, json, noEmu, visual, requireFreshImage, allocGate, composition, timeout, scanN, skipCheck, strict } = opts;
   if (command === 'help') process.stdout.write(usage);
   else if (command === 'version') process.stdout.write(pkg.version + '\n');
   else if (command === 'create') process.stdout.write(`Created ${await create(dir)}\n`);
@@ -450,8 +460,13 @@ try {
   }
   else if (command === 'screenshot') await runScreenshot(dir && dir !== '.' ? dir : 'screenshot.bmp', { port, ota, token, otaPort });
   else if (command === 'check') {
-    const result = await check(dir, { noEmu, timeout, visual, requireFreshImage, allocGate });
+    const result = await check(dir, { noEmu, timeout, visual, requireFreshImage, allocGate, composition });
     process.stdout.write(render(result, { json }));
+    process.exitCode = result.ok ? 0 : 1;
+  }
+  else if (command === 'composition') {
+    const result = checkComposition();
+    process.stdout.write(renderComposition(result, { json }));
     process.exitCode = result.ok ? 0 : 1;
   }
   else if (command === 'context') {

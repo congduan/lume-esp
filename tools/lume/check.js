@@ -10,6 +10,7 @@ import {
 } from './check_suggest.js';
 import { hasLayoutSpec, runLayout, LAYOUT_SPEC_PATH } from './check_layout.js';
 import { imageFreshness, formatFreshnessWarning } from './fwimage.js';
+import { checkComposition } from './composition.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const RUN_SH = join(ROOT, 'tools/emu/run.sh');
@@ -286,15 +287,19 @@ export async function check(appDir, options = {}, deps = {}) {
     runLayout,
     runVisual: defaultRunVisual,
     checkFwImage: () => imageFreshness({ repoRoot: ROOT }),
+    checkComposition: () => checkComposition(),
     warn: msg => process.stderr.write(msg + '\n'),
     ...deps,
   };
   const {
     noEmu = false, timeout = 120, visual = false, requireFreshImage = false,
     allocGate = 'auto', allocThreshold = ALLOC_THRESHOLD_BYTES,
+    composition = 'auto',
   } = options;
   const allocMode = allocGate === true ? 'strict'
     : (allocGate === false ? 'off' : allocGate);
+  const compMode = composition === true ? 'strict'
+    : (composition === false ? 'off' : composition);
   const skipEmu = noEmu || visual;
   const timeoutMs = Math.max(1, Number(timeout) || 120) * 1000;
 
@@ -316,6 +321,49 @@ export async function check(appDir, options = {}, deps = {}) {
     return result;
   }
   result.steps.push({ step: 'bundle', ok: true, bytes: bytes.length, ms: Date.now() - t0 });
+
+  /* 2. app composition / registration integrity gate (r346; pure file check, runs even with --no-emu) */
+  if (compMode === 'off') {
+    result.steps.push({ step: 'composition', skipped: '--no-composition' });
+  } else {
+    const relPosix = rel.replace(/\\/g, '/');
+    const rawPosix = String(appDir).replace(/\\/g, '/').replace(/\/+$/, '');
+    const isRepoExample =
+      (!rel.startsWith('..') && relPosix === `examples/${appName}`) ||
+      rawPosix === `examples/${appName}`;
+    if (compMode === 'auto' && !isRepoExample) {
+      result.steps.push({ step: 'composition', skipped: 'app outside examples/' });
+    } else {
+      const comp = await io.checkComposition();
+      if (compMode === 'strict') {
+        result.steps.push({
+          step: 'composition',
+          ok: comp.ok,
+          mode: 'strict',
+          problems: comp.problems,
+          stats: comp.stats,
+          ...(comp.ok ? {} : { error: `${comp.problems.length} composition problem(s)` }),
+        });
+      } else {
+        const entry = comp.apps.find(a => a.name === appName);
+        const ownProblems = entry
+          ? [...entry.problems]
+          : [`app "${appName}" missing from examples/ and playground registrations`];
+        const ownSet = new Set(ownProblems);
+        const otherProblems = comp.problems.filter(p => !ownSet.has(p));
+        for (const w of otherProblems) io.warn(`[WARN] composition: ${w}`);
+        result.steps.push({
+          step: 'composition',
+          ok: ownProblems.length === 0,
+          mode: 'auto',
+          problems: ownProblems,
+          ...(otherProblems.length ? { warnings: otherProblems } : {}),
+          stats: comp.stats,
+          ...(ownProblems.length ? { error: ownProblems[0] } : {}),
+        });
+      }
+    }
+  }
 
   /* fw image freshness diagnostic (runs before emu/layout/visual) */
   const fwWarn = formatFreshnessWarning(fwImage);
@@ -474,6 +522,12 @@ function perfSummary(step) {
 }
 
 function stepSummary(step) {
+  if (step.step === 'composition') {
+    const n = step.problems?.length ?? 0;
+    if (!step.ok) return `${n} problem(s)`;
+    const s = step.stats;
+    return s ? `${s.playground} playground (${s.round} round + ${s.square} square), 0 problems` : '0 problems';
+  }
   if (step.step === 'layout') {
     return ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']
       .map(r => `${r} ${step.rules?.[r] ?? '-'}`).join('  ');
@@ -505,7 +559,12 @@ export function render(result, { json = false } = {}) {
     }
     lines.push(`[${step.ok ? 'PASS' : 'FAIL'}] ${label} ${stepSummary(step)}`.trimEnd());
     if (!step.ok) {
-      if (step.error) lines.push(`       error: ${step.error}`);
+      if (step.error && !(step.problems?.length === 1 && step.problems[0] === step.error)) {
+        lines.push(`       error: ${step.error}`);
+      }
+      if (step.problems?.length) {
+        for (const p of step.problems) lines.push(`       - ${p}`);
+      }
       if (step.expression) lines.push(`       expression: ${step.expression}${step.line != null ? ` (line ${step.line})` : ''}`);
       else if (step.line != null) lines.push(`       line: ${step.line}`);
       if (step.hint) lines.push(`       hint: ${step.hint}`);
