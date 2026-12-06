@@ -113,6 +113,56 @@ export function parsePerf(serialLog) {
   return Object.keys(out).length ? out : null;
 }
 
+/* r344: QuickJS PSRAM allocator steady-state growth gate. Threshold and strict
+ * `<` comparison match tools/emu/check_alloc_leak.py (THRESHOLD = 32768).
+ * Extracts `alloc.net=<N> alloc.live=<M>` lines in order of appearance,
+ * isolating post-reload samples after the last "app eval ok" marker when
+ * present, then discarding the first warmup sample. */
+export const ALLOC_THRESHOLD_BYTES = 32768;
+
+const ALLOC_LINE_RE = /alloc\.net=(\d+)\s+alloc\.live=(\d+)/;
+
+export function parseAllocGrowth(serialLog, { threshold = ALLOC_THRESHOLD_BYTES } = {}) {
+  const limit = Number.isFinite(Number(threshold)) ? Number(threshold) : ALLOC_THRESHOLD_BYTES;
+  if (!serialLog) {
+    return { ok: null, sufficient: false, growth: null, threshold: limit, samples: 0, totalSamples: 0 };
+  }
+  const lines = serialLog.split(/\r?\n/);
+  let startIdx = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (EVAL_OK_RE.test(lines[i])) startIdx = i + 1;
+  }
+  const raw = [];
+  for (let i = startIdx; i < lines.length; i++) {
+    const m = lines[i].match(ALLOC_LINE_RE);
+    if (m) raw.push({ net: Number(m[1]), live: Number(m[2]) });
+  }
+  const steady = raw.slice(1);
+  if (steady.length < 2) {
+    return {
+      ok: null,
+      sufficient: false,
+      growth: null,
+      threshold: limit,
+      samples: steady.length,
+      totalSamples: raw.length,
+    };
+  }
+  const first = steady[0].net;
+  const last = steady[steady.length - 1].net;
+  const growth = last - first;
+  return {
+    ok: growth < limit,
+    sufficient: true,
+    growth,
+    threshold: limit,
+    samples: steady.length,
+    totalSamples: raw.length,
+    first,
+    last,
+  };
+}
+
 function formatBundleError(err) {
   const e = Array.isArray(err?.errors) && err.errors[0];
   if (e?.location) {
@@ -239,7 +289,12 @@ export async function check(appDir, options = {}, deps = {}) {
     warn: msg => process.stderr.write(msg + '\n'),
     ...deps,
   };
-  const { noEmu = false, timeout = 120, visual = false, requireFreshImage = false } = options;
+  const {
+    noEmu = false, timeout = 120, visual = false, requireFreshImage = false,
+    allocGate = 'auto', allocThreshold = ALLOC_THRESHOLD_BYTES,
+  } = options;
+  const allocMode = allocGate === true ? 'strict'
+    : (allocGate === false ? 'off' : allocGate);
   const skipEmu = noEmu || visual;
   const timeoutMs = Math.max(1, Number(timeout) || 120) * 1000;
 
@@ -354,6 +409,45 @@ export async function check(appDir, options = {}, deps = {}) {
     ? { step: 'perf', ok: true, ...perf }
     : { step: 'perf', skipped: 'profile disabled' });
 
+  /* 5. allocator steady-state growth gate (r344) */
+  if (allocMode === 'off') {
+    result.steps.push({ step: 'alloc', skipped: 'disabled' });
+  } else if (skipEmu) {
+    result.steps.push({ step: 'alloc', skipped: visual ? '--visual uses browser simulator' : '--no-emu' });
+  } else {
+    const alloc = parseAllocGrowth(emu?.serialLog, { threshold: allocThreshold });
+    if (!alloc.sufficient) {
+      if (allocMode === 'strict') {
+        result.steps.push({
+          step: 'alloc',
+          ok: false,
+          error: 'insufficient alloc samples (profile disabled?)',
+          threshold: alloc.threshold,
+          samples: alloc.samples,
+        });
+      } else {
+        result.steps.push({ step: 'alloc', skipped: 'profile disabled or insufficient samples' });
+      }
+    } else if (alloc.ok) {
+      result.steps.push({
+        step: 'alloc',
+        ok: true,
+        growth: alloc.growth,
+        threshold: alloc.threshold,
+        samples: alloc.samples,
+      });
+    } else {
+      result.steps.push({
+        step: 'alloc',
+        ok: false,
+        error: `alloc steady growth ${alloc.growth} B >= threshold ${alloc.threshold} B`,
+        growth: alloc.growth,
+        threshold: alloc.threshold,
+        samples: alloc.samples,
+      });
+    }
+  }
+
   if (visual) {
     try {
       result.steps.push({ step: 'visual', ...await io.runVisual(appDir, outDir) });
@@ -383,6 +477,9 @@ function stepSummary(step) {
   if (step.step === 'layout') {
     return ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']
       .map(r => `${r} ${step.rules?.[r] ?? '-'}`).join('  ');
+  }
+  if (step.step === 'alloc' && step.growth != null) {
+    return `growth ${step.growth} B / threshold ${step.threshold} B (${step.samples} samples)`;
   }
   if (!step.ok) return '';
   if (step.step === 'bundle') return `${step.bytes} bytes (${step.ms} ms)`;
