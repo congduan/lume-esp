@@ -26,7 +26,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r329 adds tools/lume/fwimage.js (firmware image freshness guard, f9a5942b).
   // r331 adds lume-crypto lume_crypto.c and include/lume_crypto.h (lume.base64).
   // r335 adds lume-compress lume_compress.c, miniz_tdef.c, VENDOR.md (lume.compress.deflate).
-  assert.equal(ALLOWED.length, 120);
+  // r344 adds tools/lume/check.test.js (alloc-gate CLI unit tests, 591d8b6c).
+  assert.equal(ALLOWED.length, 121);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 

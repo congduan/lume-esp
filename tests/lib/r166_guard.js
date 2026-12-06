@@ -157,6 +157,8 @@ const ALLOWED = [
   ...require('./r331_allow'),
   // r335: native lume.compress.deflate primitive in lume-compress.
   ...require('./r335_allow'),
+  // r344: alloc-gate unit tests (pure tools/lume CLI, commit 591d8b6c).
+  'tools/lume/check.test.js',
 ];
 
 function gitChanged(base, paths) {
