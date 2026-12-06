@@ -7,11 +7,10 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
-const { buildHostBinary, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
+const { buildHostBinary, createScratchDir, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
 const { buildSync } = require('../tools/lume/node_modules/esbuild');
 
 const root = path.resolve(__dirname, '..');
@@ -332,7 +331,7 @@ check('prelude_runner: decode > 8 MiB string returns -2', () => {
 // --- Part B: Real firmware C implementation compiled with QuickJS-NG ---
 check('native C (lume_crypto.c + QuickJS-NG): full contract + 200 Buffer oracle cases + luna texture', () => {
   const mb = resolveMbedtlsRoot();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-r331-b64-'));
+  const scratch = createScratchDir('r331-b64-');
   let built = null;
   try {
     const driverC = `

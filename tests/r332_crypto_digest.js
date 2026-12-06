@@ -9,11 +9,10 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const nodeCrypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
-const { buildHostBinary, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
+const { buildHostBinary, createScratchDir, resolveMbedtlsRoot } = require('./lib/qjs_host_build');
 
 const root = path.resolve(__dirname, '..');
 
@@ -363,7 +362,7 @@ check('website/playground/runtime.js: md5 & sha1 pure-JS stub matches full contr
 // --- Part C: Real firmware C (lume_crypto.c + QuickJS-NG + ESP-IDF mbedTLS) ---
 function compileAndRunC(tag, enableMd5Sha1, jsBody) {
   const mb = resolveMbedtlsRoot();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lume-r332-digest-'));
+  const scratch = createScratchDir('r332-digest-');
   let built = null;
   try {
     const driverC = `

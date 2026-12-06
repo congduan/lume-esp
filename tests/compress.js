@@ -5,10 +5,8 @@ const {spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const {buildHostBinary} = require('./lib/qjs_host_build');
+const {buildHostBinary, createScratchDir} = require('./lib/qjs_host_build');
 const root = path.resolve(__dirname, '..');
-const scratchRoot = path.join(root, 'artifacts/r92');
-fs.mkdirSync(scratchRoot, {recursive: true});
 
 // Deterministic incompressible fixture (>64 KiB) -> stored DEFLATE blocks.
 function detRandom(n, seed) {
@@ -54,7 +52,7 @@ fixtures.perf = {
   rounds: 200,
 };
 
-const scratch = fs.mkdtempSync(path.join(scratchRoot, 'compress-host-'));
+const scratch = createScratchDir('compress-host-');
 try {
   fs.writeFileSync(path.join(scratch, 'fixtures.js'), 'var __FIXTURES = ' + JSON.stringify(fixtures) + ';\n');
   const fixturesJs = fs.readFileSync(path.join(scratch, 'fixtures.js'), 'utf8');

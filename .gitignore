@@ -16,6 +16,7 @@ firmware/sdkconfig.r309-*
 
 # Reproducible verification output; commit only selected evidence explicitly.
 /artifacts/check/
+/artifacts/host-build/
 /artifacts/simulator/
 /artifacts/emu/**/tft.png
 /artifacts/r[0-9]*/fft-host-*/
