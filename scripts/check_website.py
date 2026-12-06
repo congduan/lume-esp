@@ -3,6 +3,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+import json
 import re
 import subprocess
 import sys
@@ -131,6 +132,44 @@ elif f'Sitemap: {BASE}/sitemap.xml' not in (SITE/'robots.txt').read_text():
     errors.append('robots.txt: missing sitemap declaration')
 if not (SITE/'assets/og-cover.png').exists():
     errors.append('website: missing assets/og-cover.png')
+# r329: verify website/wasm/fw/lume.json shape only (freshness is checked per
+# `lume check` run so low-disk rounds without firmware rebuilds stay green).
+FW_REQUIRED_KEYS=('rom','bootloader','ptable','app')
+fw_dir=SITE/'wasm/fw'
+fw_manifest_path=fw_dir/'lume.json'
+fw_base_commit=None
+fw_files_ok=0
+if not fw_manifest_path.exists():
+    errors.append('website/wasm/fw/lume.json: missing manifest')
+else:
+    try:
+        fw_manifest=json.loads(fw_manifest_path.read_text())
+    except Exception as exc:
+        errors.append(f'website/wasm/fw/lume.json: invalid JSON ({exc})')
+        fw_manifest=None
+    if isinstance(fw_manifest,dict):
+        files_obj=fw_manifest.get('files')
+        if not isinstance(files_obj,dict):
+            errors.append('website/wasm/fw/lume.json: missing files object')
+        else:
+            for key in FW_REQUIRED_KEYS:
+                rel_name=files_obj.get(key)
+                if not isinstance(rel_name,str) or not rel_name.strip():
+                    errors.append(f'website/wasm/fw/lume.json: missing files.{key}')
+                    continue
+                asset=fw_dir/rel_name
+                if not asset.is_file() or asset.stat().st_size<=0:
+                    errors.append(f'website/wasm/fw/lume.json: missing or empty {rel_name} (files.{key})')
+                else:
+                    fw_files_ok+=1
+        note=fw_manifest.get('_note')
+        note_match=re.search(r'\bbase commit\s+([0-9a-fA-F]{7,40})\b',note) if isinstance(note,str) else None
+        if not note_match:
+            errors.append('website/wasm/fw/lume.json: _note missing parseable base commit')
+        else:
+            fw_base_commit=note_match.group(1)
+    elif fw_manifest is not None:
+        errors.append('website/wasm/fw/lume.json: top-level JSON must be an object')
 # r189: the example gallery is generated from the playground catalog; a stale
 # examples.html would silently show the wrong app set, so reuse the generator's
 # --check mode (same contract as gen_api_docs.py --check).
@@ -142,6 +181,7 @@ if gallery.returncode != 0:
     if gallery.stderr.strip():
         print(gallery.stderr.strip())
 print(f'HTML pages: {len(pages)}; internal href/src and anchors checked')
+print(f'FW manifest: website/wasm/fw/lume.json (base {fw_base_commit or "unknown"}, {fw_files_ok}/{len(FW_REQUIRED_KEYS)} files ok)')
 print(f'API: {len(actual)} catalog entries, {len(expected)} type declarations, {len(set(n.rsplit(".",1)[0] for n in expected))} function namespaces')
 print('API missing:',missing or 'none')
 print('API invented:',extra or 'none')
