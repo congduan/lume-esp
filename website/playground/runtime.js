@@ -960,13 +960,17 @@
       ...(options.base64 || {}),
     };
   }
-  // r92: no synchronous DEFLATE decoder is available in the browser. Keep the
-  // lume.compress shape and return -3 (unsupported) instead of faking results;
-  // pass options.compress to inject a host implementation.
+  // r92/r335: no synchronous DEFLATE codec is available in the browser. Keep
+  // the lume.compress shape and return -3 (unsupported) instead of faking
+  // results; pass options.compress to inject a host implementation.
   function compressStub() {
     return {
       inflate: () => {
         options.onWarn?.('lume.compress.inflate unsupported in browser (no native inflate); returning -3');
+        return -3;
+      },
+      deflate: () => {
+        options.onWarn?.('lume.compress.deflate unsupported in browser (no native deflate); returning -3');
         return -3;
       },
       ...(options.compress || {}),

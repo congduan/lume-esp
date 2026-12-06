@@ -626,13 +626,17 @@ function runApp(script, options = {}) {
       ...(options.base64 || {}),
     };
   }
-  // r92: no synchronous DEFLATE decoder is wired into the host prelude. Keep
+  // r92/r335: no synchronous DEFLATE codec is wired into the host prelude. Keep
   // the lume.compress shape and return -3 (unsupported); pass options.compress
   // to inject an implementation. The authoritative path is the native build.
   function compressStub() {
     return {
       inflate: () => {
         options.onWarn?.('lume.compress.inflate unsupported in host (no native inflate); returning -3');
+        return -3;
+      },
+      deflate: () => {
+        options.onWarn?.('lume.compress.deflate unsupported in host (no native deflate); returning -3');
         return -3;
       },
       ...(options.compress || {}),

@@ -1881,13 +1881,15 @@ declare namespace lume.base64 {
   function encodedLength(n: number): number;
 }
 
-/** Native DEFLATE decompression via vendored miniz tinfl (r92). Inputs are
- * borrowed zero-copy typed arrays (subarray byteOffsets are honoured) and no
- * JS callback runs while a backing-store pointer is in use. The result is
- * written into a caller-owned Uint8Array; no native allocation happens.
+/** Native DEFLATE decompression and compression via vendored miniz 3.1.0
+ * tinfl (r92) and tdefl (r335). Inputs are borrowed zero-copy typed arrays
+ * (subarray byteOffsets are honoured) and no JS callback runs while a
+ * backing-store pointer is in use. Output is written into a caller-owned
+ * Uint8Array with zero heap output allocation; deflate allocates its fixed
+ * ~167 KiB compressor state transiently in PSRAM and frees it before return.
  * format is "raw" (RFC 1951, default when omitted/null) or "zlib" (RFC 1950).
- * zlib mode validates CMF/FLG, rejects preset dictionaries and verifies
- * Adler-32 internally, so no separate adler32 primitive is exposed.
+ * zlib mode handles CMF/FLG and Adler-32 internally (preset dictionaries are
+ * rejected on inflate), so no separate adler32 primitive is exposed.
  * Browser playground / host prelude stubs return -3 (unsupported). */
 declare namespace lume.compress {
   /** Decompress src into out. Returns the number of bytes written (>= 0;
@@ -1897,6 +1899,18 @@ declare namespace lume.compress {
    * be a Uint8Array. Views are used directly; bytes outside a view are never
    * written. */
   function inflate(src: ArrayBufferView, out: Uint8Array, format?: 'raw' | 'zlib'): number;
+  /** Compress src into out using deterministic vendored miniz 3.1.0 tdefl
+   * (32-bit aligned path, TDEFL_LESS_MEMORY=1; identical bytes for identical
+   * input, level and format across host and ESP32-S3). level is an integer
+   * 0..9 (default 6; 0 = stored raw blocks, 1 = fastest, 9 = best); format
+   * is "raw" (RFC 1951, default) or "zlib" (RFC 1950 with CMF/FLG header and
+   * Adler-32 trailer). Round-trips byte-for-byte with inflate() in the same
+   * format. Returns compressed bytes written (>= 0), -1 for a bad argument
+   * type / non-integer or out-of-range level / bad format string, -2 for an
+   * internal compressor error (OOM or overlapping src/out views), or -3 if
+   * out is too small (bytes outside out are never written; multi-block inputs
+   * may leave earlier flushed blocks in out[0..written)). */
+  function deflate(src: ArrayBufferView, out: Uint8Array, level?: number, format?: 'raw' | 'zlib'): number;
 }
 
 /** Native DDA renderer for a fixed-size RGB565 Canvas. */
