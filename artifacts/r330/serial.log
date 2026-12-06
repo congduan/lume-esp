@@ -1,0 +1,345 @@
+[emu] ROM loaded from /home/ubuntu/.espressif/tools/esp-rom-elfs/20241011/esp32s3_rev0_rom.elf
+[emu] ROM boot from reset vector 0x40000400
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)
+configspi:0x00000008
+SPIWP:0x00
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x16a8
+load:0x403c8700,len:0xe88
+load:0x403cb700,len:0x3184
+load:0x403cb700,len:0x3184
+entry 0x403c8948
+I (7) boot: ESP-IDF v5.5.5 2nd stage bootloader
+I (7) boot: compile time Dec  4 2026 08:18:02
+I (7) boot: Multicore bootloader
+I (7) boot: chip revision: v0.0
+I (7) boot: efuse block revision: v1.0
+entry 0x403c8948
+I (7) qio_mode: Enabling default flash chip QIO
+I (7) boot.esp32s3: Boot SPI Speed : 80MHz
+I (7) boot.esp32s3: SPI Mode       : QIO
+I (7) boot.esp32s3: SPI Flash Size : 16MB
+I (7) boot: Enabling RNG early entropy source...
+I (8) boot: Partition Table:
+I (8) boot: ## Label            Usage          Type ST Offset   Length
+I (8) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (8) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (8) boot:  2 factory          factory app      00 00 00010000 00300000
+I (8) boot:  3 ota_0            OTA app          00 10 00310000 00300000
+I (8) boot:  4 ota_1            OTA app          00 11 00610000 00300000
+I (8) boot:  5 otadata          OTA data         01 00 00910000 00002000
+I (8) boot:  6 storage          Unknown data     01 83 00920000 006d0000
+I (8) boot: End of partition table
+I (8) boot: Defaulting to factory image
+I (9) esp_image: segment 0: paddr=00010020 vaddr=3c200020 size=d8ff4h (888820) map
+I (68) esp_image: segment 1: paddr=000e901c vaddr=3fca0f00 size=05ae4h ( 23268) load
+I (70) esp_image: segment 2: paddr=000eeb08 vaddr=40374000 size=01510h (  5392) load
+I (71) esp_image: segment 3: paddr=000f0020 vaddr=42000020 size=1f633ch (2057020) map
+I (208) esp_image: segment 4: paddr=002e6364 vaddr=40375510 size=1b8f4h (112884) load
+I (219) esp_image: segment 5: paddr=00301c60 vaddr=50000000 size=00020h (    32) load
+I (219) esp_image: segment 6: paddr=00301c88 vaddr=600fe000 size=00030h (    48) load
+I (224) boot: Loaded app from partition at offset 0x10000
+I (224) boot: Disabling RNG early entropy source...
+I (225) octal_psram: vendor id    : 0x0d (AP)
+I (225) octal_psram: dev id       : 0x01 (generation 2)
+I (225) octal_psram: density      : 0x03 (64 Mbit)
+I (225) octal_psram: good-die     : 0x01 (Pass)
+I (225) octal_psram: Latency      : 0x01 (Fixed)
+I (225) octal_psram: VCC          : 0x00 (1.8V)
+I (225) octal_psram: SRF          : 0x00 (Slow Refresh)
+I (225) octal_psram: BurstType    : 0x00 ( Wrap)
+I (225) octal_psram: BurstLen     : 0x03 (1024 Byte)
+I (225) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (225) octal_psram: DriveStrength: 0x00 (1/1)
+I (225) MSPI Timing: Enter psram timing tuning
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (226) esp_psram: Found 8MB PSRAM device
+I (226) esp_psram: Speed: 80MHz
+I (233) mmu_psram: Read only data copied and mapped to SPIRAM
+I (250) mmu_psram: Instructions copied and mapped to SPIRAM
+I (250) cpu_start: Multicore app
+I (275) esp_psram: SPI SRAM memory test OK
+I (283) cpu_start: Pro cpu start user code
+I (283) cpu_start: cpu freq: 240000000 Hz
+I (283) app_init: Application information:
+I (283) app_init: Project name:     lume
+I (283) app_init: App version:      v0.6.0-76-g786a8b30
+I (283) app_init: Compile time:     Dec  6 2026 13:04:12
+I (283) app_init: ELF file SHA256:  5985eb358...
+I (283) app_init: ESP-IDF:          v5.5.5
+I (283) efuse_init: Min chip rev:     v0.0
+I (283) efuse_init: Max chip rev:     v0.99 
+I (283) efuse_init: Chip rev:         v0.0
+I (283) heap_init: Initializing. RAM available for dynamic allocation:
+I (284) heap_init: At 3FCC4A98 len 00024C78 (147 KiB): RAM
+I (284) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (284) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (284) heap_init: At 600FE030 len 00001FB8 (7 KiB): RTCRAM
+I (284) esp_psram: Adding pool of 5248K of PSRAM memory to heap allocator
+I (284) esp_psram: Adding pool of 27K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (284) spi_flash: detected chip: generic
+I (284) spi_flash: flash io: qio
+I (284) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (284) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (284) main_task: Started on CPU0
+I (284) esp_psram: Reserving pool of 4K of internal memory for DMA/internal allocations
+I (284) main_task: Calling app_main()
+I (284) lume: Lume runtime booting...
+I (284) lume-pmic: AXP2101 detected (chip id 0x4a)
+I (295) lume-pmic: ALDO3+BLDO1+BLDO2 rails enabled
+I (1655) lume-display: CO5300 QSPI + LVGL display up (480x480 RGB565, 2x19200 B SRAM draw buf)
+I (1729) lume-touch: checkcode ABCD1234
+I (1731) lume-touch: resolution 480 x 480
+I (1733) lume-touch: chip type 0x0000 project id 0x0000
+I (1733) lume-touch: CST9220 -> LVGL indev ready (addr 0x5a, INT=11)
+I (1733) lume-ui-bridge: init: queue=384 msgs, drain timer=5ms
+I (1741) lume-board: board init done: CO5300 QSPI + CST9220 + LVGL pipeline up
+I (1741) lume-engine: engine_start: evt queue=16, stage mutex up, task lume-js up
+I (1741) lume-engine: engine task up (pinned core 1), PSRAM free=5397836 bytes
+I (1741) lume-hotreload: USB hot-reload up; frame LUME|len:u32le|crc32:u32le|payload, max=262144 bytes
+E (1741) esp_littlefs: ./managed_components/joltwallet__littlefs/src/littlefs/lfs.c:1383:error: Corrupted dir pair at {0x0, 0x1}
+
+W (1743) esp_littlefs: mount failed,  (-84). formatting...
+I (1744) lume-fs: LittleFS mounted at /lume_fs
+I (1745) lume-ota: WiFi OTA token: 6396764c4125ac0a85c09da68240c32e  (use: lume deploy --host <ip> --token 6396764c4125ac0a85c09da68240c32e)
+I (1746) main_task: Returned from app_main()
+I (1751) lume-pmic-hw: AXP2101 telemetry ready (chip id 0x4a)
+I (1772) lume-imu-hw: QMI8658 ready (WHO_AM_I=0x05, polled mode, accel +/-4g / gyro +/-64dps)
+I (1772) lume-kv: NVS KV ready (partition 'nvs', namespace 'lume', key<=15 chars, value<4000 B)
+I (1773) pp: pp rom version: e7ae62f
+I (1774) net80211: net80211 rom version: e7ae62f
+I (1775) wifi:wifi driver task: 3fcea470, prio:23, stack:6656, core=0
+I (1776) wifi:wifi firmware version: b9f67df
+I (1777) wifi:wifi certification version: v7.0
+I (1777) wifi:config NVS flash: enabled
+I (1777) wifi:config nano formatting: disabled
+I (1778) wifi:Init data frame dynamic rx buffer num: 32
+I (1779) wifi:Init static rx mgmt buffer num: 5
+I (1779) wifi:Init management short buffer num: 32
+I (1780) wifi:Init dynamic tx buffer num: 32
+I (1780) wifi:Init static tx FG buffer num: 2
+I (1781) wifi:Init static rx buffer size: 1600
+W (1781) wifi:malloc buffer fail
+I (1781) wifi:Init static rx buffer num: 7
+I (1782) wifi:Init dynamic rx buffer num: 32
+E (1782) wifi:Expected to init 10 rx buffer, actual is 7
+I (1783) wifi:Deinit lldesc rx mblock:0
+I (1783) wifi:Deinit lldesc rx mblock:0
+I (1784) wifi:Deinit lldesc rx mblock:0
+I (1784) wifi:Deinit lldesc rx mblock:0
+W (1786) wifi_init: Failed to unregister Rx callbacks
+E (1786) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (1787) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (1787) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (1788) lume-engine: runtime up; eval app '<home>' (5127 bytes)
+I (1941) lume-engine: script cache '<lume-prelude>': compiled 170869 bytes total (170853 body), qjs 0.18.0, src hash 0x97c24306
+I (1963) lume-ui-bridge: global gesture registered on the screen (node 0)
+I (1963) lume-ui-bridge: gesture registered id=0
+I (1968) lume-engine: script cache '<lume-home>': compiled 8416 bytes total (8400 body), qjs 0.18.0, src hash 0x7a121147
+W (1971) lume-pmic-hw: battPercent: no battery connected (STATUS1 bit3 clear)
+W (1971) lume-net: WiFi not initialized (init failed / not called)
+I (1972) lume-ui-bridge: create id=1 kind=0 parent=0
+I (1973) lume-ui-bridge: create id=2 kind=1 parent=0
+I (1973) lume-ui-bridge: create id=3 kind=1 parent=0
+I (1974) lume-ui-bridge: create id=4 kind=1 parent=0
+I (1975) lume-ui-bridge: create id=5 kind=0 parent=1
+I (1976) lume-engine: app eval ok; entering event loop
+I (1976) lume-ui-bridge: create id=6 kind=0 parent=1
+I (1977) lume-ui-bridge: create id=7 kind=1 parent=0
+I (1977) lume-ui-bridge: create id=8 kind=1 parent=0
+I (1978) lume-ui-bridge: create id=9 kind=0 parent=1
+[script] t=2.000s serial-file (4096 bytes)
+[script] t=2.010s serial-file (4096 bytes)
+[script] t=2.020s serial-file (4096 bytes)
+[script] t=2.030s serial-file (4096 bytes)
+[script] t=2.040s serial-file (4096 bytes)
+[script] t=2.050s serial-file (4096 bytes)
+[script] t=2.060s serial-file (4096 bytes)
+[script] t=2.070s serial-file (4096 bytes)
+[script] t=2.080s serial-file (4096 bytes)
+[script] t=2.090s serial-file (4096 bytes)
+[script] t=2.100s serial-file (3639 bytes)
+I (2300) lume-engine: engine recv RELOAD -> recycle runtime
+I (2309) lume-ui-bridge: transition: snapshot taken 480x480 (460800 bytes)
+I (2310) lume-ui-bridge: transition: overlay created (480x480) snapshot
+I (2514) lume-ui-bridge: transition: covered (fade-in done)
+I (2515) lume-ui-bridge: app UI reset complete
+I (2523) pp: pp rom version: e7ae62f
+I (2524) net80211: net80211 rom version: e7ae62f
+I (2526) wifi:wifi driver task: 3fcea2b0, prio:23, stack:6656, core=0
+I (2527) wifi:wifi firmware version: b9f67df
+I (2527) wifi:wifi certification version: v7.0
+I (2528) wifi:config NVS flash: enabled
+I (2528) wifi:config nano formatting: disabled
+I (2529) wifi:Init data frame dynamic rx buffer num: 32
+I (2529) wifi:Init static rx mgmt buffer num: 5
+I (2530) wifi:Init management short buffer num: 32
+I (2530) wifi:Init dynamic tx buffer num: 32
+I (2531) wifi:Init static tx FG buffer num: 2
+I (2531) wifi:Init static rx buffer size: 1600
+W (2532) wifi:malloc buffer fail
+I (2532) wifi:Init static rx buffer num: 0
+I (2533) wifi:Init dynamic rx buffer num: 32
+E (2533) wifi:Expected to init 10 rx buffer, actual is 0
+I (2534) wifi:Deinit lldesc rx mblock:0
+I (2534) wifi:Deinit lldesc rx mblock:0
+I (2535) wifi:Deinit lldesc rx mblock:0
+I (2535) wifi:Deinit lldesc rx mblock:0
+W (2536) wifi_init: Failed to unregister Rx callbacks
+E (2536) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (2537) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (2537) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (2538) lume-engine: runtime up; eval app '<embedded-demo>' (44587 bytes)
+I (2559) lume-ui-bridge: global gesture registered on the screen (node 0)
+I (2559) lume-ui-bridge: gesture registered id=0
+I (2754) lume-ui-bridge: create id=1 kind=0 parent=0
+I (2754) lume-ui-bridge: create id=2 kind=1 parent=0
+I (2755) lume-ui-bridge: create id=3 kind=0 parent=0
+I (2756) lume-ui-bridge: create id=4 kind=3 parent=0
+I (2760) lume-ui-bridge: create id=5 kind=0 parent=0
+I (2761) lume-ui-bridge: create id=6 kind=0 parent=0
+I (2762) lume-ui-bridge: create id=7 kind=0 parent=0
+I (2763) lume-ui-bridge: create id=8 kind=0 parent=0
+I (2764) lume-ui-bridge: create id=9 kind=1 parent=0
+I (2765) lume-ui-bridge: create id=10 kind=3 parent=0
+I (2766) lume-ui-bridge: gesture registered id=10
+I (2766) lume-ui-bridge: create id=11 kind=1 parent=0
+I (2767) lume-ui-bridge: create id=12 kind=3 parent=0
+I (2769) lume-ui-bridge: gesture registered id=12
+I (2769) lume-ui-bridge: create id=13 kind=1 parent=0
+I (2770) lume-ui-bridge: create id=14 kind=3 parent=0
+I (2771) lume-ui-bridge: gesture registered id=14
+I (2772) lume-ui-bridge: create id=15 kind=1 parent=0
+I (2772) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 12
+I (2773) lume-ui-bridge: create id=16 kind=0 parent=0
+I (2773) lume-engine: app eval ok; entering event loop
+I (2774) lume-ui-bridge: create id=17 kind=2 parent=0
+I (2775) lume-ui-bridge: press registered id=17
+I (2776) lume-ui-bridge: create id=18 kind=2 parent=0
+I (2777) lume-ui-bridge: press registered id=18
+I (3024) lume-ui-bridge: transition: revealed (overlay removed)
+I (3025) lume-ui-bridge: transition: snapshot buffer released
+I (3254) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 286
+I (3735) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 162
+I (4216) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 216
+I (4697) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 194
+I (5178) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 202
+I (5659) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 199
+I (6140) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 200
+[script] t=6.000s Touch(156, 380, true)
+I (6195) lume-touch: touch p=(156,380) raw=(380,324)
+[script] t=6.150s Touch(156, 380, false)
+I (6341) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 200
+I (6345) lume-ui-bridge: LVGL CLICKED id=17 -> post to engine queue
+I (6346) lume-engine: engine recv PRESS id=17
+I (6346) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 12
+I (6626) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 189
+I (7107) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 217
+I (7588) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 187
+I (8069) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 209
+I (8550) lume-engine: js: SPRING DUR 3555 RATIO 0.24 KIND under X 195
+[script] t=8.500s Touch(324, 380, true)
+I (8700) lume-touch: touch p=(324,380) raw=(380,156)
+[script] t=8.650s Touch(324, 380, false)
+I (8852) lume-ui-bridge: LVGL CLICKED id=18 -> post to engine queue
+I (8853) lume-engine: engine recv PRESS id=18
+I (8867) lume-engine: js: SPRING DUR 992 RATIO 1.00 KIND crit X 12
+I (9048) lume-engine: js: SPRING DUR 992 RATIO 1.00 KIND crit X 113
+I (9529) lume-engine: js: SPRING DUR 992 RATIO 1.00 KIND crit X 198
+I (9870) lume-engine: js: SPRING DUR 992 RATIO 1.00 KIND crit X 200
+I (10491) lume-engine: js: SPRING DUR 992 RATIO 1.00 KIND crit X 200
+[script] t=11.000s serial-file (3982 bytes)
+I (11192) lume-engine: engine recv RELOAD -> recycle runtime
+I (11201) lume-ui-bridge: transition: snapshot taken 480x480 (460800 bytes)
+I (11202) lume-ui-bridge: transition: overlay created (480x480) snapshot
+I (11419) lume-ui-bridge: transition: covered (fade-in done)
+I (11420) lume-ui-bridge: app UI reset complete
+I (11431) pp: pp rom version: e7ae62f
+I (11431) net80211: net80211 rom version: e7ae62f
+I (11433) wifi:wifi driver task: 3fcea460, prio:23, stack:6656, core=0
+I (11434) wifi:wifi firmware version: b9f67df
+I (11435) wifi:wifi certification version: v7.0
+I (11435) wifi:config NVS flash: enabled
+I (11435) wifi:config nano formatting: disabled
+I (11436) wifi:Init data frame dynamic rx buffer num: 32
+I (11437) wifi:Init static rx mgmt buffer num: 5
+I (11437) wifi:Init management short buffer num: 32
+I (11438) wifi:Init dynamic tx buffer num: 32
+I (11438) wifi:Init static tx FG buffer num: 2
+I (11439) wifi:Init static rx buffer size: 1600
+W (11439) wifi:malloc buffer fail
+I (11439) wifi:Init static rx buffer num: 0
+I (11440) wifi:Init dynamic rx buffer num: 32
+E (11440) wifi:Expected to init 10 rx buffer, actual is 0
+I (11441) wifi:Deinit lldesc rx mblock:0
+I (11441) wifi:Deinit lldesc rx mblock:0
+I (11442) wifi:Deinit lldesc rx mblock:0
+I (11442) wifi:Deinit lldesc rx mblock:0
+W (11444) wifi_init: Failed to unregister Rx callbacks
+E (11444) wifi_init: Failed to deinit Wi-Fi driver (0x3001)
+E (11445) wifi_init: Failed to deinit Wi-Fi (0x3001)
+W (11445) lume-net: esp_wifi_init failed: ESP_ERR_NO_MEM
+I (11446) lume-engine: runtime up; eval app '<embedded-demo>' (3970 bytes)
+I (11469) lume-ui-bridge: global gesture registered on the screen (node 0)
+I (11469) lume-ui-bridge: gesture registered id=0
+I (11483) lume-ui-bridge: create id=1 kind=0 parent=0
+I (11484) lume-ui-bridge: create id=2 kind=1 parent=0
+I (11485) lume-ui-bridge: create id=3 kind=0 parent=0
+I (11486) lume-ui-bridge: create id=4 kind=0 parent=0
+I (11486) lume-ui-bridge: create id=5 kind=1 parent=0
+I (11487) lume-ui-bridge: create id=6 kind=0 parent=0
+I (11488) lume-ui-bridge: create id=7 kind=0 parent=0
+I (11489) lume-ui-bridge: create id=8 kind=0 parent=0
+I (11489) lume-ui-bridge: create id=9 kind=1 parent=0
+I (11490) lume-ui-bridge: create id=10 kind=0 parent=0
+I (11491) lume-ui-bridge: create id=11 kind=0 parent=0
+I (11492) lume-ui-bridge: create id=12 kind=0 parent=0
+I (11493) lume-ui-bridge: create id=13 kind=1 parent=0
+I (11494) lume-ui-bridge: create id=14 kind=0 parent=0
+I (11494) lume-ui-bridge: create id=15 kind=0 parent=0
+I (11495) lume-ui-bridge: create id=16 kind=0 parent=0
+I (11496) lume-engine: app eval ok; entering event loop
+I (11496) lume-ui-bridge: create id=17 kind=1 parent=0
+I (11497) lume-ui-bridge: create id=18 kind=0 parent=0
+I (11498) lume-ui-bridge: create id=19 kind=0 parent=0
+I (11499) lume-ui-bridge: create id=20 kind=0 parent=0
+I (11500) lume-ui-bridge: create id=21 kind=1 parent=0
+I (11501) lume-ui-bridge: create id=22 kind=0 parent=0
+I (11502) lume-ui-bridge: create id=23 kind=2 parent=0
+I (11502) lume-ui-bridge: press registered id=23
+I (11503) lume-ui-bridge: create id=24 kind=2 parent=0
+I (11504) lume-ui-bridge: press registered id=24
+I (11505) lume-ui-bridge: create id=25 kind=2 parent=0
+I (11505) lume-ui-bridge: press registered id=25
+I (11506) lume-ui-bridge: create id=26 kind=2 parent=0
+I (11507) lume-ui-bridge: press registered id=26
+I (11507) lume-ui-bridge: create id=27 kind=0 parent=0
+I (11508) lume-ui-bridge: create id=28 kind=2 parent=0
+I (11509) lume-ui-bridge: press registered id=28
+I (11731) lume-ui-bridge: transition: revealed (overlay removed)
+I (11731) lume-ui-bridge: transition: snapshot buffer released
+
+[emu] stop: Halted — core0 351252080 + core1 173024174 insns in 14.3s wall = 36.7 Minsn/s; emulated 15.000s (3600000000 cycles); 848589 exceptions, 51115 interrupts
+[irq] per core, cpu-int: count (peripheral sources mapped to it)
+  core0 int3       7659  sources [79]
+  core0 int5      14856  sources [57]
+  core0 int9       1733  sources [42]
+  core0 int12       959  sources []
+  core0 int17     10010  sources [96]
+  core1 int0        992  sources [80]
+  core1 int1      14906  sources [58]
+
+[emu] i2s frames out: 0 (i2s0 @ 44100 Hz) 0 (i2s1 @ 44100 Hz)
+[emu] crypto: 0 AES blocks, 48592 SHA blocks, 0 RSA/MPI operations
+[emu] blocks: 70280 built (0 cache flushes) core0, 52803 (0) core1; jit: 0 compiled, 0 KB code
+[emu] wrote /home/ubuntu/lume/artifacts/r330/after_switch.png
