@@ -238,6 +238,43 @@ declare namespace lume.ui.shell {
   }
   /** Opens above existing dialogs. Returns an idempotent close function. */
   function Dialog(props: DialogProps): () => void;
+  /** One selectable action row in shell.ActionSheet (r337). */
+  interface ActionSheetItem {
+    /** Unique nonempty identifier returned to onSelect; empty or duplicate throws TypeError. */
+    key: string;
+    /** Printable ASCII label text (no Unicode icon glyphs). */
+    label: string;
+    /** Row emphasis: 'plain' (default) uses theme text color; 'danger' uses theme danger color. */
+    style?: 'plain' | 'danger';
+    /** When true the row renders muted and ignores presses without closing the sheet. */
+    disabled?: boolean;
+  }
+  interface ActionSheetProps {
+    /** Optional heading rendered at the top of the sheet. */
+    title?: string;
+    /** Optional wrapped description rendered below the title. */
+    message?: string;
+    /** 1..8 action items (non-array throws TypeError; <1 or >8 throws RangeError). */
+    items: ActionSheetItem[];
+    /** Placement: 'auto' (default: 'bottom' on square, 'center' on round), 'bottom',
+     * 'center', or an absolute screen point { x, y } clamped inside the safe bounds. */
+    anchor?: 'auto' | 'bottom' | 'center' | { x: number; y: number };
+    /** Screen shape override: 'auto' (default; honors __lumeScreen.shape or 466x466 round
+     * geometry), 'square', or 'round' (inscribed safe square with 8 px StatusBar inset). */
+    shape?: 'auto' | 'square' | 'round';
+    /** Cancel row label (ASCII); defaults to 'CANCEL'; pass null to omit the cancel row. */
+    cancelLabel?: string | null;
+    /** true (default): backdrop tap closes the sheet; false: backdrop only intercepts touch. */
+    modal?: boolean;
+    /** Called with the pressed item's key after the sheet has already closed. */
+    onSelect?: (key: string) => void;
+    /** Called exactly once when the sheet closes by any path (selection, cancel, backdrop,
+     * replacement, close(), or lume.app PAUS). */
+    onClose?: () => void;
+  }
+  /** Opens a singleton anchored action sheet overlay and returns an idempotent close().
+   * Opening a new ActionSheet closes any active one first. Closed automatically on PAUS. */
+  function ActionSheet(props: ActionSheetProps): () => void;
   namespace Toast {
     /** Replaces the active toast and restarts its duration. Never captures touch. */
     function show(message: string, options?: {durationMs?: number; position?: 'top' | 'bottom'}): void;
