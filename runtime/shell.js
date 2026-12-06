@@ -2808,4 +2808,135 @@
   shell.dispose = dispose;
   lume.ui = lume.ui || {};
   lume.ui.shell = shell;
+
+  /* Typed preference wrapper over lume.storage.kv (r343): synchronous,
+   * never throws, isolated under the 'p:' key prefix, sorted keys(). */
+  var PREFS_PREFIX = 'p:';
+  var PREFS_KEY_MAX = 13;   /* NVS LUME_KV_KEY_MAX(15) - 'p:'.length(2) */
+  var PREFS_VAL_MAX = 4000; /* NVS LUME_KV_VALUE_MAX: payload bytes < 4000 */
+  function prefsUtf8Len(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) n += 1;
+      else if (c < 0x800) n += 2;
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length &&
+               s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF) { n += 4; i++; }
+      else n += 3;
+    }
+    return n;
+  }
+  function prefsKey(key) {
+    if (typeof key !== 'string' || !key.length || key.indexOf('\0') >= 0) return null;
+    return prefsUtf8Len(key) > PREFS_KEY_MAX ? null : PREFS_PREFIX + key;
+  }
+  function prefsKv() {
+    return (typeof lume !== 'undefined' && lume && lume.storage && lume.storage.kv)
+      ? lume.storage.kv : null;
+  }
+  function prefsGetRaw(fk) {
+    var kv = prefsKv();
+    if (!kv || typeof kv.get !== 'function') return null;
+    try { var v = kv.get(fk); return typeof v === 'string' ? v : null; }
+    catch (e) { return null; }
+  }
+  function prefsSetRaw(fk, str) {
+    if (typeof str !== 'string' || str.indexOf('\0') >= 0 || prefsUtf8Len(str) >= PREFS_VAL_MAX) return -1;
+    var kv = prefsKv();
+    if (!kv || typeof kv.set !== 'function') return -3;
+    try { var rc = kv.set(fk, str); return typeof rc === 'number' ? rc : -2; }
+    catch (e) { return -2; }
+  }
+  var prefs = {
+    getString: function (key, fallback) {
+      var fk = prefsKey(key);
+      if (!fk) return fallback;
+      var raw = prefsGetRaw(fk);
+      return raw === null ? fallback : raw;
+    },
+    getNumber: function (key, fallback) {
+      var fk = prefsKey(key);
+      if (!fk) return fallback;
+      var raw = prefsGetRaw(fk);
+      if (raw === null || raw.trim() === '') return fallback;
+      var n = Number(raw);
+      return (typeof n === 'number' && isFinite(n)) ? n : fallback;
+    },
+    getBool: function (key, fallback) {
+      var fk = prefsKey(key);
+      if (!fk) return fallback;
+      var raw = prefsGetRaw(fk);
+      if (raw === '1' || raw === 'true') return true;
+      if (raw === '0' || raw === 'false') return false;
+      return fallback;
+    },
+    setString: function (key, value) {
+      var fk = prefsKey(key);
+      return (!fk || typeof value !== 'string') ? -1 : prefsSetRaw(fk, value);
+    },
+    setNumber: function (key, value) {
+      var fk = prefsKey(key);
+      return (!fk || typeof value !== 'number' || !isFinite(value)) ? -1 : prefsSetRaw(fk, String(value));
+    },
+    setBool: function (key, value) {
+      var fk = prefsKey(key);
+      return (!fk || typeof value !== 'boolean') ? -1 : prefsSetRaw(fk, value ? '1' : '0');
+    },
+    getJSON: function (key, fallback) {
+      var fk = prefsKey(key);
+      if (!fk) return fallback;
+      var raw = prefsGetRaw(fk);
+      if (raw === null) return fallback;
+      var parsed;
+      try { parsed = JSON.parse(raw); } catch (e) { return fallback; }
+      if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
+      if (fallback !== null && typeof fallback === 'object') {
+        return (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : fallback;
+      }
+      if (fallback === null || fallback === undefined) {
+        return (parsed !== null && typeof parsed === 'object') ? parsed : fallback;
+      }
+      if (typeof fallback === 'number') {
+        return (typeof parsed === 'number' && isFinite(parsed)) ? parsed : fallback;
+      }
+      return (typeof parsed === typeof fallback) ? parsed : fallback;
+    },
+    setJSON: function (key, value) {
+      var fk = prefsKey(key);
+      if (!fk || value === undefined || typeof value === 'function' || typeof value === 'symbol') return -1;
+      var str;
+      try { str = JSON.stringify(value); } catch (e) { return -1; }
+      return typeof str === 'string' ? prefsSetRaw(fk, str) : -1;
+    },
+    remove: function (key) {
+      var fk = prefsKey(key);
+      if (!fk) return -1;
+      var kv = prefsKv();
+      if (!kv || typeof kv.remove !== 'function') return -3;
+      try { var rc = kv.remove(fk); return typeof rc === 'number' ? rc : -2; }
+      catch (e) { return -2; }
+    },
+    keys: function (prefix) {
+      if (prefix !== undefined && typeof prefix !== 'string') return [];
+      var kv = prefsKv();
+      if (!kv || typeof kv.keys !== 'function') return [];
+      var raw;
+      try { raw = kv.keys(); } catch (e) { return []; }
+      if (!Array.isArray(raw)) return [];
+      var pfx = prefix === undefined ? '' : prefix;
+      var out = [];
+      for (var i = 0; i < raw.length; i++) {
+        var k = raw[i];
+        if (typeof k !== 'string' || k.slice(0, PREFS_PREFIX.length) !== PREFS_PREFIX) continue;
+        var bare = k.slice(PREFS_PREFIX.length);
+        if (!bare.length) continue;
+        if (pfx.length > 0 && bare.slice(0, pfx.length) !== pfx) continue;
+        out.push(bare);
+      }
+      out.sort();
+      return out;
+    }
+  };
+  lume.storage = lume.storage || {};
+  lume.storage.prefs = prefs;
 })();
