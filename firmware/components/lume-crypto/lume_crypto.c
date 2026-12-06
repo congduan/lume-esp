@@ -6,7 +6,8 @@
  *     JS call happens while a backing-store pointer is in use;
  *   - subarray()/byteOffset views are honoured;
  *   - every function returns 0 on success and a negative code on failure:
- *       -1 bad argument type, -2 invalid key/iv/length, -3 internal failure.
+ *       -1 bad argument type, -2 invalid key/iv/length, -3 internal failure,
+ *       -4 algorithm unavailable in this build (compile-time disabled).
  *
  * CRC-32 is table-free (8 shifts/byte) and implemented here: mbedTLS 3.x
  * dropped mbedtls_crc32 and ESP-IDF's esp_crc32_le is a ROM wrapper that
@@ -17,16 +18,26 @@
 #include <stddef.h>
 #include <string.h>
 #include "quickjs.h"
+#include "mbedtls/build_info.h"
+#if defined(MBEDTLS_MD5_C)
+#include "mbedtls/md5.h"
+#endif
+#if defined(MBEDTLS_SHA1_C)
+#include "mbedtls/sha1.h"
+#endif
 #include "mbedtls/sha256.h"
 #include "mbedtls/md.h"
 #include "mbedtls/aes.h"
 
+#define LUME_CRYPTO_MD5_SIZE 16
+#define LUME_CRYPTO_SHA1_SIZE 20
 #define LUME_CRYPTO_SHA256_SIZE 32
 #define LUME_CRYPTO_AES_BLOCK 16
 #define LUME_CRYPTO_OK 0
 #define LUME_CRYPTO_ERR_TYPE (-1)
 #define LUME_CRYPTO_ERR_LEN (-2)
 #define LUME_CRYPTO_ERR_INTERNAL (-3)
+#define LUME_CRYPTO_ERR_UNAVAILABLE (-4)
 
 /* A borrowed typed-array view. `buffer` owns the backing store; `data` is
  * base + view offset and is valid only while `buffer` is alive. */
@@ -93,6 +104,70 @@ static JSValue crypto_sha256(JSContext *ctx, JSValueConst this_val, int argc, JS
     JS_FreeValue(ctx, out.buffer);
     JS_FreeValue(ctx, data.buffer);
     return JS_NewInt32(ctx, LUME_CRYPTO_OK);
+}
+
+/* md5(data, out): write a 16-byte digest into out. Returns 0/-1/-2/-3/-4.
+ * Standard digest via mbedTLS one-shot API (stack context, zero malloc). */
+static JSValue crypto_md5(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+#if defined(MBEDTLS_MD5_C)
+    bytes_view_t data, out;
+    if (argc < 2) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    if (bytes_view(ctx, argv[0], &data)) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    int err = uint8_view(ctx, argv[1], &out);
+    if (err) {
+        JS_FreeValue(ctx, data.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+    if (out.length < LUME_CRYPTO_MD5_SIZE) {
+        JS_FreeValue(ctx, out.buffer);
+        JS_FreeValue(ctx, data.buffer);
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_LEN);
+    }
+    uint8_t digest[LUME_CRYPTO_MD5_SIZE];
+    int ret = mbedtls_md5(data.data, data.length, digest);
+    if (ret == 0) memcpy(out.data, digest, LUME_CRYPTO_MD5_SIZE);
+    JS_FreeValue(ctx, out.buffer);
+    JS_FreeValue(ctx, data.buffer);
+    return JS_NewInt32(ctx, ret == 0 ? LUME_CRYPTO_OK : LUME_CRYPTO_ERR_INTERNAL);
+#else
+    (void)argc;
+    (void)argv;
+    return JS_NewInt32(ctx, LUME_CRYPTO_ERR_UNAVAILABLE);
+#endif
+}
+
+/* sha1(data, out): write a 20-byte digest into out. Returns 0/-1/-2/-3/-4.
+ * Standard digest via mbedTLS one-shot API (stack context, zero malloc). */
+static JSValue crypto_sha1(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    (void)this_val;
+#if defined(MBEDTLS_SHA1_C)
+    bytes_view_t data, out;
+    if (argc < 2) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    if (bytes_view(ctx, argv[0], &data)) return JS_NewInt32(ctx, LUME_CRYPTO_ERR_TYPE);
+    int err = uint8_view(ctx, argv[1], &out);
+    if (err) {
+        JS_FreeValue(ctx, data.buffer);
+        return JS_NewInt32(ctx, err);
+    }
+    if (out.length < LUME_CRYPTO_SHA1_SIZE) {
+        JS_FreeValue(ctx, out.buffer);
+        JS_FreeValue(ctx, data.buffer);
+        return JS_NewInt32(ctx, LUME_CRYPTO_ERR_LEN);
+    }
+    uint8_t digest[LUME_CRYPTO_SHA1_SIZE];
+    int ret = mbedtls_sha1(data.data, data.length, digest);
+    if (ret == 0) memcpy(out.data, digest, LUME_CRYPTO_SHA1_SIZE);
+    JS_FreeValue(ctx, out.buffer);
+    JS_FreeValue(ctx, data.buffer);
+    return JS_NewInt32(ctx, ret == 0 ? LUME_CRYPTO_OK : LUME_CRYPTO_ERR_INTERNAL);
+#else
+    (void)argc;
+    (void)argv;
+    return JS_NewInt32(ctx, LUME_CRYPTO_ERR_UNAVAILABLE);
+#endif
 }
 
 /* hmacSha256(key, data, out): write a 32-byte MAC into out. Returns 0/-1/-2. */
@@ -222,6 +297,8 @@ void lume_crypto_register(JSContext *ctx, JSValue lume)
 {
     JSValue crypto = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, crypto, "sha256", JS_NewCFunction(ctx, crypto_sha256, "sha256", 2));
+    JS_SetPropertyStr(ctx, crypto, "md5", JS_NewCFunction(ctx, crypto_md5, "md5", 2));
+    JS_SetPropertyStr(ctx, crypto, "sha1", JS_NewCFunction(ctx, crypto_sha1, "sha1", 2));
     JS_SetPropertyStr(ctx, crypto, "hmacSha256", JS_NewCFunction(ctx, crypto_hmac_sha256, "hmacSha256", 3));
     JS_SetPropertyStr(ctx, crypto, "crc32", JS_NewCFunction(ctx, crypto_crc32, "crc32", 2));
     JS_SetPropertyStr(ctx, crypto, "aesCtr", JS_NewCFunction(ctx, crypto_aes_ctr, "aesCtr", 4));
