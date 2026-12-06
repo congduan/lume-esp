@@ -84,6 +84,7 @@
     ['actionsheet_demo','AS','Action Sheet','动作面板','Long-press cards to open anchored shell.ActionSheet with Dialog confirm','长按卡片唤起锚定放置的 shell.ActionSheet，支持 Toast 回执与 Dialog 删除确认','square'],
     ['text_field_demo','TX','Text Field','文本输入','Controlled one-line text entry through shell.TextField','通过 shell.TextField 实现受控单行文本输入','square'],
     ['date_picker_demo','DP','Date Picker','日期选择','Three-column wheel date and time picker through shell.DatePicker','通过 shell.DatePicker 实现三列滚轮日期与时间选择','square'],
+    ['tabs_demo','TB','Tabs','分段页签','Three-page segmented container with tap, pan and cached content','三页分段容器：点按、横划与内容缓存','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
