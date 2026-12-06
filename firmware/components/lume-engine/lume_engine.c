@@ -3588,6 +3588,7 @@ static void register_bindings(JSContext *ctx)
     extern void lume_dsp_register(JSContext *ctx, JSValue lume);
     extern void lume_imgscale_register(JSContext *ctx, JSValue lume);
     extern void lume_crypto_register(JSContext *ctx, JSValue lume);
+    extern void lume_base64_register(JSContext *ctx, JSValue lume);
     extern void lume_compress_register(JSContext *ctx, JSValue lume);
     extern void lume_image_decode_register(JSContext *ctx, JSValue image);
     JSValue global = JS_GetGlobalObject(ctx);
@@ -3597,6 +3598,7 @@ static void register_bindings(JSContext *ctx)
     lume_dsp_register(ctx, lume);
     lume_imgscale_register(ctx, lume);
     lume_crypto_register(ctx, lume);
+    lume_base64_register(ctx, lume);
     lume_compress_register(ctx, lume);
 #if CONFIG_LUME_PERF_PROFILE
     /* r140: profile-only, read-only lume.perf namespace (null prototype). */
