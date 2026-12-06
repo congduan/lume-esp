@@ -435,6 +435,48 @@ declare namespace lume.ui.shell {
    * 同构。dispose(node) 移除 root、勾选框与标签节点。CO5300 对比度、触控
    * 手感与标签换行 deferred to board bring-up。 */
   function Checkbox(props?: CheckboxProps): lume.ui.Node;
+  /** Controlled single-line text input props (r338). Like the r151 form
+   * primitives, the text lives in the app's signal; the component holds no copy. */
+  interface TextFieldProps {
+    parent?: lume.ui.Node;
+    /** Current text, or a signal getter returning it. Controlled: every input
+     * reports the next string through onChange; the component never stores it.
+     * When omitted the field is a non-controlled read-only display (empty text). */
+    value?: string | (() => string);
+    /** Called once after each accepted character, SPACE or backspace with the
+     * full next text. Must be a function when supplied. */
+    onChange?: (text: string) => void;
+    /** Called with the current text when ENTER is pressed on the keyboard. */
+    onSubmit?: (text: string) => void;
+    /** Low-contrast hint shown while the text is empty (printable ASCII).
+     * Defaults to 'Enter text'. */
+    placeholder?: string;
+    /** Maximum character count (integer 1..256, default 64). Input beyond the
+     * limit is silently ignored; display left-truncates with an ASCII '...'
+     * marker so the edited tail stays visible. */
+    maxLength?: number;
+    /** Render an ASCII 'X' clear button on the right; tapping it emits
+     * onChange('') and leaves the keyboard's open/closed state unchanged.
+     * Defaults to true; suppressed when readOnly or value is absent. */
+    clearable?: boolean;
+    /** Read-only display: taps do not open the keyboard and no callback fires.
+     * Defaults to false. */
+    readOnly?: boolean;
+    /** Open the keyboard on mount instead of on the first tap. Defaults to false. */
+    autoFocus?: boolean;
+    /** Display width px (default screen width - 48); field height px
+     * (40..128, default 56). */
+    width?: number; height?: number;
+    x?: number; y?: number;
+    style?: lume.ui.Style;
+  }
+  /** Controlled single-line text field. Returns the display-area node.
+   * shell.Keyboard is the ONLY character source: a tap on the field opens a
+   * modal keyboard overlay (mask + reused keyboard); a mask tap, PAUS or
+   * dispose() removes it completely. Text is a bound getter, so a signal
+   * publish rewrites attributes without rebuilding nodes. The cursor and all
+   * glyphs are printable ASCII (r64); no native input method is involved. */
+  function TextField(props?: TextFieldProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
