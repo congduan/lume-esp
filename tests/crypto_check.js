@@ -223,9 +223,9 @@ check('header declares LUME_MAX_NODES budget and app is plain global script', ()
   assert.ok(budgetDecl(source));
   assert.ok(plainGlobal(source));
 });
-check('static tree <= 26 nodes', () => {
+check('static tree <= 32 nodes', () => {
   const ui = runApp(source, { crypto: injected });
-  assert.ok(ui.messages.filter(m => m[0] === 'create').length <= 26,
+  assert.ok(ui.messages.filter(m => m[0] === 'create').length <= 32,
     String(ui.messages.filter(m => m[0] === 'create').length));
 });
 check('playground manifest includes crypto_check', () => {

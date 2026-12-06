@@ -117,9 +117,9 @@ function __A_List(p) {
  *  render without truncation.
  *
  *  NODE BUDGET: the firmware node table is LUME_MAX_NODES = 128 slots. This
- *  app builds ONE static tree of 25 nodes inside the [76, 404] round AMOLED
+ *  app builds ONE static tree of 31 nodes inside the [76, 404] round AMOLED
  *  safe square (root + dial bezel + vertical-scroll safeBox + header Text +
- *  NEXT Button + payload card + 6 grouped diagnostic cards) and creates
+ *  NEXT Button + payload card + 8 grouped diagnostic cards) and creates
  *  nothing at runtime.
  *
  *  ASCII-only UI copy (r64). Plain global var/function script.
@@ -146,6 +146,11 @@ lume.theme.set(theme);
 var payloadDisplay = signal(''), shaDisplay = signal(''), tokenDisplay = signal('');
 var crcDisplay = signal(''), aesDisplay = signal('');
 var md5Display = signal(''), sha1Display = signal('');
+var streamShaDisplay = signal(''), streamAuxDisplay = signal('');
+var STREAM_BUF = new Uint8Array(65536);
+for (var streamInitIdx = 0; streamInitIdx < 65536; streamInitIdx++) {
+  STREAM_BUF[streamInitIdx] = streamInitIdx & 0xff;
+}
 
 function bytesOf(str) {
   var out = new Uint8Array(str.length);
@@ -218,6 +223,48 @@ function sha1Text(data) {
   return hexOf(out, 16) + '...';
 }
 
+function streamDigest(alg, size) {
+  if (typeof crypto.digestInit !== 'function' ||
+      typeof crypto.digestUpdate !== 'function' ||
+      typeof crypto.digestFinal !== 'function') {
+    return { na: true };
+  }
+  var h = crypto.digestInit(alg);
+  if (typeof h === 'number') return { rc: h };
+  for (var off = 0; off < STREAM_BUF.length; off += 1024) {
+    var urc = crypto.digestUpdate(h, STREAM_BUF.subarray(off, off + 1024));
+    if (urc !== 0) return { rc: urc };
+  }
+  var out = new Uint8Array(size);
+  var frc = crypto.digestFinal(h, out);
+  if (frc !== 0) return { rc: frc };
+  return { rc: 0, out: out };
+}
+
+function streamShaText() {
+  var sr = streamDigest('sha256', 32);
+  if (sr.na) return 'stream n/a';
+  if (sr.rc !== 0) return errText(sr.rc);
+  var one = new Uint8Array(32);
+  var rc = crypto.sha256(STREAM_BUF, one);
+  if (rc !== 0) return hexOf(sr.out, 8) + ' ' + errText(rc);
+  var match = true;
+  for (var i = 0; i < 32; i++) {
+    if (sr.out[i] !== one[i]) { match = false; break; }
+  }
+  return hexOf(sr.out, 8) + (match ? ' STREAM MATCH' : ' STREAM MISMATCH');
+}
+
+function streamAuxText() {
+  var mr = streamDigest('md5', 16);
+  if (mr.na) return 'stream n/a';
+  var s1 = streamDigest('sha1', 20);
+  if (s1.na) return 'stream n/a';
+  var mPart = mr.rc === 0 ? hexOf(mr.out, 4) : errText(mr.rc);
+  var sPart = s1.rc === 0 ? hexOf(s1.out, 4) : errText(s1.rc);
+  return 'MD5 ' + mPart + '  SHA1 ' + sPart;
+}
+
 function measure() {
   var data = bytesOf(PAYLOADS[idx]);
   var state = {
@@ -229,7 +276,9 @@ function measure() {
     crc: crcText(data),
     aes: aesText(data),
     md5: md5Text(data),
-    sha1: sha1Text(data)
+    sha1: sha1Text(data),
+    streamSha: streamShaText(),
+    streamAux: streamAuxText()
   };
   payloadDisplay.set('PAYLOAD ' + (idx + 1) + '/' + PAYLOADS.length + '  ' + data.length + 'B');
   shaDisplay.set(state.sha);
@@ -238,6 +287,8 @@ function measure() {
   aesDisplay.set(state.aes);
   md5Display.set(state.md5);
   sha1Display.set(state.sha1);
+  streamShaDisplay.set(state.streamSha);
+  streamAuxDisplay.set(state.streamAux);
   return state;
 }
 
@@ -261,8 +312,8 @@ function diagCard(y, h, label, sig, colFn) {
 function valColor(sig, okCol) {
   return function () {
     var s = sig();
-    if (s === 'UNSUPPORTED' || s === 'md5 n/a' || s === 'sha1 n/a') return '#FFD78E';
-    if (s.indexOf('ERR') === 0 || s.indexOf('MISMATCH') === 0) return '#FF6B79';
+    if (s === 'UNSUPPORTED' || s === 'md5 n/a' || s === 'sha1 n/a' || s === 'stream n/a') return '#FFD78E';
+    if (s.indexOf('ERR') === 0 || s.indexOf('MISMATCH') >= 0) return '#FF6B79';
     return okCol;
   };
 }
@@ -298,7 +349,9 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     diagCard(210, 54, 'CRC-32 (U32)', crcDisplay, valColor(crcDisplay, '#40D8B0')),
     diagCard(270, 54, 'AES-128-CTR LOOPBACK', aesDisplay, valColor(aesDisplay, '#40D8B0')),
     diagCard(330, 54, 'MD5 DIGEST', md5Display, valColor(md5Display, '#F2F7FB')),
-    diagCard(390, 54, 'SHA-1 DIGEST', sha1Display, valColor(sha1Display, '#F2F7FB'))
+    diagCard(390, 54, 'SHA-1 DIGEST', sha1Display, valColor(sha1Display, '#F2F7FB')),
+    diagCard(450, 54, 'STREAM 64K SHA-256', streamShaDisplay, valColor(streamShaDisplay, '#40D8B0')),
+    diagCard(510, 54, 'STREAM 64K MD5 / SHA-1', streamAuxDisplay, valColor(streamAuxDisplay, '#F2F7FB'))
   ])
 ]);
 
