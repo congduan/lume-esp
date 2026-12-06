@@ -13,6 +13,8 @@ board is required; CI and AI agents rely on its exit code and `--json` output.
 node tools/lume/lume.js check examples/counter
 node tools/lume/lume.js check examples/counter --json          # machine-readable
 node tools/lume/lume.js check my-app --no-emu                  # fast bundle-only check
+node tools/lume/lume.js check my-app --alloc-gate              # fail if alloc profile samples are absent
+node tools/lume/lume.js check my-app --no-alloc-gate           # disable allocator steady-state gate
 node tools/lume/lume.js check my-app --timeout 180             # emu step limit (seconds, default 120)
 ```
 
@@ -33,6 +35,20 @@ Steps, in order:
    Skipped with a reason when there is no spec or `--no-emu` was used.
 4. **perf** — collects `lume-perf:` profile lines when present; otherwise
    skipped as `profile disabled`. Never blocks.
+5. **alloc** -- steady-state QuickJS allocator growth gate (`r344`). Parses
+   `alloc.net=<N> alloc.live=<M>` lines emitted after the last `app eval ok`
+   marker, drops the first warmup sample, and asserts `net[last] - net[first] < 32768`
+   (threshold and strict `<` comparison aligned with `tools/emu/check_alloc_leak.py`,
+   calibrated in r54). Three-state flag control:
+   - default (auto): enforces the gate when >= 2 steady-state samples are
+     present, and skips as `profile disabled or insufficient samples` when
+     absent (so non-profile builds and existing CI stay unaffected);
+   - `--alloc-gate`: strict mode -- fails with `insufficient alloc samples (profile disabled?)`
+     if samples are missing;
+   - `--no-alloc-gate`: disables the step (`skipped: 'disabled'`).
+   Under `--no-emu` and `--visual`, the step is skipped without running the
+   emulator. Note that `alloc.net` tracks the QuickJS PSRAM allocator hooks
+   only (not direct C/canvas PSRAM buffers or task stacks).
 
 `--json` prints a single object (`ok`, `app`, `steps[]`, `screenshot`) suitable
 for agent parsing; validate with `python3 -m json.tool`. Exit code is **0 when
