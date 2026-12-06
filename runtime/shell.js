@@ -1917,6 +1917,269 @@
     mount(currentIndex);
     return api;
   }
+  /* r345: collapsible section container. Pure View/Text + signal + single
+   * shared 16ms ease-out cubic interval -- no Canvas, no bridge ATTR/OP and
+   * no prelude/firmware change. Each section reuses Card's surface/12px radius
+   * visual baseline (shell.js:62-68). Header rows use View({onPress}) at 48px
+   * height so title + two-state ASCII chevron ('>' closed / '\\/' open; r64
+   * forbids Unicode arrows and design_token_audit forbids single ASCII letters)
+   * share one flex row while meeting the 48x48 touch target floor.
+   *
+   * Content is built lazily on first expand and cached inside its section body;
+   * collapsing hides the body (height=0, visible=0) without removeChild so the
+   * cached node and its signal bindings survive re-expansion. All instances are
+   * independent (no module-level singleton, unlike Dialog/ActionSheet). */
+  var ACC_ATTR_HEIGHT = 3, ACC_ATTR_VISIBLE = 5, ACC_ATTR_PARENT = 6, ACC_ATTR_HEIGHT_AUTO = 44;
+  var ACC_HEADER_H = 48, ACC_DEFAULT_BODY_H = 96;
+  function accColor(val, tokenName, fallback) {
+    if (val === undefined) return color(tokenName, fallback);
+    if (typeof val !== 'string' || !val.length)
+      throw new TypeError('lume: Accordion color must be a theme token or #RRGGBB string');
+    if (val.charAt(0) === '#') return function () { return val; };
+    return color(val, fallback);
+  }
+  function Accordion(p) {
+    p = p || {};
+    callback('Accordion onChange', p.onChange);
+    if (!Array.isArray(p.items)) throw new TypeError('lume: Accordion items must be an array');
+    var allowMultiple = p.allowMultiple === undefined ? false : p.allowMultiple;
+    if (typeof allowMultiple !== 'boolean')
+      throw new TypeError('lume: Accordion allowMultiple must be a boolean');
+    var animateMs = p.animateMs === undefined ? 180 : p.animateMs;
+    if (typeof animateMs !== 'number' || !isFinite(animateMs) ||
+        Math.floor(animateMs) !== animateMs || animateMs < 0 || animateMs > 2000)
+      throw new RangeError('lume: Accordion animateMs must be an integer 0..2000 milliseconds');
+    var defs = [];
+    for (var i = 0; i < p.items.length; i++) {
+      var item = p.items[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item))
+        throw new TypeError('lume: Accordion item must be an object');
+      if (typeof item.title !== 'string')
+        throw new TypeError('lume: Accordion item title must be a string');
+      if (typeof item.content !== 'function' && (typeof item.content !== 'number' || !isFinite(item.content)))
+        throw new TypeError('lume: Accordion item content must be a function or node id');
+      if (item.open !== undefined && typeof item.open !== 'boolean')
+        throw new TypeError('lume: Accordion item open must be a boolean');
+      if (item.disabled !== undefined && typeof item.disabled !== 'boolean')
+        throw new TypeError('lume: Accordion item disabled must be a boolean');
+      defs.push({
+        title: item.title,
+        content: item.content,
+        open: item.open === true,
+        disabled: item.disabled === true
+      });
+    }
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : {w:480, h:480, shape:'square'};
+    var sw = screen.w > 0 ? screen.w : 480, sh = screen.h > 0 ? screen.h : 480;
+    var isRound = screen.shape === 'round' || (sw === 466 && sh === 466);
+    var insets = safeInsets('round', Math.min(sw, sh));
+    var safeLeft = isRound ? insets.left + 8 : 24;
+    var safeTop = isRound ? insets.top + 8 : 24;
+    var safeW = isRound ? Math.max(48, sw - insets.left - insets.right - 16) : Math.max(48, sw - 48);
+    var width = positive('Accordion width', p.width, safeW, 16384);
+    var hasFixedH = p.height !== undefined;
+    var height = hasFixedH ? positive('Accordion height', p.height, 240, 16384) : 'auto';
+    var cardBg = color('surface', '#132435');
+    var titleInk = accColor(p.titleColor, 'text', '#F2F7FB');
+    var bodyBg = accColor(p.bodyColor, 'surfaceAlt', '#1C3449');
+    var chevronInk = accColor(p.chevronColor, 'accent', '#40D8B0');
+    var dimInk = color('textDim', '#9EB3C6');
+    var style = {
+      width: width, height: height,
+      display: 'flex', flexDirection: 'column', gap: 10, padding: 0,
+      scroll: hasFixedH ? 'vertical' : 'none'
+    };
+    if (p.x !== undefined) style.x = p.x;
+    else if (p.parent === undefined) style.x = isRound ? safeLeft : Math.floor((sw - width) / 2);
+    if (p.y !== undefined) style.y = p.y;
+    else if (p.parent === undefined) style.y = safeTop;
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var root = View({ parent: p.parent, style: style }, []);
+    var sections = [];
+    var raf = 0, disposed = false;
+    function stopAnim() {
+      if (raf) { lume.system.clearInterval(raf); raf = 0; }
+    }
+    function tickAnim() {
+      if (disposed) { stopAnim(); return; }
+      var now = lume.system.time(), anyActive = false;
+      for (var k = 0; k < sections.length; k++) {
+        var s = sections[k];
+        if (!s.animating) continue;
+        var t = (now - s.startMs) / animateMs;
+        if (t <= 0) t = 0; else if (t >= 1) t = 1;
+        var eased = 1 - Math.pow(1 - t, 3);
+        s.curH = Math.round(s.fromH + (s.toH - s.fromH) * eased);
+        lume.setAttr(s.body, ACC_ATTR_HEIGHT, s.curH);
+        if (t >= 1) {
+          s.animating = false;
+          if (!s.open) lume.setAttr(s.body, ACC_ATTR_VISIBLE, 0);
+          else if (!s.fixedH) lume.setAttr(s.body, ACC_ATTR_HEIGHT_AUTO, 1);
+        } else {
+          anyActive = true;
+        }
+      }
+      if (!anyActive) stopAnim();
+    }
+    function startAnim() {
+      if (!raf) raf = lume.system.setInterval(tickAnim, 16);
+    }
+    function ensureBuilt(s) {
+      if (s.built) return;
+      s.built = true;
+      var made = typeof s.def.content === 'function' ? s.def.content() : s.def.content;
+      if (typeof made === 'number' && isFinite(made)) {
+        s.node = made;
+        var decl = declared[made];
+        if (decl && typeof decl.height === 'number' && isFinite(decl.height) && decl.height > 0) {
+          s.fixedH = true;
+          s.targetH = Math.round(decl.height) + 24;
+        } else {
+          s.fixedH = false;
+          s.targetH = ACC_DEFAULT_BODY_H;
+        }
+        lume.setAttr(made, ACC_ATTR_PARENT, s.slot);
+      }
+    }
+    function setSectionOpen(s, nextOpen) {
+      if (s.open === nextOpen) return;
+      s.open = nextOpen;
+      s.openSig.set(nextOpen);
+      if (nextOpen) {
+        ensureBuilt(s);
+        lume.setAttr(s.body, ACC_ATTR_VISIBLE, 1);
+        if (animateMs === 0) {
+          s.animating = false;
+          s.curH = s.targetH;
+          lume.setAttr(s.body, ACC_ATTR_HEIGHT, s.targetH);
+          if (!s.fixedH) lume.setAttr(s.body, ACC_ATTR_HEIGHT_AUTO, 1);
+        } else {
+          s.fromH = s.curH;
+          s.toH = s.targetH;
+          s.startMs = lume.system.time();
+          s.animating = true;
+          lume.setAttr(s.body, ACC_ATTR_HEIGHT, Math.round(s.curH));
+          startAnim();
+        }
+      } else {
+        if (animateMs === 0) {
+          s.animating = false;
+          s.curH = 0;
+          lume.setAttr(s.body, ACC_ATTR_HEIGHT, 0);
+          lume.setAttr(s.body, ACC_ATTR_VISIBLE, 0);
+        } else {
+          s.fromH = s.curH;
+          s.toH = 0;
+          s.startMs = lume.system.time();
+          s.animating = true;
+          lume.setAttr(s.body, ACC_ATTR_HEIGHT, Math.round(s.curH));
+          startAnim();
+        }
+      }
+    }
+    function openIndices() {
+      var out = [];
+      for (var k = 0; k < sections.length; k++) {
+        if (sections[k].open) out.push(k);
+      }
+      return out;
+    }
+    function toggle(index) {
+      if (disposed) return;
+      var s = sections[index];
+      if (!s || s.def.disabled) return;
+      var nextOpen = !s.open;
+      if (nextOpen && !allowMultiple) {
+        for (var k = 0; k < sections.length; k++) {
+          if (k !== index && sections[k].open) setSectionOpen(sections[k], false);
+        }
+      }
+      setSectionOpen(s, nextOpen);
+      if (typeof p.onChange === 'function') {
+        try { p.onChange(openIndices()); }
+        catch (err) { console.log('lume: Accordion onChange: ' + err); }
+      }
+    }
+    var initialOpenSeen = false;
+    for (var j = 0; j < defs.length; j++) {
+      (function (idx) {
+        var def = defs[idx];
+        var wantOpen = def.open;
+        if (wantOpen && !allowMultiple && initialOpenSeen) wantOpen = false;
+        if (wantOpen) initialOpenSeen = true;
+        var openSig = signal(wantOpen);
+        var card = View({ parent: root, style: {
+          width: width, height: 'auto', background: cardBg, borderRadius: 12,
+          padding: 0, gap: 0, display: 'flex', flexDirection: 'column', scroll: 'none'
+        } }, []);
+        var header = View({ parent: card, style: {
+          width: width, height: ACC_HEADER_H,
+          paddingLeft: 16, paddingRight: 16, paddingTop: 0, paddingBottom: 0, gap: 8,
+          borderRadius: 12, background: cardBg,
+          display: 'flex', flexDirection: 'row', alignItems: 'center',
+          justifyContent: 'space-between', scroll: 'none'
+        }, onPress: function () { toggle(idx); } }, []);
+        Text({ parent: header, text: def.title, style: {
+          width: Math.max(40, width - 64), fontSize: 16,
+          color: def.disabled ? dimInk : titleInk,
+          longMode: 'dots', scroll: 'none'
+        } });
+        Text({ parent: header, text: function () { return openSig() ? '\\/' : '>'; }, style: {
+          width: 24, fontSize: 14, textAlign: 'center',
+          color: def.disabled ? dimInk : chevronInk, scroll: 'none'
+        } });
+        var body = View({ parent: card, visible: wantOpen ? 1 : 0, style: {
+          width: width, height: 0, padding: 0, gap: 0, borderRadius: 12,
+          background: bodyBg, display: 'flex', flexDirection: 'column', scroll: 'none'
+        } }, []);
+        var slot = View({ parent: body, style: {
+          width: width, height: 'auto', padding: 12, gap: 8, borderRadius: 12,
+          background: bodyBg, display: 'flex', flexDirection: 'column', scroll: 'none'
+        } }, []);
+        var sec = {
+          def: def, open: wantOpen, openSig: openSig,
+          card: card, header: header, body: body, slot: slot,
+          built: false, node: 0, fixedH: false, targetH: ACC_DEFAULT_BODY_H,
+          curH: 0, fromH: 0, toH: 0, startMs: 0, animating: false
+        };
+        sections.push(sec);
+        if (wantOpen) {
+          ensureBuilt(sec);
+          sec.curH = sec.targetH;
+          lume.setAttr(sec.body, ACC_ATTR_HEIGHT, sec.targetH);
+          if (!sec.fixedH) lume.setAttr(sec.body, ACC_ATTR_HEIGHT_AUTO, 1);
+        }
+      })(j);
+    }
+    var offPause = lume.app.onPause(function () {
+      if (disposed) return;
+      stopAnim();
+      for (var k = 0; k < sections.length; k++) {
+        var s = sections[k];
+        if (!s.animating) continue;
+        s.animating = false;
+        s.curH = s.toH;
+        lume.setAttr(s.body, ACC_ATTR_HEIGHT, s.curH);
+        if (!s.open) lume.setAttr(s.body, ACC_ATTR_VISIBLE, 0);
+        else if (!s.fixedH) lume.setAttr(s.body, ACC_ATTR_HEIGHT_AUTO, 1);
+      }
+    });
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      offPause();
+      stopAnim();
+      for (var k = 0; k < sections.length; k++) {
+        var s = sections[k];
+        if (s.built && s.node) {
+          dispose(s.node);
+          s.node = 0;
+        }
+      }
+      lume.removeChild(root);
+    };
+    return root;
+  }
   /* r155: polar gesture translation. The app owns selection and playback state. */
   function ClickWheel(p) {
     p = p || {};
@@ -2786,6 +3049,7 @@
   shell.TextField = TextField;
   shell.DatePicker = DatePicker;
   shell.Tabs = Tabs;
+  shell.Accordion = Accordion;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
