@@ -76,6 +76,7 @@
     ['list_reorder','LR','List Reorder','列表拖动排序','Long-press a row, drag to reorder, release to drop','长按行拖动排序，松手落位','square'],
     ['list_swipe','LS','List Swipe','列表滑动动作','Swipe a row left to reveal a DELETE action','向左滑动一行露出删除动作','square'],
     ['inbox_swipe','IB','Inbox Swipe','收件箱滑动','Scrollable inbox with shell.SwipeRow swipe-to-archive','基于 shell.SwipeRow 的滚动收件箱左滑归档','square'],
+    ['frame_budget','FB','Frame Budget','帧预算监视器','Profile-only per-tick frame cost, jitter and heap monitor','profile-only 每拍帧耗时、抖动与堆内存监视器','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
