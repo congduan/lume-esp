@@ -1033,6 +1033,112 @@ lume.anim = {
       }
       return ((ay * u + by) * u + cy) * u;
     };
+  },
+  /* r330: damped harmonic oscillator easing factory. Solves m*x'' + c*x' + k*(x-1) = 0
+   * analytically across underdamped / critically damped / overdamped branches, derives
+   * settling durationMs once at factory time (capped at 10000 ms), and returns a pure
+   * zero-allocation EasingFn for the shared 16 ms JS-paced soft tick. */
+  easingSpring: function (opts) {
+    if (opts !== undefined && (typeof opts !== 'object' || opts === null || Array.isArray(opts)))
+      throw new Error('lume: easingSpring options must be an object');
+    opts = opts || {};
+    var k = opts.stiffness === undefined ? 170 : opts.stiffness;
+    var c = opts.damping === undefined ? 26 : opts.damping;
+    var m = opts.mass === undefined ? 1 : opts.mass;
+    var v0 = opts.velocity === undefined ? 0 : opts.velocity;
+    var prec = opts.precision === undefined ? 0.005 : opts.precision;
+    if (typeof k !== 'number' || !isFinite(k) || k <= 0)
+      throw new Error('lume: easingSpring stiffness must be a finite number > 0');
+    if (typeof c !== 'number' || !isFinite(c) || c < 0)
+      throw new Error('lume: easingSpring damping must be a finite number >= 0');
+    if (typeof m !== 'number' || !isFinite(m) || m <= 0)
+      throw new Error('lume: easingSpring mass must be a finite number > 0');
+    if (typeof v0 !== 'number' || !isFinite(v0))
+      throw new Error('lume: easingSpring velocity must be a finite number');
+    if (typeof prec !== 'number' || !isFinite(prec) || prec <= 0 || prec >= 1)
+      throw new Error('lume: easingSpring precision must be a finite number in (0, 1)');
+    var durMs = opts.durationMs;
+    if (durMs !== undefined) {
+      if (typeof durMs !== 'number' || !isFinite(durMs) || Math.floor(durMs) !== durMs || durMs < 1 || durMs > 60000)
+        throw new Error('lume: easingSpring durationMs must be an integer 1..60000');
+    }
+    var w0 = Math.sqrt(k / m);
+    var zeta = c / (2 * Math.sqrt(k * m));
+    var alpha = zeta * w0;
+    var branch = zeta < 1 - 1e-6 ? 0 : (zeta > 1 + 1e-6 ? 2 : 1);
+    var wd = 0, b = 0, vb = 0, r1 = 0, r2 = 0, c1 = 0, c2 = 0;
+    if (branch === 0) {
+      wd = w0 * Math.sqrt(1 - zeta * zeta);
+      b = (alpha - v0) / wd;
+      vb = (w0 * w0 - alpha * v0) / wd;
+    } else if (branch === 2) {
+      var gamma = w0 * Math.sqrt(zeta * zeta - 1);
+      r1 = -alpha + gamma;
+      r2 = -alpha - gamma;
+      c1 = (v0 + r2) / (2 * gamma);
+      c2 = -1 - c1;
+    } else {
+      b = w0 - v0;
+      vb = w0 * b;
+    }
+    if (durMs === undefined) {
+      durMs = 10000;
+      if (c > 0) {
+        var p2 = prec * prec;
+        var step, s, e, cs, sn, er1, er2, dx, v, vn;
+        for (step = 1; step <= 2400; step++) {
+          s = step / 240;
+          if (branch === 0) {
+            e = Math.exp(-alpha * s);
+            cs = Math.cos(wd * s);
+            sn = Math.sin(wd * s);
+            dx = -e * (cs + b * sn);
+            v = e * (v0 * cs + vb * sn);
+          } else if (branch === 2) {
+            er1 = Math.exp(r1 * s);
+            er2 = Math.exp(r2 * s);
+            dx = c1 * er1 + c2 * er2;
+            v = c1 * r1 * er1 + c2 * r2 * er2;
+          } else {
+            e = Math.exp(-w0 * s);
+            dx = -e * (1 + b * s);
+            v = e * (v0 + vb * s);
+          }
+          vn = v / w0;
+          if (dx * dx + vn * vn < p2 && Math.abs(v) < prec) {
+            durMs = Math.ceil(s * 1000);
+            if (durMs < 1) durMs = 1;
+            if (durMs > 10000) durMs = 10000;
+            break;
+          }
+        }
+      }
+    }
+    var durSec = durMs / 1000;
+    var fn;
+    if (branch === 0) {
+      fn = function (t) {
+        if (typeof t !== 'number' || !isFinite(t) || t <= 0) return 0;
+        if (t >= 1) return 1;
+        var s = t * durSec;
+        return 1 - Math.exp(-alpha * s) * (Math.cos(wd * s) + b * Math.sin(wd * s));
+      };
+    } else if (branch === 2) {
+      fn = function (t) {
+        if (typeof t !== 'number' || !isFinite(t) || t <= 0) return 0;
+        if (t >= 1) return 1;
+        var s = t * durSec;
+        return 1 + c1 * Math.exp(r1 * s) + c2 * Math.exp(r2 * s);
+      };
+    } else {
+      fn = function (t) {
+        if (typeof t !== 'number' || !isFinite(t) || t <= 0) return 0;
+        if (t >= 1) return 1;
+        var s = t * durSec;
+        return 1 - Math.exp(-w0 * s) * (1 + b * s);
+      };
+    }
+    return { fn: fn, durationMs: durMs };
   }
 };
 function __lume_dispatchAnimComplete(token) {
