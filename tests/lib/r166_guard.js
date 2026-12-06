@@ -162,6 +162,9 @@ const ALLOWED = [
   // r346: app composition integrity gate (pure tools/lume CLI).
   'tools/lume/composition.js',
   'tools/lume/composition.test.js',
+  // r347: JS <-> .d.ts bidirectional contract drift gate (pure tools/lume CLI).
+  'tools/lume/contract.js',
+  'tools/lume/contract.test.js',
 ];
 
 function gitChanged(base, paths) {
