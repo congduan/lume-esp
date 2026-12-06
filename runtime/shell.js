@@ -1576,6 +1576,156 @@
     };
     return canvas;
   }
+  /* r340: inline segmented page container. Tap a header or pan the content
+   * area horizontally to switch pages. Pure View/Text/gesture/anim -- no
+   * Canvas, no bridge ATTR/OP and no prelude change. The header reuses
+   * SegmentedControl's accent/surfaceAlt/darkInk/ink tokens (shell.js:831-854).
+   * The indicator slides with the prelude's native lume.anim.to on ATTR_X
+   * (prelude.js:751-758 maps x, 831-847 runs the native animation).
+   *
+   * Inactive content is PARKED in a hidden sibling rather than passed to
+   * lume.removeChild: OP_REMOVE deletes the whole LVGL subtree
+   * (lume_ui_bridge.c:1254-1268) and __dispose tears down bound effects
+   * (prelude.js:1175-1198), which would break the cached-node contract.
+   * Parking keeps the node (and its bindings) alive and off screen; dispose()
+   * removes the root once, taking every parked node with it. */
+  var TABS_ATTR_PARENT = 6, TABS_ATTR_VISIBLE = 5, TABS_ATTR_X = 18;
+  var TABS_PAN_PX = 40, TABS_HEADER_H = 48, TABS_GAP = 2;
+  function Tabs(p) {
+    p = p || {};
+    callback('Tabs onChange', p.onChange);
+    var defs = p.tabs === undefined ? [] : p.tabs;
+    if (!Array.isArray(defs)) throw new TypeError('lume: Tabs tabs must be an array');
+    var count = defs.length;
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : {w:480, h:480, shape:'square'};
+    var sw = screen.w > 0 ? screen.w : 480, sh = screen.h > 0 ? screen.h : 480;
+    var isRound = screen.shape === 'round' || (sw === 466 && sh === 466);
+    var margin = isRound ? 8 : 16;
+    var insets = safeInsets('round', Math.min(sw, sh));
+    var left = isRound ? insets.left + margin : margin;
+    var right = isRound ? sw - insets.right - margin : sw - margin;
+    var top = isRound ? insets.top + margin : margin;
+    var safeW = Math.max(1, right - left);
+    var x = p.x === undefined ? left : p.x;
+    var width = p.width === undefined ? safeW : p.width;
+    var y = p.y === undefined ? top : p.y;
+    var height = posInt('Tabs height', p.height,
+      Math.max(TABS_HEADER_H + 112, Math.floor((sh - top * 2) * 0.7)), 4096);
+    var rawIndex = typeof p.index === 'function' ? p.index() : p.index;
+    var currentIndex = rawIndex === undefined || !isFinite(rawIndex) ? 0 :
+      Math.max(0, Math.min(Math.max(0, count - 1), Math.floor(rawIndex)));
+    var segW = count > 0 ? Math.max(1, Math.floor((width - TABS_GAP * (count - 1)) / count)) : width;
+    function tabX(i) { return Math.max(0, i) * (segW + TABS_GAP); }
+    var accent = color('accent', '#40D8B0'), off = color('surfaceAlt', '#1C3449');
+    var darkInk = color('bg', '#07111D'), ink = color('text', '#F2F7FB');
+    function selected(i) { return currentIndex === i; }
+    var style = { x:x, y:y, width:width, height:height, display:'flex',
+      flexDirection:'column', padding:0, gap:0, borderRadius:12,
+      background: color('surface', '#132435'), scroll:'none' };
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var root = View({ parent:p.parent, style:style }, []);
+    var bar = View({ parent:root, style: {
+      x:0, y:0, width:width, height:TABS_HEADER_H, display:'flex', flexDirection:'row',
+      gap:TABS_GAP, padding:0, borderRadius:12,
+      background: color('surfaceAlt', '#1C3449'), scroll:'none' } }, []);
+    var indicator = View({ parent:bar, visible:count > 1, style: {
+      position:'absolute', x:tabX(currentIndex), y:TABS_HEADER_H - 4,
+      width:segW, height:4, borderRadius:2,
+      background: color('accent', '#40D8B0'), scroll:'none' } }, []);
+    for (var i = 0; i < count; i++) {
+      (function (index) {
+        var label = defs[index] && typeof defs[index].label === 'function' ?
+          defs[index].label() : (defs[index] && defs[index].label !== undefined ? String(defs[index].label) : '');
+        var head = View({ parent:bar, style: {
+          width:segW, height:TABS_HEADER_H, borderRadius:12, padding:0, gap:0,
+          display:'flex', flexDirection:'row', alignItems:'center', justifyContent:'center',
+          background: function () { return selected(index) ? accent() : off(); },
+          scroll:'none' }, onPress: function () { setIndex(index); } }, []);
+        Text({ parent:head, text:label, style: { fontSize:14, scroll:'none',
+          color: function () { return selected(index) ? darkInk() : ink(); } } });
+      })(i);
+    }
+    var host = View({ parent:root, style: {
+      x:0, y:TABS_HEADER_H, width:width, height:Math.max(1, height - TABS_HEADER_H),
+      padding:0, gap:0, background: color('bg', '#07111D'), scroll:'none' } }, []);
+    var parking = View({ parent:root, style: {
+      position:'absolute', x:0, y:height, width:width, height:1,
+      visible:0, scroll:'none' } }, []);
+    var cache = new Array(count);
+    var disposed = false, panArmed = false, panFired = false, offs = [];
+    function mount(index) {
+      var def = defs[index];
+      if (!def) return 0;
+      if (cache[index] === undefined) {
+        var made = typeof def.content === 'function' ? def.content() : def.content;
+        if (typeof made !== 'number' || !isFinite(made)) return 0;
+        cache[index] = made;
+      }
+      lume.setAttr(cache[index], TABS_ATTR_PARENT, host);
+      lume.setAttr(cache[index], TABS_ATTR_VISIBLE, 1);
+      return cache[index];
+    }
+    function setIndex(value) {
+      if (disposed) return 0;
+      var next = value === undefined || !isFinite(value) ? currentIndex :
+        Math.max(0, Math.min(Math.max(0, count - 1), Math.floor(value)));
+      if (next === currentIndex) return 0;
+      var old = currentIndex;
+      currentIndex = next;
+      var oldNode = cache[old];
+      if (oldNode !== undefined) {
+        lume.setAttr(oldNode, TABS_ATTR_VISIBLE, 0);
+        lume.setAttr(oldNode, TABS_ATTR_PARENT, parking);
+      }
+      mount(next);
+      if (count > 1) {
+        var toX = tabX(next);
+        if (lume.anim && typeof lume.anim.to === 'function') {
+          try {
+            lume.anim.to(indicator, { attr:'x', from:tabX(old), to:toX,
+              durationMs:180, easing:'ease-out' });
+          } catch (err) {
+            lume.setAttr(indicator, TABS_ATTR_X, toX);
+            console.log('lume: Tabs indicator anim: ' + err);
+          }
+        } else lume.setAttr(indicator, TABS_ATTR_X, toX);
+      }
+      if (typeof p.onChange === 'function') {
+        try { p.onChange(next); }
+        catch (err) { console.log('lume: Tabs onChange: ' + err); }
+      }
+      return 0;
+    }
+    offs.push(lume.gesture.on(host, 'panstart', function () {
+      panArmed = true; panFired = false;
+    }));
+    offs.push(lume.gesture.on(host, 'pan', function (e) {
+      /* e.dx/e.dy are displacement since DOWN (prelude.js:1861-1864). One
+       * gesture commits at most once: panFired latches on the first frame
+       * that clears both the distance and the horizontal-dominance gate. */
+      if (disposed || !panArmed || panFired || count < 2) return;
+      var dx = e.dx || 0, dy = e.dy || 0;
+      if (Math.abs(dx) < TABS_PAN_PX || Math.abs(dx) < Math.abs(dy)) return;
+      panFired = true;
+      setIndex(currentIndex + (dx < 0 ? 1 : -1));
+    }));
+    offs.push(lume.gesture.on(host, 'panend', function () { panArmed = false; }));
+    var api = {
+      root: root,
+      setIndex: setIndex,
+      getIndex: function () { return currentIndex; },
+      dispose: function () {
+        if (disposed) return;
+        disposed = true;
+        for (var k = 0; k < offs.length; k++) { try { offs[k](); } catch (err) {} }
+        delete cleanups[root];
+        lume.removeChild(root);
+      }
+    };
+    cleanups[root] = api.dispose;
+    mount(currentIndex);
+    return api;
+  }
   /* r155: polar gesture translation. The app owns selection and playback state. */
   function ClickWheel(p) {
     p = p || {};
@@ -2373,6 +2523,7 @@
   shell.Checkbox = Checkbox;
   shell.TextField = TextField;
   shell.DatePicker = DatePicker;
+  shell.Tabs = Tabs;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
