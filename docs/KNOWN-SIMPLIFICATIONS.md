@@ -3692,3 +3692,10 @@ old LittleFS contents are not automatically migrated.
 - **对象 `padding` 附带 `padding: 0` 防 `View` 间距注入**：`shell.js` 包装版 `View` 会对缺省 `style.padding` 注入主题 `spacing` 并登记 `spaced[id]`；`Stack` 在对象 `padding` 路径下显式写出 `padding: 0` 与四边 `paddingTop/Right/Bottom/Left` 防止后续 `theme.set` 覆盖，并在 `p.style.padding` 覆写时移除派生四边键。
 - **`wrap: 'wrap'` 严格拒绝 `column` 方向**：虽 `prelude.js` 支持 `column-wrap`，但 `Stack` 按契约对静态及动态 `column + wrap` 一律抛 `RangeError('lume: Stack wrap is only supported on row direction')`，不做静默降级。
 - **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 178/178、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 `idf.py build` 与 esp32sim，无真机验收，CO5300 AMOLED 上 LVGL flex 行/列切换重排观感、`space-between`/`row-wrap` 排版与 CST9220 触控手感留待接板验收。
+
+## r355 - `lume.ui.shell.Divider` 分割线组件（纯 JS runtime，零固件改动）
+
+- **`dashed` 缺省 `length` 静态推断与 512 段上限**：`variant: 'dashed'` 未显式传 `length` 时依次读取 `p.style[width|height]`、`declared[p.parent][width|height]` 与 `__lumeScreen.w/.h`（兜底 `480`）计算 `Math.ceil(effLen / (dash + gap))` 个纯 `View` 短段（上限 512 防超大 `length` 节点膨胀）；不支持运行期随父尺寸变化动态增删段，变更 variant 通过 `shell.dispose(root)` 重建。
+- **`margin > 0` 与 `inset` 采用透明外框承载 `padding`**：LVGL 背景色会铺满自身 padding 区域，因此仅 `solid` 且 `margin === 0` 保持单 `View` 零包装开销，而 `margin > 0` 或 `inset` 由透明外框 `View` 提供 `padding` 留白/两端缩进、内层 1 个 `View` 负责线条着色。
+- **单条 root owned-effect 与无 `onPause` 订阅**：缺省 `textDim` 与命名主题 token 经挂在 `root` 上的单条 `__ownedEffects[root]` 在 `lume.theme.set()` 时一次重绘全部着色节点（静态 `#RRGGBB` 零 effect、子段 0 effect）；组件无 timer 无状态，不注册 `lume.app.onPause`。
+- **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 180/180、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 `idf.py build` 与 esp32sim，无真机验收，CO5300 AMOLED 上实线/虚线 1px/2px 像素观感与主题对比度留待接板验收。
