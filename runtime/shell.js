@@ -3037,6 +3037,216 @@
     cleanups[canvas] = function () { lume.removeChild(canvas); };
     return canvas;
   }
+  /* r364: vertical bar chart (lume.ui.shell.BarChart).
+   * Pure JS: one Canvas paints every bar plus the optional 1px baseline;
+   * category labels and values are Text nodes so they use the firmware font
+   * (never Canvas.text). No C, no prelude and no milestone change.
+   *
+   * Empirical contracts used here:
+   *   - prelude.js:1679-1788 Canvas ctx: fillColor/fillRect/line/polyline/
+   *     fillCircle/arc/text. There is NO roundRect primitive, so `radius` is
+   *     validated and clamped but bars render square (KNOWN-SIMPLIFICATIONS).
+   *   - shell.js:1314-1318 / 2226: clickable hits are View({onPress}); there
+   *     is no separate touch-binding API, and no onPress means zero handlers.
+   *   - shell.js:768-771 / 5356-5365: dispose() runs cleanups[root]; dispatch
+   *     removal releases press handlers, owned effects and Canvas PSRAM.
+   *   - shell.js:9-11 theme keys: bg/primary/surface/surfaceAlt/text/textDim/
+   *     accent/danger/success (no `warning`).
+   *
+   * Static chart: the only effect is the prelude's owned Canvas onDraw effect
+   * (1 per instance), disposed with the tree. Zero timers, zero app onPause
+   * subscriptions and zero user effects. Touch feel stays deferred to board. */
+  var BAR_MAX_COUNT = 12;
+  var BAR_PADDING = 0;        /* Stepper/Table/DescriptionList use padding 0 */
+  var BAR_CAP_H = 6;          /* ghost top cap height */
+  var BAR_VALUE_H = 16;       /* value Text box above a bar */
+  var BAR_LABEL_GAP = 4;      /* space between plot bottom and label */
+  var BAR_FALLBACK = {
+    bg: '#07111D', surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var BAR_TONES = { accent: 1, success: 1, danger: 1, textDim: 1 };
+  function barHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : fallback;
+  }
+  function barColor(v, fallback) {
+    if (typeof v === 'string' && BAR_TONES[v]) {
+      var cols = lume.theme.get().colors || {};
+      return barHex(cols[v], BAR_FALLBACK[v]);
+    }
+    return barHex(v, fallback);
+  }
+  function barThemeColor(name) {
+    var cols = lume.theme.get().colors || {};
+    return barHex(cols[name], BAR_FALLBACK[name]);
+  }
+  function barNonNegNum(name, raw, fallback) {
+    if (raw === undefined) return fallback;
+    if (typeof raw !== 'number' || !isFinite(raw) || raw < 0)
+      throw new RangeError('lume: BarChart ' + name + ' must be a finite non-negative number');
+    return Math.floor(raw);
+  }
+  function barResolveWidth(p) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0)
+      return Math.max(1, Math.floor(p.width));
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0)
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0)
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    return 448;
+  }
+  function BarChart(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : null;
+    var widthFallback = barResolveWidth(p);
+
+    function emptyRoot() {
+      var style = { width: widthFallback, height: 0, padding: 0, gap: 0,
+        borderRadius: 0, scroll: 'none' };
+      var id = View({ parent: p ? p.parent : undefined, style: style }, []);
+      var done = false;
+      cleanups[id] = function () {
+        if (done) return;
+        done = true;
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(id);
+        lume.removeChild(id);
+      };
+      return id;
+    }
+
+    if (!p || !Array.isArray(p.data) || p.data.length === 0) return emptyRoot();
+    if (p.data.length > BAR_MAX_COUNT)
+      throw new RangeError('lume: BarChart data supports at most 12 bars');
+    callback('BarChart onSelect', p.onSelect);
+
+    var width = barNonNegNum('width', p.width, widthFallback);
+    var height = barNonNegNum('height', p.height, 140);
+    var gap = barNonNegNum('gap', p.gap, 8);
+    var labelFontSize = barNonNegNum('labelFontSize', p.labelFontSize, 12);
+    var fill = p.style === undefined ? 'solid' : p.style;
+    if (fill !== 'solid' && fill !== 'ghost')
+      throw new TypeError('lume: BarChart style must be solid or ghost');
+    var maxProp = p.max;
+    if (maxProp !== undefined && (typeof maxProp !== 'number' || !isFinite(maxProp)))
+      throw new RangeError('lume: BarChart max must be a finite number');
+    var showValues = p.showValues === true, showLabels = p.showLabels !== false;
+    var baseline = p.baseline !== false;
+
+    var defaultColor = barColor(p.color, barThemeColor('accent'));
+    var bars = [], i;
+    for (i = 0; i < p.data.length; i++) {
+      var d = p.data[i];
+      if (!d || typeof d !== 'object' || Array.isArray(d)) continue;
+      var v = (typeof d.value === 'number' && isFinite(d.value) && d.value > 0) ? d.value : 0;
+      bars.push({ label: typeof d.label === 'string' ? d.label : '',
+        value: v, color: barColor(d.color, defaultColor) });
+    }
+    if (bars.length === 0) return emptyRoot();
+
+    var maxValue = 0;
+    for (i = 0; i < bars.length; i++) if (bars[i].value > maxValue) maxValue = bars[i].value;
+    var domainMax = (typeof maxProp === 'number' && maxProp > 0) ? maxProp :
+      (maxValue > 0 ? maxValue : 1);
+
+    var n = bars.length;
+    var plotW = Math.max(0, width - 2 * BAR_PADDING);
+    var usable = plotW - gap * (n - 1);
+    var barW = Math.floor(usable / n);
+    if (barW < 1) return emptyRoot();
+    /* Clamped for the API contract; Canvas has no roundRect, so the renderer
+     * below uses square corners -- registered in KNOWN-SIMPLIFICATIONS. */
+    var rawRadius = p.radius === undefined ? 4 : p.radius;
+    var r = (typeof rawRadius !== 'number' || !isFinite(rawRadius) || rawRadius < 0) ?
+      0 : Math.floor(rawRadius);
+    var rMax = Math.floor(barW / 2);
+    if (r > rMax) r = rMax;
+
+    var plotH = height, canvasH = plotH + (baseline ? 1 : 0);
+    var labelH = showLabels ? (labelFontSize + BAR_LABEL_GAP) : 0;
+    var labelInk = barThemeColor('textDim'), textInk = barThemeColor('text');
+    var baselineInk = labelInk, slotInk = barThemeColor('surfaceAlt');
+    for (i = 0; i < n; i++) {
+      bars[i].x = BAR_PADDING + i * (barW + gap);
+      bars[i].w = (i === n - 1) ? (usable - barW * (n - 1)) : barW;
+      bars[i].h = Math.round(bars[i].value / domainMax * plotH);
+      if (bars[i].h > plotH) bars[i].h = plotH;
+      if (bars[i].h < 0) bars[i].h = 0;
+    }
+
+    var root = View({ parent: p.parent, style: {
+      x: p.x === undefined ? Math.floor((__lumeScreen.w - width) / 2) : p.x,
+      y: p.y === undefined ? 24 : p.y,
+      width: width, height: canvasH + labelH,
+      padding: 0, gap: 0, borderRadius: 0, scroll: 'none' } }, []);
+    var nodes = [root];
+    var canvas = Canvas({ parent: root, width: width, height: canvasH,
+      style: { position: 'absolute', x: 0, y: 0, scroll: 'none' },
+      onDraw: function (c) {
+        c.clear();
+        if (baseline) {
+          c.fillColor(baselineInk);
+          c.fillRect(BAR_PADDING, plotH, plotW, 1);
+        }
+        for (var j = 0; j < n; j++) {
+          var b = bars[j];
+          if (fill === 'ghost') {
+            c.fillColor(slotInk);
+            c.fillRect(b.x, 0, b.w, plotH);
+            var capH = Math.min(BAR_CAP_H, b.h);
+            if (capH > 0) {
+              c.fillColor(b.color);
+              c.fillRect(b.x, plotH - b.h, b.w, capH);
+            }
+          } else if (b.h > 0) {
+            c.fillColor(b.color);
+            c.fillRect(b.x, plotH - b.h, b.w, b.h);
+          }
+        }
+      } });
+    nodes.push(canvas);
+    if (showValues) {
+      for (i = 0; i < n; i++) {
+        nodes.push(Text({ parent: root, text: String(bars[i].value),
+          style: { position: 'absolute', x: bars[i].x,
+            y: Math.max(0, plotH - bars[i].h - BAR_VALUE_H),
+            width: bars[i].w, height: BAR_VALUE_H, fontSize: 12,
+            color: textInk, textAlign: 'center', longMode: 'dots', scroll: 'none' } }));
+      }
+    }
+    if (showLabels) {
+      for (i = 0; i < n; i++) {
+        nodes.push(Text({ parent: root, text: bars[i].label,
+          style: { position: 'absolute', x: bars[i].x, y: canvasH + 2,
+            width: bars[i].w, height: labelFontSize + 2, fontSize: labelFontSize,
+            color: labelInk, textAlign: 'center', longMode: 'dots', scroll: 'none' } }));
+      }
+    }
+    /* onPress hit layers are created last so they sit above the Canvas.
+     * Without onSelect no handler and no extra View is created at all. */
+    if (typeof p.onSelect === 'function') {
+      for (i = 0; i < n; i++) {
+        (function (index) {
+          nodes.push(View({ parent: root, style: {
+            position: 'absolute', x: bars[index].x, y: 0,
+            width: bars[index].w, height: plotH,
+            padding: 0, gap: 0, scroll: 'none' },
+            onPress: function () { p.onSelect(index); } }, []));
+        })(i);
+      }
+    }
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var k = 0; k < nodes.length; k++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(nodes[k]);
+      }
+      lume.removeChild(root);
+    };
+    return root;
+  }
   function Launcher(p) {
     p = p || {};
     /* r204: 'round' is opt-in. 'square' keeps every legacy default exactly. */
@@ -6063,6 +6273,7 @@
   shell.Progress = Progress;
   shell.Spinner = Spinner;
   shell.Sparkline = Sparkline;
+  shell.BarChart = BarChart;
   shell.SafeArea = SafeArea;
   shell.safeInsets = safeInsets;
   shell.Card = Card;

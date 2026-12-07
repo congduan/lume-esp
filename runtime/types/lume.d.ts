@@ -1392,6 +1392,54 @@ declare namespace lume.ui.shell {
    * polyline cap. Returns a node for shell.dispose(node). Touch/pixel feel is
    * deferred to board bring-up. */
   function Sparkline(props?: SparklineProps): lume.ui.Node;
+  /** Semantic colour tone accepted by BarChart `color` (theme token name). */
+  type BarChartTone = 'accent' | 'success' | 'danger' | 'textDim';
+  /** One vertical bar for shell.BarChart (r364). */
+  interface BarChartDatum {
+    /** Category label drawn under the bar (single line, ellipsized). */
+    label: string;
+    /** Numeric value; negative values are clamped to 0. */
+    value: number;
+    /** Optional per-bar colour; wins over `color`/tonal defaults. */
+    color?: string;
+  }
+  /** Props for shell.BarChart (r364). */
+  interface BarChartProps {
+    /** Bars; 1..12 required (RangeError beyond 12 or non-array/empty). */
+    data: BarChartDatum[];
+    /** Total chart width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Height of the plot area (bars only, excluding labels/axis). Default 140. */
+    height?: number;
+    /** Gap between bars in px. Default 8. */
+    gap?: number;
+    /** Bar corner radius in px (0..barWidth/2, clamped). Default 4. Canvas has no
+     * roundRect primitive, so corners render square (see KNOWN-SIMPLIFICATIONS). */
+    radius?: number;
+    /** Default bar colour; per-datum `color` wins. Defaults to theme accent.
+     * Also accepts a BarChartTone name resolved through `lume.theme.get()`. */
+    color?: string;
+    /** Fill style: 'solid' (default) or 'ghost' (bars use surfaceAlt background + accent top cap). */
+    style?: 'solid' | 'ghost';
+    /** Explicit value domain max. Omitted = auto-fit to the largest value; 0 = auto. */
+    max?: number;
+    /** Draw a 1px baseline under the bars. Default true. */
+    baseline?: boolean;
+    /** Show the numeric value above each bar (body font 12). Default false. */
+    showValues?: boolean;
+    /** Show category labels under the bars. Default true. */
+    showLabels?: boolean;
+    /** Label font size. Default 12. */
+    labelFontSize?: number;
+    /** Click handler: receives the datum index; omitted = non-interactive. */
+    onSelect?: (index: number) => void;
+    x?: number; y?: number;
+  }
+  /** Vertical bar chart (r364). Returns a View root. One Canvas for bars +
+   * baseline, Text nodes for labels/values (firmware font). Zero timers, zero
+   * app effects, zero onPause subscriptions; idempotent shell.dispose(root).
+   * Touch feel is deferred to board bring-up. */
+  function BarChart(props?: BarChartProps): lume.ui.Node;
   interface LauncherApp {
     id: string; label: string;
     /** Badge fill colour; round shape defaults to bg-3 (#1F2C3D). */
