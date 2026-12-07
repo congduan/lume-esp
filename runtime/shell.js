@@ -73,7 +73,7 @@
     Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
     return Button({parent:p.parent,title:p.title || '',style:style,onPress:p.onPress});
   }
-  var dialogs = [], toast = null, actionSheet = null, tooltip = null;
+  var dialogs = [], toast = null, actionSheet = null, tooltip = null, skeletons = [];
   var activeDatePicker = null;
   function closeActionSheet(entry) {
     if (!entry || entry.closed) return;
@@ -594,7 +594,7 @@
 
     return function () { closeTooltip(entry); };
   }
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (tooltip) closeTooltip(tooltip); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); });
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (tooltip) closeTooltip(tooltip); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); skeletons.slice().forEach(disposeSkeleton); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -3442,6 +3442,226 @@
     }));
     return View({ parent: p.parent, style: style }, children);
   }
+  /* r351: Skeleton loading placeholder. Pure View blocks with zero Canvas
+   * budget, zero bridge/prelude changes, single shared interval timer per
+   * instance (0 timers when shimmerMs === 0), reactive 8% textDim-over-surface
+   * base color, shell.dispose(root) cleanup, and existing onPause teardown. */
+  function skeletonIsHex(v) {
+    return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  }
+  function skeletonMixHex(fg, bg, alpha) {
+    var f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16);
+    var r = Math.round(((f >> 16) & 255) * alpha + ((b >> 16) & 255) * (1 - alpha));
+    var g = Math.round(((f >> 8) & 255) * alpha + ((b >> 8) & 255) * (1 - alpha));
+    var bl = Math.round((f & 255) * alpha + (b & 255) * (1 - alpha));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
+  }
+  function skeletonHighlightHex(baseHex, isCustomColor) {
+    if (!isCustomColor) {
+      var cols = lume.theme.get().colors || {};
+      var fg = skeletonIsHex(cols.textDim) ? cols.textDim : '#9EB3C6';
+      var bg = skeletonIsHex(cols.surface) ? cols.surface : '#132435';
+      return skeletonMixHex(fg, bg, 0.22);
+    }
+    var n = parseInt(baseHex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return skeletonMixHex(lum > 200 ? '#000000' : '#FFFFFF', baseHex, 0.20);
+  }
+  function disposeSkeleton(entry) {
+    if (!entry || entry.closed) return;
+    entry.closed = true;
+    var idx = skeletons.indexOf(entry);
+    if (idx >= 0) skeletons.splice(idx, 1);
+    if (entry.timer) {
+      lume.system.clearInterval(entry.timer);
+      entry.timer = 0;
+    }
+    if (entry.eff && !entry.eff.dead) {
+      entry.eff.dead = true;
+      if (Array.isArray(entry.eff._deps)) {
+        for (var d = 0; d < entry.eff._deps.length; d++) {
+          var subs = entry.eff._deps[d]._subs;
+          if (Array.isArray(subs)) {
+            var k = subs.indexOf(entry.eff);
+            if (k >= 0) subs.splice(k, 1);
+          }
+        }
+        entry.eff._deps = [];
+      }
+    }
+    delete cleanups[entry.root];
+    lume.removeChild(entry.root);
+  }
+  function skeletonNormalizeSpec(raw) {
+    var s = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    var variant = (s.variant === 'rect' || s.variant === 'circle' || s.variant === 'text') ? s.variant : 'text';
+    var w;
+    if (typeof s.width === 'number' && isFinite(s.width) && s.width >= 0) {
+      w = Math.round(s.width);
+    } else if (typeof s.width === 'string' && /^(100|[0-9]?[0-9])%$/.test(s.width)) {
+      w = s.width;
+    } else {
+      w = variant === 'circle' ? 48 : '100%';
+    }
+    var circleDim = typeof w === 'number' ? w : 48;
+    var h;
+    if (typeof s.height === 'number' && isFinite(s.height) && s.height >= 0) {
+      h = Math.round(s.height);
+    } else {
+      h = variant === 'rect' ? 96 : (variant === 'circle' ? circleDim : 14);
+    }
+    var r;
+    if (typeof s.radius === 'number' && isFinite(s.radius) && s.radius >= 0) {
+      r = Math.round(s.radius);
+    } else {
+      r = variant === 'rect' ? 12 : (variant === 'circle' ? Math.floor(circleDim / 2) : 4);
+    }
+    return { variant: variant, width: w, height: h, radius: r };
+  }
+  function Skeleton(p) {
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    var preset = (p.preset === 'lines' || p.preset === 'card' || p.preset === 'avatar' || p.preset === 'custom')
+      ? p.preset : 'lines';
+    var gap = (typeof p.gap === 'number' && isFinite(p.gap) && p.gap >= 0) ? Math.round(p.gap) : 8;
+    var shimmerMs;
+    if (p.shimmerMs === undefined) shimmerMs = 1200;
+    else if (typeof p.shimmerMs === 'number' && isFinite(p.shimmerMs) && p.shimmerMs > 0) shimmerMs = Math.round(p.shimmerMs);
+    else shimmerMs = 0;
+    var shimmerCount = (typeof p.shimmerCount === 'number' && isFinite(p.shimmerCount) && p.shimmerCount > 0)
+      ? Math.max(1, Math.round(p.shimmerCount)) : 0;
+
+    var fixedHex = skeletonIsHex(p.color) ? p.color.toUpperCase() : null;
+    var tokenColor = (!fixedHex && typeof p.color === 'string' && p.color.length > 0 && p.color.charAt(0) !== '#')
+      ? p.color : null;
+
+    function resolveBase() {
+      if (fixedHex) return { hex: fixedHex, custom: true };
+      var cols = lume.theme.get().colors || {};
+      if (tokenColor && skeletonIsHex(cols[tokenColor])) {
+        return { hex: cols[tokenColor].toUpperCase(), custom: true };
+      }
+      var fg = skeletonIsHex(cols.textDim) ? cols.textDim : '#9EB3C6';
+      var bg = skeletonIsHex(cols.surface) ? cols.surface : '#132435';
+      return { hex: skeletonMixHex(fg, bg, 0.08), custom: false };
+    }
+
+    var initial = resolveBase();
+    var blocks = [];
+    function makeBlock(spec) {
+      var n = skeletonNormalizeSpec(spec);
+      var id = View({
+        style: {
+          width: n.width,
+          height: n.height,
+          borderRadius: n.radius,
+          background: initial.hex,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        }
+      }, []);
+      blocks.push(id);
+      return id;
+    }
+
+    var defaultLines = [
+      { variant: 'text', width: '100%', height: 14, radius: 4 },
+      { variant: 'text', width: '100%', height: 14, radius: 4 },
+      { variant: 'text', width: '60%', height: 14, radius: 4 }
+    ];
+
+    var children = [];
+    var isAvatar = preset === 'avatar';
+    if (preset === 'lines') {
+      for (var li = 0; li < defaultLines.length; li++) children.push(makeBlock(defaultLines[li]));
+    } else if (preset === 'card') {
+      children.push(makeBlock({ variant: 'rect', width: '100%', height: 96, radius: 12 }));
+      for (var ci = 0; ci < defaultLines.length; ci++) children.push(makeBlock(defaultLines[ci]));
+    } else if (preset === 'avatar') {
+      children.push(makeBlock({ variant: 'circle', width: 48, height: 48, radius: 24 }));
+      var colKids = [];
+      for (var ai = 0; ai < defaultLines.length; ai++) colKids.push(makeBlock(defaultLines[ai]));
+      children.push(View({
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          padding: 0,
+          gap: gap,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, colKids));
+    } else {
+      var list = Array.isArray(p.items) ? p.items : defaultLines;
+      for (var ui = 0; ui < list.length; ui++) children.push(makeBlock(list[ui]));
+    }
+
+    var rootStyle = {
+      display: 'flex',
+      flexDirection: isAvatar ? 'row' : 'column',
+      width: '100%',
+      padding: 0,
+      gap: gap,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (isAvatar) rootStyle.alignItems = 'center';
+    if (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) {
+      Object.keys(p.style).forEach(function (key) { rootStyle[key] = p.style[key]; });
+    }
+
+    var root = View({ parent: p.parent, style: rootStyle }, children);
+    var phase = signal(0);
+    var lastVal = parseInt(initial.hex.slice(1), 16);
+    var entry = { root: root, timer: 0, eff: null, closed: false };
+
+    if (blocks.length > 0) {
+      entry.eff = effect(function () {
+        var base = resolveBase();
+        var t = phase();
+        if (entry.closed) return;
+        var hex = t > 0 ? skeletonMixHex(skeletonHighlightHex(base.hex, base.custom), base.hex, t) : base.hex;
+        var val = parseInt(hex.slice(1), 16);
+        if (val !== lastVal) {
+          lastVal = val;
+          for (var bi = 0; bi < blocks.length; bi++) {
+            lume.setAttr(blocks[bi], 1, val); /* ATTR_BG_COLOR = 1 */
+          }
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[root] = __ownedEffects[root] || [];
+        __ownedEffects[root].push(entry.eff);
+      }
+    }
+
+    if (shimmerMs > 0 && blocks.length > 0) {
+      var nowFn = (typeof lume._nowMs === 'function') ? lume._nowMs : function () { return Date.now(); };
+      var startMs = nowFn();
+      var stepMs = Math.max(16, Math.min(100, Math.floor(shimmerMs / 8)));
+      entry.timer = lume.system.setInterval(function () {
+        if (entry.closed) return;
+        var elapsed = nowFn() - startMs;
+        if (elapsed < 0) elapsed = 0;
+        if (shimmerCount > 0 && elapsed >= shimmerCount * shimmerMs) {
+          if (entry.timer) {
+            lume.system.clearInterval(entry.timer);
+            entry.timer = 0;
+          }
+          phase.set(0);
+          return;
+        }
+        var u = (elapsed % shimmerMs) / shimmerMs;
+        var wave = 0.5 - 0.5 * Math.cos(u * 2 * Math.PI);
+        phase.set(wave);
+      }, stepMs);
+    }
+
+    skeletons.push(entry);
+    cleanups[root] = function () { disposeSkeleton(entry); };
+    return root;
+  }
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
@@ -3455,6 +3675,7 @@
   shell.Accordion = Accordion;
   shell.Badge = Badge;
   shell.Pill = Pill;
+  shell.Skeleton = Skeleton;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
