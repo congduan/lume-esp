@@ -124,7 +124,7 @@ if (!Object.keys(lume.theme.get().colors).length) {
 var root = __A_View({
   style: {
     x: 0, y: 0, width: 480, height: 480,
-    background: 'bg', padding: 20, gap: 10,
+    background: 'bg', padding: 40, gap: 6,
     display: 'flex', flexDirection: 'column', scroll: 'none'
   }
 });
@@ -132,7 +132,7 @@ var root = __A_View({
 var headerRow = __A_View({
   parent: root,
   style: {
-    width: 440, height: 28, padding: 0, gap: 10,
+    width: '100%', height: 28, padding: 0, gap: 10,
     display: 'flex', flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', scroll: 'none'
   }
@@ -148,7 +148,7 @@ if (!hasShellBadge) {
   __A_Text({
     parent: root,
     text: 'shell n/a',
-    style: { width: 440, height: 24, fontSize: 14, color: 'danger', scroll: 'none' }
+    style: { width: '100%', height: 24, fontSize: 14, color: 'danger', scroll: 'none' }
   });
 } else {
   var sh = lume.ui.shell;
@@ -160,11 +160,11 @@ if (!hasShellBadge) {
   __A_Text({
     parent: root,
     text: 'SOFT PILLS',
-    style: { width: 440, height: 18, fontSize: 14, color: 'textDim', scroll: 'none' }
+    style: { width: '100%', height: 18, fontSize: 14, color: 'textDim', scroll: 'none' }
   });
   var softRow1 = __A_View({
     parent: root,
-    style: { width: 440, height: 26, padding: 0, gap: 8,
+    style: { width: '100%', height: 26, padding: 0, gap: 8,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   sh.Pill({ parent: softRow1, text: 'NEUTRAL', tone: 'neutral', fill: 'soft' });
@@ -173,7 +173,7 @@ if (!hasShellBadge) {
 
   var softRow2 = __A_View({
     parent: root,
-    style: { width: 440, height: 26, padding: 0, gap: 8,
+    style: { width: '100%', height: 26, padding: 0, gap: 8,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   sh.Pill({ parent: softRow2, text: 'DANGER', tone: 'danger', fill: 'soft' });
@@ -184,11 +184,11 @@ if (!hasShellBadge) {
   __A_Text({
     parent: root,
     text: 'SOLID SM PILLS',
-    style: { width: 440, height: 18, fontSize: 14, color: 'textDim', scroll: 'none' }
+    style: { width: '100%', height: 18, fontSize: 14, color: 'textDim', scroll: 'none' }
   });
   var solidRow = __A_View({
     parent: root,
-    style: { width: 440, height: 22, padding: 0, gap: 6,
+    style: { width: '100%', height: 22, padding: 0, gap: 6,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   sh.Pill({ parent: solidRow, text: 'NEU', tone: 'neutral', fill: 'solid', size: 'sm' });
@@ -200,7 +200,7 @@ if (!hasShellBadge) {
   /* Pill size row: sm / md / lg with labels S / M / L. */
   var sizeRow = __A_View({
     parent: root,
-    style: { width: 440, height: 34, padding: 0, gap: 10,
+    style: { width: '100%', height: 34, padding: 0, gap: 10,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   __A_Text({ parent: sizeRow, text: 'SIZES', style: { fontSize: 14, color: 'textDim', scroll: 'none' } });
@@ -211,11 +211,11 @@ if (!hasShellBadge) {
   /* Badge showcase card: 0 / 3 / 150 (99+) + dot + interactive tone badge. */
   var badgeCard = sh.Card({
     parent: root,
-    style: { width: 440, height: 'auto', padding: 12, gap: 8 }
+    style: { width: '100%', height: 'auto', padding: 12, gap: 8 }
   });
   var countRow = __A_View({
     parent: badgeCard,
-    style: { width: 416, height: 24, padding: 0, gap: 10,
+    style: { width: '100%', height: 24, padding: 0, gap: 10,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   __A_Text({ parent: countRow, text: 'BADGES', style: { fontSize: 14, color: 'textDim', scroll: 'none' } });
@@ -226,7 +226,7 @@ if (!hasShellBadge) {
 
   var liveRow = __A_View({
     parent: badgeCard,
-    style: { width: 416, height: 24, padding: 0, gap: 10,
+    style: { width: '100%', height: 24, padding: 0, gap: 10,
       display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
   });
   sh.Badge({ parent: liveRow, value: 7, tone: currentTone });
@@ -241,27 +241,27 @@ if (!hasShellBadge) {
 __A_Text({
   parent: root,
   text: function () { return 'LINK: ' + connLabel() + ' / TONE: ' + currentTone().toUpperCase(); },
-  style: { width: 440, height: 22, fontSize: 14, color: 'textDim', scroll: 'none' }
+  style: { width: '100%', height: 22, fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 
 /* Controls row: full 48px touch targets. */
 var controls = __A_View({
   parent: root,
-  style: { width: 440, height: 50, padding: 0, gap: 12,
+  style: { width: '100%', height: 50, padding: 0, gap: 12,
     display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none' }
 });
 
 var toneBtn = __A_Button({
   parent: controls,
   title: 'NEXT TONE',
-  style: { width: 214, height: 48, borderRadius: 12, background: 'surfaceAlt' },
+  style: { width: 194, height: 48, borderRadius: 12, background: 'surfaceAlt' },
   onPress: function () { toneIdx.set((toneIdx() + 1) % TONES.length); }
 });
 
 var textBtn = __A_Button({
   parent: controls,
   title: 'TOGGLE TEXT',
-  style: { width: 214, height: 48, borderRadius: 12, background: 'accent' },
+  style: { width: 194, height: 48, borderRadius: 12, background: 'accent' },
   onPress: function () { connected.set(!connected()); }
 });
 

@@ -168,36 +168,40 @@ function sbDraw(ctx) {
 lume.theme.set({colors:{bg:'#0D1420',primary:'#0D1420',surface:'#16202E',surfaceAlt:'#1F2C3D',text:'#F2F7FB',textDim:'#9EB3C6',accent:'#40D8B0',danger:'#FF6B79',success:'#40D8B0'},radius:12,spacing:8,fontScale:1});
 var sbShelfNode, sbReadNode, sbControlNode;
 var shelfChildren=[
-  Text({text:'STORYBOOK',style:{x:44,y:44,width:392,height:32,fontSize:24,textAlign:'center',color:'text',scroll:'none'}}),
-  Text({text:function(){return sbBooks[0].sample?'BUILT-IN SAMPLE':'TF CARD LIBRARY';},style:{x:44,y:80,width:392,height:20,fontSize:14,textAlign:'center',color:'textDim',scroll:'none'}})
+  Text({text:'STORYBOOK',style:{x:0,y:0,width:392,height:32,fontSize:24,textAlign:'center',color:'text',scroll:'none'}}),
+  Text({text:function(){return sbBooks[0].sample?'BUILT-IN SAMPLE':'TF CARD LIBRARY';},style:{x:0,y:36,width:392,height:20,fontSize:14,textAlign:'center',color:'textDim',scroll:'none'}})
 ];
 for(var j=0;j<4;j++)(function(k){
-  var rowBtn=Button({title:function(){return sbRows[k]();},style:{x:44,y:112+k*60,width:392,height:50,borderRadius:12,fontSize:20,background:'surface',borderWidth:1,borderColor:'#5C7794',color:'text',scroll:'none'},onPress:function(){if(sbShelfOffset+k<sbBooks.length)sbOpen(sbShelfOffset+k,0);}});
+  var rowBtn=Button({title:function(){return sbRows[k]();},style:{x:0,y:68+k*60,width:392,height:50,borderRadius:12,fontSize:20,background:'surface',borderWidth:1,borderColor:'#5C7794',color:'text',scroll:'none'},onPress:function(){if(sbShelfOffset+k<sbBooks.length)sbOpen(sbShelfOffset+k,0);}});
   sbRowNodes.push(rowBtn);
   shelfChildren.push(rowBtn);
 })(j);
-sbHintNode=Text({text:'ADD STORIES TO /storybook ON TF CARD',style:{x:44,y:220,width:392,height:40,fontSize:14,textAlign:'center',color:'textDim',scroll:'none'}});
+sbHintNode=Text({text:'ADD STORIES TO /storybook ON TF CARD',style:{x:0,y:176,width:392,height:40,fontSize:14,textAlign:'center',color:'textDim',scroll:'none'}});
 shelfChildren.push(sbHintNode);
-var sbStartW=sbBooks.length>4?264:392, sbStartX=44;
-shelfChildren.push(Button({title:function(){return sbContinue();},style:{x:sbStartX,y:384,width:sbStartW,height:52,borderRadius:999,fontSize:20,background:'#117B69',borderWidth:2,borderColor:'#40D8B0',color:'text',scroll:'none'},onPress:function(){if(sbLast)sbOpen(sbLast.book,sbLast.page);else sbOpen(0,0);}}));
-sbMoreNode=Button({title:'MORE',style:{x:316,y:384,width:120,height:52,borderRadius:999,fontSize:20,background:'surfaceAlt',borderWidth:1,borderColor:'#5C7794',scroll:'none'},onPress:function(){sbShelfOffset=(sbShelfOffset+4)%sbBooks.length;sbRefreshShelf();}});
+var sbStartW=sbBooks.length>4?264:392, sbStartX=0;
+shelfChildren.push(Button({title:function(){return sbContinue();},style:{x:sbStartX,y:340,width:sbStartW,height:52,borderRadius:999,fontSize:20,background:'#117B69',borderWidth:2,borderColor:'#40D8B0',color:'text',scroll:'none'},onPress:function(){if(sbLast)sbOpen(sbLast.book,sbLast.page);else sbOpen(0,0);}}));
+sbMoreNode=Button({title:'MORE',style:{x:272,y:340,width:120,height:52,borderRadius:999,fontSize:20,background:'surfaceAlt',borderWidth:1,borderColor:'#5C7794',scroll:'none'},onPress:function(){sbShelfOffset=(sbShelfOffset+4)%sbBooks.length;sbRefreshShelf();}});
 shelfChildren.push(sbMoreNode);
-sbShelfNode=View({style:{width:480,height:480,padding:0,gap:0,background:'bg',scroll:'none'}},shelfChildren);
+sbShelfNode=View({style:{width:480,height:480,display:'flex',flexDirection:'column',padding:44,gap:0,background:'bg',scroll:'none'}},[
+  View({style:{width:'100%',height:'100%',padding:0,gap:0,background:'bg',scroll:'none'}},shelfChildren)
+]);
 
-var sbCanvas=Canvas({width:392,height:240,style:{x:44,y:80,borderRadius:12,scroll:'none'},onDraw:sbDraw});
-sbControlNode=View({style:{x:44,y:376,width:392,height:56,padding:0,gap:0,borderRadius:12,background:'surface',scroll:'none'}},[
+var sbCanvas=Canvas({width:392,height:240,style:{x:0,y:36,borderRadius:12,scroll:'none'},onDraw:sbDraw});
+sbControlNode=View({style:{x:0,y:332,width:392,height:56,padding:0,gap:0,borderRadius:12,background:'surface',scroll:'none'}},[
   Button({title:'SHELF',style:{x:4,y:4,width:90,height:48,borderRadius:8,fontSize:14,background:'surfaceAlt',scroll:'none'},onPress:function(){sbStop();sbReading=false;sbShowPanels();}}),
   Button({title:function(){return sbPlay();},style:{x:102,y:4,width:90,height:48,borderRadius:8,fontSize:14,background:'#117B69',borderWidth:2,borderColor:'#40D8B0',scroll:'none'},onPress:function(){sbPaused=!sbPaused;sbPlay.set(sbPaused?'PLAY':'PAUSE');try{lume.audio.streamPause(sbPaused);}catch(_){} }}),
   Button({title:function(){return sbAutoLabel();},style:{x:200,y:4,width:90,height:48,borderRadius:8,fontSize:14,background:'surfaceAlt',scroll:'none'},onPress:function(){sbAuto=!sbAuto;sbAutoLabel.set(sbAuto?'AUTO ON':'AUTO OFF');}}),
   Button({title:'NEXT',style:{x:298,y:4,width:90,height:48,borderRadius:8,fontSize:14,background:'surfaceAlt',scroll:'none'},onPress:function(){sbGo(1);}})
 ]);
-sbReadNode=View({style:{width:480,height:480,padding:0,gap:0,background:'bg',scroll:'none'}},[
-  Text({text:function(){return sbBookTitle();},style:{x:44,y:44,width:272,height:24,fontSize:20,borderRadius:0,color:'text',scroll:'none'}}),
-  Text({text:function(){return sbMode();},style:{x:320,y:44,width:116,height:24,fontSize:14,borderRadius:0,color:'textDim',textAlign:'right',scroll:'none'}}),
-  sbCanvas,
-  Text({text:function(){return sbCaption();},style:{x:44,y:332,width:392,height:32,fontSize:20,color:'text',textAlign:'center',scroll:'none'}}),
-  Text({text:function(){return sbPageLabel();},style:{x:44,y:408,width:392,height:24,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}}),
-  sbControlNode
+sbReadNode=View({style:{width:480,height:480,display:'flex',flexDirection:'column',padding:44,gap:0,background:'bg',scroll:'none'}},[
+  View({style:{width:'100%',height:'100%',padding:0,gap:0,background:'bg',scroll:'none'}},[
+    Text({text:function(){return sbBookTitle();},style:{x:0,y:0,width:272,height:24,fontSize:20,borderRadius:0,color:'text',scroll:'none'}}),
+    Text({text:function(){return sbMode();},style:{x:276,y:0,width:116,height:24,fontSize:14,borderRadius:0,color:'textDim',textAlign:'right',scroll:'none'}}),
+    sbCanvas,
+    Text({text:function(){return sbCaption();},style:{x:0,y:288,width:392,height:32,fontSize:20,color:'text',textAlign:'center',scroll:'none'}}),
+    Text({text:function(){return sbPageLabel();},style:{x:0,y:364,width:392,height:24,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}}),
+    sbControlNode
+  ])
 ]);
 lume.gesture.on(sbReadNode,'swipe',function(e){if(e.dir==='left')sbGo(1);else if(e.dir==='right')sbGo(-1);});
 lume.gesture.on(sbReadNode,'tap',function(e){

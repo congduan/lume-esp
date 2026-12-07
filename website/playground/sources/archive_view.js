@@ -173,15 +173,21 @@ function cyclePayload() {
   return render();
 }
 
-__A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll: 'none' } }, [
+__A_View({ style: { position: 'absolute', x: 0, y: 0, width: '100%', height: '100%', background: '#000000', scroll: 'none' } }, [
   __A_View({ style: {
     position: 'absolute', x: 14, y: 14, width: 452, height: 452,
     borderRadius: 226, background: '#09101A', borderWidth: 1, borderColor: '#1E2D3F',
     scroll: 'none'
-  } }),
+  } })
+]);
+
+__A_View({ style: {
+  position: 'absolute', x: 0, y: 0, width: '100%', height: '100%',
+  display: 'flex', flexDirection: 'column', padding: 76, gap: 0, scroll: 'none'
+} }, [
   __A_View({ style: {
-    position: 'absolute', x: 76, y: 76, width: 328, height: 328,
-    background: '#09101A', scroll: 'none'
+    width: 328, height: 328,
+    background: '#09101A', padding: 0, gap: 0, scroll: 'none'
   } }, [
     __A_Text({ text: 'Archive Viewer', style: {
       position: 'absolute', x: 4, y: 10, width: 210, height: 28,

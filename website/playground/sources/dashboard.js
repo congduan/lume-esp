@@ -124,10 +124,13 @@ var otaText = 'ota off';   /* r132: SYSTEM-page OTA listener status */
 /* Full-bleed backdrop: the panel is 480x480 and the canvas only covers the
  * 400x360 content area, so without this the inset showed the screen's own
  * black. Created first so it stays the bottom-most node. */
-var backdrop = View({ style: { x: 0, y: 0, width: 480, height: 480, background: hubTheme.colors.bg,
+var backdrop = View({ style: { width: '100%', height: '100%', background: hubTheme.colors.bg,
+  display: 'flex', flexDirection: 'column', padding: SAFE, gap: 0,
   borderWidth: 0, borderRadius: 0, scroll: 'none' } });
+var dashRoot = View({ parent: backdrop, style: { width: '100%', height: '100%', background: hubTheme.colors.bg,
+  padding: 0, gap: 0, borderWidth: 0, borderRadius: 0, scroll: 'none' } });
 
-var canvas = Canvas({ width: W, height: H, style: { x: SAFE, y: SAFE, borderRadius: 0 },
+var canvas = Canvas({ parent: dashRoot, width: W, height: H, style: { x: 0, y: 0, borderRadius: 0 },
   onDraw: function (ctx) {
     var v = view();
     ctx.clear();
@@ -148,7 +151,8 @@ var canvas = Canvas({ width: W, height: H, style: { x: SAFE, y: SAFE, borderRadi
 /* Native ring gauge. Sized so its stroke centre lines up with the canvas
  * readout at (112,132) local -> (152,172) on screen. */
 var battArc = Arc({
-  style: { x: 78, y: 98, width: 148, height: 148, borderRadius: 0,
+  parent: dashRoot,
+  style: { x: 38, y: 58, width: 148, height: 148, borderRadius: 0,
     background: function () {
       var p = view().pct;
       return p >= 60 ? C_GREEN : p >= 25 ? C_AMBER : C_RED;
@@ -163,9 +167,9 @@ var battArc = Arc({
  * [75,405] above the safe-square tab bar (y=352..400). Two 150px columns with
  * a 12px gutter clear the 8px gap minimum; 84..396 leaves a 9px inset inside
  * the safe square on both edges. */
-var gaugeCards=[View({style:{x:0,y:0,width:480,height:348,background:'bg',scroll:'none'}})];
+var gaugeCards=[View({parent:dashRoot,style:{x:0,y:0,width:400,height:308,background:'bg',padding:0,scroll:'none'}})];
 function metricCard(x,y,label,value,unit){
-  var id=View({style:{x:x,y:y,width:150,height:98,background:'surface',borderRadius:12,padding:12,
+  var id=View({parent:dashRoot,style:{x:x-SAFE,y:y-SAFE,width:150,height:98,background:'surface',borderRadius:12,padding:12,
     display:'flex',flexDirection:'column',justifyContent:'space-between',gap:4,scroll:'none'}},[
     Text({text:label,style:{fontSize:14,color:'textDim'}}),
     Text({text:value,style:{fontSize:24,color:'text'}}),
@@ -176,8 +180,8 @@ metricCard(84,112,'BATTERY',function(){return Math.round(view().pct)+'%';},'Char
 metricCard(246,112,'TEMPERATURE',function(){return view().temp;},'Board sensor');
 metricCard(84,222,'USB POWER',function(){return view().vbus;},'VBUS input');
 metricCard(246,222,'UPTIME',function(){return view().uptime;},'Since start');
-gaugeCards.push(Text({text:'LUME HUB',style:{x:84,y:78,width:312,height:28,fontSize:24,color:'text'}}));
-gaugeCards.push(Text({text:function(){return view().charge+'  /  accelerometer live';},style:{x:84,y:326,width:312,height:20,fontSize:14,color:'textDim'}}));
+gaugeCards.push(Text({parent:dashRoot,text:'LUME HUB',style:{x:44,y:38,width:312,height:28,fontSize:24,color:'text'}}));
+gaugeCards.push(Text({parent:dashRoot,text:function(){return view().charge+'  /  accelerometer live';},style:{x:44,y:286,width:312,height:20,fontSize:14,color:'textDim'}}));
 lume.setAttr(battArc,5,0);
 
 function drawGauge(ctx, v) {
@@ -392,8 +396,8 @@ lume.gesture.on(backdrop, 'swipe', function (e) {
 
 /* r216: three 98x48 tabs with 9px gaps inside safe square [84..396, 352..400]. */
 function tab(x, index, label) {
-  return Button({ title: label, style: {
-    x: x, y: 352, width: 98, height: 48,
+  return Button({ parent: dashRoot, title: label, style: {
+    x: x - SAFE, y: 312, width: 98, height: 48,
     background: function () { return view().page === index ? 'accent' : 'surface'; },
     borderColor: hubTheme.colors.surfaceAlt, borderWidth: 1, borderRadius: 10
   }, onPress: function () { go(index); } });
@@ -410,7 +414,7 @@ tab(298, 2, 'SYSTEM');
  * the tab bar and lines up with the retained grid. The explicit domain and
  * showLast keep that scale and the per-axis end markers. Created last so it
  * layers above the canvas grid; go() hides it off page 1. */
-var traceSpark = lume.ui.shell.Sparkline({ x: 84, y: 100, width: 312, height: 180,
+var traceSpark = lume.ui.shell.Sparkline({ parent: dashRoot, x: 44, y: 60, width: 312, height: 180,
   min: -100, max: 100, strokeWidth: 2, showLast: true,
   series: [
     { data: function () { return view().trace.map(function (t) { return t[0] * 9; }); }, color: C_RED },

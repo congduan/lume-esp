@@ -500,7 +500,7 @@ for (var r = 0; r < KB_ROWS.length; r++) {
   kbChildren.push(kbRow(KB_ROWS[r].map(kbKeyButton)));
 }
 var kbOverlay = __A_View({ style: {
-  position: 'absolute', x: 76, y: 146, width: 328, height: 252,
+  position: 'absolute', x: 0, y: 70, width: 328, height: 252,
   background: '#0D1420', borderRadius: 12, borderWidth: 1, borderColor: '#2B3E54',
   display: 'flex', flexDirection: 'column', gap: 4, padding: 8
 } }, kbChildren);
@@ -966,7 +966,7 @@ var dialBezel = __A_View({ style: {
 } });
 
 var menuPage = __A_View({ style: {
-  position: 'absolute', x: 76, y: 76, width: 328, height: 328,
+  position: 'absolute', x: 0, y: 0, width: 328, height: 328,
   background: '#09101A', scroll: 'none'
 } }, [
   __A_View({ style: {
@@ -1082,7 +1082,7 @@ var wifiSavedHeaderCanvas = __A_Canvas({ width: 320, height: 14,
   } });
 
 var wifiPage = __A_View({ style: {
-  position: 'absolute', x: 76, y: 76, width: 328, height: 328,
+  position: 'absolute', x: 0, y: 0, width: 328, height: 328,
   background: '#09101A', scroll: 'none'
 } }, [
   backPill('menu'),
@@ -1155,7 +1155,7 @@ var scanLabelCanvas = __A_Canvas({ width: 320, height: 14,
   } });
 
 var scanPage = __A_View({ style: {
-  position: 'absolute', x: 76, y: 76, width: 328, height: 328,
+  position: 'absolute', x: 0, y: 0, width: 328, height: 328,
   background: '#09101A', scroll: 'none'
 } }, [
   backPill('wifi'),
@@ -1237,7 +1237,7 @@ var btIdentityCanvas = __A_Canvas({ width: 320, height: 68,
   } });
 
 var btPage = __A_View({ style: {
-  position: 'absolute', x: 76, y: 76, width: 328, height: 328,
+  position: 'absolute', x: 0, y: 0, width: 328, height: 328,
   background: '#09101A', scroll: 'none'
 } }, [
   backPill('menu'),
@@ -1309,7 +1309,7 @@ var telemetryCanvas = __A_Canvas({ width: 320, height: 24,
   } });
 
 var generalPage = __A_View({ style: {
-  position: 'absolute', x: 76, y: 76, width: 328, height: 328,
+  position: 'absolute', x: 0, y: 0, width: 328, height: 328,
   background: '#09101A', scroll: 'none'
 } }, [
   backPill('menu'),
@@ -1410,9 +1410,17 @@ pageNodes.general = generalPage;
 
 /* ---- root + lifecycle ---------------------------------------------------------------------- */
 
+__A_View({ style: {
+  position: 'absolute', x: 0, y: 0, width: '100%', height: '100%', background: 'bg', scroll: 'none'
+} }, [dialBezel]);
+
 var root = __A_View({ style: {
-  width: '100%', height: '100%', background: 'bg', scroll: 'none'
-} }, [dialBezel, menuPage, wifiPage, btPage, generalPage, scanPage, kbOverlay]);
+  position: 'absolute', x: 0, y: 0, width: '100%', height: '100%',
+  display: 'flex', flexDirection: 'column', padding: 76, gap: 0, scroll: 'none'
+} }, [
+  __A_View({ style: { width: 328, height: 328, padding: 0, gap: 0, scroll: 'none' } },
+    [menuPage, wifiPage, btPage, generalPage, scanPage, kbOverlay])
+]);
 
 showPage('menu');
 clockText.set(readClock());

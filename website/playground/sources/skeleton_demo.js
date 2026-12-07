@@ -104,7 +104,7 @@ function __A_List(p) {
  *  Falls back to plain text 'skeleton n/a' when shell.Skeleton is unavailable.
  *  All visible copy is pure ASCII. */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var PRESETS = ['card', 'lines', 'avatar'];
 var LOAD_MS = 1500;
@@ -142,9 +142,18 @@ var cycleBtn = 0;
 
 var hasSkeleton = !!(lume.ui && lume.ui.shell && typeof lume.ui.shell.Skeleton === 'function');
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -156,7 +165,7 @@ __A_Text({
     return 'SKELETON  ' + name + '  ' + (loading() ? 'LOADING' : 'READY');
   },
   style: {
-    x: SAFE, y: 78, width: CONTENT_W, height: 22,
+    x: SAFE, y: 38, width: CONTENT_W, height: 22,
     fontSize: 14, color: 'accent', scroll: 'none'
   }
 });
@@ -164,7 +173,7 @@ __A_Text({
 var stage = __A_View({
   parent: root,
   style: {
-    x: SAFE, y: 108, width: CONTENT_W, height: 192,
+    x: SAFE, y: 68, width: CONTENT_W, height: 192,
     padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
   }
 });
@@ -254,7 +263,7 @@ if (!hasSkeleton) {
     parent: root,
     title: 'RELOAD',
     style: {
-      x: SAFE, y: 310, width: 158, height: 48,
+      x: SAFE, y: 270, width: 158, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -266,7 +275,7 @@ if (!hasSkeleton) {
     parent: root,
     title: 'CYCLE PRESET',
     style: {
-      x: SAFE + 170, y: 310, width: 158, height: 48,
+      x: SAFE + 170, y: 270, width: 158, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -282,7 +291,7 @@ __A_Text({
     return 'PRESET ' + PRESETS[presetIdx()].toUpperCase() + '  LOADS ' + loads();
   },
   style: {
-    x: SAFE, y: 368, width: CONTENT_W, height: 22,
+    x: SAFE, y: 328, width: CONTENT_W, height: 22,
     fontSize: 12, color: 'textDim', scroll: 'none'
   }
 });

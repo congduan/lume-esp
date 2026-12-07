@@ -15,7 +15,7 @@ const wifiOn = signal(false);
 View({ style: {
   width: '100%', height: '100%', background: '#0B1E3F', scroll: 'none',
   display: 'flex', flexDirection: 'column', alignItems: 'center',
-  justifyContent: 'center', padding: 0, paddingTop: 144, paddingBottom: 76, gap: 10
+  justifyContent: 'center', padding: 40, paddingTop: 144, paddingBottom: 76, gap: 10
 } }, [
   Text({ text: () => pages[page()], style: { textAlign: 'center' } }),
   Text({ text: () => 'selected ' + (page() + 1), style: {} }),

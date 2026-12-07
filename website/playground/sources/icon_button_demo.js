@@ -104,7 +104,7 @@ function __A_List(p) {
  *  whose disabled state toggles via TOGGLE MUTE. Falls back to plain text
  *  'iconbutton n/a' when shell.IconButton is unavailable. Pure ASCII copy. */
 
-var SAFE = 48;
+var SAFE = 8;
 var CONTENT_W = 384;
 var SIZES = [56, 72, 96];
 
@@ -128,9 +128,18 @@ function recordPress(label) {
   lastEvent.set(label + ' pressed ' + next);
 }
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -139,7 +148,7 @@ __A_Text({
   parent: root,
   text: 'ICON BUTTON MEDIA BAR',
   style: {
-    x: SAFE, y: 24, width: CONTENT_W, height: 24,
+    x: SAFE, y: 0, width: CONTENT_W, height: 24,
     fontSize: 16, color: 'accent', scroll: 'none'
   }
 });
@@ -150,7 +159,7 @@ __A_Text({
     return 'SIZE ' + SIZES[sizeIdx()] + 'PX  MUTE ' + (muted() ? 'DISABLED' : 'ENABLED');
   },
   style: {
-    x: SAFE, y: 52, width: CONTENT_W, height: 20,
+    x: SAFE, y: 26, width: CONTENT_W, height: 20,
     fontSize: 12, color: 'textDim', scroll: 'none'
   }
 });
@@ -158,7 +167,7 @@ __A_Text({
 var mediaBar = __A_View({
   parent: root,
   style: {
-    x: SAFE, y: 82, width: CONTENT_W, height: 118,
+    x: SAFE, y: 52, width: CONTENT_W, height: 112,
     borderRadius: 12, background: 'surface',
     display: 'flex', flexDirection: 'row',
     justifyContent: 'center', alignItems: 'center',
@@ -169,7 +178,7 @@ var mediaBar = __A_View({
 var actionBar = __A_View({
   parent: root,
   style: {
-    x: SAFE, y: 214, width: CONTENT_W, height: 84,
+    x: SAFE, y: 174, width: CONTENT_W, height: 78,
     borderRadius: 12, background: 'surface',
     display: 'flex', flexDirection: 'row',
     justifyContent: 'center', alignItems: 'center',
@@ -188,7 +197,7 @@ var muteSlot = __A_View({
 var sizeBar = __A_View({
   parent: root,
   style: {
-    x: SAFE, y: 312, width: CONTENT_W, height: 64,
+    x: SAFE, y: 262, width: CONTENT_W, height: 64,
     borderRadius: 12, background: 'surface',
     display: 'flex', flexDirection: 'row',
     justifyContent: 'center', alignItems: 'center',
@@ -199,7 +208,7 @@ var sizeBar = __A_View({
 var statusCard = __A_View({
   parent: root,
   style: {
-    x: SAFE, y: 390, width: CONTENT_W, height: 56,
+    x: SAFE, y: 336, width: CONTENT_W, height: 56,
     borderRadius: 12, background: 'surface',
     display: 'flex', flexDirection: 'row',
     alignItems: 'center', padding: 12, gap: 0, scroll: 'none'

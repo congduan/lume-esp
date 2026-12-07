@@ -56,7 +56,7 @@ lume.theme.set({
   spacing: 8
 });
 
-var SAFE_X = 76;
+var SAFE_X = 36;
 var CONTENT_W = 328;
 var CANVAS_W = __A_ADAPT ? __A_SX(CONTENT_W) : CONTENT_W;
 var CANVAS_H = __A_ADAPT ? __A_SY(80) : 80;
@@ -174,15 +174,20 @@ function nextPreset() {
 
 rebuildSpring();
 
-/* Full-bleed backdrop */
-__A_View({ style: {
-  x: 0, y: 0, width: 480, height: 480, background: '#0B1220',
-  borderWidth: 0, borderRadius: 0
+/* Safe-area frame + inner content canvas */
+var frame = __A_View({ style: {
+  width: '100%', height: '100%', background: '#0B1220',
+  display: 'flex', flexDirection: 'column', padding: 40, gap: 0,
+  borderWidth: 0, borderRadius: 0, scroll: 'none'
+} });
+var root = __A_View({ parent: frame, style: {
+  width: '100%', height: '100%', background: '#0B1220',
+  padding: 0, gap: 0, borderWidth: 0, borderRadius: 0, scroll: 'none'
 } });
 
 /* Top parameter header inside [76, 404] round safe square */
-__A_View({ style: {
-  x: SAFE_X, y: 76, width: CONTENT_W, height: 20,
+__A_View({ parent: root, style: {
+  x: SAFE_X, y: 36, width: CONTENT_W, height: 20,
   display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none'
 } }, [
   __A_Text({
@@ -196,11 +201,12 @@ __A_View({ style: {
 
 /* Middle curve plot Canvas (328x80; redrawn only when sigCurveVer changes) */
 Canvas({
+  parent: root,
   width: CANVAS_W,
   height: CANVAS_H,
   style: {
     x: __A_ADAPT ? __A_SX(SAFE_X) : SAFE_X,
-    y: __A_ADAPT ? __A_SY(98) : 98,
+    y: __A_ADAPT ? __A_SY(58) : 58,
     borderRadius: 0,
     scroll: 'none'
   },
@@ -242,8 +248,8 @@ dotNode = __A_View({ style: {
   background: '#40D8B0', borderWidth: 0, borderRadius: 8, scroll: 'none'
 } });
 
-__A_View({ style: {
-  x: SAFE_X, y: 180, width: CONTENT_W, height: 22,
+__A_View({ parent: root, style: {
+  x: SAFE_X, y: 140, width: CONTENT_W, height: 22,
   background: '#132033', borderWidth: 0, borderRadius: 8, padding: 0, scroll: 'none'
 } }, [
   __A_View({ style: {
@@ -261,6 +267,7 @@ __A_View({ style: {
 function makeSliderRow(yPos, labelText, minV, maxV, stepV, sig, onSet) {
   var rowX = SAFE_X;
   __A_Text({
+    parent: root,
     text: labelText,
     style: {
       x: rowX, y: yPos + 12, width: 48, height: 18,
@@ -268,6 +275,7 @@ function makeSliderRow(yPos, labelText, minV, maxV, stepV, sig, onSet) {
     }
   });
   lume.ui.shell.Slider({
+    parent: root,
     x: __A_ADAPT ? __A_SX(rowX + 54) : (rowX + 54),
     y: __A_ADAPT ? __A_SY(yPos) : yPos,
     width: SLIDER_W,
@@ -284,13 +292,13 @@ function makeSliderRow(yPos, labelText, minV, maxV, stepV, sig, onSet) {
   });
 }
 
-makeSliderRow(206, 'STF', 40, 400, 10, sigStiffness, function (v) { sigStiffness.set(v); });
-makeSliderRow(248, 'DMP', 2, 60, 1, sigDamping, function (v) { sigDamping.set(v); });
-makeSliderRow(290, 'MAS', 0.5, 3, 0.5, sigMass, function (v) { sigMass.set(v); });
+makeSliderRow(166, 'STF', 40, 400, 10, sigStiffness, function (v) { sigStiffness.set(v); });
+makeSliderRow(208, 'DMP', 2, 60, 1, sigDamping, function (v) { sigDamping.set(v); });
+makeSliderRow(250, 'MAS', 0.5, 3, 0.5, sigMass, function (v) { sigMass.set(v); });
 
 /* Bottom physics readout */
-__A_View({ style: {
-  x: SAFE_X, y: 332, width: CONTENT_W, height: 20,
+__A_View({ parent: root, style: {
+  x: SAFE_X, y: 292, width: CONTENT_W, height: 20,
   display: 'flex', flexDirection: 'row', alignItems: 'center', scroll: 'none'
 } }, [
   __A_Text({
@@ -304,18 +312,20 @@ __A_View({ style: {
 
 /* Bottom action buttons (>= 48x48 touch targets) */
 __A_Button({
+  parent: root,
   title: 'REPLAY',
   style: {
-    x: SAFE_X, y: 356, width: 160, height: 48,
+    x: SAFE_X, y: 316, width: 160, height: 48,
     borderRadius: 10, background: '#2563EB', color: '#FFFFFF', fontSize: 14
   },
   onPress: replay
 });
 
 __A_Button({
+  parent: root,
   title: 'NEXT PRESET',
   style: {
-    x: SAFE_X + 168, y: 356, width: 160, height: 48,
+    x: SAFE_X + 168, y: 316, width: 160, height: 48,
     borderRadius: 10, background: '#1F3147', color: '#FFFFFF', fontSize: 14
   },
   onPress: nextPreset

@@ -324,7 +324,7 @@ function monitorMetric(label,value,large){return __A_View({style:{width:CARD_W,h
   __A_Text({text:value,style:{fontSize:large?24:16,color:'text',longMode:'dots'}}),
   __A_Text({text:'LIVE SENSOR',style:{fontSize:12,color:'textDim'}})
 ]);}
-var screenRoot=__A_View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',display:'flex',flexDirection:'column',paddingLeft:PAD_X,paddingRight:PAD_X,paddingTop:PAD_Y,paddingBottom:PAD_Y,gap:GAP_Y},onPress:refresh},[
+var screenRoot=__A_View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',display:'flex',flexDirection:'column',padding:PAD_Y,paddingLeft:PAD_X,paddingRight:PAD_X,paddingTop:PAD_Y,paddingBottom:PAD_Y,gap:GAP_Y},onPress:refresh},[
   __A_View({style:{width:'100%',height:HEAD_H,display:'flex',flexDirection:'row',justifyContent:'space-between',alignItems:'center',padding:0}},[
     __A_Text({text:'Device',style:{fontSize:24,color:'text'}}),__A_Text({text:'LIVE / 2 Hz',style:{fontSize:12,color:'textDim'}})
   ]),

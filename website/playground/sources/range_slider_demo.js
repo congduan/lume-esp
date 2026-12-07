@@ -102,7 +102,7 @@ function __A_List(p) {
  *  with animateMs 0 / 120 so the easing contrast is directly comparable.
  *  All visible copy is ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var PRICE_MAX = 200;
 
@@ -118,22 +118,29 @@ function commitText() {
   return 'COMMIT ' + commitCount() + '  LAST ' + lastCommit()[0] + '-' + lastCommit()[1];
 }
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'RANGE SLIDER DEMO',
-  style: { x: SAFE, y: 44, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 4, width: CONTENT_W, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: priceText,
-  style: { x: SAFE, y: 82, width: CONTENT_W, height: 40,
+  style: { x: SAFE, y: 42, width: CONTENT_W, height: 40,
     fontSize: 32, color: 'text', scroll: 'none' }
 });
 
@@ -141,7 +148,7 @@ function rebuildSlider() {
   if (rangeSlider && typeof rangeSlider.dispose === 'function') rangeSlider.dispose();
   /* Re-feed the current controlled interval on every rebuild. */
   rangeSlider = lume.ui.shell.RangeSlider(__A_props({
-    parent: root, x: SAFE, y: 154,
+    parent: root, x: SAFE, y: 114,
     width: CONTENT_W, height: 48, min: 0, max: PRICE_MAX, step: 5,
     value: function () { return [lo(), hi()]; },
     animateMs: easeIndex() ? 120 : 0,
@@ -157,22 +164,22 @@ rebuildSlider();
 __A_Text({
   parent: root,
   text: 'LOW ARM',
-  style: { x: SAFE, y: 226, width: 140, height: 22,
+  style: { x: SAFE, y: 186, width: 140, height: 22,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 lume.ui.shell.Progress(__A_props({
-  parent: root, x: SAFE, y: 250, width: CONTENT_W, height: 12,
+  parent: root, x: SAFE, y: 210, width: CONTENT_W, height: 12,
   value: function () { return lo() / PRICE_MAX; }
 }));
 
 __A_Text({
   parent: root,
   text: 'HIGH ARM',
-  style: { x: SAFE, y: 276, width: 140, height: 22,
+  style: { x: SAFE, y: 236, width: 140, height: 22,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 lume.ui.shell.Progress(__A_props({
-  parent: root, x: SAFE, y: 300, width: CONTENT_W, height: 12,
+  parent: root, x: SAFE, y: 260, width: CONTENT_W, height: 12,
   value: function () { return hi() / PRICE_MAX; }
 }));
 
@@ -184,13 +191,13 @@ lume.ui.shell.SegmentedControl(__A_props({
     easeIndex.set(index);
     rebuildSlider();
   },
-  x: SAFE, y: 340, width: CONTENT_W, height: 48
+  x: SAFE, y: 300, width: CONTENT_W, height: 48
 }));
 
 __A_Text({
   parent: root,
   text: commitText,
-  style: { x: SAFE, y: 414, width: CONTENT_W, height: 26,
+  style: { x: SAFE, y: 374, width: CONTENT_W, height: 26,
     fontSize: 14, color: 'text', scroll: 'none' }
 });
 

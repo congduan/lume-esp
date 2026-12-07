@@ -106,15 +106,22 @@ var SHAPE = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.sh
 var PAGE_COUNT = 3;
 var idx = signal(0);
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'TABS DEMO',
-  style: { x: 24, y: 40, width: 432, height: 36,
+  style: { x: 0, y: 0, width: 400, height: 32,
     fontSize: 24, color: 'accent', scroll: 'none' }
 });
 
@@ -122,12 +129,12 @@ if (!lume.ui.shell || typeof lume.ui.shell.Tabs !== 'function') {
   __A_Text({
     parent: root,
     text: 'tabs n/a',
-    style: { x: 24, y: 112, width: 432, height: 32,
+    style: { x: 0, y: 72, width: 400, height: 32,
       fontSize: 18, color: 'textDim', scroll: 'none' }
   });
 } else {
   var tabs = lume.ui.shell.Tabs({
-    parent: root, y: __A_SY(96), height: __A_SY(296),
+    parent: root, x: 0, y: __A_SY(44), width: __A_SX(400), height: __A_SY(316),
     tabs: [
       { label: 'INFO', content: function () {
         return __A_View({ style: { x: 0, y: 0, width: '100%', height: 240,
@@ -147,7 +154,7 @@ if (!lume.ui.shell || typeof lume.ui.shell.Tabs !== 'function') {
             style: { fontSize: 18, color: 'text', scroll: 'none' } }));
         }
         rows.push(lume.ui.shell.Progress({
-          width: 360, height: 12, value: 0.6, transitionMs: 0,
+          width: 340, height: 12, value: 0.6, transitionMs: 0,
           style: { marginTop: 8, scroll: 'none' }
         }));
         return __A_View({ style: { x: 0, y: 0, width: '100%', height: 240,
@@ -173,7 +180,7 @@ if (!lume.ui.shell || typeof lume.ui.shell.Tabs !== 'function') {
   __A_Text({
     parent: root,
     text: function () { return 'INDEX ' + idx() + ' / ' + PAGE_COUNT; },
-    style: { x: 24, y: 412, width: 432, height: 28,
+    style: { x: 0, y: 372, width: 400, height: 28,
       fontSize: 14, color: 'textDim', scroll: 'none' }
   });
 }

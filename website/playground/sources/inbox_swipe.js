@@ -20,11 +20,11 @@ lume.theme.set({ colors: {
 }, radius: 12 });
 
 /* Square-screen safe margin: 44px ([44, 436], 392px content width). */
-var SAFE = 44;
+var SAFE = 0;
 var CONTENT_W = 392;
 var ROW_H = 84;
 var CARD_H = 78;
-var LIST_Y = 112;
+var LIST_Y = 68;
 var LIST_H = 324;
 var ACTION_W = 96;
 
@@ -77,12 +77,15 @@ function archiveById(id) {
   items.set(next);
 }
 
-/* Full-bleed backdrop */
-View({ style: { x: 0, y: 0, width: 480, height: 480, background: 'primary',
-  borderWidth: 0, borderRadius: 0 } });
+/* Safe-area frame + inner content canvas */
+var frame = View({ style: { width: '100%', height: '100%', background: 'primary',
+  display: 'flex', flexDirection: 'column', padding: 44, gap: 0,
+  borderWidth: 0, borderRadius: 0, scroll: 'none' } });
+var root = View({ parent: frame, style: { width: '100%', height: '100%', background: 'primary',
+  padding: 0, gap: 0, borderWidth: 0, borderRadius: 0, scroll: 'none' } });
 
 /* Header bar: 56px tall, >= 48px home target, live count + status readout. */
-View({ style: { x: SAFE, y: SAFE, width: CONTENT_W, height: 56, background: '#11161D',
+View({ parent: root, style: { x: SAFE, y: SAFE, width: CONTENT_W, height: 56, background: '#11161D',
   borderRadius: 10, display: 'flex', flexDirection: 'row',
   justifyContent: 'space-between', alignItems: 'center',
   paddingLeft: 10, paddingRight: 10, gap: 10, scroll: 'none' } }, [
@@ -99,6 +102,7 @@ View({ style: { x: SAFE, y: SAFE, width: CONTENT_W, height: 56, background: '#11
 ]);
 
 var listId = List({
+  parent: root,
   style: { x: SAFE, y: LIST_Y, width: CONTENT_W, height: LIST_H,
     background: 'surface', borderRadius: 10, scrollbar: 'auto' },
   items: items,

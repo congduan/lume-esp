@@ -8,7 +8,7 @@ async function updateStatus() {
   lume.log('ASYNC_DEMO_PRESS_AWAIT_OK');
 }
 
-View({style:{width:'100%',height:'100%',background:'#07111D',padding:24,
+View({style:{width:'100%',height:'100%',background:'#07111D',padding:40,
   display:'flex',flexDirection:'column',justifyContent:'center',gap:16}},[
   Text({text:status,style:{fontSize:28,color:'#F2F7FB'}}),
   Button({title:'Run async',style:{height:64,background:'#40D8B0'},

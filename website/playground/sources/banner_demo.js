@@ -108,8 +108,8 @@ function __A_List(p) {
  *  Falls back to plain text 'banner n/a' when shell.Banner is unavailable.
  *  Pure ASCII copy; font sizes strictly 14 / 20. */
 
-var SAFE = 24;
-var CONTENT_W = 432;
+var SAFE = 0;
+var CONTENT_W = 400;
 
 var THEMES = [
   {
@@ -190,9 +190,18 @@ function mountBanners() {
   }
 }
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -201,7 +210,7 @@ __A_Text({
   parent: root,
   text: 'BANNER DEMO',
   style: {
-    x: SAFE, y: 22, width: 176, height: 28,
+    x: SAFE, y: 10, width: 164, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none'
   }
 });
@@ -211,7 +220,7 @@ if (!hasBanner) {
     parent: root,
     text: 'banner n/a',
     style: {
-      x: SAFE, y: 120, width: CONTENT_W, height: 28,
+      x: SAFE, y: 80, width: CONTENT_W, height: 28,
       fontSize: 20, color: 'danger', scroll: 'none'
     }
   });
@@ -220,7 +229,7 @@ if (!hasBanner) {
     parent: root,
     title: 'RESTORE',
     style: {
-      x: 212, y: 12, width: 118, height: 48,
+      x: 172, y: 0, width: 110, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -233,7 +242,7 @@ if (!hasBanner) {
     parent: root,
     title: 'THEME',
     style: {
-      x: 338, y: 12, width: 118, height: 48,
+      x: 290, y: 0, width: 110, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -257,7 +266,7 @@ if (!hasBanner) {
     gap: 10,
     padding: 0,
     style: __A_style({
-      x: SAFE, y: 72, width: CONTENT_W, height: 344,
+      x: SAFE, y: 58, width: CONTENT_W, height: 292,
       scroll: 'vertical'
     })
   }, []);
@@ -267,7 +276,7 @@ if (!hasBanner) {
   var footer = __A_View({
     parent: root,
     style: {
-      x: SAFE, y: 426, width: CONTENT_W, height: 40,
+      x: SAFE, y: 360, width: CONTENT_W, height: 40,
       background: 'surface', borderRadius: 10,
       padding: 0, paddingLeft: 12, paddingRight: 12, paddingTop: 10, paddingBottom: 10,
       gap: 0, scroll: 'none'

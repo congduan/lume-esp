@@ -72,7 +72,7 @@ function displayText() {
 
 var root = View({ style: {
   width:'100%', height:'100%', background:'bg', scroll:'none',
-  display:'flex', flexDirection:'column', justifyContent:'center', padding:28, gap:16
+  display:'flex', flexDirection:'column', justifyContent:'center', padding:40, gap:16
 }}, [
   View({ style: {
     width:'100%', height:'100%', background:'surface', borderRadius:12,

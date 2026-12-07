@@ -121,7 +121,7 @@ var SRC = new Uint8Array(SRC_LEN);
 var DEFL_BUF = new Uint8Array(SRC_LEN + 256);
 var INFL_BUF = new Uint8Array(SRC_LEN);
 var LEVELS = [1, 6, 9];
-var BAR_MAX = 368;
+var BAR_MAX = 360;
 var levelIdx = 0;
 var lastState = {
   available: false,
@@ -226,7 +226,7 @@ function logSummary() {
 __A_View({ style: {
   width: '100%', height: '100%', background: '#07111D', scroll: 'none',
   display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-  padding: 36, gap: 16
+  padding: 40, gap: 16
 } }, [
   __A_View({ style: {
     width: '100%', height: 92, background: '#132435', borderRadius: 12,
