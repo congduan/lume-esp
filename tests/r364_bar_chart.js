@@ -433,8 +433,8 @@ check('16 shell.dispose removes the full subtree, is idempotent and drops the Ca
   assert.equal(s.ctx._after, s.ctx._before, 'owned Canvas effect released on dispose');
   assert.equal(removed.length, new Set(removed).size, 'idempotent: every node removed once');
   assert.ok(removed.indexOf(s.ctx._t) >= 0, 'root removed');
-  assert.ok(removed.indexOf(pressId) >= 0, 'hit layer removed');
   assert.equal(t.isAlive(s.ctx._t), false, 'root no longer alive');
+  assert.equal(t.isAlive(pressId), false, 'hit layer no longer alive with its subtree');
   const before = s.ctx._picked.length;
   s.press(pressId);
   assert.equal(s.ctx._picked.length, before, 'disposed hit layer no longer fires onSelect');
