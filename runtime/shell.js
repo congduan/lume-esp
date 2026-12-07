@@ -3039,6 +3039,142 @@
     cleanups[root] = function () { lume.removeChild(root); };
     return root;
   }
+  /* r349: Inline status indicators (Badge and Pill). Pure View + Text over
+   * existing prelude theme tokens -- zero Canvas budget, zero module-level
+   * singletons, zero firmware/bridge changes. Neither component needs
+   * safeInsets (inline placement) or a cleanups[] dispose hook (prelude's
+   * __ownedEffects cleans up color/text bindings on removeChild). */
+  var BADGE_TONES = {
+    accent:  ['accent',  '#40D8B0'],
+    danger:  ['danger',  '#FF6B79'],
+    success: ['success', '#40D8B0'],
+    neutral: ['textDim', '#9EB3C6'],
+    info:    ['text',    '#F2F7FB']
+  };
+  var PILL_SIZES = {
+    sm: { height: 20, fontSize: 14, padX: 8,  dot: 6, gap: 5 },
+    md: { height: 24, fontSize: 14, padX: 10, dot: 6, gap: 6 },
+    lg: { height: 32, fontSize: 20, padX: 12, dot: 8, gap: 8 }
+  };
+  function badgeToneName(tone, fallback) {
+    var name = typeof tone === 'function' ? tone() : tone;
+    return (typeof name === 'string' && Object.prototype.hasOwnProperty.call(BADGE_TONES, name)) ? name : fallback;
+  }
+  function badgeToneHex(tone, fallback) {
+    var entry = BADGE_TONES[badgeToneName(tone, fallback)];
+    var cols = lume.theme.get().colors || {};
+    return cols[entry[0]] || entry[1];
+  }
+  function badgeInverseHex() {
+    var cols = lume.theme.get().colors || {};
+    return cols.bg || '#07111D';
+  }
+  function badgeMixHex(fg, bg, alpha) {
+    var f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16);
+    var r = Math.round(((f >> 16) & 255) * alpha + ((b >> 16) & 255) * (1 - alpha));
+    var g = Math.round(((f >> 8) & 255) * alpha + ((b >> 8) & 255) * (1 - alpha));
+    var bl = Math.round((f & 255) * alpha + (b & 255) * (1 - alpha));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
+  }
+  function badgeSoftBgHex(tone, fallback) {
+    var cols = lume.theme.get().colors || {};
+    var base = cols.surfaceAlt || cols.surface || '#1C3449';
+    return badgeMixHex(badgeToneHex(tone, fallback), base, 0.22);
+  }
+  function formatBadgeValue(v, max) {
+    if (v === undefined || v === null) return '';
+    if (typeof v === 'number') {
+      if (!isFinite(v)) return '';
+      var n = Math.floor(v);
+      return n > max ? (max + '+') : String(n);
+    }
+    return String(v);
+  }
+  function truncatePillText(raw, maxChars) {
+    var s = String(raw);
+    return s.length > maxChars ? (s.slice(0, maxChars) + '..') : s;
+  }
+  function Badge(p) {
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    var isDot = p.dot === true || p.value === undefined || p.value === null;
+    var max = (typeof p.max === 'number' && isFinite(p.max) && p.max >= 0) ? Math.floor(p.max) : 99;
+    var defSize = isDot ? 8 : 20;
+    var size = (typeof p.size === 'number' && isFinite(p.size) && p.size >= 1 && p.size <= 480)
+      ? Math.round(p.size) : defSize;
+    var vis = p.visible === false ? 0 : 1;
+    var bgFn = function () { return badgeToneHex(p.tone, 'accent'); };
+    var fgFn = function () { return badgeInverseHex(); };
+    var style = isDot ? {
+      width: size, height: size, borderRadius: 999,
+      padding: 0, gap: 0, background: bgFn, scroll: 'none'
+    } : {
+      width: 'auto', minWidth: size, height: size, borderRadius: 999,
+      padding: 0, paddingLeft: 5, paddingRight: 5, gap: 0,
+      display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      background: bgFn, scroll: 'none'
+    };
+    if (p.anchor && typeof p.anchor === 'object' && !Array.isArray(p.anchor) &&
+        typeof p.anchor.x === 'number' && isFinite(p.anchor.x) &&
+        typeof p.anchor.y === 'number' && isFinite(p.anchor.y)) {
+      style.position = 'absolute';
+      style.x = Math.max(0, Math.round(p.anchor.x));
+      style.y = Math.max(0, Math.round(p.anchor.y));
+    }
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var children = [];
+    if (!isDot) {
+      var labelVal = typeof p.value === 'function'
+        ? function () { return formatBadgeValue(p.value(), max); }
+        : formatBadgeValue(p.value, max);
+      children.push(Text({
+        text: labelVal,
+        style: { fontSize: 14, color: fgFn, textAlign: 'center', scroll: 'none' }
+      }));
+    }
+    return View({ parent: p.parent, visible: vis, style: style }, children);
+  }
+  function Pill(p) {
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    var textIsFn = typeof p.text === 'function';
+    if (!textIsFn && (typeof p.text !== 'string' || !p.text.length))
+      throw new TypeError('lume: Pill text must be a non-empty string');
+    var fill = p.fill === 'solid' ? 'solid' : 'soft';
+    var szKey = (typeof p.size === 'string' && Object.prototype.hasOwnProperty.call(PILL_SIZES, p.size))
+      ? p.size : 'md';
+    var sz = PILL_SIZES[szKey];
+    var maxChars = (typeof p.maxChars === 'number' && isFinite(p.maxChars) && p.maxChars >= 1)
+      ? Math.floor(p.maxChars) : 16;
+    var hasDot = p.icon === 'dot';
+    var bgFn = fill === 'solid'
+      ? function () { return badgeToneHex(p.tone, 'neutral'); }
+      : function () { return badgeSoftBgHex(p.tone, 'neutral'); };
+    var fgFn = fill === 'solid'
+      ? function () { return badgeInverseHex(); }
+      : function () { return badgeToneHex(p.tone, 'neutral'); };
+    var style = {
+      width: 'auto', height: sz.height, borderRadius: 999,
+      padding: 0, paddingLeft: sz.padX, paddingRight: sz.padX,
+      gap: hasDot ? sz.gap : 0,
+      display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      background: bgFn, scroll: 'none'
+    };
+    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
+    var children = [];
+    if (hasDot) {
+      children.push(View({
+        style: { width: sz.dot, height: sz.dot, borderRadius: 999,
+          padding: 0, gap: 0, background: fgFn, scroll: 'none' }
+      }, []));
+    }
+    var labelVal = textIsFn
+      ? function () { return truncatePillText(p.text(), maxChars); }
+      : truncatePillText(p.text, maxChars);
+    children.push(Text({
+      text: labelVal,
+      style: { fontSize: sz.fontSize, color: fgFn, scroll: 'none' }
+    }));
+    return View({ parent: p.parent, style: style }, children);
+  }
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
@@ -3050,6 +3186,8 @@
   shell.DatePicker = DatePicker;
   shell.Tabs = Tabs;
   shell.Accordion = Accordion;
+  shell.Badge = Badge;
+  shell.Pill = Pill;
   shell.ClickWheel = ClickWheel;
   shell.ColorPicker = ColorPicker;
   shell.hsvToHex = hsvToHex;
