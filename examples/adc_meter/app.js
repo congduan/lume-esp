@@ -229,7 +229,7 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     /* Top header + sampling rate + config badge */
     __A_Text({ text: 'ADC Voltmeter', style: {
       position: 'absolute', x: 4, y: 2, width: 174, height: 26,
-      fontSize: 19, color: '#F2F7FB'
+      fontSize: 16, color: '#F2F7FB'
     } }),
     __A_View({ style: {
       position: 'absolute', x: 184, y: 3, width: 52, height: 22,
@@ -263,7 +263,7 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
       } }),
       __A_Text({ text: 'mV', style: {
         position: 'absolute', x: 216, y: 18, width: 90, height: 22,
-        fontSize: 17, color: '#F2F7FB', textAlign: 'right'
+        fontSize: 16, color: '#F2F7FB', textAlign: 'right'
       } }),
       __A_Text({ text: '0-3300 mV', style: {
         position: 'absolute', x: 216, y: 42, width: 90, height: 16,
@@ -286,18 +286,18 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     __A_Button({ title: 'PIN', onPress: cyclePin, style: {
       position: 'absolute', x: 4, y: 252, width: 156, height: 48,
       borderRadius: 12, background: '#16202E', borderColor: '#233245', borderWidth: 1,
-      color: '#F2F7FB', fontSize: 14
+      color: '#F2F7FB', fontSize: 16
     } }),
     __A_Button({ title: 'ATTEN', onPress: cycleAtten, style: {
       position: 'absolute', x: 168, y: 252, width: 156, height: 48,
       borderRadius: 12, background: '#16202E', borderColor: '#233245', borderWidth: 1,
-      color: '#F2F7FB', fontSize: 14
+      color: '#F2F7FB', fontSize: 16
     } }),
     __A_Text({
       text: function () { return pinDisplay() + '   ' + attenDisplay(); },
       style: {
         position: 'absolute', x: 4, y: 306, width: 320, height: 20,
-        fontSize: 13, color: '#9EB3C6', textAlign: 'center'
+        fontSize: 12, color: '#9EB3C6', textAlign: 'center'
       }
     })
   ])

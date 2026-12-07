@@ -493,7 +493,7 @@ var kbDisplay = __A_Text({ text: function () {
   var room = 60 - title.length;
   if (shown.length > room) shown = '<' + shown.slice(shown.length - room + 1);
   return title + ': ' + (shown === '' ? '|' : shown);
-}, style: { width: '100%', height: 24, textAlign: 'left', fontSize: 14 } });
+}, style: { width: '100%', height: 24, textAlign: 'left', fontSize: 16 } });
 
 var kbChildren = [kbDisplay];
 for (var r = 0; r < KB_ROWS.length; r++) {
@@ -974,11 +974,11 @@ var menuPage = __A_View({ style: {
     background: '#16202E', borderRadius: 12, borderWidth: 1, borderColor: '#233245',
     display: 'flex', alignItems: 'center', justifyContent: 'center', scroll: 'none'
   } }, [
-    __A_Text({ text: clockText, style: { fontSize: 13, color: '#9EB3C6', textAlign: 'center' } })
+    __A_Text({ text: clockText, style: { fontSize: 12, color: '#9EB3C6', textAlign: 'center' } })
   ]),
   __A_Text({ text: 'Settings', style: {
     position: 'absolute', x: 74, y: 0, width: 180, height: 28,
-    fontSize: 22, color: 'text', textAlign: 'center'
+    fontSize: 20, color: 'text', textAlign: 'center'
   } }),
   battCompCanvas,
   menuGroupHeader('CONNECTIONS', 115),
@@ -1094,15 +1094,15 @@ var wifiPage = __A_View({ style: {
   wifiHeroCanvas,
   __A_Button({ title: 'Scan', onPress: function () { go('scan'); }, style: {
     position: 'absolute', x: 4, y: 108, width: 102, height: 48, borderRadius: 12,
-    background: '#116354', borderColor: '#40D8B0', borderWidth: 1, color: '#F2F7FB', fontSize: 14
+    background: '#116354', borderColor: '#40D8B0', borderWidth: 1, color: '#F2F7FB', fontSize: 16
   } }),
   __A_Button({ title: 'Add', onPress: addNetwork, style: {
     position: 'absolute', x: 113, y: 108, width: 102, height: 48, borderRadius: 12,
-    background: '#16202E', borderColor: '#233245', borderWidth: 1, color: '#F2F7FB', fontSize: 14
+    background: '#16202E', borderColor: '#233245', borderWidth: 1, color: '#F2F7FB', fontSize: 16
   } }),
   __A_Button({ title: 'Disconnect', onPress: disconnectNet, style: {
     position: 'absolute', x: 222, y: 108, width: 102, height: 48, borderRadius: 12,
-    background: '#2A1720', borderColor: '#692C3B', borderWidth: 1, color: '#FF6B79', fontSize: 13
+    background: '#2A1720', borderColor: '#692C3B', borderWidth: 1, color: '#FF6B79', fontSize: 12
   } }),
   wifiSavedHeaderCanvas,
   __A_List({ items: savedNets, itemHeight: 52, overscan: 1,
@@ -1166,7 +1166,7 @@ var scanPage = __A_View({ style: {
   scanHeaderCanvas,
   __A_Button({ title: 'Rescan', onPress: scanNow, style: {
     position: 'absolute', x: 4, y: 52, width: 320, height: 48, borderRadius: 12,
-    background: '#116354', borderColor: '#40D8B0', borderWidth: 1, color: '#F2F7FB', fontSize: 15
+    background: '#116354', borderColor: '#40D8B0', borderWidth: 1, color: '#F2F7FB', fontSize: 16
   } }),
   scanLabelCanvas,
   __A_List({ items: scanResults, itemHeight: 48, overscan: 1,
@@ -1253,7 +1253,7 @@ var btPage = __A_View({ style: {
     background: function () { return btVisualState() === 'off' ? '#116354' : '#1F2C3D'; },
     borderColor: function () { return btVisualState() === 'off' ? '#40D8B0' : '#233245'; },
     borderWidth: 1,
-    color: '#F2F7FB', fontSize: 14
+    color: '#F2F7FB', fontSize: 16
   } }),
   __A_Button({ title: 'Stop', onPress: bleStop, style: {
     position: 'absolute', x: 168, y: 244, width: 156, height: 48, borderRadius: 12,
@@ -1261,7 +1261,7 @@ var btPage = __A_View({ style: {
     borderColor: function () { return btVisualState() === 'off' ? '#233245' : '#692C3B'; },
     borderWidth: 1,
     color: function () { return btVisualState() === 'off' ? '#5C7794' : '#FF6B79'; },
-    fontSize: 14
+    fontSize: 16
   } }),
   __A_Text({ text: 'Discoverable as Nordic-UART peripheral', style: {
     position: 'absolute', x: 4, y: 300, width: 320, height: 20,
@@ -1326,12 +1326,12 @@ var generalPage = __A_View({ style: {
   } }, [
     __A_Button({ title: '-', onPress: function () { applyVolume(volume() - 10, true); }, style: {
       width: 48, height: 48, borderRadius: 10, background: '#1F2C3D',
-      borderColor: '#32455A', borderWidth: 1, color: '#F2F7FB', fontSize: 18
+      borderColor: '#32455A', borderWidth: 1, color: '#F2F7FB', fontSize: 20
     } }),
     volSliderCanvas,
     __A_Button({ title: '+', onPress: function () { applyVolume(volume() + 10, true); }, style: {
       width: 48, height: 48, borderRadius: 10, background: '#1F2C3D',
-      borderColor: '#32455A', borderWidth: 1, color: '#F2F7FB', fontSize: 18
+      borderColor: '#32455A', borderWidth: 1, color: '#F2F7FB', fontSize: 20
     } })
   ]),
   /* r132 OTA ROW BEGIN -- exactly 3 new nodes (View + Text + Button).
@@ -1345,7 +1345,7 @@ var generalPage = __A_View({ style: {
   } }, [
     __A_Text({ text: function () {
       return otaLine() + (otaNote() === '' ? '' : ' ' + otaNote());
-    }, style: { fontSize: 13, color: function () {
+    }, style: { fontSize: 12, color: function () {
       var s = otaLine();
       return s.indexOf(':') >= 0 ? '#40D8B0' : (s.indexOf('err') >= 0 ? '#FF6B79' : '#9EB3C6');
     } } }),
@@ -1362,7 +1362,7 @@ var generalPage = __A_View({ style: {
     display: 'flex', flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', paddingLeft: 10, paddingRight: 0, gap: 6, scroll: 'none'
   } }, [
-    __A_Text({ text: function () { return timeSyncLine(); }, style: { fontSize: 13, color: function () {
+    __A_Text({ text: function () { return timeSyncLine(); }, style: { fontSize: 12, color: function () {
       var s = timeSyncLine();
       return s.indexOf('SYNCED') >= 0 ? '#40D8B0' : (s.indexOf('FAILED') >= 0 || s.indexOf('ERR') >= 0 ? '#FF6B79' : '#FFD78E');
     } } }),
@@ -1382,7 +1382,7 @@ var generalPage = __A_View({ style: {
   } }, [
     __A_Text({ text: function () {
       return rebootNote() === '' ? 'Restart the device' : rebootNote();
-    }, style: { fontSize: 13, color: '#9EB3C6' } }),
+    }, style: { fontSize: 12, color: '#9EB3C6' } }),
     __A_Button({ title: 'Reboot', onPress: rebootNow, style: {
       width: 96, height: 48, borderRadius: 10, background: '#2A2315',
       borderColor: '#745B2A', borderWidth: 1, color: '#FFD78E', fontSize: 12
@@ -1396,13 +1396,13 @@ var generalPage = __A_View({ style: {
   } }, [
     __A_Button({ title: 'Sleep now', onPress: function () { lume.power.sleepNow(); }, style: {
       flexGrow: 1, height: 48, borderRadius: 12, background: '#16202E',
-      borderColor: '#233245', borderWidth: 1, color: '#F2F7FB', fontSize: 14
+      borderColor: '#233245', borderWidth: 1, color: '#F2F7FB', fontSize: 16
     } }),
     __A_Button({ title: function () {
       return powerNote() === '' ? 'Power off' : powerNote();
     }, onPress: powerOff, style: {
       flexGrow: 1, height: 48, borderRadius: 12, background: '#2A1720',
-      borderColor: '#7A3240', borderWidth: 1, color: '#FF6B79', fontSize: 14
+      borderColor: '#7A3240', borderWidth: 1, color: '#FF6B79', fontSize: 16
     } })
   ])
 ]);
