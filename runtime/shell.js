@@ -4153,6 +4153,344 @@
     };
     return root;
   }
+  var BANNER_TONES = ['info', 'success', 'warning', 'danger'];
+  var BANNER_FALLBACK = {
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    success: '#40D8B0',
+    danger: '#FF6B79'
+  };
+  var BANNER_X_PTS = [
+    [17, 17], [20, 20], [23, 23], [26, 26], [29, 29],
+    [29, 17], [26, 20], [20, 26], [17, 29]
+  ];
+  function bannerHex(val, fallback) {
+    return (typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val)) ? val.toUpperCase() : fallback;
+  }
+  function bannerMixHex(fg, bg, alpha) {
+    var f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16);
+    var r = Math.round(((f >> 16) & 255) * alpha + ((b >> 16) & 255) * (1 - alpha));
+    var g = Math.round(((f >> 8) & 255) * alpha + ((b >> 8) & 255) * (1 - alpha));
+    var bl = Math.round((f & 255) * alpha + (b & 255) * (1 - alpha));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
+  }
+  function bannerResolveColors(tone, hasTitle) {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    var surface = bannerHex(cols.surface, BANNER_FALLBACK.surface);
+    var surfaceAlt = bannerHex(cols.surfaceAlt, BANNER_FALLBACK.surfaceAlt);
+    var text = bannerHex(cols.text, BANNER_FALLBACK.text);
+    var textDim = bannerHex(cols.textDim, BANNER_FALLBACK.textDim);
+    var accent = bannerHex(cols.accent, BANNER_FALLBACK.accent);
+    var success = bannerHex(cols.success, BANNER_FALLBACK.success);
+    var danger = bannerHex(cols.danger, BANNER_FALLBACK.danger);
+    var bg, fg;
+    if (tone === 'success') {
+      fg = success;
+      bg = bannerMixHex(fg, surface, 0.16);
+    } else if (tone === 'warning') {
+      /* Theme has no dedicated warning key; derive from accent (known simplification). */
+      fg = accent;
+      bg = bannerMixHex(fg, surface, 0.22);
+    } else if (tone === 'danger') {
+      fg = danger;
+      bg = bannerMixHex(fg, surface, 0.16);
+    } else {
+      fg = accent;
+      bg = surfaceAlt;
+    }
+    var msg = hasTitle ? textDim : text;
+    return {
+      bg: bg,
+      bgVal: parseInt(bg.slice(1), 16),
+      fg: fg,
+      fgVal: parseInt(fg.slice(1), 16),
+      title: text,
+      titleVal: parseInt(text.slice(1), 16),
+      msg: msg,
+      msgVal: parseInt(msg.slice(1), 16),
+      dim: textDim,
+      dimVal: parseInt(textDim.slice(1), 16)
+    };
+  }
+  function Banner(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var tone = p.tone === undefined ? 'info' : p.tone;
+    if (typeof tone !== 'string' || BANNER_TONES.indexOf(tone) < 0) {
+      throw new TypeError('lume: Banner tone must be info, success, warning or danger');
+    }
+    if (p.title !== undefined && typeof p.title !== 'string') {
+      throw new TypeError('lume: Banner title must be a string');
+    }
+    if (p.message !== undefined && typeof p.message !== 'string') {
+      throw new TypeError('lume: Banner message must be a string');
+    }
+    var hasTitle = typeof p.title === 'string' && p.title.length > 0;
+    var hasMessage = typeof p.message === 'string' && p.message.length > 0;
+    if (!hasTitle && !hasMessage) {
+      throw new TypeError('lume: Banner requires a non-empty title or message');
+    }
+    var actionSpec = null;
+    if (p.action !== undefined && p.action !== null) {
+      if (typeof p.action !== 'object' || Array.isArray(p.action)) {
+        throw new TypeError('lume: Banner action must be an object with non-empty label and onPress function');
+      }
+      if (typeof p.action.label !== 'string' || p.action.label.length === 0) {
+        throw new TypeError('lume: Banner action.label must be a non-empty string');
+      }
+      if (typeof p.action.onPress !== 'function') {
+        throw new TypeError('lume: Banner action.onPress must be a function');
+      }
+      actionSpec = { label: p.action.label, onPress: p.action.onPress };
+    }
+    var dismissible = p.dismissible !== false;
+    var onDismissCb = typeof p.onDismiss === 'function' ? p.onDismiss : null;
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+
+    var themeObj = lume.theme.get();
+    var themeRadius = themeObj ? themeObj.radius : undefined;
+    var defaultRadius = (typeof themeRadius === 'number' && isFinite(themeRadius) &&
+      themeRadius >= 0 && Math.floor(themeRadius) === themeRadius) ? Math.min(themeRadius, 12) : 12;
+    var initial = bannerResolveColors(tone, hasTitle);
+
+    var disposed = false;
+    var dismissed = false;
+    var childNodes = [];
+    var rootChildren = [];
+
+    var stripeId = View({
+      style: {
+        width: 4,
+        height: (hasTitle && hasMessage) ? 40 : 28,
+        background: initial.fg,
+        borderRadius: 2,
+        padding: 0,
+        gap: 0,
+        scroll: 'none'
+      }
+    }, []);
+    childNodes.push(stripeId);
+    rootChildren.push(stripeId);
+
+    var textChildren = [];
+    var titleId = 0;
+    var messageId = 0;
+    if (hasTitle) {
+      titleId = Text({
+        text: p.title,
+        style: {
+          width: '100%',
+          height: 20,
+          fontSize: 14,
+          color: initial.title,
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(titleId);
+      textChildren.push(titleId);
+    }
+    if (hasMessage) {
+      messageId = Text({
+        text: p.message,
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: 14,
+          color: initial.msg,
+          longMode: 'wrap',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(messageId);
+      textChildren.push(messageId);
+    }
+    var contentColId = View({
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        flexGrow: 1,
+        padding: 0,
+        gap: 2,
+        borderRadius: 0,
+        scroll: 'none'
+      }
+    }, textChildren);
+    childNodes.push(contentColId);
+    rootChildren.push(contentColId);
+
+    var actionBtnId = 0;
+    var actionTextId = 0;
+    if (actionSpec) {
+      var actionW = Math.max(48, Math.min(112, actionSpec.label.length * 10 + 18));
+      actionTextId = Text({
+        text: actionSpec.label,
+        style: {
+          fontSize: 14,
+          color: initial.fg,
+          textAlign: 'center',
+          scroll: 'none'
+        }
+      });
+      actionBtnId = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: actionW,
+          height: 48,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: initial.fg,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        },
+        onPress: function () {
+          if (disposed || dismissed) return;
+          actionSpec.onPress();
+        }
+      }, [actionTextId]);
+      childNodes.push(actionTextId);
+      childNodes.push(actionBtnId);
+      rootChildren.push(actionBtnId);
+    }
+
+    var root = 0;
+    var dismissBtnId = 0;
+    var dismissStrokes = [];
+    if (dismissible) {
+      for (var xi = 0; xi < BANNER_X_PTS.length; xi++) {
+        var pt = BANNER_X_PTS[xi];
+        var strokeId = View({
+          style: {
+            position: 'absolute',
+            x: pt[0],
+            y: pt[1],
+            width: 3,
+            height: 3,
+            background: initial.dim,
+            borderRadius: 1,
+            padding: 0,
+            gap: 0,
+            scroll: 'none'
+          }
+        }, []);
+        dismissStrokes.push(strokeId);
+        childNodes.push(strokeId);
+      }
+      dismissBtnId = View({
+        style: {
+          width: 48,
+          height: 48,
+          borderRadius: 8,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        },
+        onPress: function () {
+          if (disposed || dismissed) return;
+          dismissed = true;
+          lume.setAttr(root, 3, 0);  /* ATTR_HEIGHT = 3 */
+          lume.setAttr(root, 15, 0); /* ATTR_OPACITY = 15 */
+          lume.setAttr(root, 5, 0);  /* ATTR_VISIBLE = 5 (LV_OBJ_FLAG_HIDDEN / display:none) */
+          if (onDismissCb) onDismissCb();
+        }
+      }, dismissStrokes);
+      childNodes.push(dismissBtnId);
+      rootChildren.push(dismissBtnId);
+    }
+
+    var rootStyle = {
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      width: '100%',
+      height: 'auto',
+      minHeight: 56,
+      background: initial.bg,
+      borderRadius: defaultRadius,
+      padding: 0,
+      paddingTop: 8,
+      paddingRight: 8,
+      paddingBottom: 8,
+      paddingLeft: 10,
+      gap: 8,
+      scroll: 'none'
+    };
+    var userOverridesBg = false;
+    if (userStyle) {
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'background') && userStyle.background !== undefined) {
+        userOverridesBg = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'padding') && userStyle.padding !== undefined) {
+        delete rootStyle.paddingTop;
+        delete rootStyle.paddingRight;
+        delete rootStyle.paddingBottom;
+        delete rootStyle.paddingLeft;
+      }
+      Object.keys(userStyle).forEach(function (key) { rootStyle[key] = userStyle[key]; });
+    }
+
+    root = View({ parent: p.parent, style: rootStyle }, rootChildren);
+
+    if (typeof effect === 'function') {
+      var lastBg = initial.bgVal;
+      var lastFg = initial.fgVal;
+      var lastTitle = initial.titleVal;
+      var lastMsg = initial.msgVal;
+      var lastDim = initial.dimVal;
+      var eff = effect(function () {
+        var next = bannerResolveColors(tone, hasTitle);
+        if (disposed) return;
+        if (!userOverridesBg && next.bgVal !== lastBg) {
+          lastBg = next.bgVal;
+          lume.setAttr(root, 1, lastBg); /* ATTR_BG_COLOR = 1 */
+        }
+        if (next.fgVal !== lastFg) {
+          lastFg = next.fgVal;
+          lume.setAttr(stripeId, 1, lastFg);
+          if (actionTextId) lume.setAttr(actionTextId, 58, lastFg); /* ATTR_TEXT_COLOR = 58 */
+          if (actionBtnId) lume.setAttr(actionBtnId, 14, lastFg);   /* ATTR_BORDER_COLOR = 14 */
+        }
+        if (titleId && next.titleVal !== lastTitle) {
+          lastTitle = next.titleVal;
+          lume.setAttr(titleId, 58, lastTitle);
+        }
+        if (messageId && next.msgVal !== lastMsg) {
+          lastMsg = next.msgVal;
+          lume.setAttr(messageId, 58, lastMsg);
+        }
+        if (dismissStrokes.length && next.dimVal !== lastDim) {
+          lastDim = next.dimVal;
+          for (var si = 0; si < dismissStrokes.length; si++) {
+            lume.setAttr(dismissStrokes[si], 1, lastDim);
+          }
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[root] = __ownedEffects[root] || [];
+        __ownedEffects[root].push(eff);
+      }
+    }
+
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var ci = 0; ci < childNodes.length; ci++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.Banner = Banner;
   shell.Divider = Divider;
   shell.Stack = Stack;
   shell.StatusBar = StatusBar;
