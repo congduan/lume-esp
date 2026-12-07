@@ -990,6 +990,37 @@ declare namespace lume.ui.shell {
    * Uses a single root-owned theme effect for live repaint on lume.theme.set().
    * Returns a View node id for shell.dispose(root) cleanup. */
   function Banner(props?: BannerProps): lume.ui.Node;
+  /** Size preset or explicit pixel edge supported by shell.Avatar (r359).
+   * 'sm' = 32px, 'md' = 48px (default), 'lg' = 72px; finite positive numbers clamp to 24..96px. */
+  type AvatarSize = 'sm' | 'md' | 'lg' | number;
+  /** Presence dot status supported by shell.Avatar (r359). */
+  type AvatarStatus = 'online' | 'offline' | 'busy' | 'away';
+  /** Props for shell.Avatar (r359). All fields are optional and malformed inputs degrade safely. */
+  interface AvatarProps {
+    /** Image source path (TF card / asset). Takes precedence over `initials` and `label`;
+     * reads binary via lume.storage.Sd/Fs when available and falls back to initials on failure. */
+    src?: string;
+    /** Fallback initials drawn as uppercase text when `src` is absent (e.g. "AB"). Truncated to 2 chars. */
+    initials?: string;
+    /** Full name; when `initials` is absent, derives initials from words (first letter, max 2). */
+    label?: string;
+    /** Size preset or explicit px. Default 'md' (48). Positive numbers clamp to 24..96; non-positive or non-finite degrade to 48. */
+    size?: AvatarSize;
+    /** Optional presence dot drawn bottom-right (online=success, busy=danger, away=accent, offline=textDim). Omitted = no dot node. */
+    status?: AvatarStatus;
+    /** Circle (default, borderRadius = floor(size/2)) or rounded rectangle (borderRadius = round(size * 0.28)). */
+    shape?: 'circle' | 'rounded';
+    /** Explicit #RRGGBB background override; defaults to a deterministic theme-tinted color derived from initials/label. */
+    color?: string;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Avatar component (r359): image, initials placeholder, and optional presence dot.
+   * Pure View/Text (+ optional Image) with zero Canvas, zero timers, zero firmware/prelude changes,
+   * single root-owned theme effect, shell.dispose(root) cleanup, and shared onPause teardown. */
+  function Avatar(props?: AvatarProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
