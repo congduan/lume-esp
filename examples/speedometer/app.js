@@ -135,23 +135,25 @@ function speedTick() {
 }
 /* r201: HUD/footer inside the 480-round safe square; dial canvas + needle
    physics stay unchanged. Canvas is created first so the HUD Texts stack above it. */
-var speedChildren = [
+var speedDialChildren = [
   Canvas({ width: DIAL_W, height: DIAL_H, style: { position: 'absolute', x: 24, y: 64 }, onDraw: speedDraw }),
   speedBand(135, Math.round(speedAngle(120)), '#53E1C4'),
   speedBand(Math.round(speedAngle(120)), Math.round(speedAngle(200)), '#F8C461'),
-  speedBand(Math.round(speedAngle(200)), 45, '#FF667B'),
-  Text({ text: 'LUME DRIVE', style: { position: 'absolute', x: 84, y: 80, width: 200, height: 24, borderRadius: 0, color: 'textDim', fontSize: 14 } }),
-  Text({ text: function () { var d = speedClock(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }, style: { position: 'absolute', x: 296, y: 80, width: 100, height: 24, textAlign: 'right', borderRadius: 0, color: 'textDim', fontSize: 14 } })
-];
-speedChildren = speedChildren.concat(speedLabelWidgets()).concat([
-  Text({ text: function () { return String(Math.round(speedShown())); }, style: { position: 'absolute', x: 144, y: 244, width: 192, height: 64, textAlign: 'center', borderRadius: 0, color: 'text', fontSize: 48 } }),
-  Text({ text: 'km/h', style: { position: 'absolute', x: 176, y: 306, width: 128, height: 24, textAlign: 'center', borderRadius: 0, color: 'textDim', fontSize: 14 } }),
-  View({ style: { position: 'absolute', x: 84, y: 352, width: 312, height: 48, background: 'surface', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' } }, [
-    Text({ text: 'TRIP', style: { color: 'textDim', fontSize: 14, width: 92 } }),
-    Text({ text: function () { return tripKm().toFixed(2) + ' km'; }, style: { color: 'text', fontSize: 20, textAlign: 'right', width: 180 } })
+  speedBand(Math.round(speedAngle(200)), 45, '#FF667B')
+].concat(speedLabelWidgets());
+View({ style: { position: 'absolute', x: 0, y: 0, width: '100%', height: '100%', background: 'bg', scroll: 'none' } }, speedDialChildren);
+View({ style: { position: 'absolute', x: 0, y: 0, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: 80, gap: 0, scroll: 'none' } }, [
+  View({ style: { width: '100%', height: '100%', padding: 0, gap: 0, scroll: 'none' } }, [
+    Text({ text: 'LUME DRIVE', style: { position: 'absolute', x: 4, y: 0, width: 200, height: 24, borderRadius: 0, color: 'textDim', fontSize: 14 } }),
+    Text({ text: function () { var d = speedClock(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }, style: { position: 'absolute', x: 216, y: 0, width: 100, height: 24, textAlign: 'right', borderRadius: 0, color: 'textDim', fontSize: 14 } }),
+    Text({ text: function () { return String(Math.round(speedShown())); }, style: { position: 'absolute', x: 64, y: 164, width: 192, height: 64, textAlign: 'center', borderRadius: 0, color: 'text', fontSize: 48 } }),
+    Text({ text: 'km/h', style: { position: 'absolute', x: 96, y: 226, width: 128, height: 24, textAlign: 'center', borderRadius: 0, color: 'textDim', fontSize: 14 } }),
+    View({ style: { position: 'absolute', x: 4, y: 272, width: 312, height: 48, background: 'surface', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'row', justifyContent: 'space-between' } }, [
+      Text({ text: 'TRIP', style: { color: 'textDim', fontSize: 14, width: 92 } }),
+      Text({ text: function () { return tripKm().toFixed(2) + ' km'; }, style: { color: 'text', fontSize: 20, textAlign: 'right', width: 180 } })
+    ])
   ])
 ]);
-View({ style: { width: '100%', height: '100%', background: 'bg', scroll: 'none' } }, speedChildren);
 lume.app.onStart(function () { if (speedTimer === null) { speedLast = Date.now(); speedTimer = lume.system.setInterval(speedTick, 20); } });
 lume.app.onPause(function () { if (speedTimer !== null) { lume.system.clearInterval(speedTimer); speedTimer = null; } lume.storage.kv.set('drive.trip', Math.round(tripKm() * 1000)); });
 lume.app.onResume(function () { if (speedTimer === null) { speedLast = Date.now(); speedTimer = lume.system.setInterval(speedTick, 20); } });
