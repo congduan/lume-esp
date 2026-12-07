@@ -8095,6 +8095,362 @@
     return finish(root);
   }
   shell.Toolbar = Toolbar;
+  /* r372: hierarchical tree component (lume.ui.shell.Tree).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Controlled static tree
+   * flattened in depth-first pre-order using explicit expanded keys (or
+   * dot-separated path keys '0.1.2'). Each row is an absolute View at
+   * y = index * rowHeight with an indent-wide chevron slot at x = depth * indent
+   * (omitted on leaves, which register zero press handlers) and a label slot at
+   * x = (depth + 1) * indent spanning the remaining width. When maxRows > 0 and
+   * flattened rows exceed maxRows, the first maxRows data rows are rendered and
+   * one non-interactive '...' row is appended at index maxRows. */
+  var TREE_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  function treeHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function treeThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: treeHex(cols.bg, TREE_FALLBACK.bg),
+      primary: treeHex(cols.primary, TREE_FALLBACK.primary),
+      surface: treeHex(cols.surface, TREE_FALLBACK.surface),
+      surfaceAlt: treeHex(cols.surfaceAlt, TREE_FALLBACK.surfaceAlt),
+      text: treeHex(cols.text, TREE_FALLBACK.text),
+      textDim: treeHex(cols.textDim, TREE_FALLBACK.textDim),
+      accent: treeHex(cols.accent, TREE_FALLBACK.accent),
+      danger: treeHex(cols.danger, TREE_FALLBACK.danger),
+      success: treeHex(cols.success, TREE_FALLBACK.success)
+    };
+  }
+  function treeResolveStyleColor(raw, colors) {
+    if (typeof raw !== 'string') return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return null;
+  }
+  function treeResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function treeIsValidItem(it) {
+    return !!(it && typeof it === 'object' && !Array.isArray(it) &&
+      typeof it.label === 'string' && it.label.length > 0);
+  }
+  function treeHasValidChildren(it) {
+    if (!Array.isArray(it.children) || it.children.length === 0) return false;
+    for (var i = 0; i < it.children.length; i++) {
+      if (treeIsValidItem(it.children[i])) return true;
+    }
+    return false;
+  }
+  function treeToneColor(tone, colors) {
+    if (tone === 'text' || tone === 'textDim' || tone === 'accent' ||
+        tone === 'danger' || tone === 'success') {
+      return colors[tone];
+    }
+    return colors.text;
+  }
+  function Tree(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p || !Array.isArray(p.items) || p.items.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var expandedMap = Object.create(null);
+    if (Array.isArray(p.expanded)) {
+      for (var ei = 0; ei < p.expanded.length; ei++) {
+        if (typeof p.expanded[ei] === 'string' && p.expanded[ei].length > 0) {
+          expandedMap[p.expanded[ei]] = true;
+        }
+      }
+    }
+
+    var colors = treeThemeColors();
+    var flat = [];
+    function walk(list, depth, prefix, ancestors) {
+      if (depth >= 32) return;
+      for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        if (!treeIsValidItem(item)) continue;
+        if (ancestors.indexOf(item) >= 0) continue;
+        var pathKey = prefix ? (prefix + '.' + i) : String(i);
+        var nodeKey = (typeof item.key === 'string' && item.key.length > 0) ? item.key : pathKey;
+        var expandable = treeHasValidChildren(item);
+        var isExpanded = expandable && (expandedMap[nodeKey] === true || expandedMap[pathKey] === true);
+        var detailStr = (typeof item.detail === 'string' && item.detail.length > 0) ? item.detail : '';
+        flat.push({
+          key: nodeKey,
+          pathKey: pathKey,
+          label: item.label,
+          detail: detailStr,
+          depth: depth,
+          expandable: expandable,
+          expanded: isExpanded,
+          toneColor: treeToneColor(item.tone, colors)
+        });
+        if (isExpanded) {
+          ancestors.push(item);
+          walk(item.children, depth + 1, pathKey, ancestors);
+          ancestors.pop();
+        }
+      }
+    }
+    walk(p.items, 0, '', []);
+
+    if (flat.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var indent = (typeof p.indent === 'number' && isFinite(p.indent) && p.indent > 0)
+      ? Math.max(1, Math.round(p.indent)) : 16;
+    var rowHeight = (typeof p.rowHeight === 'number' && isFinite(p.rowHeight) && p.rowHeight > 0)
+      ? Math.max(1, Math.round(p.rowHeight)) : 40;
+    var fontSize = (typeof p.fontSize === 'number' && isFinite(p.fontSize) && p.fontSize > 0)
+      ? Math.max(1, Math.round(p.fontSize)) : 15;
+    var detailFontSize = Math.max(11, fontSize - 2);
+    var chevronCollapsed = (typeof p.chevronCollapsed === 'string' && p.chevronCollapsed.length > 0)
+      ? p.chevronCollapsed : '+';
+    var chevronExpanded = (typeof p.chevronExpanded === 'string' && p.chevronExpanded.length > 0)
+      ? p.chevronExpanded : '-';
+    var onToggle = typeof p.onToggle === 'function' ? p.onToggle : null;
+    var maxRows = (typeof p.maxRows === 'number' && isFinite(p.maxRows) && p.maxRows > 0)
+      ? Math.floor(p.maxRows) : 0;
+
+    var rootWidth = treeResolveWidth(p, userStyle);
+    var hasExplicitWidth = typeof p.width === 'number' && isFinite(p.width) && p.width > 0;
+
+    var truncated = maxRows > 0 && flat.length > maxRows;
+    var visibleCount = truncated ? maxRows : flat.length;
+    var totalRows = visibleCount + (truncated ? 1 : 0);
+    var rootHeight = totalRows * rowHeight;
+
+    var labelH = Math.min(rowHeight, fontSize + 6);
+    var labelY = Math.max(0, Math.floor((rowHeight - labelH) / 2));
+    var detailH = Math.min(rowHeight, detailFontSize + 6);
+    var detailY = Math.max(0, Math.floor((rowHeight - detailH) / 2));
+
+    var rootChildren = [];
+    for (var ri = 0; ri < visibleCount; ri++) {
+      var row = flat[ri];
+      var rowY = ri * rowHeight;
+      var chevX = row.depth * indent;
+      var labelX = chevX + indent;
+      var labelW = Math.max(0, rootWidth - labelX);
+      var rowChildren = [];
+
+      if (row.expandable) {
+        var chevNode = Text({
+          text: row.expanded ? chevronExpanded : chevronCollapsed,
+          style: {
+            x: chevX,
+            y: labelY,
+            width: indent,
+            height: labelH,
+            fontSize: fontSize,
+            color: row.expanded ? colors.accent : colors.textDim,
+            textAlign: 'center',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(chevNode);
+        rowChildren.push(chevNode);
+      }
+
+      if (row.detail.length > 0) {
+        var detailGap = labelW >= 40 ? 8 : 0;
+        var estDetailW = Math.ceil(row.detail.length * detailFontSize * 0.65) + 4;
+        var maxDetailW = Math.floor(labelW * 0.45);
+        var detailW = Math.max(0, Math.min(estDetailW, maxDetailW));
+        var labelPartW = Math.max(0, labelW - detailW - (detailW > 0 ? detailGap : 0));
+        var lblText = Text({
+          text: row.label,
+          style: {
+            x: 0,
+            y: labelY,
+            width: labelPartW,
+            height: labelH,
+            fontSize: fontSize,
+            color: row.toneColor,
+            textAlign: 'left',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        var detText = Text({
+          text: row.detail,
+          style: {
+            x: labelPartW + (detailW > 0 ? detailGap : 0),
+            y: detailY,
+            width: detailW,
+            height: detailH,
+            fontSize: detailFontSize,
+            color: colors.textDim,
+            textAlign: 'right',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        var labelSlot = View({
+          style: {
+            x: labelX,
+            y: 0,
+            width: labelW,
+            height: rowHeight,
+            padding: 0,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, [lblText, detText]);
+        childNodes.push(lblText, detText, labelSlot);
+        rowChildren.push(labelSlot);
+      } else {
+        var soloLabel = Text({
+          text: row.label,
+          style: {
+            x: labelX,
+            y: labelY,
+            width: labelW,
+            height: labelH,
+            fontSize: fontSize,
+            color: row.toneColor,
+            textAlign: 'left',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(soloLabel);
+        rowChildren.push(soloLabel);
+      }
+
+      var rowProps = {
+        style: {
+          x: 0,
+          y: rowY,
+          width: rootWidth,
+          height: rowHeight,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      };
+      if (row.expandable && onToggle) {
+        rowProps.onPress = (function (nodeKey, nextExpanded) {
+          return function () {
+            if (disposed) return;
+            onToggle(nodeKey, nextExpanded);
+          };
+        })(row.key, !row.expanded);
+      }
+      var rowView = View(rowProps, rowChildren);
+      childNodes.push(rowView);
+      rootChildren.push(rowView);
+    }
+
+    if (truncated) {
+      var ellY = visibleCount * rowHeight;
+      var ellText = Text({
+        text: '...',
+        style: {
+          x: indent,
+          y: labelY,
+          width: Math.max(0, rootWidth - indent),
+          height: labelH,
+          fontSize: fontSize,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var ellRow = View({
+        style: {
+          x: 0,
+          y: ellY,
+          width: rootWidth,
+          height: rowHeight,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [ellText]);
+      childNodes.push(ellText, ellRow);
+      rootChildren.push(ellRow);
+    }
+
+    var rootStyle = {
+      width: rootWidth,
+      height: rootHeight,
+      background: colors.surface,
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' && hasExplicitWidth) return;
+        if (key === 'height') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = treeResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, rootChildren);
+    return finish(root);
+  }
+  shell.Tree = Tree;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
