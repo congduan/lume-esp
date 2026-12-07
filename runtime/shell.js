@@ -66,12 +66,75 @@
     Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
     return View({parent:p.parent,style:style,onPress:p.onPress},p.children || []);
   }
+  var iconButtonWarnedNoLabel = false;
+  function iconButtonNoop() {}
+  function iconButtonToneBg(tone) {
+    var cols = lume.theme.get().colors || {};
+    if (tone === 'primary') return cols.accent || '#40D8B0';
+    if (tone === 'danger') return cols.danger || '#FF6B79';
+    return cols.surfaceAlt || '#1C3449';
+  }
+  function iconButtonToneFg(tone) {
+    var cols = lume.theme.get().colors || {};
+    if (tone === 'primary' || tone === 'danger') return cols.surface || '#132435';
+    return cols.text || '#F2F7FB';
+  }
   function IconButton(p) {
-    p = p || {};
-    var size = positive('IconButton size',p.size,56,120);
-    var style = {width:size,height:size,borderRadius:999,background:'surfaceAlt'};
-    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
-    return Button({parent:p.parent,title:p.title || '',style:style,onPress:p.onPress});
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    if (p.size !== undefined && (typeof p.size !== 'number' || !isFinite(p.size))) {
+      throw new TypeError('lume: IconButton size must be a finite number');
+    }
+    var size = positive('IconButton size', p.size, 56, 120);
+    var tone = p.tone === undefined ? 'neutral' : p.tone;
+    if (tone !== 'neutral' && tone !== 'primary' && tone !== 'danger') {
+      throw new TypeError('lume: IconButton tone must be neutral, primary or danger');
+    }
+    var disabled = p.disabled === true;
+    var title = typeof p.title === 'string' ? p.title : '';
+    var a11yLabel = (typeof p.a11yLabel === 'string' && p.a11yLabel.length > 0) ? p.a11yLabel : title;
+    if (!a11yLabel && !iconButtonWarnedNoLabel) {
+      iconButtonWarnedNoLabel = true;
+      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+        console.warn('lume: IconButton rendered without title or a11yLabel');
+      }
+    }
+    var style = { width: size, height: size, borderRadius: 999, background: 'surfaceAlt' };
+    var fgFn = null;
+    if (disabled) {
+      style.opacity = 0.45;
+    } else if (tone === 'primary' || tone === 'danger') {
+      style.background = function () { return iconButtonToneBg(tone); };
+      fgFn = function () { return iconButtonToneFg(tone); };
+      style.color = fgFn;
+    }
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) { style[key] = userStyle[key]; });
+    }
+    var handler = typeof p.onPress === 'function' ? p.onPress : undefined;
+    var id = Button({
+      parent: p.parent,
+      title: title,
+      style: style,
+      onPress: disabled ? iconButtonNoop : handler
+    });
+    if (fgFn && !(userStyle && Object.prototype.hasOwnProperty.call(userStyle, 'color'))) {
+      var fgEff = effect(function () {
+        var hex = fgFn();
+        if (typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex)) {
+          lume.setAttr(id, 58, parseInt(hex.slice(1), 16)); /* ATTR_TEXT_COLOR */
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[id] = __ownedEffects[id] || [];
+        __ownedEffects[id].push(fgEff);
+      }
+    }
+    cleanups[id] = function () {
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(id);
+      lume.removeChild(id);
+    };
+    return id;
   }
   var dialogs = [], toast = null, actionSheet = null, tooltip = null, skeletons = [];
   var activeDatePicker = null;
