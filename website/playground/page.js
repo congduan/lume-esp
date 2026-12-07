@@ -98,6 +98,7 @@
     ['stack_demo','SL','Stack Layout','响应式堆叠','Responsive flex container through shell.Stack with live direction signal, justify cycle and theme.spacing gap','基于 shell.Stack 的响应式布局容器：实时方向信号切换、主轴对齐轮换与主题 spacing 间距联动','square'],
     ['divider_demo','DV','Divider Gallery','分割线展示','Solid, inset, dashed and vertical separators through shell.Divider with variant cycling and live theme repaint','基于 shell.Divider 的实线、缩进、虚线与竖向分割线展示，支持样式轮换与实时主题重绘','square'],
     ['banner_demo','BN','Banner Demo','通知横幅','Inline info/success/warning/danger notification bars through shell.Banner with action buttons, dismiss and restore','基于 shell.Banner 的内联四色通知横幅（info/success/warning/danger），支持操作按钮、关闭与一键恢复','square'],
+    ['avatar_demo','AV','Avatar Demo','头像组件','Circle and rounded avatars through shell.Avatar with sm/md/lg sizes, label initials, deterministic theme colors and presence dots','基于 shell.Avatar 的圆形与圆角头像展示：sm/md/lg 尺寸、姓名首字母推导、确定性主题底色与在线状态徽标','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
