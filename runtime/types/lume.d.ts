@@ -1021,6 +1021,45 @@ declare namespace lume.ui.shell {
    * Pure View/Text (+ optional Image) with zero Canvas, zero timers, zero firmware/prelude changes,
    * single root-owned theme effect, shell.dispose(root) cleanup, and shared onPause teardown. */
   function Avatar(props?: AvatarProps): lume.ui.Node;
+  /** Badge tint tone supported by shell.EmptyState (r360).
+   * 'neutral' uses surfaceAlt; 'info' uses accent; 'warning' uses warning (falls back to accent);
+   * 'error' uses danger. */
+  type EmptyStateTone = 'neutral' | 'info' | 'warning' | 'error';
+  /** Action button descriptor for shell.EmptyState (r360). */
+  interface EmptyStateAction {
+    /** Required button text (ASCII or CJK). Items missing a non-empty label are ignored. */
+    label: string;
+    /** Required tap handler invoked when the action button is pressed. */
+    onPress: () => void;
+    /** Button visual emphasis. Defaults to 'primary' for the first rendered action and 'secondary' for the second. */
+    variant?: 'primary' | 'secondary';
+  }
+  /** Props for shell.EmptyState (r360). All fields are optional and malformed inputs degrade safely. */
+  interface EmptyStateProps {
+    /** Big line, e.g. "No messages". Default "Nothing here". */
+    title?: string;
+    /** Optional body copy below the title. Omit to hide the line entirely. */
+    description?: string;
+    /** Single glyph shown in a large rounded badge above the title.
+     * Pass plain text (letters/ASCII). Omit to hide the glyph badge. */
+    glyph?: string;
+    /** Badge tint. 'neutral' uses surfaceAlt; others use accent/warning/danger tokens. Default 'neutral'. */
+    tone?: EmptyStateTone;
+    /** 0..2 actions rendered as full-width buttons at the bottom. Extra items are ignored. */
+    actions?: EmptyStateAction[];
+    /** Badge diameter in px. Default 96. Non-finite or <= 0 values fall back to 96. */
+    badgeSize?: number;
+    /** Padding inside the root container in px. Default 32. Non-finite or <= 0 values fall back to 32. */
+    padding?: number;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** EmptyState component (r360): full-height, vertically centered View for empty/zero-data screens.
+   * Pure View/Text/Button layout with zero Canvas, zero timers, zero effects, zero extra onPause
+   * subscriptions, and idempotent shell.dispose(root) cleanup. */
+  function EmptyState(props?: EmptyStateProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
