@@ -7586,6 +7586,185 @@
   /* Internal harness anchor: node-free radial geometry, intentionally
    * non-enumerable so the JS <-> .d.ts contract gate sees only public APIs. */
   Object.defineProperty(shell, 'gaugeGeometry', { value: gaugeGeometry, enumerable: false });
+  /* r370: star rating display and interactive picker (lume.ui.shell.Rating).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Every Montserrat
+   * firmware font covers ASCII 32..126 including '*' (0x2A), so rendering
+   * '*' glyphs inside fixed size x size slots needs no Canvas buffer.
+   * Half-stars (value - floor(value) >= 0.5) are tinted with the 50% sRGB
+   * midpoint between textDim and the resolved tone colour. */
+  var RATING_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  function ratingHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function ratingThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: ratingHex(cols.bg, RATING_FALLBACK.bg),
+      primary: ratingHex(cols.primary, RATING_FALLBACK.primary),
+      surface: ratingHex(cols.surface, RATING_FALLBACK.surface),
+      surfaceAlt: ratingHex(cols.surfaceAlt, RATING_FALLBACK.surfaceAlt),
+      text: ratingHex(cols.text, RATING_FALLBACK.text),
+      textDim: ratingHex(cols.textDim, RATING_FALLBACK.textDim),
+      accent: ratingHex(cols.accent, RATING_FALLBACK.accent),
+      danger: ratingHex(cols.danger, RATING_FALLBACK.danger),
+      success: ratingHex(cols.success, RATING_FALLBACK.success)
+    };
+  }
+  function ratingResolveStyleColor(raw, colors) {
+    if (typeof raw !== 'string') return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return null;
+  }
+  function ratingBlendHex(hexA, hexB) {
+    var a = parseInt(hexA.slice(1), 16);
+    var b = parseInt(hexB.slice(1), 16);
+    var r = (((a >> 16) & 255) + ((b >> 16) & 255)) >> 1;
+    var g = (((a >> 8) & 255) + ((b >> 8) & 255)) >> 1;
+    var bl = ((a & 255) + (b & 255)) >> 1;
+    var out = ((r << 16) | (g << 8) | bl).toString(16).toUpperCase();
+    while (out.length < 6) out = '0' + out;
+    return '#' + out;
+  }
+  function Rating(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p) {
+      return finish(View({
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var max = 5;
+    if (p.max !== undefined) {
+      if (typeof p.max !== 'number' || !isFinite(p.max) || Math.floor(p.max) !== p.max || p.max < 1 || p.max > 10) {
+        throw new RangeError('lume: Rating max must be an integer 1..10');
+      }
+      max = p.max;
+    }
+
+    var size = 24;
+    if (p.size !== undefined) {
+      if (typeof p.size !== 'number' || !isFinite(p.size) || p.size < 12 || p.size > 48) {
+        throw new RangeError('lume: Rating size must be a finite number 12..48');
+      }
+      size = Math.round(p.size);
+    }
+
+    var defaultGap = Math.max(2, Math.round(size * 0.25));
+    var gap = (typeof p.gap === 'number' && isFinite(p.gap) && p.gap >= 0) ? Math.round(p.gap) : defaultGap;
+
+    var rawVal = (typeof p.value === 'number' && isFinite(p.value)) ? p.value : 0;
+    var clamped = Math.max(0, Math.min(max, rawVal));
+    var fullCount = Math.floor(clamped);
+    var hasHalf = clamped < max && (clamped - fullCount) >= 0.5;
+
+    var tone = (p.tone === 'accent' || p.tone === 'success' || p.tone === 'danger') ? p.tone : 'accent';
+    var interactive = p.interactive === true;
+    var onRate = typeof p.onRate === 'function' ? p.onRate : null;
+
+    var colors = ratingThemeColors();
+    var toneHex = colors[tone];
+    var dimHex = colors.textDim;
+    var halfHex = ratingBlendHex(dimHex, toneHex);
+    var glyphFont = Math.max(12, Math.round(size * 0.8));
+
+    var naturalWidth = size * max + gap * (max - 1);
+    var hasExplicitWidth = typeof p.width === 'number' && isFinite(p.width) && p.width > 0;
+    var totalWidth = hasExplicitWidth ? Math.floor(p.width)
+      : (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0)
+        ? Math.floor(userStyle.width) : naturalWidth;
+
+    var slotNodes = [];
+    for (var k = 0; k < max; k++) {
+      var ink = k < fullCount ? toneHex : (hasHalf && k === fullCount ? halfHex : dimHex);
+      var starText = Text({
+        text: '*',
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: glyphFont,
+          color: ink,
+          textAlign: 'center',
+          longMode: 'clip',
+          scroll: 'none'
+        }
+      });
+      var slotStyle = {
+        x: k * (size + gap),
+        y: 0,
+        width: size,
+        height: size,
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      var slotProps = { style: slotStyle };
+      if (interactive && onRate) {
+        slotProps.onPress = (function (starIndex) {
+          return function () {
+            if (disposed) return;
+            onRate(starIndex);
+          };
+        })(k + 1);
+      }
+      var slotView = View(slotProps, [starText]);
+      childNodes.push(starText, slotView);
+      slotNodes.push(slotView);
+    }
+
+    var rootStyle = {
+      width: totalWidth,
+      height: size,
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' && hasExplicitWidth) return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = ratingResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, slotNodes);
+    return finish(root);
+  }
+  shell.Rating = Rating;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
