@@ -1060,6 +1060,53 @@ declare namespace lume.ui.shell {
    * Pure View/Text/Button layout with zero Canvas, zero timers, zero effects, zero extra onPause
    * subscriptions, and idempotent shell.dispose(root) cleanup. */
   function EmptyState(props?: EmptyStateProps): lume.ui.Node;
+  /** Horizontal cell text alignment supported by shell.Table (r361). */
+  type TableAlign = 'left' | 'center' | 'right';
+  /** Column specification for shell.Table (r361). */
+  interface TableColumn {
+    /** Header label. Omit or '' for a headerless column. */
+    label?: string;
+    /** Fixed width in logical px. 0/omitted = auto: share the remaining row width
+     * equally among auto columns (integer px, truncated; last auto column absorbs remainder). */
+    width?: number;
+    /** Horizontal text alignment for cells in this column. Default 'left'. */
+    align?: TableAlign;
+  }
+  /** Data row descriptor for shell.Table (r361). */
+  interface TableRow {
+    /** Cell strings. Shorter rows are padded with '', longer rows are truncated. */
+    cells: string[];
+    /** Optional row tint; defaults to no tint (transparent). */
+    tone?: 'surface' | 'accent' | 'danger' | 'success';
+  }
+  /** Props for shell.Table (r361). */
+  interface TableProps {
+    /** Column specs; at least 1 required, max 6 (throws RangeError beyond). */
+    columns: TableColumn[];
+    /** Rows; missing/empty renders header (if any) plus a single dim 'No data' line. */
+    rows?: TableRow[];
+    /** Total content width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Row height in px. Default 44. */
+    rowHeight?: number;
+    /** Header font size in px. Default 13. */
+    headerFontSize?: number;
+    /** Body font size in px. Default 15. */
+    bodyFontSize?: number;
+    /** Zebra striping on odd body rows using surfaceAlt. Default false. */
+    striped?: boolean;
+    /** Show a 1px textDim divider line between rows (counted in total height). Default true. */
+    dividers?: boolean;
+    /** Vertical scroll when all rows exceed maxHeight px. 0 = no scroll wrapper. Default 0. */
+    maxHeight?: number;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Static data table component (r361). Returns a View root. Pure layout, no interaction,
+   * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
+  function Table(props?: TableProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
