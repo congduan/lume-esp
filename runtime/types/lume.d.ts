@@ -275,6 +275,42 @@ declare namespace lume.ui.shell {
   /** Opens a singleton anchored action sheet overlay and returns an idempotent close().
    * Opening a new ActionSheet closes any active one first. Closed automatically on PAUS. */
   function ActionSheet(props: ActionSheetProps): () => void;
+  /** Anchored short hint bubble overlay props (r350). */
+  interface TooltipProps {
+    /** Anchor point in screen logical px. Long-press and gesture handlers
+     * deliver { x, y } that map 1:1 to screen coordinates. */
+    anchor: { x: number; y: number };
+    /** 1..2 line plain-ASCII body text (non-empty; missing or empty throws TypeError). */
+    text: string;
+    /** Preferred side relative to the anchor; 'auto' (default) picks the side
+     * with most safe room (ties: top > bottom > right > left). Falls back to
+     * the opposite side if out of bounds, or center if all four sides overflow. */
+    placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
+    /** When true (default), draws a directional notch using two 8x8 View blocks
+     * (zero Canvas). */
+    showArrow?: boolean;
+    /** Auto-dismiss delay in ms: omitted uses 1800 for <=16 chars else 2600;
+     * integer 1..10000 fades out 180ms before removal; 0 keeps it open until
+     * close(), replacement, or PAUS. Non-integer or out-of-range throws RangeError. */
+    durationMs?: number;
+    /** Screen shape override: 'auto' (default; honors __lumeScreen.shape or
+     * 466x466 round geometry), 'square', or 'round' (inscribed safe square with
+     * 8px margin). */
+    shape?: 'auto' | 'square' | 'round';
+    /** When false (default), no backdrop mask is created so touches outside the
+     * bubble pass through; when true, a 0.35-opacity fullscreen backdrop closes
+     * the tooltip on tap. */
+    modal?: boolean;
+    /** Fired exactly once when the tooltip closes by any path (tap, close(),
+     * auto-dismiss timer, singleton replacement, or lume.app PAUS). */
+    onClose?: () => void;
+  }
+  /** Opens a singleton anchored hint bubble overlay and returns an idempotent
+   * close() (r350). Pure View + Text with zero Canvas budget and zero firmware
+   * changes; opening a new Tooltip closes any active one first and app PAUS
+   * clears it automatically. On-device touch feel, contrast, and CST9220 timing
+   * remain deferred to board bring-up. */
+  function Tooltip(props: TooltipProps): () => void;
   namespace Toast {
     /** Replaces the active toast and restarts its duration. Never captures touch. */
     function show(message: string, options?: {durationMs?: number; position?: 'top' | 'bottom'}): void;
