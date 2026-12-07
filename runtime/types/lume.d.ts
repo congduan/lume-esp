@@ -872,6 +872,43 @@ declare namespace lume.ui.shell {
    * node id for shell.dispose(root) cleanup and joins the shared app PAUS
    * teardown. Void all props; pure layout, no interaction. */
   function Skeleton(props?: SkeletonProps): lume.ui.Node;
+  /** Main-axis direction supported by shell.Stack (r354). */
+  type StackDirection = 'row' | 'column';
+  /** Main-axis distribution values supported by shell.Stack (r354). */
+  type StackJustify = 'start' | 'end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
+  /** Cross-axis alignment values supported by shell.Stack (r354). */
+  type StackAlign = 'start' | 'end' | 'center' | 'stretch';
+  /** Props for shell.Stack (r354). */
+  interface StackProps {
+    /** Main axis. Default 'column'. A dynamic getter (function) is honored and
+     * re-applied via an owned effect when the underlying signal changes. */
+    direction?: StackDirection | (() => StackDirection);
+    /** Gap between children in px. Default: lume.theme.get().spacing ?? 12 (live
+     * token repainted on lume.theme.set()). Must be a nonnegative integer;
+     * RangeError otherwise. */
+    gap?: number;
+    /** Main-axis distribution, passthrough to prelude justifyContent. Default 'start'. */
+    justify?: StackJustify;
+    /** Cross-axis alignment, passthrough to prelude alignItems. Default 'stretch'. */
+    align?: StackAlign;
+    /** Padding in px (shorthand for all four sides) or per-side object with
+     * missing sides filled as 0. Default 0. Negative/non-integer throws
+     * RangeError; non-number non-object throws TypeError. */
+    padding?: number | { top?: number; right?: number; bottom?: number; left?: number };
+    /** Child wrapping (row axis only; 'wrap' on a column throws RangeError). Default 'nowrap'. */
+    wrap?: 'nowrap' | 'wrap';
+    /** Flex-grow of the container itself inside its parent, integer 0..255. Default undefined. */
+    grow?: number;
+    /** Extra style; applied AFTER every Stack-derived key, so it always wins. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Responsive flex layout container (r354). Pure View node with zero Canvas
+   * budget and zero firmware/prelude changes. Returns a View node id for
+   * shell.dispose(root) cleanup. Children are passed as the second argument
+   * (single node id, nested arrays, or conditional null/false items). */
+  function Stack(props?: StackProps, children?: lume.ui.Node | false | null | undefined | any[]): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
