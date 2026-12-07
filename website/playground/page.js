@@ -90,6 +90,7 @@
     ['prefs_demo','PF','Prefs Demo','偏好存储','Typed NVS preferences with cycle, reset and return code','基于 NVS 的类型化偏好存储：轮换写入、重置与返回码','square'],
     ['accordion_demo','AC','Accordion','折叠面板','Collapsible settings sections through shell.Accordion with single/multi mode and lazy content','基于 shell.Accordion 的可折叠设置区段，支持互斥/多开切换与惰性构造','square'],
     ['perf_jsstats','JS','JS Perf Stats','JS 性能计数器','Profile-only JS runtime counters for due timers, live timers, in-flight animations and apps','profile-only JS 运行时计数器：到期定时器、存活定时器、在飞动画与已注册应用数','square'],
+    ['badge_pill_demo','BP','Badge Pill','状态徽标','Inline dot/count badges and soft/solid status pills through shell.Badge and shell.Pill','基于 shell.Badge 与 shell.Pill 的内联圆点/计数徽标与柔和/实心状态标签','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
