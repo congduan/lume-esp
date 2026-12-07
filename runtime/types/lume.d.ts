@@ -221,9 +221,34 @@ declare namespace lume.ui.shell {
   /** Surface card with 12 px corners, 16 px padding and 12 px child gap. */
   function Card(props?: {parent?: lume.ui.Node; style?: lume.ui.Style;
     children?: lume.ui.Node[]; onPress?: () => void}): lume.ui.Node;
-  /** Round button for compact actions. Default touch target is 56 px. */
-  function IconButton(props?: {parent?: lume.ui.Node; title?: string;
-    size?: number; style?: lume.ui.Style; onPress?: () => void}): lume.ui.Node;
+  /** Visual tone variants supported by shell.IconButton (r352). */
+  type IconButtonTone = 'neutral' | 'primary' | 'danger';
+  /** Props for shell.IconButton (r352). */
+  interface IconButtonProps {
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+    /** Glyph text rendered centered. Must be a short ASCII string (<= 4 chars is the intended use). */
+    title?: string;
+    /** Touch target edge in px (integer 1..120; 56..120 recommended for standalone watch hit targets).
+     * Non-finite or non-numeric values throw TypeError; out-of-range values throw RangeError. Default 56. */
+    size?: number;
+    /** Visual tone. neutral = surfaceAlt bg / textInk fg (current behavior),
+     * primary = accent bg / surface fg, danger = danger bg / surface fg. Default 'neutral'. */
+    tone?: IconButtonTone;
+    /** Disabled: dimmed surfaceAlt background (opacity 0.45) and no-op onPress dispatch.
+     * Note: prelude Button has no native a11y disabled flag (see KNOWN-SIMPLIFICATIONS). Default false. */
+    disabled?: boolean;
+    /** Screen-reader label. Defaults to `title`; an IconButton with neither warns once via console.warn
+     * and still renders. Note: prelude Button has no native a11y passthrough (see KNOWN-SIMPLIFICATIONS). */
+    a11yLabel?: string;
+    /** Optional style overrides applied after IconButton defaults. */
+    style?: lume.ui.Style;
+    /** Press callback (replaced with a no-op while disabled is true). */
+    onPress?: () => void;
+  }
+  /** Round button for compact actions (r352 hardened: tone, disabled, a11yLabel warning,
+   * and shell.dispose cleanup). Default touch target is 56 px. */
+  function IconButton(props?: IconButtonProps): lume.ui.Node;
   interface DialogButton {
     label: string;
     style?: 'plain' | 'primary' | 'danger';
