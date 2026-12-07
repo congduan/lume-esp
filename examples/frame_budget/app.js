@@ -181,13 +181,13 @@ __A_View({ style: { x: SAFE_X, y: 76, width: CONTENT_W, height: 32,
   display: 'flex', flexDirection: 'row', justifyContent: 'space-between',
   alignItems: 'center', scroll: 'none' } }, [
   __A_Text({ text: 'FRAME BUDGET',
-    style: { fontSize: 18, color: '#E6EDF3', scroll: 'none' } }),
+    style: { fontSize: 20, color: '#E6EDF3', scroll: 'none' } }),
   __A_Text({
     text: function () {
       if (!hasPerf) return 'perf n/a';
       return sigLoad() ? 'LOAD ON' : 'PROFILE ON';
     },
-    style: { fontSize: 13, color: hasPerf ? '#40D8B0' : '#F59E0B', scroll: 'none' }
+    style: { fontSize: 12, color: hasPerf ? '#40D8B0' : '#F59E0B', scroll: 'none' }
   })
 ]);
 
@@ -200,7 +200,7 @@ __A_View({ style: { x: SAFE_X, y: 112, width: CONTENT_W, height: 48,
       if (!hasPerf) return 'perf n/a (enable LUME_PERF_PROFILE)';
       return 'TICK ' + sigTick() + '  COST ' + sigCost() + 'us  LATE ' + sigLate() + 'us';
     },
-    style: { fontSize: 13, color: '#E6EDF3', scroll: 'none' }
+    style: { fontSize: 12, color: '#E6EDF3', scroll: 'none' }
   })
 ]);
 
@@ -248,13 +248,13 @@ __A_View({ style: { x: SAFE_X, y: 284, width: CONTENT_W, height: 58,
     text: function () {
       return 'HEAP ' + toKb(sigHeapFree()) + ' KB  LARGEST ' + toKb(sigHeapLargest()) + ' KB';
     },
-    style: { fontSize: 13, color: '#E6EDF3', scroll: 'none' }
+    style: { fontSize: 12, color: '#E6EDF3', scroll: 'none' }
   }),
   __A_Text({
     text: function () {
       return 'LIVE ' + sigLive() + '  LOAD ' + (sigLoad() ? 'ON' : 'OFF');
     },
-    style: { fontSize: 13, color: '#9EB3C6', scroll: 'none' }
+    style: { fontSize: 12, color: '#9EB3C6', scroll: 'none' }
   })
 ]);
 
@@ -262,6 +262,6 @@ __A_View({ style: { x: SAFE_X, y: 284, width: CONTENT_W, height: 58,
 __A_Button({
   title: 'TOGGLE LOAD',
   style: { x: SAFE_X, y: 350, width: CONTENT_W, height: 48, borderRadius: 10,
-    background: '#2563EB', color: '#FFFFFF', fontSize: 15 },
+    background: '#2563EB', color: '#FFFFFF', fontSize: 20 },
   onPress: toggleLoad
 });

@@ -143,7 +143,7 @@ if (!hasSpinner) {
     parent: root,
     text: 'spinner n/a',
     style: { x: SAFE, y: 196, width: CONTENT_W, height: 28,
-      fontSize: 18, color: 'danger', scroll: 'none' }
+      fontSize: 20, color: 'danger', scroll: 'none' }
   });
 }
 
@@ -151,7 +151,7 @@ __A_Text({
   parent: root,
   text: 'SPEED SELECT',
   style: { x: SAFE, y: 322, width: CONTENT_W, height: 22,
-    fontSize: 13, color: 'textDim', scroll: 'none' }
+    fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 
 if (hasSpinner) {
@@ -186,7 +186,7 @@ __A_Text({
   parent: root,
   text: speedText,
   style: { x: SAFE + 170, y: 408, width: CONTENT_W - 170, height: 26,
-    fontSize: 15, color: 'text', scroll: 'none' }
+    fontSize: 14, color: 'text', scroll: 'none' }
 });
 
 globalThis.spinnerDemo = {
