@@ -3699,3 +3699,11 @@ old LittleFS contents are not automatically migrated.
 - **`margin > 0` 与 `inset` 采用透明外框承载 `padding`**：LVGL 背景色会铺满自身 padding 区域，因此仅 `solid` 且 `margin === 0` 保持单 `View` 零包装开销，而 `margin > 0` 或 `inset` 由透明外框 `View` 提供 `padding` 留白/两端缩进、内层 1 个 `View` 负责线条着色。
 - **单条 root owned-effect 与无 `onPause` 订阅**：缺省 `textDim` 与命名主题 token 经挂在 `root` 上的单条 `__ownedEffects[root]` 在 `lume.theme.set()` 时一次重绘全部着色节点（静态 `#RRGGBB` 零 effect、子段 0 effect）；组件无 timer 无状态，不注册 `lume.app.onPause`。
 - **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 180/180、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 `idf.py build` 与 esp32sim，无真机验收，CO5300 AMOLED 上实线/虚线 1px/2px 像素观感与主题对比度留待接板验收。
+
+## r356 - `lume.ui.shell.Banner` 内联通知横幅组件（纯 JS runtime，零固件改动）
+
+- **`warning` tone 复用 `accent` 色键**：`runtime/shell.js:9-11` 默认主题仅含 9 个色键且无独立 `warning` 色键；`Banner` 将 `warning` 映射到 `accent` 前景与 22% `accent`-over-`surface` 混合底色（与 `success` 的 16% `success`-over-`surface` 区分），全 tone 缺键均回落内置 hex 常量，不修改主题 schema。
+- **关闭 `X` 字形由 9 块 `3x3` 纯 `View` 阶梯对角线组成**：bridge 无 CSS `transform: rotate`，故在 48x48 关闭按钮内以 9 个绝对定位 `View` 拼出 15x15 对称 `X` 笔画（零 Canvas、零 Unicode 字形、零 `letter-icon` 冲突）。
+- **`title` 无独立 `fontWeight` 属性**：LVGL bridge 仅支持 `fontSize`（14/20/32 三档）而无 `fontWeight` 通道；`title` 与 `message` 同为 14px，靠文字亮度（`text` vs `textDim`）与截断模式（`dots` vs `wrap`）区分层次。
+- **隐藏关闭走 `ATTR_HEIGHT=0` + `ATTR_OPACITY=0` + `ATTR_VISIBLE=0` 且零 `onPause` 订阅**：`prelude.js:1385` 不接受 `style.display: 'none'`，关闭时先对根写入 `height=0`、`opacity=0` 与 `ATTR_VISIBLE(5)=0`（LVGL `LV_OBJ_FLAG_HIDDEN` / 浏览器渲染器 `display: 'none'`）再调用 `onDismiss` 一次；组件零 timer、零浮层单例，不注册 `lume.app.onPause`，仅在 `root` 挂单条 `__ownedEffects[root]` 主题重绘 effect 并由 `shell.dispose(root)` 幂等释放。
+- **验证口径**：No on-device or emulator acceptance — 纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 181/181、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 `idf.py build` 与 esp32sim，无真机验收，CO5300 AMOLED 上四色混合底色对比度、3x3 阶梯 `X` 关闭字形观感与 CST9220 触控手感留待接板验收。
