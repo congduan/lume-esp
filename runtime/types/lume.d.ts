@@ -218,9 +218,38 @@ declare namespace lume.ui.shell {
   function safeInsets(shape: 'square' | 'round', size: number): SafeInsets;
   /** Parents children in a centered safe rectangle; warns once for known oversized View children. */
   function SafeArea(props?: SafeAreaProps): lume.ui.Node;
-  /** Surface card with 12 px corners, 16 px padding and 12 px child gap. */
-  function Card(props?: {parent?: lume.ui.Node; style?: lume.ui.Style;
-    children?: lume.ui.Node[]; onPress?: () => void}): lume.ui.Node;
+  /** Visual tone variants supported by shell.Card (r353). */
+  type CardTone = 'surface' | 'accent' | 'danger' | 'success';
+  /** Props for shell.Card (r353). */
+  interface CardProps {
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+    /** Child node ids appended in order; non-array values degrade to an empty array. */
+    children?: lume.ui.Node[];
+    /** Optional style overrides applied after Card defaults (highest priority). */
+    style?: lume.ui.Style;
+    /** Press callback (replaced with a no-op while disabled is true). */
+    onPress?: () => void;
+    /** Visual tone resolved from lume.theme.get().colors and repainted on lume.theme.set().
+     * 'surface' keeps the literal 'surface' token; unknown values throw TypeError. Default 'surface'. */
+    tone?: CardTone;
+    /** Inner padding in px (nonnegative integer; invalid values throw RangeError). Default 16. */
+    padding?: number;
+    /** Corner radius in px (nonnegative integer; invalid values throw RangeError).
+     * Defaults to lume.theme.get().radius when defined, otherwise 12. */
+    radius?: number;
+    /** Flex child gap in px (nonnegative integer; invalid values throw RangeError). Default 12. */
+    gap?: number;
+    /** Disabled: dims the card (opacity 0.45) and replaces onPress with a no-op callback.
+     * Note: prelude View has no native a11y disabled flag (see KNOWN-SIMPLIFICATIONS). Default false. */
+    disabled?: boolean;
+    /** Semantic accessibility label. An empty Card with neither children nor a11yLabel warns once
+     * via console.warn and still renders. Note: prelude View has no native a11y passthrough. */
+    a11yLabel?: string;
+  }
+  /** Flex-column card container (r353 hardened: reactive tone, padding/radius/gap knobs,
+   * disabled gating, empty-card a11yLabel warning, and shell.dispose cleanup). */
+  function Card(props?: CardProps): lume.ui.Node;
   /** Visual tone variants supported by shell.IconButton (r352). */
   type IconButtonTone = 'neutral' | 'primary' | 'danger';
   /** Props for shell.IconButton (r352). */

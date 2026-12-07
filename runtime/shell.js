@@ -59,12 +59,68 @@
     return id;
   };
   function color(name, fallback) { return function () { return lume.theme.get().colors[name] || fallback; }; }
+  var cardWarnedNoLabel = false;
+  function cardNoop() {}
+  function cardToneBg(tone) {
+    var cols = lume.theme.get().colors || {};
+    if (tone === 'accent') return cols.accent || '#40D8B0';
+    if (tone === 'danger') return cols.danger || '#FF6B79';
+    if (tone === 'success') return cols.success || '#40D8B0';
+    return cols.surface || '#132435';
+  }
+  function cardNonNegInt(name, value, fallback) {
+    var n = value === undefined ? fallback : value;
+    if (typeof n !== 'number' || !isFinite(n) || n < 0 || Math.floor(n) !== n) {
+      throw new RangeError('lume: Card ' + name + ' must be nonnegative integer');
+    }
+    return n;
+  }
   function Card(p) {
-    p = p || {};
-    var style = {background:'surface',borderRadius:12,padding:16,gap:12,
-      display:'flex',flexDirection:'column',scroll:'none'};
-    Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
-    return View({parent:p.parent,style:style,onPress:p.onPress},p.children || []);
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    var tone = p.tone === undefined ? 'surface' : p.tone;
+    if (tone !== 'surface' && tone !== 'accent' && tone !== 'danger' && tone !== 'success') {
+      throw new TypeError('lume: Card tone must be surface, accent, danger or success');
+    }
+    var themeRadius = lume.theme.get().radius;
+    var defaultRadius = (typeof themeRadius === 'number' && isFinite(themeRadius) &&
+      themeRadius >= 0 && Math.floor(themeRadius) === themeRadius) ? themeRadius : 12;
+    var padding = cardNonNegInt('padding', p.padding, 16);
+    var radius = cardNonNegInt('radius', p.radius, defaultRadius);
+    var gap = cardNonNegInt('gap', p.gap, 12);
+    var disabled = p.disabled === true;
+    var children = Array.isArray(p.children) ? p.children : [];
+    var a11yLabel = (typeof p.a11yLabel === 'string' && p.a11yLabel.length > 0) ? p.a11yLabel : '';
+    if (!a11yLabel && children.length === 0 && !cardWarnedNoLabel) {
+      cardWarnedNoLabel = true;
+      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+        console.warn('lume: Card rendered without children or a11yLabel');
+      }
+    }
+    var style = {
+      background: tone === 'surface' ? 'surface' : function () { return cardToneBg(tone); },
+      borderRadius: radius,
+      padding: padding,
+      gap: gap,
+      display: 'flex',
+      flexDirection: 'column',
+      scroll: 'none'
+    };
+    if (disabled) style.opacity = 0.45;
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) { style[key] = userStyle[key]; });
+    }
+    var handler = typeof p.onPress === 'function' ? p.onPress : undefined;
+    var id = View({
+      parent: p.parent,
+      style: style,
+      onPress: disabled ? cardNoop : handler
+    }, children);
+    cleanups[id] = function () {
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(id);
+      lume.removeChild(id);
+    };
+    return id;
   }
   var iconButtonWarnedNoLabel = false;
   function iconButtonNoop() {}
