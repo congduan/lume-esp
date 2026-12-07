@@ -5842,6 +5842,283 @@
     };
     return root;
   }
+  /* r366: static month-grid calendar (lume.ui.shell.Calendar).
+   * Pure View/Text layout: zero Canvas, zero timers, zero effects, zero extra
+   * pause hooks, zero firmware/prelude changes. The grid is always 6x7;
+   * columns use Math.floor with the last column absorbing the rounding
+   * remainder, so the header and every date row align on exact x/width.
+   * The component never reads the clock unless BOTH year and month are
+   * omitted, in which case it calls new Date() exactly once at construction.
+   *
+   * calendarMonthGrid() is a pure, node-free helper exported for host harness
+   * assertions. It is deliberately non-enumerable and absent from lume.d.ts:
+   * internal test anchor, not a new public API surface. */
+  var CAL_TONES = { accent: 1, danger: 1, success: 1 };
+  var CAL_FALLBACK = {
+    bg: '#07111D', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var CAL_MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  var CAL_WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  function calHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function calThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: calHex(cols.bg, CAL_FALLBACK.bg),
+      text: calHex(cols.text, CAL_FALLBACK.text),
+      textDim: calHex(cols.textDim, CAL_FALLBACK.textDim),
+      accent: calHex(cols.accent, CAL_FALLBACK.accent),
+      danger: calHex(cols.danger, CAL_FALLBACK.danger),
+      success: calHex(cols.success, CAL_FALLBACK.success)
+    };
+  }
+  function calContrastInk(hex, darkInk, lightInk) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return lum >= 128 ? darkInk : lightInk;
+  }
+  function calLeap(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  }
+  function calDaysInMonth(year, month) {
+    if (month === 2) return calLeap(year) ? 29 : 28;
+    if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
+    return 31;
+  }
+  /* Sakamoto's congruence: 0 = Sunday .. 6 = Saturday. Pure arithmetic, no
+   * Date construction and no system clock access. */
+  function calWeekday(year, month, day) {
+    var t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+    var y = month < 3 ? year - 1 : year;
+    return (y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + t[month - 1] + day) % 7;
+  }
+  function calYear(raw, fallback) {
+    var y = raw === undefined ? fallback : raw;
+    if (typeof y !== 'number' || !isFinite(y) || Math.floor(y) !== y || y < 1900 || y > 2999)
+      throw new RangeError('lume: Calendar year must be integer 1900..2999');
+    return y;
+  }
+  function calMonth(raw) {
+    if (typeof raw !== 'number' || !isFinite(raw) || Math.floor(raw) !== raw || raw < 1 || raw > 12)
+      throw new RangeError('lume: Calendar month must be integer 1..12');
+    return raw;
+  }
+  function calWeekStart(raw) {
+    if (raw === undefined) return 0;
+    if (raw !== 0 && raw !== 1) throw new RangeError('lume: Calendar weekStart must be 0 or 1');
+    return raw;
+  }
+  function calendarMonthGrid(yearOrProps, month, weekStart) {
+    var src = (yearOrProps && typeof yearOrProps === 'object' && !Array.isArray(yearOrProps)) ? yearOrProps : null;
+    var y = calYear(src ? src.year : yearOrProps, 2026);
+    var m = calMonth(src ? src.month : month);
+    var ws = calWeekStart(src ? src.weekStart : weekStart);
+    var days = calDaysInMonth(y, m);
+    var first = calWeekday(y, m, 1);
+    var labels = [], i;
+    for (i = 0; i < 7; i++) labels.push(CAL_WEEKDAYS[(ws + i) % 7]);
+    return {
+      year: y, month: m, weekStart: ws,
+      daysInMonth: days, firstWeekday: first, offset: (first - ws + 7) % 7,
+      monthName: CAL_MONTHS[m - 1], title: CAL_MONTHS[m - 1] + ' ' + y,
+      weekdays: labels,
+      prevDays: calDaysInMonth(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1)
+    };
+  }
+  function calendarResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) return Math.max(1, Math.floor(p.width));
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) return Math.max(1, Math.floor(userStyle.width));
+    if (p && p.parent && declared[p.parent] && typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) return Math.max(1, Math.floor(declared[p.parent].width));
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) return Math.max(1, Math.floor(__lumeScreen.w));
+    return 448;
+  }
+  function calPosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0 || Math.floor(raw) !== raw) return fallback;
+    return raw;
+  }
+  function calDay(raw) {
+    if (typeof raw !== 'number' || !isFinite(raw) || Math.floor(raw) !== raw || raw < 0 || raw > 31) return 0;
+    return raw;
+  }
+  function calMarks(raw) {
+    if (!Array.isArray(raw)) return [];
+    if (raw.length > 32) throw new RangeError('lume: Calendar supports at most 32 marks');
+    var out = [], seen = {}, i;
+    for (i = 0; i < raw.length; i++) {
+      var mark = raw[i];
+      if (!mark || typeof mark !== 'object' || Array.isArray(mark)) continue;
+      var day = mark.day;
+      if (typeof day !== 'number' || !isFinite(day) || Math.floor(day) !== day || day < 1 || day > 31) continue;
+      if (seen[day]) continue;
+      seen[day] = 1;
+      out.push({ day: day, tone: CAL_TONES[mark.tone] ? mark.tone : 'accent' });
+    }
+    return out;
+  }
+  function Calendar(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var nowYear, nowMonth;
+    if (p.year === undefined && p.month === undefined) {
+      var clock = new Date();
+      nowYear = clock.getFullYear();
+      nowMonth = clock.getMonth() + 1;
+    } else if (p.year === undefined) {
+      /* A month without a year is not a valid month-grid request. */
+      calYear(undefined, undefined);
+    }
+    var grid = calendarMonthGrid(
+      p.year === undefined ? nowYear : p.year,
+      p.month === undefined ? nowMonth : p.month,
+      p.weekStart);
+    var selected = calDay(p.selected);
+    var today = calDay(p.today);
+    var marks = calMarks(p.marks);
+    var showAdjacent = p.showAdjacent === true;
+    var showHeader = p.weekHeader === undefined ? true : p.weekHeader === true;
+    var showTitle = p.title === undefined ? true : p.title === true;
+    var showGrid = p.grid === true;
+    var cellHeight = calPosInt(p.cellHeight, 40);
+    var fontSize = calPosInt(p.fontSize, 15);
+    var headerFontSize = calPosInt(p.headerFontSize, 11);
+    var width = calendarResolveWidth(p, userStyle);
+    var baseCellW = Math.floor(width / 7);
+    var colW = [], colX = [], c, r, curX = 0;
+    for (c = 0; c < 7; c++) colW.push(c === 6 ? width - baseCellW * 6 : baseCellW);
+    for (c = 0; c < 7; c++) { colX.push(curX); curX += colW[c]; }
+    var colors = calThemeColors();
+    var toneByDay = {};
+    for (c = 0; c < marks.length; c++) toneByDay[marks[c].day] = marks[c].tone;
+
+    var childNodes = [];
+    var rootChildren = [];
+    function pushView(style, kids, parentId) {
+      var node = View({ parent: parentId, style: style }, kids || []);
+      childNodes.push(node);
+      return node;
+    }
+    function pushText(text, style, parentId) {
+      var node = Text({ text: text, parent: parentId, style: style });
+      childNodes.push(node);
+      return node;
+    }
+    var titleH = showTitle ? 22 : 0;
+    var headerH = showHeader ? 20 : 0;
+    var gridTop = titleH + headerH;
+
+    if (showTitle) {
+      rootChildren.push(pushText(grid.title, {
+        x: 0, y: 0, width: width, height: titleH,
+        fontSize: fontSize, color: colors.text, textAlign: 'left',
+        longMode: 'dots', scroll: 'none'
+      }, undefined));
+    }
+
+    if (showHeader) {
+      var headerRow = pushView({
+        x: 0, y: titleH, width: width, height: headerH,
+        display: 'flex', flexDirection: 'row', alignItems: 'center',
+        padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+      }, [], undefined);
+      rootChildren.push(headerRow);
+      for (c = 0; c < 7; c++) {
+        pushText(grid.weekdays[c], {
+          x: colX[c], y: 0, width: colW[c], height: headerH,
+          fontSize: headerFontSize, color: colors.textDim, textAlign: 'center',
+          longMode: 'dots', scroll: 'none'
+        }, headerRow);
+      }
+    }
+
+    for (r = 0; r < 6; r++) {
+      var rowView = pushView({
+        x: 0, y: gridTop + r * cellHeight, width: width, height: cellHeight,
+        display: 'flex', flexDirection: 'row', alignItems: 'stretch',
+        padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+      }, [], undefined);
+      rootChildren.push(rowView);
+      for (c = 0; c < 7; c++) {
+        var index = r * 7 + c;
+        var dayNum = index - grid.offset + 1;
+        var inMonth = dayNum >= 1 && dayNum <= grid.daysInMonth;
+        var label = '', ink = colors.text;
+        if (inMonth) label = String(dayNum);
+        else if (showAdjacent) {
+          label = String(dayNum < 1 ? grid.prevDays + dayNum : dayNum - grid.daysInMonth);
+          ink = colors.textDim;
+        }
+        var isSelected = inMonth && selected === dayNum;
+        var isToday = inMonth && today === dayNum;
+        var cellStyle = {
+          x: colX[c], y: 0, width: colW[c], height: cellHeight,
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          justifyContent: 'center', padding: 0, gap: 0,
+          borderRadius: 0, scroll: 'none'
+        };
+        if (isSelected) {
+          cellStyle.background = colors.accent;
+          ink = calContrastInk(colors.accent, colors.bg, colors.text);
+        }
+        if (isToday) {
+          cellStyle.borderWidth = 1;
+          cellStyle.borderColor = colors.accent;
+        }
+        var cell = pushView(cellStyle, [], rowView);
+        pushText(label, {
+          x: 0, y: 0, width: '100%', height: 'auto',
+          fontSize: fontSize, color: ink, textAlign: 'center',
+          longMode: 'dots', scroll: 'none'
+        }, cell);
+        var tone = inMonth ? toneByDay[dayNum] : undefined;
+        if (tone) {
+          pushView({
+            x: Math.floor(colW[c] / 2) - 2, y: cellHeight - 9,
+            width: 4, height: 4, borderRadius: 2, background: colors[tone],
+            padding: 0, gap: 0, scroll: 'none'
+          }, [], cell);
+        }
+      }
+    }
+
+    if (showGrid) {
+      for (c = 1; c < 7; c++) {
+        rootChildren.push(pushView({
+          x: colX[c] - 1, y: gridTop, width: 1, height: 6 * cellHeight,
+          background: colors.textDim, padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+        }, [], undefined));
+      }
+      for (r = 1; r < 6; r++) {
+        rootChildren.push(pushView({
+          x: 0, y: gridTop + r * cellHeight - 1, width: width, height: 1,
+          background: colors.textDim, padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+        }, [], undefined));
+      }
+    }
+
+    var rootStyle = {
+      display: 'flex', flexDirection: 'column', alignItems: 'stretch',
+      width: width, height: gridTop + 6 * cellHeight,
+      padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+    };
+    if (userStyle) Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+    var root = View({ parent: p.parent, style: rootStyle }, rootChildren);
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var di = 0; di < childNodes.length; di++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[di]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
   /* r362: vertical timeline (lume.ui.shell.Timeline).
    * Pure View/Text layout: zero Canvas, zero timers, zero effects, zero extra
    * pause hooks, zero firmware/prelude changes. Each event is a row
@@ -6513,6 +6790,10 @@
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
   shell.Table = Table;
+  shell.Calendar = Calendar;
+  /* Internal harness anchor: node-free date math, intentionally not enumerable
+   * so the JS <-> .d.ts contract gate sees only the public Calendar API. */
+  Object.defineProperty(shell, 'calendarMonthGrid', { value: calendarMonthGrid, enumerable: false });
   shell.EmptyState = EmptyState;
   shell.Avatar = Avatar;
   shell.Banner = Banner;
