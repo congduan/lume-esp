@@ -95,6 +95,7 @@
     ['skeleton_demo','SK','Skeleton','骨架屏','Loading placeholder blocks through shell.Skeleton with card/lines/avatar presets, shimmer, and swap to shell.Card','基于 shell.Skeleton 的骨架屏加载占位：card/lines/avatar 预设、微光呼吸与加载完成切换至 shell.Card','square'],
     ['icon_button_demo','IB','Icon Button','图标按钮','Media control strip through shell.IconButton with neutral/primary/danger tones, disabled toggle and size cycling','基于 shell.IconButton 的媒体控制条：neutral/primary/danger 色调、禁用切换与尺寸轮换','square'],
     ['card_demo','CD','Card Tones','卡片色调','Four shell.Card tones (surface/accent/danger/success) with disabled lock, tap counter and live theme switching','四色 shell.Card（surface/accent/danger/success）：禁用锁定、点击计数与实时主题切换','square'],
+    ['stack_demo','SL','Stack Layout','响应式堆叠','Responsive flex container through shell.Stack with live direction signal, justify cycle and theme.spacing gap','基于 shell.Stack 的响应式布局容器：实时方向信号切换、主轴对齐轮换与主题 spacing 间距联动','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
