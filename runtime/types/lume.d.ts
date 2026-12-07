@@ -1201,6 +1201,39 @@ declare namespace lume.ui.shell {
    * no timers, no effects, no Canvas and no extra onPause subscription.
    * Idempotent shell.dispose(root) cleanup. No scroll container. */
   function Stat(props?: StatProps): lume.ui.Node;
+  /** Props for shell.Pagination (r368). All fields are optional. */
+  interface PaginationProps {
+    /** Total number of pages. Must be an integer >= 1 (RangeError otherwise). Default read from props; omitted -> 1. */
+    pageCount?: number;
+    /** Current page, 0-based. Clamped into [0, pageCount-1]. Default 0. */
+    page?: number;
+    /** Called with the target 0-based page index when a page button / prev / next is pressed. Optional; no-op when omitted. */
+    onPageChange?: (page: number) => void;
+    /** Max page buttons to render (before ellipsis folding). Default 5, clamp 3..9. */
+    maxButtons?: number;
+    /** Total width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Button height in px. Default 36. */
+    height?: number;
+    /** Font size for page labels. Default 15. */
+    fontSize?: number;
+    /** Accent colour for the active page pill. Default theme accent. */
+    accent?: string;
+    /** Show first/last page always with ellipsis folding. Default true. */
+    showEdges?: boolean;
+    /** Show the '<' and '>' arrow buttons. Default true. */
+    arrows?: boolean;
+    /** Optional explicit list of page numbers to render (overrides default windowing). Non-integers/out-of-range are dropped. */
+    pages?: number[];
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Static pagination bar (r368). Returns a View root. Buttons are pure View+Text;
+   * press handlers attach via View({onPress}), with zero timers, zero effects,
+   * zero Canvas and zero extra pause subscriptions. Idempotent shell.dispose(root) cleanup. */
+  function Pagination(props?: PaginationProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
