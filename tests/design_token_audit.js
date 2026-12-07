@@ -143,11 +143,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 107 apps (39 round + 68 square)', () => {
+check('catalog has 108 apps (39 round + 69 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 107 && roundCount === 39 && squareCount === 68,
-    `expected 107 (39+68), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 108 && roundCount === 39 && squareCount === 69,
+    `expected 108 (39+69), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -446,7 +446,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 107, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 108, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
