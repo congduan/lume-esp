@@ -909,6 +909,46 @@ declare namespace lume.ui.shell {
    * shell.dispose(root) cleanup. Children are passed as the second argument
    * (single node id, nested arrays, or conditional null/false items). */
   function Stack(props?: StackProps, children?: lume.ui.Node | false | null | undefined | any[]): lume.ui.Node;
+  /** Axis orientation supported by shell.Divider (r355). */
+  type DividerOrientation = 'horizontal' | 'vertical';
+  /** Visual rule variant supported by shell.Divider (r355). */
+  type DividerVariant = 'solid' | 'dashed' | 'inset';
+  /** Props for shell.Divider (r355). */
+  interface DividerProps {
+    /** Orientation. 'horizontal' (default) spans full width at `thickness` px tall;
+     * 'vertical' spans full height at `thickness` px wide. */
+    orientation?: DividerOrientation;
+    /** Visual variant. 'solid' (default) = single line in the theme divider color.
+     * 'dashed' = a run of short View dash blocks (no Canvas) across the length.
+     * 'inset' = solid line inset by `inset` px on both ends (start/end). */
+    variant?: DividerVariant;
+    /** Length in px; defaults to filling the parent (undefined = stretch).
+     * Must be a nonnegative integer if provided (RangeError otherwise). */
+    length?: number;
+    /** Thickness in px of the solid/dashed line. Default 1, RangeError if not integer 1..8. */
+    thickness?: number;
+    /** Inset in px from both ends; only honored when variant === 'inset'. Default 12,
+     * nonnegative integer (RangeError otherwise). */
+    inset?: number;
+    /** Line color; defaults to a live theme `textDim` color (repainted on theme change).
+     * Accepts '#RRGGBB' or a theme token string (TypeError if non-string). */
+    color?: string;
+    /** Gap/space around the divider in px; supplied as View padding to create breathing
+     * room. Nonnegative integer, default 0 (RangeError otherwise). */
+    margin?: number;
+    /** Custom dash segment length for variant 'dashed' (px). Default 4, integer 1..32. */
+    dash?: number;
+    /** Custom dash gap for variant 'dashed' (px). Default 4, integer 1..32. */
+    gap?: number;
+    /** Extra style overrides merged onto the root View. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Decorative separator line (r355). Pure View root with zero Canvas budget,
+   * zero firmware/prelude changes and zero onPause subscriptions. Returns a View
+   * node id for shell.dispose(root) cleanup. Pure layout / decoration, no interaction. */
+  function Divider(props?: DividerProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
