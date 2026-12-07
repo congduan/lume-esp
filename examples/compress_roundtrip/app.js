@@ -234,7 +234,7 @@ __A_View({ style: {
     display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6,
     scroll: 'none'
   } }, [
-    __A_Text({ text: 'DEFLATE ROUNDTRIP', style: { fontSize: 13, color: '#9EB3C6' } }),
+    __A_Text({ text: 'DEFLATE ROUNDTRIP', style: { fontSize: 12, color: '#9EB3C6' } }),
     __A_Text({ text: statsText, style: { fontSize: 18, color: '#F2F7FB' } })
   ]),
   __A_View({ style: {
@@ -243,7 +243,7 @@ __A_View({ style: {
     display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14,
     scroll: 'none'
   } }, [
-    __A_Text({ text: ratioLabel, style: { fontSize: 14, color: '#9EB3C6' } }),
+    __A_Text({ text: ratioLabel, style: { fontSize: 12, color: '#9EB3C6' } }),
     __A_View({ style: {
       width: BAR_MAX, height: 32, background: '#1C3449', borderRadius: 8,
       padding: 0, scroll: 'none'
@@ -265,7 +265,7 @@ __A_View({ style: {
     __A_Button({ title: 'NEXT', onPress: nextLevel, style: {
       width: '100%', height: 52, borderRadius: 12,
       background: '#116354', borderWidth: 1, borderColor: '#40D8B0',
-      color: '#F2F7FB', fontSize: 16
+      color: '#F2F7FB', fontSize: 18
     } }),
     __A_View({ style: {
       width: '100%', height: 56, background: '#132435', borderRadius: 12,

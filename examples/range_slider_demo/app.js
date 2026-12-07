@@ -134,7 +134,7 @@ __A_Text({
   parent: root,
   text: priceText,
   style: { x: SAFE, y: 82, width: CONTENT_W, height: 40,
-    fontSize: 26, color: 'text', scroll: 'none' }
+    fontSize: 32, color: 'text', scroll: 'none' }
 });
 
 function rebuildSlider() {
@@ -158,7 +158,7 @@ __A_Text({
   parent: root,
   text: 'LOW ARM',
   style: { x: SAFE, y: 226, width: 140, height: 22,
-    fontSize: 13, color: 'textDim', scroll: 'none' }
+    fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 lume.ui.shell.Progress(__A_props({
   parent: root, x: SAFE, y: 250, width: CONTENT_W, height: 12,
@@ -169,7 +169,7 @@ __A_Text({
   parent: root,
   text: 'HIGH ARM',
   style: { x: SAFE, y: 276, width: 140, height: 22,
-    fontSize: 13, color: 'textDim', scroll: 'none' }
+    fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 lume.ui.shell.Progress(__A_props({
   parent: root, x: SAFE, y: 300, width: CONTENT_W, height: 12,
@@ -191,7 +191,7 @@ __A_Text({
   parent: root,
   text: commitText,
   style: { x: SAFE, y: 414, width: CONTENT_W, height: 26,
-    fontSize: 15, color: 'text', scroll: 'none' }
+    fontSize: 14, color: 'text', scroll: 'none' }
 });
 
 globalThis.rangeSliderDemo = {

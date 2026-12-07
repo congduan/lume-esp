@@ -68,7 +68,7 @@ var boardRev=signal(0),nextRev=signal(0),dirtyCells=[],fullBoard=true,dirtyArea=
    96x96 preview = 89,216 px <= 230,400 budget; gameplay rules unchanged. */
 var root=View({style:{width:480,height:480,background:'#0D1420',scroll:'none'}});
 Text({parent:root,text:'TETRIS',style:{position:'absolute',x:266,y:44,width:170,fontSize:24,borderRadius:0,color:'#F2F7FB'}});
-Text({parent:root,text:function(){return 'SCORE '+score()+'    BEST '+best();},style:{position:'absolute',x:266,y:78,width:170,fontSize:14,borderRadius:0,color:'#9EB3C6'}});
+Text({parent:root,text:function(){return 'SCORE '+score()+'    BEST '+best();},style:{position:'absolute',x:266,y:78,width:170,fontSize:12,borderRadius:0,color:'#9EB3C6'}});
 View({parent:root,style:{position:'absolute',x:44,y:38,width:204,height:404,background:'#16202E',borderRadius:12}});
 var scene=Canvas({parent:root,width:200,height:400,style:{position:'absolute',x:46,y:40},onDraw:function(ctx){
   boardRev();var cells=dirtyCells,minX=TW,minY=TH,maxX=-1,maxY=-1;
@@ -87,7 +87,7 @@ var scene=Canvas({parent:root,width:200,height:400,style:{position:'absolute',x:
   if(pendingLine){lume.log('TETRIS LINE '+pendingLine+' dirty_px='+dirtyArea);pendingLine=0;}
   return [area];
 }});
-Text({parent:root,text:'NEXT',style:{position:'absolute',x:266,y:120,width:170,fontSize:14,borderRadius:0,color:'#9EB3C6'}});
+Text({parent:root,text:'NEXT',style:{position:'absolute',x:266,y:120,width:170,fontSize:12,borderRadius:0,color:'#9EB3C6'}});
 View({parent:root,style:{position:'absolute',x:266,y:144,width:100,height:100,background:'#1F2C3D',borderRadius:12}});
 var preview=Canvas({parent:root,width:96,height:96,style:{position:'absolute',x:268,y:146},onDraw:function(ctx){
   nextRev();ctx.fillColor('#111C34');ctx.fillRect(0,0,96,96);
@@ -96,7 +96,7 @@ var preview=Canvas({parent:root,width:96,height:96,style:{position:'absolute',x:
 }});
 Text({parent:root,text:function(){return 'LEVEL '+level();},style:{position:'absolute',x:266,y:264,width:170,fontSize:16,borderRadius:0,color:'#E9ECFF'}});
 Text({parent:root,text:function(){return 'LINES '+lines();},style:{position:'absolute',x:266,y:294,width:170,fontSize:16,borderRadius:0,color:'#E9ECFF'}});
-Text({parent:root,text:function(){return note();},style:{position:'absolute',x:266,y:336,width:170,fontSize:13,borderRadius:0,color:'#40D8B0'}});
+Text({parent:root,text:function(){return note();},style:{position:'absolute',x:266,y:336,width:170,fontSize:12,borderRadius:0,color:'#40D8B0'}});
 function mark(cells){for(var i=0;i<cells.length;i++)dirtyCells.push(cells[i]);}
 function refresh(old,result){mark(old);if(result&&result.dirtyRows.length){for(var j=0;j<result.dirtyRows.length;j++)for(var x=0;x<TW;x++)dirtyCells.push({x:x,y:result.dirtyRows[j]});}
   if(result&&result.lines){pendingLine=result.lines;fullBoard=true;}
