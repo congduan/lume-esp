@@ -121,10 +121,10 @@ lume.theme.set({
   radius: 10
 });
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var ROW_H = 52;
-var LIST_Y = 134;
+var LIST_Y = 94;
 var LIST_H = 210;
 
 var INITIAL_SECTIONS = [
@@ -217,14 +217,19 @@ function cycleFilter() {
   filterMode.set((filterMode() + 1) % 3);
 }
 
-/* Full-bleed backdrop */
-__A_View({ style: {
-  x: 0, y: 0, width: 480, height: 480,
+/* Safe-area frame + inner content canvas */
+var frame = __A_View({ style: {
+  width: '100%', height: '100%',
+  background: 'bg', display: 'flex', flexDirection: 'column',
+  padding: 40, gap: 0, borderWidth: 0, borderRadius: 0, scroll: 'none'
+} });
+var root = __A_View({ parent: frame, style: {
+  width: '100%', height: '100%',
   background: 'bg', padding: 0, gap: 0, borderWidth: 0, borderRadius: 0, scroll: 'none'
 } });
 
 /* Top readout: CONTACTS <n>  SCROLL <y> and FILTER / ADDED counter */
-__A_View({ style: {
+__A_View({ parent: root, style: {
   x: SAFE, y: SAFE, width: CONTENT_W, height: 52,
   background: 'surface', borderRadius: 10, padding: 0, gap: 0, scroll: 'none'
 } }, [
@@ -246,6 +251,7 @@ __A_View({ style: {
 
 /* Grouped virtualised ListView with sticky headers and empty state */
 var listView = __A_ListView({
+  parent: root,
   style: {
     x: SAFE, y: LIST_Y, width: CONTENT_W, height: LIST_H,
     background: 'surface', borderRadius: 10, scrollbar: 'auto'
@@ -286,7 +292,7 @@ var listView = __A_ListView({
 });
 
 /* Bottom controls: ADD (append to current last section) + FILTER (cycle ALL/A-F/EMPTY) */
-__A_View({ style: {
+__A_View({ parent: root, style: {
   x: SAFE, y: LIST_Y + LIST_H + 8, width: CONTENT_W, height: 48,
   display: 'flex', flexDirection: 'row', justifyContent: 'space-between',
   alignItems: 'center', padding: 0, gap: 12, scroll: 'none'

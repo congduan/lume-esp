@@ -103,7 +103,7 @@ function __A_List(p) {
  *  section, and a graceful fallback when shell.Accordion is unavailable.
  *  All visible copy is printable ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 
 var hasAccordion = !!(lume.ui && lume.ui.shell && typeof lume.ui.shell.Accordion === 'function');
@@ -122,22 +122,29 @@ function multiBtnText() {
   return allowMultiple() ? 'MULTI: ON' : 'MULTI: OFF';
 }
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'ACCORDION',
-  style: { x: SAFE, y: 48, width: 164, height: 28,
+  style: { x: SAFE, y: 8, width: 164, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none' }
 });
 
 var multiBtn = __A_Button({
   parent: root,
   title: multiBtnText,
-  style: { x: SAFE + 172, y: 40, width: 156, height: 48,
+  style: { x: SAFE + 172, y: 0, width: 156, height: 48,
     borderRadius: 12, background: 'surfaceAlt' },
   onPress: function () {
     var next = !allowMultiple();
@@ -151,7 +158,7 @@ var multiBtn = __A_Button({
 __A_Text({
   parent: root,
   text: openStatusText,
-  style: { x: SAFE, y: 96, width: CONTENT_W, height: 24,
+  style: { x: SAFE, y: 56, width: CONTENT_W, height: 24,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 
@@ -243,7 +250,7 @@ function rebuildAccordion() {
   accNode = lume.ui.shell.Accordion({
     parent: root,
     x: __A_SX(SAFE),
-    y: __A_SY(128),
+    y: __A_SY(88),
     width: __A_SX(CONTENT_W),
     height: __A_SY(304),
     allowMultiple: allowMultiple(),
@@ -259,7 +266,7 @@ if (hasAccordion) {
   __A_Text({
     parent: root,
     text: 'accordion n/a',
-    style: { x: SAFE, y: 132, width: CONTENT_W, height: 28,
+    style: { x: SAFE, y: 92, width: CONTENT_W, height: 28,
       fontSize: 15, color: 'danger', scroll: 'none' }
   });
 }

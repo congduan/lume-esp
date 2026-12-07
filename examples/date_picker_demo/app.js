@@ -101,7 +101,7 @@ function __A_List(p) {
  *  modes. The selection lives in app signals; OK writes the signal back and
  *  posts a Toast receipt. All visible copy is ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 
 var mode = signal(0);              /* 0 date, 1 time */
@@ -109,15 +109,22 @@ var dateValue = signal('2026-12-06');
 var timeValue = signal('13:45');
 var picker = null;
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'DATE PICKER DEMO',
-  style: { x: SAFE, y: 48, width: CONTENT_W, height: 32,
+  style: { x: SAFE, y: 8, width: CONTENT_W, height: 32,
     fontSize: 24, color: 'accent', scroll: 'none' }
 });
 
@@ -127,7 +134,7 @@ function currentText() {
 __A_Text({
   parent: root,
   text: currentText,
-  style: { x: SAFE, y: 104, width: CONTENT_W, height: 36,
+  style: { x: SAFE, y: 64, width: CONTENT_W, height: 36,
     fontSize: 20, color: 'text', scroll: 'none' }
 });
 
@@ -139,14 +146,14 @@ lume.ui.shell.SegmentedControl({
     mode.set(index);
     rebuildPicker();
   },
-  x: SAFE, y: 160, width: CONTENT_W, height: 48,
+  x: SAFE, y: 120, width: CONTENT_W, height: 48,
   style: { position: 'absolute' }
 });
 
 __A_Button({
   parent: root,
   title: 'OPEN',
-  style: __A_style({ x: SAFE, y: 236, width: 200, height: 56,
+  style: __A_style({ x: SAFE, y: 196, width: 200, height: 56,
     borderRadius: 10, background: 'accent', fontSize: 20, scroll: 'none' }),
   onPress: function () { if (picker) picker.open(); }
 });
@@ -154,7 +161,7 @@ __A_Button({
 __A_Text({
   parent: root,
   text: 'TAP OK TO SET - CANCEL TO CLOSE',
-  style: { x: SAFE, y: 318, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 278, width: CONTENT_W, height: 28,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 
