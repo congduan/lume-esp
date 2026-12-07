@@ -198,7 +198,7 @@
     };
     return id;
   }
-  var dialogs = [], toast = null, actionSheet = null, tooltip = null, skeletons = [];
+  var dialogs = [], toast = null, actionSheet = null, tooltip = null, skeletons = [], avatars = [];
   var activeDatePicker = null;
   function closeActionSheet(entry) {
     if (!entry || entry.closed) return;
@@ -719,7 +719,7 @@
 
     return function () { closeTooltip(entry); };
   }
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (tooltip) closeTooltip(tooltip); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); skeletons.slice().forEach(disposeSkeleton); });
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (tooltip) closeTooltip(tooltip); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); skeletons.slice().forEach(disposeSkeleton); avatars.slice().forEach(disposeAvatar); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -4490,6 +4490,308 @@
     };
     return root;
   }
+
+  /* r359: Avatar component (image / initials / presence dot). Pure View/Text
+   * (+ optional Image), zero Canvas, zero timers, zero firmware/prelude
+   * changes, single root-owned theme effect, shell.dispose(root) cleanup,
+   * and shared lifecycle pause teardown. */
+  var AVATAR_FALLBACK = {
+    bg: '#07111D',
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    danger: '#FF6B79',
+    success: '#40D8B0'
+  };
+  var AVATAR_STATUSES = ['online', 'offline', 'busy', 'away'];
+  function avatarIsHex(v) {
+    return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  }
+  function avatarHex(v, fallback) {
+    return avatarIsHex(v) ? v.toUpperCase() : fallback;
+  }
+  function avatarMixHex(fg, bg, alpha) {
+    var f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16);
+    var r = Math.round(((f >> 16) & 255) * alpha + ((b >> 16) & 255) * (1 - alpha));
+    var g = Math.round(((f >> 8) & 255) * alpha + ((b >> 8) & 255) * (1 - alpha));
+    var bl = Math.round((f & 255) * alpha + (b & 255) * (1 - alpha));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
+  }
+  function avatarResolveSize(raw) {
+    if (raw === 'sm') return 32;
+    if (raw === 'md') return 48;
+    if (raw === 'lg') return 72;
+    if (typeof raw === 'number') {
+      if (!isFinite(raw) || raw <= 0) return 48;
+      return Math.round(Math.max(24, Math.min(96, raw)));
+    }
+    return 48;
+  }
+  function avatarFontSize(px) {
+    if (px < 40) return 14;
+    if (px < 64) return 20;
+    return 32;
+  }
+  function avatarDeriveInitials(initials, label) {
+    if (typeof initials === 'string') {
+      var clean = initials.trim();
+      if (clean.length > 0) return clean.slice(0, 2).toUpperCase();
+    }
+    if (typeof label === 'string') {
+      var trimmed = label.trim();
+      if (trimmed.length > 0) {
+        var words = trimmed.split(/\s+/);
+        var out = '';
+        for (var i = 0; i < words.length && out.length < 2; i++) {
+          if (words[i].length > 0) out += words[i].charAt(0);
+        }
+        return out.toUpperCase();
+      }
+    }
+    return '';
+  }
+  function avatarHashBucket(initials, label) {
+    var seed = '';
+    if (typeof initials === 'string' && initials.trim().length > 0) {
+      seed = initials.trim().toUpperCase();
+    } else if (typeof label === 'string' && label.trim().length > 0) {
+      seed = label.trim().toUpperCase();
+    }
+    var sum = 0;
+    for (var i = 0; i < seed.length; i++) {
+      sum += seed.charCodeAt(i);
+    }
+    return sum % 5;
+  }
+  function avatarResolveColors(bucket, explicitHex, status) {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    var bgBase = avatarHex(cols.bg, AVATAR_FALLBACK.bg);
+    var surface = avatarHex(cols.surface, AVATAR_FALLBACK.surface);
+    var surfaceAlt = avatarHex(cols.surfaceAlt, AVATAR_FALLBACK.surfaceAlt);
+    var text = avatarHex(cols.text, AVATAR_FALLBACK.text);
+    var textDim = avatarHex(cols.textDim, AVATAR_FALLBACK.textDim);
+    var accent = avatarHex(cols.accent, AVATAR_FALLBACK.accent);
+    var danger = avatarHex(cols.danger, AVATAR_FALLBACK.danger);
+    var success = avatarHex(cols.success, AVATAR_FALLBACK.success);
+    var fill;
+    if (explicitHex) {
+      fill = explicitHex;
+    } else {
+      var palette = [
+        avatarMixHex(accent, surface, 0.32),
+        avatarMixHex(danger, surface, 0.32),
+        avatarMixHex(success, surfaceAlt, 0.50),
+        surfaceAlt,
+        avatarMixHex(textDim, surface, 0.28)
+      ];
+      fill = palette[bucket % palette.length];
+    }
+    var fg = text;
+    if (explicitHex) {
+      var n = parseInt(fill.slice(1), 16);
+      var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+      if (lum > 170) fg = bgBase;
+    }
+    var dot = '';
+    if (status === 'online') dot = success;
+    else if (status === 'busy') dot = danger;
+    else if (status === 'away') dot = accent;
+    else if (status === 'offline') dot = textDim;
+    return {
+      bg: fill,
+      bgVal: parseInt(fill.slice(1), 16),
+      fg: fg,
+      fgVal: parseInt(fg.slice(1), 16),
+      dot: dot,
+      dotVal: dot ? parseInt(dot.slice(1), 16) : 0,
+      ring: bgBase,
+      ringVal: parseInt(bgBase.slice(1), 16)
+    };
+  }
+  function avatarTryReadBinary(path) {
+    var st = lume.storage;
+    if (!st) return null;
+    var readers = [st.Sd, st.Fs];
+    for (var i = 0; i < readers.length; i++) {
+      var fs = readers[i];
+      if (!fs || typeof fs.readBinary !== 'function') continue;
+      try {
+        var buf = fs.readBinary(path);
+        if (typeof ArrayBuffer === 'function' && buf instanceof ArrayBuffer && buf.byteLength > 0) {
+          return buf;
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+  function disposeAvatar(entry) {
+    if (!entry || entry.disposed) return;
+    entry.disposed = true;
+    var idx = avatars.indexOf(entry);
+    if (idx >= 0) avatars.splice(idx, 1);
+    if (entry.eff && !entry.eff.dead) {
+      entry.eff.dead = true;
+      if (Array.isArray(entry.eff._deps)) {
+        for (var d = 0; d < entry.eff._deps.length; d++) {
+          var subs = entry.eff._deps[d]._subs;
+          if (Array.isArray(subs)) {
+            var k = subs.indexOf(entry.eff);
+            if (k >= 0) subs.splice(k, 1);
+          }
+        }
+        entry.eff._deps = [];
+      }
+    }
+    for (var ci = 0; ci < entry.childNodes.length; ci++) {
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(entry.childNodes[ci]);
+    }
+    if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(entry.root);
+    delete cleanups[entry.root];
+    lume.removeChild(entry.root);
+  }
+  function Avatar(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var px = avatarResolveSize(p.size);
+    var shape = p.shape === 'rounded' ? 'rounded' : 'circle';
+    var radius = shape === 'rounded' ? Math.round(px * 0.28) : Math.floor(px / 2);
+    var status = (typeof p.status === 'string' && AVATAR_STATUSES.indexOf(p.status) >= 0) ? p.status : null;
+    var explicitHex = avatarIsHex(p.color) ? p.color.toUpperCase() : null;
+    var srcStr = (typeof p.src === 'string' && p.src.trim().length > 0) ? p.src.trim() : '';
+    var initialsText = avatarDeriveInitials(p.initials, p.label);
+    var bucket = avatarHashBucket(p.initials, p.label);
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var initial = avatarResolveColors(bucket, explicitHex, status);
+
+    var childNodes = [];
+    var rootChildren = [];
+    var imgId = 0;
+    var textId = 0;
+    var dotId = 0;
+
+    if (srcStr && typeof Image === 'function') {
+      var imgInput = avatarTryReadBinary(srcStr) || srcStr;
+      var rawImg = -1;
+      try {
+        rawImg = Image({
+          src: imgInput,
+          style: {
+            width: px,
+            height: px,
+            borderRadius: radius,
+            scroll: 'none'
+          }
+        });
+      } catch (e) {
+        rawImg = -1;
+      }
+      if (typeof rawImg === 'number' && rawImg > 0) {
+        imgId = rawImg;
+        childNodes.push(imgId);
+        rootChildren.push(imgId);
+      }
+    }
+
+    if (!imgId && initialsText.length > 0) {
+      textId = Text({
+        text: initialsText,
+        style: {
+          fontSize: avatarFontSize(px),
+          color: initial.fg,
+          textAlign: 'center',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(textId);
+      rootChildren.push(textId);
+    }
+
+    if (status) {
+      var dotSize = Math.max(8, Math.round(px * 0.28));
+      var dotRadius = Math.floor(dotSize / 2);
+      var dotOffset = px - dotSize;
+      dotId = View({
+        style: {
+          position: 'absolute',
+          x: dotOffset,
+          y: dotOffset,
+          width: dotSize,
+          height: dotSize,
+          background: initial.dot,
+          borderRadius: dotRadius,
+          borderWidth: 2,
+          borderColor: initial.ring,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        }
+      }, []);
+      childNodes.push(dotId);
+      rootChildren.push(dotId);
+    }
+
+    var rootStyle = {
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: px,
+      height: px,
+      background: initial.bg,
+      borderRadius: radius,
+      padding: 0,
+      gap: 0,
+      scroll: 'none'
+    };
+    var userOverridesBg = false;
+    if (userStyle) {
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'background') && userStyle.background !== undefined) {
+        userOverridesBg = true;
+      }
+      Object.keys(userStyle).forEach(function (key) { rootStyle[key] = userStyle[key]; });
+    }
+
+    var root = View({ parent: p.parent, style: rootStyle }, rootChildren);
+    var entry = { root: root, childNodes: childNodes, eff: null, disposed: false };
+
+    if (typeof effect === 'function') {
+      var lastBg = initial.bgVal;
+      var lastFg = initial.fgVal;
+      var lastDot = initial.dotVal;
+      var lastRing = initial.ringVal;
+      entry.eff = effect(function () {
+        var next = avatarResolveColors(bucket, explicitHex, status);
+        if (entry.disposed) return;
+        if (!explicitHex && !userOverridesBg && next.bgVal !== lastBg) {
+          lastBg = next.bgVal;
+          lume.setAttr(root, 1, lastBg); /* ATTR_BG_COLOR = 1 */
+        }
+        if (textId && next.fgVal !== lastFg) {
+          lastFg = next.fgVal;
+          lume.setAttr(textId, 58, lastFg); /* ATTR_TEXT_COLOR = 58 */
+        }
+        if (dotId && next.dotVal !== lastDot) {
+          lastDot = next.dotVal;
+          lume.setAttr(dotId, 1, lastDot);
+        }
+        if (dotId && next.ringVal !== lastRing) {
+          lastRing = next.ringVal;
+          lume.setAttr(dotId, 14, lastRing); /* ATTR_BORDER_COLOR = 14 */
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[root] = __ownedEffects[root] || [];
+        __ownedEffects[root].push(entry.eff);
+      }
+    }
+
+    avatars.push(entry);
+    cleanups[root] = function () { disposeAvatar(entry); };
+    return root;
+  }
+  shell.Avatar = Avatar;
   shell.Banner = Banner;
   shell.Divider = Divider;
   shell.Stack = Stack;
