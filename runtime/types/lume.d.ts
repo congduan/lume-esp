@@ -1282,6 +1282,36 @@ declare namespace lume.ui.shell {
    * draw effect, 0 timers, 0 user effects, 0 extra pause subscriptions.
    * Idempotent shell.dispose(root) cleanup. */
   function Gauge(props?: GaugeProps): lume.ui.Node;
+  /** Semantic fill colour tone accepted by shell.Rating (r370). */
+  type RatingTone = 'accent' | 'success' | 'danger';
+  /** Props for shell.Rating (r370). */
+  interface RatingProps {
+    /** Current value, 0..max, fractional allowed (e.g. 3.5). Clamped to [0,max]; non-finite treated as 0. Default 0. */
+    value?: number;
+    /** Number of stars, integer 1..10, default 5. Out of range or non-integer throws RangeError. */
+    max?: number;
+    /** Star glyph slot size in px, 12..48, default 24. Out of range or non-finite throws RangeError. */
+    size?: number;
+    /** Gap between star slots in px, default Math.max(2, Math.round(size * 0.25)). */
+    gap?: number;
+    /** Colour tone of filled stars. Invalid values fall back to 'accent'. Default 'accent'. */
+    tone?: RatingTone;
+    /** When true, tapping the k-th star calls onRate(k). Default false (read-only). */
+    interactive?: boolean;
+    /** Called with the tapped star index (1..max). Ignored when interactive is false or non-function. */
+    onRate?: (index: number) => void;
+    /** Explicit width in px; default: size * max + gap * (max - 1) (natural width). */
+    width?: number;
+    /** Optional parent node id for mounting. */
+    parent?: lume.ui.Node;
+    /** Optional root style overrides (background/borderColor/borderRadius etc.). */
+    style?: lume.ui.Style;
+  }
+  /** Star rating display and interactive picker (r370). Returns a View root of
+   * fixed size x size star slots rendering ASCII '*' glyphs via firmware Text
+   * nodes. Static snapshot: zero Canvas, zero timers, zero effects, zero extra
+   * pause subscriptions. Idempotent shell.dispose(root) cleanup. */
+  function Rating(props?: RatingProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
