@@ -6787,6 +6787,189 @@
     };
     return root;
   }
+  /* r367: KPI / metric grid (lume.ui.shell.Stat). Pure View/Text layout:
+   * zero Canvas, zero timers, zero effects, zero extra pause hooks, zero
+   * firmware/prelude changes. Every row holds exactly `columns` slots; the
+   * final slot absorbs the integer remainder so a given column has identical
+   * width in every row. Short rows are padded with transparent placeholder
+   * Views so column widths never collapse. No scroll wrapper is introduced. */
+  var STAT_FALLBACK = {
+    surface: '#132435', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  function statHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function statThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      surface: statHex(cols.surface, STAT_FALLBACK.surface),
+      text: statHex(cols.text, STAT_FALLBACK.text),
+      textDim: statHex(cols.textDim, STAT_FALLBACK.textDim),
+      accent: statHex(cols.accent, STAT_FALLBACK.accent),
+      danger: statHex(cols.danger, STAT_FALLBACK.danger),
+      success: statHex(cols.success, STAT_FALLBACK.success)
+    };
+  }
+  function statNonNegInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw < 0) return fallback;
+    return Math.round(raw);
+  }
+  function statPosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return fallback;
+    return Math.max(1, Math.round(raw));
+  }
+  function statColumns(raw) {
+    if (typeof raw !== 'number' || !isFinite(raw)) return 2;
+    return Math.max(1, Math.min(4, Math.round(raw)));
+  }
+  function statResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function statInk(tone, colors) {
+    if (tone === 'accent') return colors.accent;
+    if (tone === 'success') return colors.success;
+    if (tone === 'danger') return colors.danger;
+    return colors.text;
+  }
+  function Stat(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var totalWidth = statResolveWidth(p, userStyle);
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p || !Array.isArray(p.items) || p.items.length === 0) {
+      var emptyStyle = {
+        width: totalWidth, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { emptyStyle[k] = userStyle[k]; });
+      }
+      return finish(View({ parent: parentId, style: emptyStyle }, []));
+    }
+    if (p.items.length > 8) throw new RangeError('lume: Stat supports at most 8 items');
+
+    var columns = statColumns(p.columns);
+    var gap = statNonNegInt(p.gap, 10);
+    var radius = statNonNegInt(p.radius, 12);
+    var valueFontSize = statPosInt(p.valueFontSize, 26);
+    var labelFontSize = statPosInt(p.labelFontSize, 12);
+    var bordered = p.bordered === undefined ? true : Boolean(p.bordered);
+    var cellHeight = 96;
+    var inner = Math.max(0, totalWidth - gap * (columns - 1));
+    var base = Math.floor(inner / columns);
+    var remainder = Math.max(0, inner - base * columns);
+    var colors = statThemeColors();
+    var rowNodes = [];
+    var i, c;
+
+    for (i = 0; i < p.items.length; i += columns) {
+      var slotNodes = [];
+      for (c = 0; c < columns; c++) {
+        var idx = i + c;
+        var slotWidth = (c === columns - 1) ? base + remainder : base;
+        if (idx >= p.items.length) {
+          var hole = View({
+            style: { width: slotWidth, height: cellHeight, padding: 0, gap: 0,
+              borderRadius: 0, scroll: 'none' }
+          }, []);
+          childNodes.push(hole);
+          slotNodes.push(hole);
+          continue;
+        }
+        var rawItem = p.items[idx];
+        var item = (rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)) ? rawItem : {};
+        var labelText = typeof item.label === 'string' ? item.label : '';
+        var valueText = typeof item.value === 'string' ? item.value : '';
+        var captionText = (typeof item.caption === 'string' && item.caption.length > 0) ? item.caption : '';
+        var tone = (item.tone === 'accent' || item.tone === 'success' || item.tone === 'danger')
+          ? item.tone : 'neutral';
+        var textNodes = [];
+        var labelNode = Text({
+          text: labelText,
+          style: { width: '100%', height: 'auto', fontSize: labelFontSize,
+            color: colors.textDim, textAlign: 'center', longMode: 'dots', scroll: 'none' }
+        });
+        textNodes.push(labelNode);
+        var valueNode = Text({
+          text: valueText,
+          style: { width: '100%', height: 'auto', fontSize: valueFontSize,
+            color: statInk(tone, colors), textAlign: 'center', longMode: 'dots', scroll: 'none' }
+        });
+        textNodes.push(valueNode);
+        if (captionText.length > 0) {
+          var captionNode = Text({
+            text: captionText,
+            style: { width: '100%', height: 'auto', fontSize: labelFontSize,
+              color: colors.textDim, textAlign: 'center', longMode: 'dots', scroll: 'none' }
+          });
+          textNodes.push(captionNode);
+        }
+        var cellStyle = {
+          width: slotWidth, height: cellHeight,
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          gap: 4, padding: 0, borderRadius: radius,
+          background: colors.surface, scroll: 'none'
+        };
+        if (bordered) {
+          cellStyle.borderWidth = 1;
+          cellStyle.borderColor = colors.textDim;
+        }
+        var cell = View({ style: cellStyle }, textNodes);
+        textNodes.forEach(function (node) { childNodes.push(node); });
+        childNodes.push(cell);
+        slotNodes.push(cell);
+      }
+      var row = View({
+        style: { width: totalWidth, height: cellHeight, display: 'flex', flexDirection: 'row',
+          alignItems: 'center', gap: gap, padding: 0, borderRadius: 0, scroll: 'none' }
+      }, slotNodes);
+      childNodes.push(row);
+      rowNodes.push(row);
+    }
+
+    var rootStyle = {
+      width: totalWidth, height: 'auto', display: 'flex', flexDirection: 'column',
+      alignItems: 'stretch', gap: gap, padding: 0, borderRadius: 0, scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+    }
+    var root = View({ parent: parentId, style: rootStyle }, rowNodes);
+    return finish(root);
+  }
+  shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
   shell.Table = Table;
