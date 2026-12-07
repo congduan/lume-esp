@@ -5364,6 +5364,399 @@
     };
     return root;
   }
+  /* r362: vertical timeline (lume.ui.shell.Timeline).
+   * Pure View/Text layout: zero Canvas, zero timers, zero effects, zero extra
+   * pause hooks, zero firmware/prelude changes. Each event is a row
+   * with a left rail column (centered dot + 1px connecting vertical segments
+   * extending itemGap/2 into inter-event gaps; no line below the last event)
+   * and a right flexGrow:1 text column (16px title + optional right-aligned
+   * 12px time on the header line + optional 13px wrapped detail below). */
+  var TIMELINE_FALLBACK = {
+    bg: '#07111D',
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    danger: '#FF6B79',
+    success: '#40D8B0'
+  };
+  function timelineHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function timelineResolveColors() {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    return {
+      bg: timelineHex(cols.bg, TIMELINE_FALLBACK.bg),
+      surface: timelineHex(cols.surface, TIMELINE_FALLBACK.surface),
+      surfaceAlt: timelineHex(cols.surfaceAlt, TIMELINE_FALLBACK.surfaceAlt),
+      text: timelineHex(cols.text, TIMELINE_FALLBACK.text),
+      textDim: timelineHex(cols.textDim, TIMELINE_FALLBACK.textDim),
+      accent: timelineHex(cols.accent, TIMELINE_FALLBACK.accent),
+      danger: timelineHex(cols.danger, TIMELINE_FALLBACK.danger),
+      success: timelineHex(cols.success, TIMELINE_FALLBACK.success)
+    };
+  }
+  function timelineNonNegNum(p, name, fallback) {
+    var raw = p[name];
+    if (raw === undefined) return fallback;
+    if (typeof raw !== 'number' || !isFinite(raw) || raw < 0) {
+      throw new RangeError('lume: Timeline ' + name + ' must be a finite non-negative number');
+    }
+    return Math.round(raw);
+  }
+  function timelineResolveWidth(p, userStyle) {
+    if (p && p.width !== undefined) {
+      if (typeof p.width !== 'number' || !isFinite(p.width) || p.width < 0) {
+        throw new RangeError('lume: Timeline width must be a finite non-negative number');
+      }
+      return Math.floor(p.width);
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.floor(userStyle.width);
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.floor(declared[p.parent].width);
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.floor(__lumeScreen.w);
+    }
+    return 448;
+  }
+  function timelineToneColor(rawTone, colors) {
+    if (rawTone === undefined || rawTone === 'neutral') return colors.textDim;
+    if (rawTone === 'accent') return colors.accent;
+    if (rawTone === 'danger') return colors.danger;
+    if (rawTone === 'success') return colors.success;
+    throw new TypeError('lume: Timeline tone must be one of neutral, accent, danger, success');
+  }
+  function timelineDetailLines(text, textColW) {
+    var charsPerLine = Math.max(1, Math.floor(Math.max(40, textColW) / 8));
+    var parts = text.split('\n');
+    var lines = 0;
+    for (var i = 0; i < parts.length; i++) {
+      lines += Math.max(1, Math.ceil(parts[i].length / charsPerLine));
+    }
+    return lines;
+  }
+  function Timeline(props) {
+    if (props !== undefined && (props === null || typeof props !== 'object' || Array.isArray(props))) {
+      throw new TypeError('lume: Timeline props must be a plain object or undefined');
+    }
+    var p = props || {};
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p.parent;
+
+    var railGap = timelineNonNegNum(p, 'railGap', 12);
+    var railWidth = timelineNonNegNum(p, 'railWidth', 20);
+    var dotSize = timelineNonNegNum(p, 'dotSize', 10);
+    var itemGap = timelineNonNegNum(p, 'itemGap', 16);
+    var totalWidth = timelineResolveWidth(p, userStyle);
+
+    if (dotSize > railWidth) {
+      throw new RangeError('lume: Timeline dotSize (' + dotSize + ') must not exceed railWidth (' + railWidth + ')');
+    }
+
+    var showLine = p.line === undefined ? true : Boolean(p.line);
+    var colors = timelineResolveColors();
+
+    var validEvents = [];
+    if (Array.isArray(p.events)) {
+      for (var ei = 0; ei < p.events.length; ei++) {
+        var rawEv = p.events[ei];
+        if (!rawEv || typeof rawEv !== 'object' || Array.isArray(rawEv)) continue;
+        if (typeof rawEv.title !== 'string' || rawEv.title.trim().length === 0) continue;
+        var dotColor = timelineToneColor(rawEv.tone, colors);
+        validEvents.push({
+          title: rawEv.title,
+          detail: (typeof rawEv.detail === 'string' && rawEv.detail.length > 0) ? rawEv.detail : '',
+          time: (typeof rawEv.time === 'string' && rawEv.time.length > 0) ? rawEv.time : '',
+          dotColor: dotColor,
+          outline: rawEv.outline === true
+        });
+      }
+    }
+
+    var childNodes = [];
+
+    if (validEvents.length === 0) {
+      var emptyText = Text({
+        text: 'No events',
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: 13,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(emptyText);
+      var emptyStyle = {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        width: totalWidth,
+        height: 'auto',
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { emptyStyle[k] = userStyle[k]; });
+      }
+      var emptyRoot = View({ parent: parentId, style: emptyStyle }, [emptyText]);
+      var emptyDisposed = false;
+      cleanups[emptyRoot] = function () {
+        if (emptyDisposed) return;
+        emptyDisposed = true;
+        for (var di = 0; di < childNodes.length; di++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[di]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(emptyRoot);
+        lume.removeChild(emptyRoot);
+      };
+      return emptyRoot;
+    }
+
+    var titleH = 22;
+    var detailLineH = 18;
+    var detailGap = 4;
+    var halfGapTop = Math.floor(itemGap / 2);
+    var halfGapBot = itemGap - halfGapTop;
+    var dotX = Math.round((railWidth - dotSize) / 2);
+    var dotRadius = Math.floor(dotSize / 2);
+    var lineX = Math.max(0, Math.round(railWidth / 2) - 1);
+    var ringWidth = dotSize >= 8 ? 2 : (dotSize >= 2 ? 1 : 0);
+    var textColW = Math.max(40, totalWidth - railWidth - railGap);
+
+    var rowNodes = [];
+    var totalHeight = 0;
+
+    for (var i = 0; i < validEvents.length; i++) {
+      var ev = validEvents[i];
+      var isFirst = i === 0;
+      var isLast = i === validEvents.length - 1;
+      var extTop = isFirst ? 0 : halfGapTop;
+      var extBot = isLast ? 0 : halfGapBot;
+      var hasDetail = ev.detail.length > 0;
+      var hasTime = ev.time.length > 0;
+
+      var bodyH = Math.max(titleH, dotSize);
+      if (hasDetail) {
+        bodyH = Math.max(bodyH, titleH + detailGap + timelineDetailLines(ev.detail, textColW) * detailLineH);
+      }
+      var rowH = extTop + bodyH + extBot;
+      totalHeight += rowH;
+
+      var dotY = extTop + Math.max(0, Math.round((titleH - dotSize) / 2));
+      var railChildren = [];
+
+      if (showLine && !isFirst && dotY > 0) {
+        var upperLine = View({
+          style: {
+            x: lineX,
+            y: 0,
+            width: 1,
+            height: dotY,
+            background: colors.textDim,
+            padding: 0,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, []);
+        childNodes.push(upperLine);
+        railChildren.push(upperLine);
+      }
+
+      var dotStyle = {
+        x: dotX,
+        y: dotY,
+        width: dotSize,
+        height: dotSize,
+        borderRadius: dotRadius,
+        padding: 0,
+        gap: 0,
+        scroll: 'none'
+      };
+      if (ev.outline) {
+        dotStyle.borderWidth = ringWidth;
+        dotStyle.borderColor = ev.dotColor;
+      } else {
+        dotStyle.background = ev.dotColor;
+      }
+      var dotNode = View({ style: dotStyle }, []);
+      childNodes.push(dotNode);
+      railChildren.push(dotNode);
+
+      var lowerY = dotY + dotSize;
+      if (showLine && !isLast && rowH > lowerY) {
+        var lowerLine = View({
+          style: {
+            x: lineX,
+            y: lowerY,
+            width: 1,
+            height: rowH - lowerY,
+            background: colors.textDim,
+            padding: 0,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, []);
+        childNodes.push(lowerLine);
+        railChildren.push(lowerLine);
+      }
+
+      var railCol = View({
+        style: {
+          width: railWidth,
+          height: rowH,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, railChildren);
+      childNodes.push(railCol);
+
+      var headerChildren = [];
+      var titleNode = Text({
+        text: ev.title,
+        style: {
+          flexGrow: 1,
+          height: titleH,
+          fontSize: 16,
+          color: colors.text,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(titleNode);
+      headerChildren.push(titleNode);
+
+      if (hasTime) {
+        var timeNode = Text({
+          text: ev.time,
+          style: {
+            width: 'auto',
+            height: 'auto',
+            fontSize: 12,
+            color: colors.textDim,
+            textAlign: 'right',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(timeNode);
+        headerChildren.push(timeNode);
+      }
+
+      var headerRow = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          height: titleH,
+          padding: 0,
+          gap: hasTime ? 8 : 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, headerChildren);
+      childNodes.push(headerRow);
+
+      var textColChildren = [headerRow];
+      if (hasDetail) {
+        var detailNode = Text({
+          text: ev.detail,
+          style: {
+            width: '100%',
+            height: 'auto',
+            fontSize: 13,
+            color: colors.textDim,
+            textAlign: 'left',
+            longMode: 'wrap',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(detailNode);
+        textColChildren.push(detailNode);
+      }
+
+      var textCol = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          flexGrow: 1,
+          height: rowH,
+          padding: 0,
+          paddingTop: extTop,
+          paddingBottom: extBot,
+          gap: hasDetail ? detailGap : 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, textColChildren);
+      childNodes.push(textCol);
+
+      var eventRow = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          width: totalWidth,
+          height: rowH,
+          padding: 0,
+          gap: railGap,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [railCol, textCol]);
+      childNodes.push(eventRow);
+      rowNodes.push(eventRow);
+    }
+
+    var rootStyle = {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      width: totalWidth,
+      height: totalHeight,
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+    }
+    var root = View({ parent: parentId, style: rootStyle }, rowNodes);
+
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var di = 0; di < childNodes.length; di++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[di]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.Timeline = Timeline;
   shell.Table = Table;
   shell.EmptyState = EmptyState;
   shell.Avatar = Avatar;
