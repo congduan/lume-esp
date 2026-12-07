@@ -4791,6 +4791,217 @@
     cleanups[root] = function () { disposeAvatar(entry); };
     return root;
   }
+
+  /* r360: EmptyState component (empty / zero-data placeholder). Pure
+   * View/Text/Button layout, zero Canvas, zero timers, zero effects, zero
+   * lifecycle pause hooks, zero firmware/prelude changes, and
+   * idempotent shell.dispose(root) cleanup. */
+  var EMPTY_STATE_FALLBACK = {
+    bg: '#07111D',
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    danger: '#FF6B79'
+  };
+  function emptyStateIsHex(v) {
+    return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  }
+  function emptyStateHex(v, fallback) {
+    return emptyStateIsHex(v) ? v.toUpperCase() : fallback;
+  }
+  function emptyStateContrastInk(hex, darkInk, lightInk) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return lum >= 128 ? darkInk : lightInk;
+  }
+  function emptyStateResolveColors(tone) {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    var bg = emptyStateHex(cols.bg, EMPTY_STATE_FALLBACK.bg);
+    var surfaceAlt = emptyStateHex(cols.surfaceAlt, EMPTY_STATE_FALLBACK.surfaceAlt);
+    var text = emptyStateHex(cols.text, EMPTY_STATE_FALLBACK.text);
+    var textDim = emptyStateHex(cols.textDim, EMPTY_STATE_FALLBACK.textDim);
+    var accent = emptyStateHex(cols.accent, EMPTY_STATE_FALLBACK.accent);
+    var danger = emptyStateHex(cols.danger, EMPTY_STATE_FALLBACK.danger);
+    var badgeBg;
+    if (tone === 'info') {
+      badgeBg = accent;
+    } else if (tone === 'warning') {
+      /* Default theme has no warning key; use cols.warning when supplied, else fall back to accent. */
+      badgeBg = emptyStateHex(cols.warning, accent);
+    } else if (tone === 'error') {
+      badgeBg = danger;
+    } else {
+      badgeBg = surfaceAlt;
+    }
+    var badgeFg = emptyStateContrastInk(badgeBg, bg, text);
+    return {
+      bg: bg,
+      surfaceAlt: surfaceAlt,
+      text: text,
+      textDim: textDim,
+      accent: accent,
+      danger: danger,
+      badgeBg: badgeBg,
+      badgeFg: badgeFg
+    };
+  }
+  function emptyStatePosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return fallback;
+    return Math.max(1, Math.round(raw));
+  }
+  function EmptyState(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var titleText = (typeof p.title === 'string' && p.title.length > 0) ? p.title : 'Nothing here';
+    var descText = (typeof p.description === 'string' && p.description.length > 0) ? p.description : '';
+    var glyphText = (typeof p.glyph === 'string' && p.glyph.trim().length > 0) ? p.glyph.trim() : '';
+    var tone = (p.tone === 'info' || p.tone === 'warning' || p.tone === 'error' || p.tone === 'neutral')
+      ? p.tone : 'neutral';
+    var badgeSize = emptyStatePosInt(p.badgeSize, 96);
+    var padding = emptyStatePosInt(p.padding, 32);
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+
+    var themeObj = lume.theme.get();
+    var themeRadius = themeObj ? themeObj.radius : undefined;
+    var btnRadius = (typeof themeRadius === 'number' && isFinite(themeRadius) &&
+      themeRadius >= 0 && Math.floor(themeRadius) === themeRadius) ? Math.min(themeRadius, 12) : 12;
+    var colors = emptyStateResolveColors(tone);
+
+    var disposed = false;
+    var childNodes = [];
+    var rootChildren = [];
+
+    if (glyphText.length > 0) {
+      var glyphFont = Math.max(12, Math.round(badgeSize * 0.42));
+      var glyphNode = Text({
+        text: glyphText,
+        style: {
+          fontSize: glyphFont,
+          color: colors.badgeFg,
+          textAlign: 'center',
+          scroll: 'none'
+        }
+      });
+      var badgeNode = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: badgeSize,
+          height: badgeSize,
+          borderRadius: Math.floor(badgeSize / 2),
+          background: colors.badgeBg,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        }
+      }, [glyphNode]);
+      childNodes.push(glyphNode, badgeNode);
+      rootChildren.push(badgeNode);
+    }
+
+    var titleNode = Text({
+      text: titleText,
+      style: {
+        width: '100%',
+        height: 'auto',
+        fontSize: 20,
+        color: colors.text,
+        textAlign: 'center',
+        longMode: 'wrap',
+        scroll: 'none'
+      }
+    });
+    childNodes.push(titleNode);
+    rootChildren.push(titleNode);
+
+    if (descText.length > 0) {
+      var descNode = Text({
+        text: descText,
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: 14,
+          color: colors.textDim,
+          textAlign: 'center',
+          longMode: 'wrap',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(descNode);
+      rootChildren.push(descNode);
+    }
+
+    if (Array.isArray(p.actions)) {
+      var rendered = 0;
+      for (var i = 0; i < p.actions.length && rendered < 2; i++) {
+        var act = p.actions[i];
+        if (!act || typeof act !== 'object' || Array.isArray(act)) continue;
+        if (typeof act.label !== 'string' || act.label.trim().length === 0) continue;
+        var variant = (act.variant === 'primary' || act.variant === 'secondary')
+          ? act.variant : (rendered === 0 ? 'primary' : 'secondary');
+        var isPrimary = variant === 'primary';
+        var btnStyle = {
+          width: '100%',
+          height: 48,
+          borderRadius: btnRadius,
+          background: isPrimary ? colors.accent : colors.surfaceAlt,
+          fontSize: 14,
+          scroll: 'none'
+        };
+        if (!isPrimary) {
+          btnStyle.borderWidth = 1;
+          btnStyle.borderColor = colors.textDim;
+        }
+        var handler = (typeof act.onPress === 'function') ? (function (cb) {
+          return function () {
+            if (disposed) return;
+            cb();
+          };
+        })(act.onPress) : undefined;
+        var btnNode = Button({
+          title: act.label,
+          style: btnStyle,
+          onPress: handler
+        });
+        childNodes.push(btnNode);
+        rootChildren.push(btnNode);
+        rendered++;
+      }
+    }
+
+    var rootStyle = {
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: '100%',
+      height: '100%',
+      padding: padding,
+      gap: 12,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) { rootStyle[key] = userStyle[key]; });
+    }
+
+    var root = View({ parent: p.parent, style: rootStyle }, rootChildren);
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var ci = 0; ci < childNodes.length; ci++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.EmptyState = EmptyState;
   shell.Avatar = Avatar;
   shell.Banner = Banner;
   shell.Divider = Divider;
