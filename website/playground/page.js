@@ -93,6 +93,7 @@
     ['badge_pill_demo','BP','Badge Pill','状态徽标','Inline dot/count badges and soft/solid status pills through shell.Badge and shell.Pill','基于 shell.Badge 与 shell.Pill 的内联圆点/计数徽标与柔和/实心状态标签','square'],
     ['tooltip_demo','TT','Tooltip','提示气泡','Anchored short hint bubbles through shell.Tooltip with safe-area clamping, singleton replace and idempotent close','基于 shell.Tooltip 的锚点提示气泡：安全区夹紧、单例替换与幂等关闭','square'],
     ['skeleton_demo','SK','Skeleton','骨架屏','Loading placeholder blocks through shell.Skeleton with card/lines/avatar presets, shimmer, and swap to shell.Card','基于 shell.Skeleton 的骨架屏加载占位：card/lines/avatar 预设、微光呼吸与加载完成切换至 shell.Card','square'],
+    ['icon_button_demo','IB','Icon Button','图标按钮','Media control strip through shell.IconButton with neutral/primary/danger tones, disabled toggle and size cycling','基于 shell.IconButton 的媒体控制条：neutral/primary/danger 色调、禁用切换与尺寸轮换','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
