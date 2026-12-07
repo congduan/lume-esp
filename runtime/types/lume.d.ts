@@ -1107,6 +1107,45 @@ declare namespace lume.ui.shell {
   /** Static data table component (r361). Returns a View root. Pure layout, no interaction,
    * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
   function Table(props?: TableProps): lume.ui.Node;
+  /** Semantic dot color tone supported by shell.Timeline (r362). */
+  type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
+  /** Single vertical timeline event entry for shell.Timeline (r362). */
+  interface TimelineEvent {
+    /** Event title (16px text, single-line truncated). Required non-empty string; malformed items with missing/blank title are skipped. */
+    title: string;
+    /** Optional secondary line under the title (13px, textDim, wrapped). */
+    detail?: string;
+    /** Optional right-aligned timestamp label (12px, textDim), e.g. '09:41'. */
+    time?: string;
+    /** Dot color semantic. Default 'neutral' (textDim). Invalid values throw TypeError. */
+    tone?: TimelineTone;
+    /** Render the dot as a hollow ring (borderWidth + transparent bg) instead of a filled disc. Default false. */
+    outline?: boolean;
+  }
+  /** Props for shell.Timeline (r362). */
+  interface TimelineProps {
+    /** Events top-to-bottom; missing/empty renders a single dim 'No events' line (13px, textDim). */
+    events?: TimelineEvent[];
+    /** Horizontal gap in px between the left rail and the text column. Default 12. */
+    railGap?: number;
+    /** Rail column width in px (dot diameter box). Default 20. */
+    railWidth?: number;
+    /** Dot diameter in px (must not exceed railWidth; throws RangeError otherwise). Default 10. */
+    dotSize?: number;
+    /** Draw the 1px connecting vertical line between consecutive dots. Default true. */
+    line?: boolean;
+    /** Total content width in px. Default: parent/declared/screen width when measurable, else 448. */
+    width?: number;
+    /** Minimum vertical gap in px between consecutive event blocks. Default 16. */
+    itemGap?: number;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Vertical timeline component (r362). Returns a View root. Pure layout, no interaction,
+   * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
+  function Timeline(props?: TimelineProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
