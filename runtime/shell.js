@@ -3942,6 +3942,218 @@
     };
     return id;
   }
+  function dividerInt(name, value, fallback, min, max) {
+    var n = value === undefined ? fallback : value;
+    if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < min || (max !== undefined && n > max)) {
+      throw new RangeError('lume: Divider ' + name + ' must be an integer ' +
+        (max !== undefined ? (min + '..' + max) : ('>= ' + min)));
+    }
+    return n;
+  }
+  function dividerIsHex(s) {
+    return typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test(s);
+  }
+  function dividerResolveColor(spec) {
+    if (spec && spec.charAt(0) === '#') return spec.toUpperCase();
+    var cols = lume.theme.get().colors || {};
+    if (spec) {
+      if (dividerIsHex(cols[spec])) return cols[spec].toUpperCase();
+      if (typeof lume.theme.token === 'function') {
+        var comp = lume.theme.token(spec);
+        if (dividerIsHex(comp)) return comp.toUpperCase();
+      }
+    }
+    return dividerIsHex(cols.textDim) ? cols.textDim.toUpperCase() : '#9EB3C6';
+  }
+  function Divider(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var orientation = p.orientation === undefined ? 'horizontal' : p.orientation;
+    if (orientation !== 'horizontal' && orientation !== 'vertical') {
+      throw new TypeError('lume: Divider orientation must be horizontal or vertical');
+    }
+    var variant = p.variant === undefined ? 'solid' : p.variant;
+    if (variant !== 'solid' && variant !== 'dashed' && variant !== 'inset') {
+      throw new TypeError('lume: Divider variant must be solid, dashed or inset');
+    }
+    var hasLength = p.length !== undefined;
+    var length = hasLength ? dividerInt('length', p.length, 0, 0) : undefined;
+    var thickness = dividerInt('thickness', p.thickness, 1, 1, 8);
+    var inset = dividerInt('inset', p.inset, 12, 0);
+    var margin = dividerInt('margin', p.margin, 0, 0);
+    var dash = dividerInt('dash', p.dash, 4, 1, 32);
+    var dashGap = dividerInt('gap', p.gap, 4, 1, 32);
+    var colorSpec = null;
+    var isStaticHex = false;
+    if (p.color !== undefined) {
+      if (typeof p.color !== 'string' || !p.color.length) {
+        throw new TypeError('lume: Divider color must be a non-empty string');
+      }
+      if (p.color.charAt(0) === '#') {
+        if (!dividerIsHex(p.color)) {
+          throw new TypeError('lume: Divider color hex must be #RRGGBB');
+        }
+        isStaticHex = true;
+      }
+      colorSpec = p.color;
+    }
+
+    var isHoriz = orientation === 'horizontal';
+    var initialHex = dividerResolveColor(colorSpec);
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var spanVal = hasLength ? length : '100%';
+    var crossTotal = thickness + margin * 2;
+
+    var rootStyle;
+    var childNodes = [];
+    var painted = [];
+    var root;
+    var userOverridesBg = false;
+
+    function mergeUserStyle(target) {
+      if (!userStyle) return;
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'padding') && userStyle.padding !== undefined) {
+        delete target.paddingTop;
+        delete target.paddingRight;
+        delete target.paddingBottom;
+        delete target.paddingLeft;
+      }
+      Object.keys(userStyle).forEach(function (key) { target[key] = userStyle[key]; });
+    }
+
+    if (variant === 'solid' && margin === 0) {
+      rootStyle = {
+        width: isHoriz ? spanVal : thickness,
+        height: isHoriz ? thickness : spanVal,
+        background: initialHex,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (userStyle && Object.prototype.hasOwnProperty.call(userStyle, 'background') && userStyle.background !== undefined) {
+        userOverridesBg = true;
+      }
+      mergeUserStyle(rootStyle);
+      root = View({ parent: p.parent, style: rootStyle }, []);
+      painted.push(root);
+    } else if (variant === 'solid' || variant === 'inset') {
+      var padInset = variant === 'inset' ? inset : 0;
+      rootStyle = {
+        display: 'flex',
+        flexDirection: isHoriz ? 'row' : 'column',
+        alignItems: 'center',
+        width: isHoriz ? spanVal : crossTotal,
+        height: isHoriz ? crossTotal : spanVal,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (isHoriz) {
+        if (margin > 0) { rootStyle.paddingTop = margin; rootStyle.paddingBottom = margin; }
+        if (variant === 'inset') { rootStyle.paddingLeft = padInset; rootStyle.paddingRight = padInset; }
+      } else {
+        if (margin > 0) { rootStyle.paddingLeft = margin; rootStyle.paddingRight = margin; }
+        if (variant === 'inset') { rootStyle.paddingTop = padInset; rootStyle.paddingBottom = padInset; }
+      }
+      mergeUserStyle(rootStyle);
+      var lineSpan = hasLength ? Math.max(0, length - padInset * 2) : '100%';
+      var lineId = View({
+        style: {
+          width: isHoriz ? lineSpan : thickness,
+          height: isHoriz ? thickness : lineSpan,
+          background: initialHex,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, []);
+      childNodes.push(lineId);
+      painted.push(lineId);
+      root = View({ parent: p.parent, style: rootStyle }, childNodes);
+    } else {
+      var axisKey = isHoriz ? 'width' : 'height';
+      var effLen;
+      if (hasLength) {
+        effLen = length;
+      } else if (userStyle && typeof userStyle[axisKey] === 'number' && isFinite(userStyle[axisKey]) && userStyle[axisKey] >= 0) {
+        effLen = Math.floor(userStyle[axisKey]);
+      } else if (p.parent && declared[p.parent] && typeof declared[p.parent][axisKey] === 'number' &&
+                 isFinite(declared[p.parent][axisKey]) && declared[p.parent][axisKey] >= 0) {
+        effLen = Math.floor(declared[p.parent][axisKey]);
+      } else {
+        var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : { w: 480, h: 480 };
+        var sDim = isHoriz ? screen.w : screen.h;
+        effLen = (typeof sDim === 'number' && isFinite(sDim) && sDim > 0) ? Math.floor(sDim) : 480;
+      }
+      var count = effLen > 0 ? Math.min(512, Math.ceil(effLen / (dash + dashGap))) : 0;
+      for (var di = 0; di < count; di++) {
+        var segId = View({
+          style: {
+            width: isHoriz ? dash : thickness,
+            height: isHoriz ? thickness : dash,
+            background: initialHex,
+            padding: 0,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, []);
+        childNodes.push(segId);
+        painted.push(segId);
+      }
+      rootStyle = {
+        display: 'flex',
+        flexDirection: isHoriz ? 'row' : 'column',
+        alignItems: 'center',
+        width: isHoriz ? spanVal : crossTotal,
+        height: isHoriz ? crossTotal : spanVal,
+        padding: 0,
+        gap: dashGap,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (margin > 0) {
+        if (isHoriz) { rootStyle.paddingTop = margin; rootStyle.paddingBottom = margin; }
+        else { rootStyle.paddingLeft = margin; rootStyle.paddingRight = margin; }
+      }
+      mergeUserStyle(rootStyle);
+      root = View({ parent: p.parent, style: rootStyle }, childNodes);
+    }
+
+    var disposed = false;
+    if (!isStaticHex && !userOverridesBg && painted.length > 0 && typeof effect === 'function') {
+      var lastVal = parseInt(initialHex.slice(1), 16);
+      var eff = effect(function () {
+        var nextHex = dividerResolveColor(colorSpec);
+        if (disposed) return;
+        var nextVal = parseInt(nextHex.slice(1), 16);
+        if (nextVal !== lastVal) {
+          lastVal = nextVal;
+          for (var pi = 0; pi < painted.length; pi++) {
+            lume.setAttr(painted[pi], 1, nextVal); /* ATTR_BG_COLOR = 1 */
+          }
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[root] = __ownedEffects[root] || [];
+        __ownedEffects[root].push(eff);
+      }
+    }
+
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var ci = 0; ci < childNodes.length; ci++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.Divider = Divider;
   shell.Stack = Stack;
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
