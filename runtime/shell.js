@@ -7229,6 +7229,363 @@
   /* Internal harness anchor: node-free windowing algorithm, intentionally
    * non-enumerable so the JS <-> .d.ts contract gate sees only public APIs. */
   Object.defineProperty(shell, 'paginationWindow', { value: paginationWindow, enumerable: false });
+  /* r369: static radial semicircle gauge (lume.ui.shell.Gauge).
+   * Pure JS: one Canvas paints the track arc, optional multi-segment track
+   * arcs, value arc and optional radial ticks; centre label/caption use Text
+   * nodes (firmware font, never Canvas.text which is fixed at 14px). Zero C
+   * or prelude changes, 1 Canvas-owned effect, 0 timers, 0 user effects and
+   * 0 extra pause hooks.
+   *
+   * Empirical constraint (prelude.js:1781-1784): c.arc() validates width in
+   * 1..16 via __canvasInt(w, 1, 16) and draws native AA annulus arcs with
+   * round end caps. When thickness > 16 (including the default 18), concentric
+   * w=16 arcs span [r - thickness/2, r + thickness/2] with overlap >= 2px.
+   * gaugeGeometry() is a pure non-enumerable helper exposed solely as a host
+   * harness anchor. */
+  var GAUGE_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var GAUGE_ARC_MAX_W = 16;
+  var GAUGE_MAX_TICKS = 24;
+  function gaugeHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function gaugeThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: gaugeHex(cols.bg, GAUGE_FALLBACK.bg),
+      primary: gaugeHex(cols.primary, GAUGE_FALLBACK.primary),
+      surface: gaugeHex(cols.surface, GAUGE_FALLBACK.surface),
+      surfaceAlt: gaugeHex(cols.surfaceAlt, GAUGE_FALLBACK.surfaceAlt),
+      text: gaugeHex(cols.text, GAUGE_FALLBACK.text),
+      textDim: gaugeHex(cols.textDim, GAUGE_FALLBACK.textDim),
+      accent: gaugeHex(cols.accent, GAUGE_FALLBACK.accent),
+      danger: gaugeHex(cols.danger, GAUGE_FALLBACK.danger),
+      success: gaugeHex(cols.success, GAUGE_FALLBACK.success)
+    };
+  }
+  function gaugeResolveColor(raw, colors, fallback) {
+    if (typeof raw !== 'string' || !raw.length) return fallback;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (raw === 'neutral') return colors.textDim;
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return fallback;
+  }
+  function gaugeResolveSize(p, userStyle) {
+    if (p && typeof p.size === 'number' && isFinite(p.size) && p.size > 0) {
+      return Math.max(1, Math.floor(p.size));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function gaugeGeometry(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var min = p.min === undefined ? 0 : p.min;
+    var max = p.max === undefined ? 100 : p.max;
+    if (typeof min !== 'number' || !isFinite(min) || typeof max !== 'number' || !isFinite(max) || max <= min) {
+      throw new RangeError('lume: Gauge max must be greater than min');
+    }
+    var sweep = p.sweep === undefined ? 180 : p.sweep;
+    if (typeof sweep !== 'number' || !isFinite(sweep) || sweep < 30 || sweep > 270) {
+      throw new RangeError('lume: Gauge sweep must be 30..270');
+    }
+    var size = gaugeResolveSize(p, userStyle);
+    var thickness = p.thickness === undefined ? 18 : p.thickness;
+    if (typeof thickness !== 'number' || !isFinite(thickness) || thickness <= 0 || thickness > size / 2) {
+      throw new RangeError('lume: Gauge thickness must be > 0 and <= size/2');
+    }
+    var ticks = p.ticks === undefined ? 0 : p.ticks;
+    if (typeof ticks !== 'number' || !isFinite(ticks) || Math.floor(ticks) !== ticks || ticks < 0 || ticks > GAUGE_MAX_TICKS) {
+      throw new RangeError('lume: Gauge ticks must be an integer 0..24');
+    }
+    var rawValue = (typeof p.value === 'number' && isFinite(p.value)) ? p.value : min;
+    var value = rawValue < min ? min : (rawValue > max ? max : rawValue);
+    var t = (value - min) / (max - min);
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+
+    var cx = size / 2;
+    var cy = size / 2;
+    var r = (size - thickness) / 2;
+    var startDeg = 270 - sweep / 2;
+    var endDeg = 270 + sweep / 2;
+    var valueSweep = t * sweep;
+    var valueEndDeg = startDeg + valueSweep;
+
+    var baseHeight = Math.ceil(size * 0.62);
+    var height;
+    if (sweep <= 180) {
+      height = baseHeight;
+    } else {
+      var extraRad = ((sweep - 180) / 2) * Math.PI / 180;
+      var arcBottom = cy + r * Math.sin(extraRad) + thickness / 2;
+      var pad = Math.ceil(size * 0.08);
+      height = Math.max(baseHeight, Math.min(size, Math.ceil(arcBottom) + pad));
+    }
+
+    var segments = [];
+    if (Array.isArray(p.segments) && p.segments.length > 0) {
+      var used = 0;
+      for (var si = 0; si < p.segments.length; si++) {
+        if (used >= 1) break;
+        var item = p.segments[si];
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        var rawShare = item.share;
+        if (typeof rawShare !== 'number' || !isFinite(rawShare) || rawShare <= 0) continue;
+        var remain = 1 - used;
+        var share = rawShare > remain ? remain : rawShare;
+        var segFrom = startDeg + used * sweep;
+        var segTo = startDeg + (used + share) * sweep;
+        used += share;
+        segments.push({
+          share: share,
+          fromDeg: segFrom,
+          toDeg: segTo,
+          color: item.color,
+          tone: item.tone
+        });
+      }
+    }
+
+    var tickMarks = [];
+    if (ticks > 0) {
+      var rIn = r - thickness / 2;
+      var rOut = r + thickness / 2;
+      for (var ti = 0; ti <= ticks; ti++) {
+        var deg = startDeg + (sweep * ti) / ticks;
+        var rad = deg * Math.PI / 180;
+        var cosA = Math.cos(rad);
+        var sinA = Math.sin(rad);
+        tickMarks.push({
+          deg: deg,
+          x1: Math.round(cx + rIn * cosA),
+          y1: Math.round(cy + rIn * sinA),
+          x2: Math.round(cx + rOut * cosA),
+          y2: Math.round(cy + rOut * sinA)
+        });
+      }
+    }
+
+    return {
+      size: size,
+      width: size,
+      height: height,
+      cx: cx,
+      cy: cy,
+      r: r,
+      thickness: thickness,
+      min: min,
+      max: max,
+      value: value,
+      t: t,
+      sweep: sweep,
+      startDeg: startDeg,
+      endDeg: endDeg,
+      valueSweep: valueSweep,
+      valueEndDeg: valueEndDeg,
+      segments: segments,
+      ticks: ticks,
+      tickMarks: tickMarks
+    };
+  }
+  function gaugeDrawArc(c, cx, cy, r, fromDeg, toDeg, thickness, colorHex, maxR) {
+    var icx = Math.round(cx);
+    var icy = Math.round(cy);
+    var w = Math.max(1, Math.round(thickness));
+    if (w <= GAUGE_ARC_MAX_W) {
+      var ir = Math.max(0, Math.min(maxR, Math.round(r)));
+      c.arc(icx, icy, ir, fromDeg, toDeg, w, colorHex);
+      return;
+    }
+    var half = thickness / 2;
+    var halfBand = GAUGE_ARC_MAX_W / 2;
+    var lo = Math.max(0, Math.min(maxR, Math.round(r - half + halfBand)));
+    var hi = Math.max(0, Math.min(maxR, Math.round(r + half - halfBand)));
+    if (lo >= hi) {
+      c.arc(icx, icy, lo, fromDeg, toDeg, GAUGE_ARC_MAX_W, colorHex);
+      return;
+    }
+    var steps = Math.max(1, Math.ceil((hi - lo) / (GAUGE_ARC_MAX_W - 2)));
+    for (var s = 0; s <= steps; s++) {
+      var ri = Math.round(lo + (hi - lo) * s / steps);
+      c.arc(icx, icy, ri, fromDeg, toDeg, GAUGE_ARC_MAX_W, colorHex);
+    }
+  }
+  function Gauge(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p) {
+      var emptyW = gaugeResolveSize(null, null);
+      return finish(View({
+        style: { width: emptyW, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var geo = gaugeGeometry(p);
+    var colors = gaugeThemeColors();
+    var trackHex = gaugeResolveColor(p.trackColor, colors, colors.surfaceAlt);
+    var valueHex = gaugeResolveColor(p.color, colors, colors.accent);
+    var tickHex = colors.textDim;
+    var bgHex = (userStyle && typeof userStyle.background === 'string')
+      ? gaugeResolveColor(userStyle.background, colors, null) : null;
+
+    var segDraws = [];
+    for (var si = 0; si < geo.segments.length; si++) {
+      var seg = geo.segments[si];
+      var sc = gaugeResolveColor(seg.color, colors, null);
+      if (sc === null) sc = gaugeResolveColor(seg.tone, colors, null);
+      if (sc === null) sc = trackHex;
+      segDraws.push({ fromDeg: seg.fromDeg, toDeg: seg.toDeg, color: sc });
+    }
+
+    var rootStyle = {
+      width: geo.width,
+      height: geo.height,
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    var hasExplicitSize = typeof p.size === 'number' && isFinite(p.size) && p.size > 0;
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (k) {
+        if (k === 'fontSize') return;
+        if (k === 'width' && hasExplicitSize) return;
+        if (k === 'background') {
+          if (bgHex !== null) rootStyle.background = bgHex;
+          return;
+        }
+        rootStyle[k] = userStyle[k];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, []);
+    var screen = (typeof __lumeScreen === 'object' && __lumeScreen) ? __lumeScreen : { w: 480, h: 480 };
+    var canvasW = Math.max(1, Math.min(screen.w > 0 ? Math.floor(screen.w) : 480, geo.width));
+    var canvasH = Math.max(1, Math.min(screen.h > 0 ? Math.floor(screen.h) : 480, geo.height));
+    var maxR = screen.w > 0 ? Math.floor(screen.w) : 480;
+
+    var canvas = Canvas({
+      parent: root,
+      width: canvasW,
+      height: canvasH,
+      style: { position: 'absolute', x: 0, y: 0, scroll: 'none' },
+      onDraw: function (c) {
+        c.clear();
+        if (bgHex !== null) {
+          c.fillColor(bgHex);
+          c.fillRect(0, 0, canvasW, canvasH);
+        }
+        gaugeDrawArc(c, geo.cx, geo.cy, geo.r, geo.startDeg, geo.endDeg, geo.thickness, trackHex, maxR);
+        for (var j = 0; j < segDraws.length; j++) {
+          gaugeDrawArc(c, geo.cx, geo.cy, geo.r, segDraws[j].fromDeg, segDraws[j].toDeg, geo.thickness, segDraws[j].color, maxR);
+        }
+        if (geo.t > 0) {
+          gaugeDrawArc(c, geo.cx, geo.cy, geo.r, geo.startDeg, geo.valueEndDeg, geo.thickness, valueHex, maxR);
+        }
+        for (var ti = 0; ti < geo.tickMarks.length; ti++) {
+          var tm = geo.tickMarks[ti];
+          c.line(tm.x1, tm.y1, tm.x2, tm.y2, tickHex, 1);
+        }
+      }
+    });
+    childNodes.push(canvas);
+
+    var labelStr = (typeof p.label === 'string' && p.label.length > 0) ? p.label : '';
+    var captionStr = (typeof p.caption === 'string' && p.caption.length > 0) ? p.caption : '';
+    if (labelStr.length > 0 || captionStr.length > 0) {
+      var labelFontSize = (userStyle && typeof userStyle.fontSize === 'number' &&
+        isFinite(userStyle.fontSize) && userStyle.fontSize > 0)
+        ? Math.max(1, Math.round(userStyle.fontSize)) : 20;
+      var captionFontSize = 13;
+      var labelH = labelStr.length > 0 ? (labelFontSize + 4) : 0;
+      var captionH = captionStr.length > 0 ? (captionFontSize + 3) : 0;
+      var textGap = (labelStr.length > 0 && captionStr.length > 0) ? 2 : 0;
+      var blockH = labelH + textGap + captionH;
+      var innerW = Math.floor(geo.width - 2 * geo.thickness - 8);
+      if (innerW < 16) innerW = geo.width;
+      var textX = Math.floor((geo.width - innerW) / 2);
+      var baseY = Math.max(0, Math.min(Math.round(geo.cy), geo.height - blockH));
+      var curY = baseY;
+      if (labelStr.length > 0) {
+        var labelNode = Text({
+          parent: root,
+          text: labelStr,
+          style: {
+            position: 'absolute',
+            x: textX,
+            y: curY,
+            width: innerW,
+            height: labelH,
+            fontSize: labelFontSize,
+            color: colors.text,
+            textAlign: 'center',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(labelNode);
+        curY += labelH + textGap;
+      }
+      if (captionStr.length > 0) {
+        var captionNode = Text({
+          parent: root,
+          text: captionStr,
+          style: {
+            position: 'absolute',
+            x: textX,
+            y: curY,
+            width: innerW,
+            height: captionH,
+            fontSize: captionFontSize,
+            color: colors.textDim,
+            textAlign: 'center',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(captionNode);
+      }
+    }
+
+    return finish(root);
+  }
+  shell.Gauge = Gauge;
+  /* Internal harness anchor: node-free radial geometry, intentionally
+   * non-enumerable so the JS <-> .d.ts contract gate sees only public APIs. */
+  Object.defineProperty(shell, 'gaugeGeometry', { value: gaugeGeometry, enumerable: false });
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
