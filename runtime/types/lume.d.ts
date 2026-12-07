@@ -1312,6 +1312,54 @@ declare namespace lume.ui.shell {
    * nodes. Static snapshot: zero Canvas, zero timers, zero effects, zero extra
    * pause subscriptions. Idempotent shell.dispose(root) cleanup. */
   function Rating(props?: RatingProps): lume.ui.Node;
+  /** Title text alignment supported by shell.Toolbar (r371). */
+  type ToolbarAlign = 'left' | 'center';
+  /** Single leading or trailing action slot for shell.Toolbar (r371). */
+  interface ToolbarAction {
+    /** Visible label rendered as Text inside the action slot. Required, non-empty. */
+    label: string;
+    /** Emitted through onAction(id) when tapped. Defaults to `label`. */
+    id?: string;
+    /** When true the slot renders dimmed and never fires. Default false. */
+    disabled?: boolean;
+    /** Optional tint tone for the label; defaults to `text`. */
+    tone?: 'text' | 'accent' | 'danger' | 'success';
+  }
+  /** Props for shell.Toolbar (r371). */
+  interface ToolbarProps {
+    /** Title text. Missing/empty renders a headerless bar. */
+    title?: string;
+    /** Optional second line under the title, rendered with textDim + captionFontSize. */
+    subtitle?: string;
+    /** Title alignment; default 'left'. Ignored for the subtitle (always left). */
+    align?: ToolbarAlign;
+    /** Leading action (e.g. back). At most one; extras beyond the first are ignored. */
+    leading?: ToolbarAction;
+    /** Trailing actions, max 3 (RangeError beyond). Rendered right-to-left in array order. */
+    actions?: ToolbarAction[];
+    /** Optional summary line pinned under the title row (e.g. "3 selected" or a scroll-linked breadcrumb). Rendered only when non-empty. */
+    status?: string;
+    /** Total bar width in px. Default: style.width > declared[parent].width > __lumeScreen.w > 448. */
+    width?: number;
+    /** Bar height in px. Default 56 (+ subtitle line when subtitle set, + status line when status set). */
+    height?: number;
+    /** Slot width in px for leading and trailing actions. Default 40. */
+    leadingSize?: number;
+    /** Title font size. Default 18. */
+    titleFontSize?: number;
+    /** Subtitle and status font size. Default 12. */
+    captionFontSize?: number;
+    /** Bottom 1px divider line in textDim. Default true. */
+    divider?: boolean;
+    /** Fired with the action id on press (leading or trailing). */
+    onAction?: (id: string) => void;
+    /** Optional parent node id for mounting and default width resolution. */
+    parent?: lume.ui.Node;
+    /** Optional root style overrides (background/borderColor/borderRadius/width/x/y etc.). */
+    style?: lume.ui.Style;
+  }
+  /** Top header toolbar component with title, optional subtitle, leading/trailing actions and optional bottom status summary (r371). Returns a View root. Static layout; no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
+  function Toolbar(props?: ToolbarProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
