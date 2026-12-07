@@ -3247,6 +3247,274 @@
     };
     return root;
   }
+  /* r365: multi-series line chart (lume.ui.shell.LineChart).
+   * Pure JS: one Canvas paints every series plus optional gridlines and area
+   * fills; axis labels, x labels and the legend are Text nodes (firmware font).
+   * No C, no prelude change, no timers, no user effects and no onPause hook.
+   *
+   * Empirical contracts used here:
+   *   - prelude.js:1671-1688 Canvas.line()/polyline() accept any slope; a
+   *     polyline takes [x,y] pairs and throws above 240 points. The maxPoints
+   *     cap (<=64) keeps every run well under that native limit.
+   *   - prelude.js:1666-1683 Canvas has no roundRect/moveTo/lineTo path API;
+   *     gridlines and area hatching use line() (batched by flushLines).
+   *   - prelude.js:1787 Canvas.text supports only the 14px font, so all small
+   *     labels (11/12) are Text nodes, never Canvas.text.
+   *   - shell.js:9-11 theme keys: bg/primary/surface/surfaceAlt/text/textDim/
+   *     accent/danger/success (no `warning`). The palette cycles four keys.
+   *   - shell.js:768-771 dispose() runs cleanups[root]; dispatch removal
+   *     releases the owned Canvas effect and the whole subtree.
+   *
+   * lineChartGeometry(props) is a pure, node-free geometry helper exported for
+   * host harness assertions (Canvas pixels are not directly observable). It is
+   * deliberately non-enumerable and absent from lume.d.ts: internal test
+   * anchor, not a new public API surface. */
+  var LINE_MAX_SERIES = 4;
+  var LINE_MAX_POINTS = 64;
+  var LINE_GUTTER = 30;
+  var LINE_LABEL_H = 14;
+  var LINE_LEGEND_H = 18;
+  var LINE_DOT_R = 3;
+  var LINE_FALLBACK = {
+    bg: '#07111D', surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var LINE_TONES = { accent: 1, success: 1, danger: 1, textDim: 1 };
+  function lineHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function lineColor(v, fallback) {
+    if (typeof v === 'string' && LINE_TONES[v]) {
+      var cols = lume.theme.get().colors || {};
+      return lineHex(cols[v], LINE_FALLBACK[v]);
+    }
+    return lineHex(v, fallback);
+  }
+  function lineThemeColor(name) {
+    var cols = lume.theme.get().colors || {};
+    return lineHex(cols[name], LINE_FALLBACK[name]);
+  }
+  function lineNiceCeil(v) {
+    if (!(v > 0) || !isFinite(v)) return 1;
+    var exp = Math.floor(Math.log10(v));
+    var scale = Math.pow(10, exp);
+    var frac = v / scale;
+    var steps = [1, 2, 4, 5, 10];
+    for (var i = 0; i < steps.length; i++) {
+      if (frac <= steps[i] + 1e-9) return steps[i] * scale;
+    }
+    return 10 * scale;
+  }
+  function lineResolveWidth(p) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0)
+      return Math.max(1, Math.floor(p.width));
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0)
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0)
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    return 448;
+  }
+  function linePositive(name, raw, fallback, max) {
+    if (raw === undefined) return fallback;
+    if (typeof raw !== 'number' || !isFinite(raw) || Math.floor(raw) !== raw || raw < 1 || raw > max)
+      throw new RangeError('lume: LineChart ' + name + ' must be 1..' + max);
+    return raw;
+  }
+  function lineChartGeometry(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : null;
+    var width = lineResolveWidth(p);
+    var plotH = Math.max(1, linePositive('height', p ? p.height : undefined, 140, 4096));
+    var maxPoints = linePositive('maxPoints', p ? p.maxPoints : undefined, LINE_MAX_POINTS, LINE_MAX_POINTS);
+    var axis = (p && p.axis && typeof p.axis === 'object' && !Array.isArray(p.axis)) ? p.axis : {};
+    var rawSteps = axis.ySteps;
+    var ySteps = (rawSteps === undefined) ? 3 :
+      ((typeof rawSteps === 'number' && isFinite(rawSteps) && Math.floor(rawSteps) === rawSteps &&
+        rawSteps >= 0 && rawSteps <= 6) ? rawSteps : 3);
+    var yLabels = axis.yLabels === undefined ? ySteps > 0 : axis.yLabels === true;
+    var xLabels = Array.isArray(axis.xLabels) ? axis.xLabels : [];
+    var seriesIn = (p && Array.isArray(p.series)) ? p.series : [];
+    if (seriesIn.length > LINE_MAX_SERIES)
+      throw new RangeError('lume: LineChart supports at most 4 series');
+    var series = [], i, j;
+    for (i = 0; i < seriesIn.length; i++) {
+      var raw = seriesIn[i];
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      var vals = Array.isArray(raw.values) ? raw.values : [];
+      if (vals.length > maxPoints)
+        throw new RangeError('lume: LineChart values supports at most ' + maxPoints + ' points');
+      series.push({ label: typeof raw.label === 'string' ? raw.label : '',
+        color: raw.color, dots: raw.dots === true, area: raw.area === true, values: vals });
+    }
+    var slotCount = 0;
+    for (i = 0; i < series.length; i++) if (series[i].values.length > slotCount) slotCount = series[i].values.length;
+    var gutter = yLabels ? LINE_GUTTER : 0;
+    var plotLeft = gutter, plotTop = 0;
+    var plotW = Math.max(0, width - gutter);
+    var slotW = slotCount >= 2 ? plotW / (slotCount - 1) : 0;
+    var min = (typeof axis.min === 'number' && isFinite(axis.min)) ? axis.min : 0;
+    var peak = 0, seen = false;
+    for (i = 0; i < series.length; i++) {
+      var sv = series[i].values;
+      for (j = 0; j < sv.length; j++) {
+        var v = sv[j];
+        if (typeof v !== 'number' || !isFinite(v)) continue;
+        if (!seen || v > peak) { peak = v; seen = true; }
+      }
+    }
+    var domainMax;
+    if (typeof axis.max === 'number' && isFinite(axis.max) && axis.max > 0) domainMax = axis.max;
+    else domainMax = min + lineNiceCeil(Math.max(0, peak - min));
+    if (domainMax <= min) throw new RangeError('LineChart axis min must be less than max');
+    var gridY = [], tickCount = ySteps > 0 ? ySteps : 1;
+    for (i = 0; i < ySteps; i++) {
+      var gy = plotTop + plotH - Math.round(i * plotH / ySteps);
+      if (gy < plotTop) gy = plotTop;
+      else if (gy > plotTop + plotH) gy = plotTop + plotH;
+      gridY.push(gy);
+    }
+    var seriesPoints = [];
+    for (i = 0; i < series.length; i++) {
+      var values = series[i].values, row = [];
+      for (j = 0; j < slotCount; j++) {
+        var yv = j < values.length ? values[j] : NaN;
+        if (typeof yv !== 'number' || !isFinite(yv)) { row.push(null); continue; }
+        var y = plotTop + plotH - Math.round((yv - min) / (domainMax - min) * plotH);
+        if (y < plotTop) y = plotTop;
+        else if (y > plotTop + plotH) y = plotTop + plotH;
+        row.push([plotLeft + Math.round(j * slotW), y]);
+      }
+      seriesPoints.push(row);
+    }
+    var points = seriesPoints.length ? seriesPoints[0].filter(function (q) { return !!q; }) : [];
+    var anyLabel = false;
+    for (i = 0; i < series.length; i++) if (series[i].label) anyLabel = true;
+    var legendOn = anyLabel && (p && p.legend !== undefined ? p.legend === true : true);
+    var legendRows = [];
+    if (legendOn) {
+      for (i = 0; i < series.length && legendRows.length < LINE_MAX_SERIES; i++) {
+        if (series[i].label) legendRows.push({ label: series[i].label, index: i });
+      }
+    }
+    return {
+      points: points, seriesPoints: seriesPoints, plotLeft: plotLeft, plotTop: plotTop,
+      plotW: plotW, plotH: plotH, gutter: gutter, slotW: slotW, slotCount: slotCount,
+      domainMin: min, domainMax: domainMax, ySteps: ySteps, yLabels: yLabels,
+      gridY: gridY, tickCount: tickCount, xLabels: xLabels,
+      xLabelH: xLabels.length ? LINE_LABEL_H : 0,
+      legendRows: legendRows, legendH: legendRows.length ? LINE_LEGEND_H : 0,
+      width: width, series: series
+    };
+  }
+  function LineChart(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : null;
+    var geo = lineChartGeometry(p);
+    var rootH = geo.plotH + geo.xLabelH + geo.legendH;
+    function emptyRoot() {
+      var style = { width: geo.width, height: 0, padding: 0, gap: 0,
+        borderRadius: 0, scroll: 'none' };
+      var id = View({ parent: p ? p.parent : undefined, style: style }, []);
+      var done = false;
+      cleanups[id] = function () {
+        if (done) return;
+        done = true;
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(id);
+        lume.removeChild(id);
+      };
+      return id;
+    }
+    if (!geo.series.length) return emptyRoot();
+    var screen = typeof __lumeScreen === 'object' ? __lumeScreen : {w:480, h:480};
+    var palette = [lineThemeColor('accent'), lineThemeColor('danger'),
+      lineThemeColor('success'), lineThemeColor('textDim')];
+    var colors = [], i;
+    for (i = 0; i < geo.series.length; i++)
+      colors.push(lineColor(geo.series[i].color, palette[i % palette.length]));
+    var labelInk = lineThemeColor('textDim'), textInk = lineThemeColor('text');
+    var root = View({ parent: p ? p.parent : undefined, style: {
+      x: p && p.x !== undefined ? p.x : Math.floor((screen.w - geo.width) / 2),
+      y: p && p.y !== undefined ? p.y : 24,
+      width: geo.width, height: rootH, padding: 0, gap: 0,
+      borderRadius: 0, scroll: 'none' } }, []);
+    var nodes = [root];
+    function drawRun(cc, run, ink, dots) {
+      if (run.length > 1) cc.polyline(run, ink, 1);
+      /* A lone point (single slot or isolated after a gap) still gets a dot. */
+      if (dots || run.length === 1) {
+        for (var d = 0; d < run.length; d++) cc.fillCircle(run[d][0], run[d][1], LINE_DOT_R, ink);
+      }
+    }
+    var canvas = Canvas({ parent: root, width: geo.width, height: geo.plotH,
+      style: { position: 'absolute', x: 0, y: 0, padding: 0, gap: 0, scroll: 'none' },
+      onDraw: function (ctx) {
+        var cc = ctx;
+        cc.clear();
+        for (var gi = 0; gi < geo.gridY.length; gi++)
+          cc.line(geo.plotLeft, geo.gridY[gi], geo.plotLeft + geo.plotW, geo.gridY[gi], labelInk, 1);
+        for (var si = 0; si < geo.series.length; si++) {
+          var row = geo.seriesPoints[si], ink = colors[si], run = [];
+          if (geo.series[si].area) {
+            for (var ai = 0; ai < row.length - 1; ai++) {
+              var a = row[ai], b = row[ai + 1];
+              if (!a || !b) continue;
+              for (var sx = a[0]; sx < b[0]; sx += 3) {
+                var f = b[0] === a[0] ? 0 : (sx - a[0]) / (b[0] - a[0]);
+                var sy = Math.round(a[1] + (b[1] - a[1]) * f);
+                cc.line(sx, sy, sx, geo.plotTop + geo.plotH, ink, 1);
+              }
+            }
+          }
+          for (var pi = 0; pi <= row.length; pi++) {
+            var pt = pi < row.length ? row[pi] : null;
+            if (pt) run.push(pt);
+            else { if (run.length) drawRun(cc, run, ink, geo.series[si].dots); run = []; }
+          }
+        }
+      } });
+    nodes.push(canvas);
+    if (geo.yLabels) {
+      for (i = 0; i < geo.tickCount; i++) {
+        var tick = geo.domainMin + i * (geo.domainMax - geo.domainMin) / geo.tickCount;
+        var tickText = (geo.domainMax - geo.domainMin) < 5 ? tick.toFixed(1) : String(Math.round(tick));
+        nodes.push(Text({ parent: root, text: tickText,
+          style: { position: 'absolute', x: 0, y: Math.max(0, geo.plotTop + geo.plotH -
+            Math.round(i * geo.plotH / geo.tickCount) - 6), width: Math.max(1, geo.gutter - 2),
+            height: 12, fontSize: 11, color: labelInk, textAlign: 'right',
+            longMode: 'dots', scroll: 'none' } }));
+      }
+    }
+    for (i = 0; i < geo.xLabels.length && i < geo.slotCount; i++) {
+      var xw = Math.max(12, Math.round(geo.slotW));
+      var xc = geo.plotLeft + Math.round(i * geo.slotW);
+      nodes.push(Text({ parent: root, text: typeof geo.xLabels[i] === 'string' ? geo.xLabels[i] : '',
+        style: { position: 'absolute', x: Math.max(0, Math.round(xc - xw / 2)),
+          y: geo.plotH + 1, width: xw, height: 12, fontSize: 11, color: labelInk,
+          textAlign: 'center', longMode: 'dots', scroll: 'none' } }));
+    }
+    for (i = 0; i < geo.legendRows.length; i++) {
+      var step = Math.max(16, Math.floor(geo.plotW / geo.legendRows.length));
+      var lx = geo.plotLeft + i * step, ly = geo.plotH + geo.xLabelH + 4;
+      nodes.push(View({ parent: root, style: { position: 'absolute', x: lx, y: ly,
+        width: 8, height: 8, padding: 0, gap: 0, borderRadius: 0,
+        background: colors[geo.legendRows[i].index], scroll: 'none' } }, []));
+      nodes.push(Text({ parent: root, text: geo.legendRows[i].label,
+        style: { position: 'absolute', x: lx + 12, y: ly - 2, width: Math.max(1, step - 14),
+          height: 14, fontSize: 12, color: textInk, textAlign: 'left',
+          longMode: 'dots', scroll: 'none' } }));
+    }
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var k = 0; k < nodes.length; k++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(nodes[k]);
+      }
+      lume.removeChild(root);
+    };
+    return root;
+  }
   function Launcher(p) {
     p = p || {};
     /* r204: 'round' is opt-in. 'square' keeps every legacy default exactly. */
@@ -6274,6 +6542,10 @@
   shell.Spinner = Spinner;
   shell.Sparkline = Sparkline;
   shell.BarChart = BarChart;
+  shell.LineChart = LineChart;
+  /* Internal harness anchor: node-free geometry, intentionally not enumerable
+   * so the JS <-> .d.ts contract gate sees only the public LineChart API. */
+  Object.defineProperty(shell, 'lineChartGeometry', { value: lineChartGeometry, enumerable: false });
   shell.SafeArea = SafeArea;
   shell.safeInsets = safeInsets;
   shell.Card = Card;
