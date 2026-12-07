@@ -6,7 +6,7 @@ var address = signal('Connecting WiFi...');
 var mode = signal('Sequence');
 var kv = lume.storage.kv;
 
-View({style:{width:'100%',height:'100%',background:'#101827',padding:24,
+View({style:{width:'100%',height:'100%',background:'#101827',padding:40,
   display:'flex',flexDirection:'column',justifyContent:'center',gap:16}}, [
   Text({text:'Card settings',style:{fontSize:32,color:'#FFFFFF'}}),
   Text({text:address,style:{fontSize:20,color:'#64E6C8',longMode:'wrap'}}),

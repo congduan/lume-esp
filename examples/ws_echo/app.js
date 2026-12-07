@@ -7,7 +7,7 @@ var received = signal('Waiting for echo');
 var wsHandle = null;
 var attempted = false;
 
-View({style:{width:'100%',height:'100%',background:'#07111D',padding:24,
+View({style:{width:'100%',height:'100%',background:'#07111D',padding:40,
   display:'flex',flexDirection:'column',justifyContent:'center',gap:16}}, [
   Text({text:'WebSocket echo',style:{fontSize:28,color:'#F2F7FB'}}),
   Text({text:status,style:{fontSize:18,color:'#40D8B0'}}),
