@@ -949,6 +949,47 @@ declare namespace lume.ui.shell {
    * zero firmware/prelude changes and zero onPause subscriptions. Returns a View
    * node id for shell.dispose(root) cleanup. Pure layout / decoration, no interaction. */
   function Divider(props?: DividerProps): lume.ui.Node;
+  /** Semantic tone supported by shell.Banner (r356). */
+  type BannerTone = 'info' | 'success' | 'warning' | 'danger';
+  /** Trailing inline action button specification for shell.Banner (r356). */
+  interface BannerActionSpec {
+    /** Non-empty button label text; empty or non-string throws TypeError. */
+    label: string;
+    /** Press handler invoked once per tap while the banner is active; non-function throws TypeError. */
+    onPress: () => void;
+  }
+  /** Props for shell.Banner (r356). */
+  interface BannerProps {
+    /** Tone selects the left accent stripe + tinted background from theme colors:
+     * 'info' -> surfaceAlt bg / accent fg (fallbacks #1C3449 / #40D8B0);
+     * 'success' -> 16% success-over-surface mix / success fg (fallbacks #132435 / #40D8B0);
+     * 'warning' -> 22% accent-over-surface mix / accent fg (theme has no dedicated warning key);
+     * 'danger' -> 16% danger-over-surface mix / danger fg (fallbacks #132435 / #FF6B79).
+     * Default 'info'. Illegal value throws TypeError. */
+    tone?: BannerTone;
+    /** Short single-line title rendered at 14px (dots truncation; bridge has no fontWeight attr). Optional. */
+    title?: string;
+    /** Body text rendered at 14px with wrap longMode. Optional; if both title and message
+     * are absent or empty, Banner throws TypeError. */
+    message?: string;
+    /** Optional inline trailing button (>=48x48); callout label and border color follow tone. */
+    action?: BannerActionSpec;
+    /** Renders a right-side 48x48 dismiss button with a pure View-stroke X glyph (no Unicode).
+     * Default true; false omits the dismiss button and handler entirely. */
+    dismissible?: boolean;
+    /** Called once after user dismisses. Root hides itself (height 0, opacity 0,
+     * ATTR_VISIBLE 0 / display 'none') before invoking this callback. */
+    onDismiss?: () => void;
+    /** Extra root style overrides merged with highest priority (same convention as Card/Stack). */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Inline notification banner (r356). Pure View/Text root with zero Canvas budget,
+   * zero timers, zero firmware/prelude changes and zero onPause subscriptions.
+   * Uses a single root-owned theme effect for live repaint on lume.theme.set().
+   * Returns a View node id for shell.dispose(root) cleanup. */
+  function Banner(props?: BannerProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
