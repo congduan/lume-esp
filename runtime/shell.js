@@ -73,7 +73,7 @@
     Object.keys(p.style || {}).forEach(function (key) { style[key] = p.style[key]; });
     return Button({parent:p.parent,title:p.title || '',style:style,onPress:p.onPress});
   }
-  var dialogs = [], toast = null, actionSheet = null;
+  var dialogs = [], toast = null, actionSheet = null, tooltip = null;
   var activeDatePicker = null;
   function closeActionSheet(entry) {
     if (!entry || entry.closed) return;
@@ -327,7 +327,274 @@
       current.fade = lume.system.setTimeout(function () { if (toast === current) clearToast(); },180);
     },duration);
   }};
-  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); });
+  function closeTooltip(entry) {
+    if (!entry || entry.closed) return;
+    entry.closed = true;
+    if (tooltip === entry) tooltip = null;
+    if (entry.timer) { lume.system.clearTimeout(entry.timer); entry.timer = 0; }
+    if (entry.fade) { lume.system.clearTimeout(entry.fade); entry.fade = 0; }
+    if (lume.anim && typeof lume.anim.cancel === 'function') {
+      lume.anim.cancel(entry.bubble, 'opacity');
+      for (var ci = 0; ci < entry.arrows.length; ci++) {
+        lume.anim.cancel(entry.arrows[ci], 'opacity');
+      }
+    }
+    if (entry.mask) lume.removeChild(entry.mask);
+    for (var ri = 0; ri < entry.arrows.length; ri++) {
+      lume.removeChild(entry.arrows[ri]);
+    }
+    lume.removeChild(entry.bubble);
+    if (entry.onClose) entry.onClose();
+  }
+  function Tooltip(p) {
+    p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    if (typeof p.text !== 'string' || !p.text.trim().length)
+      throw new TypeError('lume: Tooltip text must be a non-empty string');
+    if (!p.anchor || typeof p.anchor !== 'object' || Array.isArray(p.anchor) ||
+        typeof p.anchor.x !== 'number' || !isFinite(p.anchor.x) ||
+        typeof p.anchor.y !== 'number' || !isFinite(p.anchor.y))
+      throw new TypeError('lume: Tooltip anchor must be {x, y} with finite numbers');
+    var placement = p.placement === undefined ? 'auto' : p.placement;
+    if (placement !== 'auto' && placement !== 'top' && placement !== 'bottom' &&
+        placement !== 'left' && placement !== 'right')
+      throw new TypeError('lume: Tooltip placement must be auto, top, bottom, left or right');
+    if (p.showArrow !== undefined && typeof p.showArrow !== 'boolean')
+      throw new TypeError('lume: Tooltip showArrow must be a boolean');
+    var showArrow = p.showArrow !== false;
+    var durationMs;
+    if (p.durationMs === undefined) {
+      durationMs = p.text.length <= 16 ? 1800 : 2600;
+    } else {
+      if (typeof p.durationMs !== 'number' || !isFinite(p.durationMs) ||
+          Math.floor(p.durationMs) !== p.durationMs ||
+          p.durationMs < 0 || p.durationMs > 10000)
+        throw new RangeError('lume: Tooltip durationMs must be integer 0..10000');
+      durationMs = p.durationMs;
+    }
+    var shapeProp = p.shape === undefined ? 'auto' : p.shape;
+    if (shapeProp !== 'auto' && shapeProp !== 'square' && shapeProp !== 'round')
+      throw new TypeError('lume: Tooltip shape must be auto, square or round');
+    if (p.modal !== undefined && typeof p.modal !== 'boolean')
+      throw new TypeError('lume: Tooltip modal must be a boolean');
+    var isModal = p.modal === true;
+    callback('Tooltip onClose', p.onClose);
+
+    if (tooltip) closeTooltip(tooltip);
+
+    var screen = typeof __lumeScreen === 'object' && __lumeScreen ? __lumeScreen : { w: 480, h: 480 };
+    var sw = screen.w > 0 ? screen.w : 480;
+    var sh = screen.h > 0 ? screen.h : 480;
+    var resolvedShape = shapeProp;
+    if (resolvedShape === 'auto') {
+      if (screen.shape === 'round' || screen.shape === 'square') resolvedShape = screen.shape;
+      else resolvedShape = (sw === 466 && sh === 466) ? 'round' : 'square';
+    }
+    var isRound = resolvedShape === 'round';
+    var safeLeft, safeTop, safeRight, safeBottom;
+    if (isRound) {
+      var insets = safeInsets('round', Math.min(sw, sh));
+      var rMargin = 8;
+      safeLeft = insets.left + rMargin;
+      safeTop = insets.top + rMargin;
+      safeRight = sw - insets.right - rMargin;
+      safeBottom = sh - insets.bottom - rMargin;
+    } else {
+      var sMargin = 16;
+      safeLeft = sMargin;
+      safeTop = sMargin;
+      safeRight = sw - sMargin;
+      safeBottom = sh - sMargin;
+    }
+    var safeW = Math.max(1, safeRight - safeLeft);
+    var safeH = Math.max(1, safeBottom - safeTop);
+
+    var pad = 12;
+    var maxBubbleW = Math.min(safeW, 260);
+    var rawW = p.text.length * 8 + pad * 2;
+    var lines = 1;
+    if (p.text.indexOf('\n') >= 0) {
+      var parts = p.text.split('\n');
+      var longest = 0;
+      for (var li = 0; li < parts.length; li++) {
+        if (parts[li].length > longest) longest = parts[li].length;
+      }
+      rawW = longest * 8 + pad * 2;
+      lines = Math.min(2, parts.length);
+    } else if (rawW > maxBubbleW) {
+      lines = 2;
+    }
+    var bubbleW = Math.max(48, Math.min(maxBubbleW, rawW));
+    var bubbleH = Math.min(safeH, Math.max(48, pad * 2 + lines * 18));
+
+    var ax = Math.round(p.anchor.x);
+    var ay = Math.round(p.anchor.y);
+    var gap = showArrow ? 10 : 8;
+    var room = {
+      top: ay - safeTop,
+      bottom: safeBottom - ay,
+      right: safeRight - ax,
+      left: ax - safeLeft
+    };
+    function fits(side) {
+      if (side === 'top') return ay - gap - bubbleH >= safeTop && bubbleH <= safeH;
+      if (side === 'bottom') return ay + gap + bubbleH <= safeBottom && bubbleH <= safeH;
+      if (side === 'right') return ax + gap + bubbleW <= safeRight && bubbleW <= safeW;
+      if (side === 'left') return ax - gap - bubbleW >= safeLeft && bubbleW <= safeW;
+      return false;
+    }
+    var order = ['top', 'bottom', 'right', 'left'];
+    var opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+    var candidates;
+    if (placement === 'auto') {
+      candidates = order.slice().sort(function (a, b) {
+        if (room[b] !== room[a]) return room[b] - room[a];
+        return order.indexOf(a) - order.indexOf(b);
+      });
+    } else {
+      candidates = [placement, opposite[placement]];
+      for (var oi = 0; oi < order.length; oi++) {
+        if (candidates.indexOf(order[oi]) < 0) candidates.push(order[oi]);
+      }
+    }
+    var resolvedSide = 'center';
+    for (var si = 0; si < candidates.length; si++) {
+      if (fits(candidates[si])) { resolvedSide = candidates[si]; break; }
+    }
+
+    var bx, by;
+    if (resolvedSide === 'top') {
+      bx = Math.round(ax - bubbleW / 2);
+      by = ay - gap - bubbleH;
+    } else if (resolvedSide === 'bottom') {
+      bx = Math.round(ax - bubbleW / 2);
+      by = ay + gap;
+    } else if (resolvedSide === 'right') {
+      bx = ax + gap;
+      by = Math.round(ay - bubbleH / 2);
+    } else if (resolvedSide === 'left') {
+      bx = ax - gap - bubbleW;
+      by = Math.round(ay - bubbleH / 2);
+    } else {
+      bx = Math.floor(safeLeft + (safeW - bubbleW) / 2);
+      by = Math.floor(safeTop + (safeH - bubbleH) / 2);
+    }
+    var maxX = Math.max(safeLeft, safeRight - bubbleW);
+    var maxY = Math.max(safeTop, safeBottom - bubbleH);
+    if (bx < safeLeft) bx = safeLeft;
+    if (bx > maxX) bx = maxX;
+    if (by < safeTop) by = safeTop;
+    if (by > maxY) by = maxY;
+
+    var entry = { closed: false, onClose: p.onClose, mask: 0, arrows: [], bubble: 0, timer: 0, fade: 0 };
+    if (isModal) {
+      entry.mask = View({
+        style: {
+          x: 0, y: 0, width: sw, height: sh, background: '#000000',
+          opacity: 0.35, borderRadius: 0, padding: 0, gap: 0, scroll: 'none',
+        },
+        onPress: function () {
+          if (tooltip === entry) closeTooltip(entry);
+        },
+      });
+    }
+    if (showArrow && resolvedSide !== 'center') {
+      var aMaxX = Math.max(safeLeft, safeRight - 8);
+      var aMaxY = Math.max(safeTop, safeBottom - 8);
+      function clampA(x, y) {
+        return {
+          x: Math.max(safeLeft, Math.min(aMaxX, Math.round(x))),
+          y: Math.max(safeTop, Math.min(aMaxY, Math.round(y)))
+        };
+      }
+      var pts;
+      if (resolvedSide === 'top') {
+        var nxT = Math.max(bx + 12, Math.min(bx + bubbleW - 20, ax - 4));
+        pts = [clampA(nxT - 2, by + bubbleH - 5), clampA(nxT + 2, by + bubbleH - 2)];
+      } else if (resolvedSide === 'bottom') {
+        var nxB = Math.max(bx + 12, Math.min(bx + bubbleW - 20, ax - 4));
+        pts = [clampA(nxB - 2, by - 3), clampA(nxB + 2, by - 6)];
+      } else if (resolvedSide === 'left') {
+        var nyL = Math.max(by + 12, Math.min(by + bubbleH - 20, ay - 4));
+        pts = [clampA(bx + bubbleW - 5, nyL - 2), clampA(bx + bubbleW - 2, nyL + 2)];
+      } else {
+        var nyR = Math.max(by + 12, Math.min(by + bubbleH - 20, ay - 4));
+        pts = [clampA(bx - 3, nyR - 2), clampA(bx - 6, nyR + 2)];
+      }
+      for (var ai = 0; ai < pts.length; ai++) {
+        entry.arrows.push(View({
+          style: {
+            x: pts[ai].x, y: pts[ai].y, width: 8, height: 8,
+            background: color('surface', '#132435'), borderRadius: 2,
+            padding: 0, gap: 0, scroll: 'none',
+          },
+        }));
+      }
+    }
+    var textNode = Text({
+      text: p.text,
+      style: {
+        width: Math.max(1, bubbleW - pad * 2),
+        fontSize: 14, color: color('text', '#F2F7FB'),
+        longMode: 'wrap', scroll: 'none',
+      },
+    });
+    entry.bubble = View({
+      style: {
+        x: bx, y: by, width: bubbleW, height: bubbleH,
+        display: 'flex', flexDirection: 'column', alignItems: 'start', justifyContent: 'center',
+        background: color('surface', '#132435'), borderRadius: 12,
+        padding: pad, gap: 0, scroll: 'none',
+      },
+      onPress: function () {
+        if (tooltip === entry) closeTooltip(entry);
+      },
+    }, [textNode]);
+    tooltip = entry;
+
+    if (durationMs > 0) {
+      var fadeMs = 180;
+      var hasAnim = !!(lume.anim && typeof lume.anim.to === 'function');
+      var deadline = lume._nowMs() + durationMs;
+      if (hasAnim && durationMs > fadeMs) {
+        entry.timer = lume.system.setTimeout(function () {
+          entry.timer = 0;
+          if (entry.closed || tooltip !== entry) return;
+          var rem = deadline - lume._nowMs();
+          if (rem <= 0) { closeTooltip(entry); return; }
+          if (lume.anim && typeof lume.anim.to === 'function') {
+            var fadeDur = Math.max(1, Math.min(fadeMs, Math.ceil(rem)));
+            lume.anim.to(entry.bubble, { attr: 'opacity', to: 0, durationMs: fadeDur, easing: 'ease-out' });
+            for (var fi = 0; fi < entry.arrows.length; fi++) {
+              lume.anim.to(entry.arrows[fi], { attr: 'opacity', to: 0, durationMs: fadeDur, easing: 'ease-out' });
+            }
+            entry.fade = lume.system.setTimeout(function () {
+              entry.fade = 0;
+              if (tooltip === entry) closeTooltip(entry);
+            }, fadeDur);
+          } else {
+            closeTooltip(entry);
+          }
+        }, durationMs - fadeMs);
+      } else if (hasAnim) {
+        lume.anim.to(entry.bubble, { attr: 'opacity', to: 0, durationMs: durationMs, easing: 'ease-out' });
+        for (var fi2 = 0; fi2 < entry.arrows.length; fi2++) {
+          lume.anim.to(entry.arrows[fi2], { attr: 'opacity', to: 0, durationMs: durationMs, easing: 'ease-out' });
+        }
+        entry.fade = lume.system.setTimeout(function () {
+          entry.fade = 0;
+          if (tooltip === entry) closeTooltip(entry);
+        }, durationMs);
+      } else {
+        entry.timer = lume.system.setTimeout(function () {
+          entry.timer = 0;
+          if (tooltip === entry) closeTooltip(entry);
+        }, durationMs);
+      }
+    }
+
+    return function () { closeTooltip(entry); };
+  }
+  lume.app.onPause(function () { dialogs.slice().forEach(closeDialog); clearToast(); if (actionSheet) closeActionSheet(actionSheet); if (tooltip) closeTooltip(tooltip); if (activeTextField) activeTextField.close(); if (activeDatePicker) activeDatePicker.close(); });
   function positive(name, value, fallback, max, errorType) {
     var n = value === undefined ? fallback : value;
     if (typeof n !== 'number' || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > max)
@@ -3206,6 +3473,7 @@
   shell.ListView = ListView;
   shell.Dialog = Dialog;
   shell.ActionSheet = ActionSheet;
+  shell.Tooltip = Tooltip;
   shell.Toast = Toast;
   shell.dispose = dispose;
   lume.ui = lume.ui || {};
