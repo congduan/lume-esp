@@ -118,8 +118,8 @@ function specDraw(ctx) {
 var specCanvas = Canvas({ width: specW, height: specH,
   style: { position: 'absolute', x: 40, y: 149 }, onDraw: specDraw });
 var specRoot = View({ style: { width: '100%', height: '100%', background: '#0D1420', scroll: 'none' } }, [
-  Text({ text: 'LIVE SPECTRUM', style: { position: 'absolute', x: 84, y: 80, width: 312, height: 34, fontSize: 22, color: '#F2F7FB', borderRadius: 0 } }),
-  Text({ text: function () { return specHud(); }, style: { position: 'absolute', x: 84, y: 114, width: 312, height: 25, fontSize: 14, color: '#9EB3C6', borderRadius: 0 } }),
+  Text({ text: 'LIVE SPECTRUM', style: { position: 'absolute', x: 84, y: 80, width: 312, height: 34, fontSize: 24, color: '#F2F7FB', borderRadius: 0 } }),
+  Text({ text: function () { return specHud(); }, style: { position: 'absolute', x: 84, y: 114, width: 312, height: 25, fontSize: 12, color: '#9EB3C6', borderRadius: 0 } }),
   specCanvas,
   Text({ text: function () { return 'VU ' + Math.round(specVu() * 100) + '%'; }, style: { position: 'absolute', x: 84, y: 352, width: 312, height: 28, fontSize: 18, color: '#40D8B0', borderRadius: 0 } }),
   Text({ text: 'TAP START / STOP   SWIPE UP 256 / 512', style: { position: 'absolute', x: 84, y: 382, width: 312, height: 22, fontSize: 12, color: '#9EB3C6', textAlign: 'center', borderRadius: 0 } })

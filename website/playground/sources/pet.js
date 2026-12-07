@@ -400,13 +400,13 @@ var scene = __A_Canvas({ width: W, height: H, onDraw: function (ctx) {
 /* r233: square-screen HUD layout inside [44,436]; state-machine/KV unchanged. */
 var root = __A_View({ style: { width: W, height: H, background: BG, scroll: 'none' } }, [
   scene,
-  __A_Text({ text: 'LUME PET', style: { position: 'absolute', x: 44, y: 40, width: 240, height: 28, fontSize: 22, borderRadius: 0, color: '#F2F7FB' } }),
+  __A_Text({ text: 'LUME PET', style: { position: 'absolute', x: 44, y: 40, width: 240, height: 28, fontSize: 20, borderRadius: 0, color: '#F2F7FB' } }),
   __A_Text({ text: function () { return stState(); }, style: { position: 'absolute', x: 44, y: 72, width: 240, height: 24, fontSize: 16, borderRadius: 0, color: '#FFD78E' } }),
   __A_Text({ text: function () { return stSkin(); }, style: { position: 'absolute', x: 316, y: 40, width: 120, height: 24, fontSize: 16, borderRadius: 0, color: '#40D8B0', textAlign: 'right' } }),
   __A_Text({ text: function () { return 'HUNGER ' + stHunger() + '   HAPPY ' + stHappy(); },
     style: { position: 'absolute', x: 44, y: 364, width: 392, height: 24, fontSize: 16, textAlign: 'center', borderRadius: 0, color: '#F2F7FB' } }),
   __A_Text({ text: 'TAP=PET  HOLD=FEED  FLIP=WAKE',
-    style: { position: 'absolute', x: 44, y: 396, width: 392, height: 20, fontSize: 13, textAlign: 'center', borderRadius: 0, color: '#9EB3C6' } }),
+    style: { position: 'absolute', x: 44, y: 396, width: 392, height: 20, fontSize: 12, textAlign: 'center', borderRadius: 0, color: '#9EB3C6' } }),
   __A_Text({ text: 'TAP SKIN TO SWAP - HOT RELOAD READY',
     style: { position: 'absolute', x: 44, y: 420, width: 392, height: 20, fontSize: 12, textAlign: 'center', borderRadius: 0, color: '#9EB3C6' } }),
   __A_Button({ title: 'SKIN', onPress: function () { selectSkin(skinIndex + 1); },

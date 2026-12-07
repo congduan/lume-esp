@@ -92,7 +92,7 @@ View({ style: { x: SAFE, y: SAFE, width: CONTENT_W, height: 56, background: '#11
     display: 'flex', flexDirection: 'column', justifyContent: 'center',
     alignItems: 'end', scroll: 'none' } }, [
     Text({ text: function () { return 'INBOX (' + items().length + ')'; },
-      style: { fontSize: 15, color: '#E6EDF3', scroll: 'none' } }),
+      style: { fontSize: 18, color: '#E6EDF3', scroll: 'none' } }),
     Text({ text: function () { return status(); },
       style: { fontSize: 12, color: '#9EB3C6', scroll: 'none' } })
   ])
@@ -114,8 +114,8 @@ var listId = List({
       display: 'flex', flexDirection: 'column', justifyContent: 'center',
       padding: 0, gap: 4
     } }, [
-      Text({ text: msg.title, style: { fontSize: 16, color: '#E6EDF3' } }),
-      Text({ text: msg.summary, style: { fontSize: 13, color: '#9EB3C6' } })
+      Text({ text: msg.title, style: { fontSize: 14, color: '#E6EDF3' } }),
+      Text({ text: msg.summary, style: { fontSize: 12, color: '#9EB3C6' } })
     ]);
     var sw = lume.ui.shell.SwipeRow({
       parent: rowContainer,

@@ -147,7 +147,7 @@ __A_Button({
   parent: root,
   title: 'OPEN',
   style: __A_style({ x: SAFE, y: 236, width: 200, height: 56,
-    borderRadius: 10, background: 'accent', fontSize: 18, scroll: 'none' }),
+    borderRadius: 10, background: 'accent', fontSize: 20, scroll: 'none' }),
   onPress: function () { if (picker) picker.open(); }
 });
 

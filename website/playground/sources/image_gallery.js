@@ -259,7 +259,7 @@ function main() {
     var safeChildren = [
       __A_Text({ text: 'Gallery', style: {
         position: 'absolute', x: 4, y: 2, width: 140, height: 28,
-        fontSize: 21, color: '#F2F7FB'
+        fontSize: 20, color: '#F2F7FB'
       } }),
       __A_View({ style: {
         position: 'absolute', x: 152, y: 4, width: 172, height: 24,
@@ -283,17 +283,17 @@ function main() {
       __A_Button({ title: '<', onPress: function () {
         if (tiles.length > 0) activeIdx.set((activeIdx() + tiles.length - 1) % tiles.length);
       }, style: {
-        width: 48, height: 48, borderRadius: 10, background: '#1F2C3D', color: '#F2F7FB', fontSize: 14
+        width: 48, height: 48, borderRadius: 10, background: '#1F2C3D', color: '#F2F7FB', fontSize: 20
       } }),
       __A_Text({ text: function () {
         if (!tiles.length) return 'No images decoded';
         var cur = tiles[activeIdx()];
         return (activeIdx() + 1) + '/' + tiles.length + '  ' + cur.name;
-      }, style: { flexGrow: 1, fontSize: 13, color: '#F2F7FB', textAlign: 'center' } }),
+      }, style: { flexGrow: 1, fontSize: 12, color: '#F2F7FB', textAlign: 'center' } }),
       __A_Button({ title: '>', onPress: function () {
         if (tiles.length > 0) activeIdx.set((activeIdx() + 1) % tiles.length);
       }, style: {
-        width: 48, height: 48, borderRadius: 10, background: '#1F2C3D', color: '#F2F7FB', fontSize: 14
+        width: 48, height: 48, borderRadius: 10, background: '#1F2C3D', color: '#F2F7FB', fontSize: 20
       } })
     ]));
 

@@ -16,9 +16,9 @@ var card = View({ style: {
   display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:6,
   opacity:function(){ return dim() ? 0.7 : 1; }
 }}, [
-  Text({text:'TOTAL TAPS',style:{fontSize:13,color:'textDim',borderRadius:0}}),
+  Text({text:'TOTAL TAPS',style:{fontSize:12,color:'textDim',borderRadius:0}}),
   Text({text:function(){return String(count());},style:{fontSize:48,color:'text',borderRadius:0}}),
-  Text({text:'Every touch counts',style:{fontSize:13,color:'textDim',borderRadius:0}})
+  Text({text:'Every touch counts',style:{fontSize:12,color:'textDim',borderRadius:0}})
 ]);
 View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',
   display:'flex',flexDirection:'column',justifyContent:'space-between',padding:44,gap:12}},[

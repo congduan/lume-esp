@@ -197,7 +197,7 @@ var spark = lume.ui.shell.Sparkline({ parent: safe, x: 18, y: 172, width: 304, h
 Button({ parent: safe, title: function () {
     return advertising() ? 'Stop adv' : 'Start adv';
   }, onPress: toggleAdvert, style: {
-    x: 40, y: 274, width: 260, height: 52, borderRadius: 999, fontSize: 16,
+    x: 40, y: 274, width: 260, height: 52, borderRadius: 999, fontSize: 20,
     background: function () { return advertising() ? '#16202E' : '#117B69'; },
     borderWidth: 2,
     borderColor: function () { return advertising() ? '#FF6B79' : '#40D8B0'; },

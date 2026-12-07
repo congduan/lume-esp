@@ -320,18 +320,18 @@ lume.app.onResume(startPolling);
 lume.setAttr(battGauge,5,0);lume.setAttr(tiltGauge,5,0);
 function monitorMetric(label,value,large){return __A_View({style:{width:CARD_W,height:CARD_H,background:'surface',borderRadius:12,padding:CARD_PAD,
   display:'flex',flexDirection:'column',justifyContent:'space-between',gap:CARD_GAP},onPress:refresh},[
-  __A_Text({text:label,style:{fontSize:13,color:'textDim',paddingTop:label==='ACCEL / m/s2'?2:0}}),
+  __A_Text({text:label,style:{fontSize:12,color:'textDim',paddingTop:label==='ACCEL / m/s2'?2:0}}),
   __A_Text({text:value,style:{fontSize:large?24:16,color:'text',longMode:'dots'}}),
   __A_Text({text:'LIVE SENSOR',style:{fontSize:12,color:'textDim'}})
 ]);}
 var screenRoot=__A_View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',display:'flex',flexDirection:'column',paddingLeft:PAD_X,paddingRight:PAD_X,paddingTop:PAD_Y,paddingBottom:PAD_Y,gap:GAP_Y},onPress:refresh},[
   __A_View({style:{width:'100%',height:HEAD_H,display:'flex',flexDirection:'row',justifyContent:'space-between',alignItems:'center',padding:0}},[
-    __A_Text({text:'Device',style:{fontSize:24,color:'text'}}),__A_Text({text:'LIVE / 2 Hz',style:{fontSize:13,color:'textDim'}})
+    __A_Text({text:'Device',style:{fontSize:24,color:'text'}}),__A_Text({text:'LIVE / 2 Hz',style:{fontSize:12,color:'textDim'}})
   ]),
   row([monitorMetric('BATTERY',function(){return Math.round(battPct())+'%';},true),monitorMetric('TEMPERATURE',function(){return tempLine();},true)],CARD_H+4),
   row([monitorMetric('POWER',function(){return powerLine();},false),monitorMetric('ACCEL / m/s2',function(){return accelLine();},false)],CARD_H+4),
   __A_View({style:{width:'100%',height:FOOT_H,background:'surfaceAlt',borderRadius:12,padding:FOOT_PAD,display:'flex',flexDirection:'column',gap:4}},[
-    __A_Text({text:function(){return 'WiFi '+netLine()+' / BLE '+bleLine();},style:{width:'100%',fontSize:13,color:'textDim',longMode:'dots'}}),
+    __A_Text({text:function(){return 'WiFi '+netLine()+' / BLE '+bleLine();},style:{width:'100%',fontSize:12,color:'textDim',longMode:'dots'}}),
     __A_Text({text:function(){return 'Storage '+storeLine()+' / gyro '+gyroLine();},style:{width:'100%',fontSize:12,color:'textDim',longMode:'dots'}})
   ])
 ]);

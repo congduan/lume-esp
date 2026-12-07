@@ -508,7 +508,7 @@ function metricPill(x, svgBytes, label, valueOf) {
     __A_View({ style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 4, scroll: 'none' } }, topKids),
     __A_Text({
       text: valueOf,
-      style: { width: 96, height: 20, fontSize: 15, color: 'text', textAlign: 'center', borderRadius: 0 },
+      style: { width: 96, height: 20, fontSize: 12, color: 'text', textAlign: 'center', borderRadius: 0 },
     }),
   ]);
 }
@@ -523,7 +523,7 @@ function dayRow(index) {
   }, [
     __A_Text({
       text: function () { return dayAt(data(), index).label; },
-      style: { position: 'absolute', x: 0, y: 6, width: 42, height: 20, fontSize: 13, color: 'textDim', textAlign: 'left', borderRadius: 0 },
+      style: { position: 'absolute', x: 0, y: 6, width: 42, height: 20, fontSize: 12, color: 'textDim', textAlign: 'left', borderRadius: 0 },
     }),
     __A_Canvas({
       width: 24, height: 24,
@@ -534,7 +534,7 @@ function dayRow(index) {
     }),
     __A_Text({
       text: function () { return weatherOf(dayAt(data(), index).code).text; },
-      style: { position: 'absolute', x: 74, y: 6, width: 68, height: 20, fontSize: 13, color: 'text', textAlign: 'left', borderRadius: 0 },
+      style: { position: 'absolute', x: 74, y: 6, width: 68, height: 20, fontSize: 12, color: 'text', textAlign: 'left', borderRadius: 0 },
     }),
     /* Mini temperature range track + bar */
     __A_View({
@@ -567,7 +567,7 @@ function dayRow(index) {
         var d = dayAt(data(), index);
         return fmtTemp(d.lo) + ' / ' + fmtTemp(d.hi);
       },
-      style: { position: 'absolute', x: 214, y: 6, width: 82, height: 20, fontSize: 13, color: 'text', textAlign: 'right', borderRadius: 0 },
+      style: { position: 'absolute', x: 214, y: 6, width: 82, height: 20, fontSize: 12, color: 'text', textAlign: 'right', borderRadius: 0 },
     }),
   ]);
 }
@@ -641,7 +641,7 @@ var root = __A_View({
       var d = dayAt(data(), 0);
       return weatherOf(data().code).text + '  ' + fmtTemp(d.lo) + ' / ' + fmtTemp(d.hi);
     },
-    style: { position: 'absolute', x: 212, y: 184, width: 176, height: 22, fontSize: 15, color: 'textDim', borderRadius: 0 },
+    style: { position: 'absolute', x: 212, y: 184, width: 176, height: 22, fontSize: 12, color: 'textDim', borderRadius: 0 },
   }),
 
   /* Three non-duplicate metric pills: Feels Like / Humidity / Wind */

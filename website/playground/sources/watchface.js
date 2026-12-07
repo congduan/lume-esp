@@ -278,7 +278,7 @@ __A_Text({ parent: modular, text: function () { return faceDate(); }, style: { p
 function modularCard(x, y, label, value, detail, color) {
   var card = __A_View({ parent: modular, style: { position: 'absolute', x: x, y: y, width: 156, height: 88, background: 'surface', borderRadius: faceTheme.radius, scroll: 'none' } });
   __A_Text({ parent: card, text: label, style: { position: 'absolute', x: 16, y: 10, width: 124, height: 20, fontSize: 14, color: 'textDim' } });
-  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 34, width: 124, height: 32, fontSize: 24, color: color || 'text' } });
+  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 34, width: 124, height: 32, fontSize: 20, color: color || 'text' } });
   __A_Text({ parent: card, text: detail, style: { position: 'absolute', x: 16, y: 64, width: 124, height: 18, fontSize: 14, color: 'textDim' } });
   return { card: card, value: valueNode };
 }
@@ -316,7 +316,7 @@ __A_cornerLabel(astro, 'LUME / ASTRO', 80, 78, 280);
 __A_Text({ parent: astro, text: function () { return faceTime(); },
   style: { position: 'absolute', x: 150, y: 118, width: 166, height: 44, textAlign: 'center', fontSize: 32, color: 'text' } });
 __A_Text({ parent: astro, text: 'SKY CHART / DEMO',
-  style: { position: 'absolute', x: 120, y: 164, width: 226, height: 22, textAlign: 'center', fontSize: 12, color: 'textDim' } });
+  style: { position: 'absolute', x: 120, y: 164, width: 226, height: 22, textAlign: 'center', fontSize: 14, color: 'textDim' } });
 /* The style API has no rotate key (prelude applyStyle), so the constellation
  * edges are sampled 4px native dots instead of rotated lines: zero canvas,
  * zero transform dependency. Star dots are sampled after the edges so they
@@ -350,7 +350,7 @@ __A_View({ parent: astro, style: { position: 'absolute',
 __A_Text({ parent: astro, text: 'MOON',
   style: { position: 'absolute', x: 150, y: 384, width: 166, height: 20, textAlign: 'center', fontSize: 14, color: 'textDim' } });
 __A_Text({ parent: astro, text: function () { return astroPhaseName() + ' / DEMO'; },
-  style: { position: 'absolute', x: 130, y: 408, width: 206, height: 18, textAlign: 'center', fontSize: 12, color: 'accent' } });
+  style: { position: 'absolute', x: 130, y: 408, width: 206, height: 18, textAlign: 'center', fontSize: 14, color: 'accent' } });
 /* r130: one native Text corner status on the shared root (NO canvas added --
  * the other four faces use 183,472/230,400 canvas px after r225). Last child so
  * it renders above every face; empty once the wall clock is trusted. */
@@ -359,7 +359,7 @@ __A_Text({ parent: astro, text: function () { return astroPhaseName() + ' / DEMO
 __A_Text({ parent: faceRoot, text: function () {
   return faceWallValid ? '' : faceSyncStatus();
 }, style: { position: 'absolute', x: 300, y: 84, width: 140, height: 22,
-  fontSize: 13, color: 'textDim' } });
+  fontSize: 14, color: 'textDim' } });
 function modularPollWeather() {
   /* wttr.in chooses the current location; no city is assumed by the example.
    * Text-only output: the firmware font has no weather-symbol glyphs, and a

@@ -477,7 +477,7 @@ const root = __A_View({ style: {
         style: {
           flexGrow: 1, height: 48, borderRadius: 12,
           background: '#16202E', borderColor: '#233245', borderWidth: 1,
-          color: '#F2F7FB', fontSize: 13
+          color: '#F2F7FB', fontSize: 14
         },
         onPress: makeDir
       }),
@@ -486,7 +486,7 @@ const root = __A_View({ style: {
         style: {
           flexGrow: 1, height: 48, borderRadius: 12,
           background: '#116354', borderColor: '#40D8B0', borderWidth: 1,
-          color: '#F2F7FB', fontSize: 13
+          color: '#F2F7FB', fontSize: 14
         },
         onPress: previewSelected
       }),
@@ -495,7 +495,7 @@ const root = __A_View({ style: {
         style: {
           flexGrow: 1, height: 48, marginLeft: 16, borderRadius: 12,
           background: '#2A1720', borderColor: '#7A3240', borderWidth: 1,
-          color: '#FF6B79', fontSize: 13
+          color: '#FF6B79', fontSize: 14
         },
         onPress: removeSelected
       })
@@ -536,7 +536,7 @@ for (let i = 0; i < PREVIEW_ROWS; i++) {
     text: function () { const p = preview(); return p && p.lines[i] ? p.lines[i] : ''; },
     style: {
       position: 'absolute', x: 12, y: 44 + i * 34, width: 304, height: 28,
-      fontSize: 13, color: '#F2F7FB', longMode: 'dots'
+      fontSize: 14, color: '#F2F7FB', longMode: 'dots'
     }
   });
 }

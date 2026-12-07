@@ -232,14 +232,14 @@ __A_View({ style: {
     text: function () { return 'CONTACTS ' + visibleTotal() + '  SCROLL ' + Math.round(scrollY()); },
     style: {
       x: 10, y: 6, width: CONTENT_W - 20, height: 20,
-      fontSize: 15, color: 'text', scroll: 'none'
+      fontSize: 16, color: 'text', scroll: 'none'
     }
   }),
   __A_Text({
     text: function () { return 'FILTER ' + FILTER_LABELS[filterMode()] + '  ADDED ' + addedCount(); },
     style: {
       x: 10, y: 28, width: CONTENT_W - 20, height: 18,
-      fontSize: 13, color: 'textDim', scroll: 'none'
+      fontSize: 14, color: 'textDim', scroll: 'none'
     }
   })
 ]);
@@ -271,14 +271,14 @@ var listView = __A_ListView({
         text: item.name,
         style: {
           x: 12, y: 6, width: CONTENT_W - 24, height: 20,
-          fontSize: 15, color: 'text', scroll: 'none'
+          fontSize: 16, color: 'text', scroll: 'none'
         }
       }),
       __A_Text({
         text: item.phone,
         style: {
           x: 12, y: 28, width: CONTENT_W - 24, height: 18,
-          fontSize: 13, color: 'textDim', scroll: 'none'
+          fontSize: 14, color: 'textDim', scroll: 'none'
         }
       })
     ]);

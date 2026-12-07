@@ -144,7 +144,7 @@ if (!lume.ui.shell || typeof lume.ui.shell.Tabs !== 'function') {
         var rows = [];
         for (var i = 0; i < 5; i++) {
           rows.push(__A_Text({ text: 'ROW ' + (i + 1),
-            style: { fontSize: 16, color: 'text', scroll: 'none' } }));
+            style: { fontSize: 18, color: 'text', scroll: 'none' } }));
         }
         rows.push(lume.ui.shell.Progress({
           width: 360, height: 12, value: 0.6, transitionMs: 0,
@@ -174,6 +174,6 @@ if (!lume.ui.shell || typeof lume.ui.shell.Tabs !== 'function') {
     parent: root,
     text: function () { return 'INDEX ' + idx() + ' / ' + PAGE_COUNT; },
     style: { x: 24, y: 412, width: 432, height: 28,
-      fontSize: 16, color: 'textDim', scroll: 'none' }
+      fontSize: 14, color: 'textDim', scroll: 'none' }
   });
 }

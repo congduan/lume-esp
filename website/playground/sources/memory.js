@@ -229,8 +229,8 @@ var canvas=__A_Canvas({parent:root,width:IW,height:IH,style:{position:'absolute'
 }});
 
 /* r233: square-screen top header with DEAL on the right ([44,436], y=20..68). */
-__A_Text({parent:root,text:'MEMORY',style:{position:'absolute',x:44,y:18,fontSize:15,color:'#F2E7C9'}});
-__A_Text({parent:root,text:function(){return 'MV '+movesSig()+'  PAIRS '+matchedSig()+'/8  BEST '+(bestSig()>0?bestSig():'-');},style:{position:'absolute',x:44,y:38,fontSize:13,color:'#D9A21B'}});
+__A_Text({parent:root,text:'MEMORY',style:{position:'absolute',x:44,y:18,fontSize:16,color:'#F2E7C9'}});
+__A_Text({parent:root,text:function(){return 'MV '+movesSig()+'  PAIRS '+matchedSig()+'/8  BEST '+(bestSig()>0?bestSig():'-');},style:{position:'absolute',x:44,y:38,fontSize:12,color:'#D9A21B'}});
 
 /* Status line: WIN shows moves + best; otherwise the hint note. */
 __A_Text({parent:root,text:function(){
@@ -238,7 +238,7 @@ __A_Text({parent:root,text:function(){
   return noteSig()||'TAP TWO CARDS';
 },style:{position:'absolute',x:44,y:56,fontSize:12,color:'#9FD8F0'}});
 
-function btn(title,x,fn){return __A_Button({title:title,style:{position:'absolute',x:x,y:20,width:100,height:48,borderRadius:8,background:'#28331F',color:'#E8D46A',fontSize:14},onPress:fn});}
+function btn(title,x,fn){return __A_Button({title:title,style:{position:'absolute',x:x,y:20,width:100,height:48,borderRadius:8,background:'#28331F',color:'#E8D46A',fontSize:16},onPress:fn});}
 btn('DEAL',336,function(){newDeal();});
 
 function newDeal(){

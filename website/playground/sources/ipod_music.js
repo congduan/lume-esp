@@ -58,7 +58,7 @@ Canvas({parent:root,width:108,height:108,style:{position:'absolute',x:186,y:122,
     c.text(32,47,playing()?'PLAY':'PAUSE',colors.text);
   }});
 Text({parent:root,text:function(){return page()==='play'?tracks[selected()].name:'';},
-  style:{x:80,y:232,width:320,height:24,fontSize:18,color:'text',textAlign:'center',scroll:'none'}});
+  style:{x:80,y:232,width:320,height:24,fontSize:20,color:'text',textAlign:'center',scroll:'none'}});
 function stamp(t){var m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s;}
 Text({parent:root,text:function(){return page()==='play'?stamp(position())+' / '+stamp(tracks[selected()].seconds):'';},
   style:{x:80,y:256,width:320,height:20,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}});

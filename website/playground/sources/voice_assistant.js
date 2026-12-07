@@ -766,11 +766,11 @@ Text({ parent: vaRoot, text: function () {
 }, style: { position: 'absolute', x: 44, y: 84, width: 392, height: 14,
   fontSize: 12, color: '#9EB3C6', textAlign: 'center' } });
 Text({ parent: vaRoot, text: vaState, style: { position: 'absolute', x: 44, y: 98,
-  width: 392, height: 38, fontSize: 28, color: '#40D8B0', textAlign: 'center' } });
+  width: 392, height: 38, fontSize: 32, color: '#40D8B0', textAlign: 'center' } });
 var vaCanvas = Canvas({ width: VA_CW, height: VA_CH, parent: vaRoot,
   style: { position: 'absolute', x: 44, y: 142 }, onDraw: vaDraw });
 Text({ parent: vaRoot, text: vaAnswerText, style: { position: 'absolute', x: 44, y: 328,
-  width: 392, height: 34, fontSize: 13, color: '#F2F7FB', textAlign: 'center', longMode: 'wrap' } });
+  width: 392, height: 34, fontSize: 12, color: '#F2F7FB', textAlign: 'center', longMode: 'wrap' } });
 Text({ parent: vaRoot, text: function () {
   /* Read signals (not the plain vaMode var) so this binding re-renders when
    * the mode or state changes: vaModeLabel() at boot, vaState() on panstart. */
@@ -784,7 +784,7 @@ Text({ parent: vaRoot, text: function () {
   fontSize: 12, color: '#9EB3C6', textAlign: 'center' } });
 Button({ parent: vaRoot, title: 'TALK', onPress: vaActivate,
   style: { position: 'absolute', x: 150, y: 366, width: 180, height: 48,
-    background: '#1C3449', borderRadius: 999, fontSize: 18 } });
+    background: '#1C3449', borderRadius: 999, fontSize: 20 } });
 lume.gesture.on(vaRoot, 'tap', vaActivate);
 lume.gesture.on(vaCanvas, 'tap', vaActivate);
 lume.gesture.on(vaRoot, 'longpress', vaLongPress);

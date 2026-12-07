@@ -191,12 +191,12 @@ Text({ parent: root, text: function () { return 'OCT ' + octaveLabel() + '   LAS
 /* All four controls share one 52px-tall square row (x=44..436, y=380..432). */
 Button({ parent: root, title: 'DEMO', onPress: demoStart,
   style: { position: 'absolute', x: 44, y: 380, width: 92, height: 52,
-    background: '#1F2C3D', borderRadius: 8, fontSize: 14, color: '#F2F7FB' } });
+    background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
 for (var oi = 0; oi < OCTAVE_LABELS.length; oi++) {
   (function (k) {
     Button({ parent: root, title: OCTAVE_LABELS[k], onPress: function () { setOctave(k); },
       style: { position: 'absolute', x: 144 + k * 100, y: 380, width: 92, height: 52,
-        background: '#1F2C3D', borderRadius: 8, fontSize: 14, color: '#F2F7FB' } });
+        background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
   })(oi);
 }
 
