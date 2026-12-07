@@ -106,6 +106,7 @@
     ['bar_chart_demo','BC','Bar Chart','柱状图','Vertical bar chart through shell.BarChart with three datasets, solid/ghost styles, value labels and tappable bars','基于 shell.BarChart 的垂直柱状图：三组数据、实心/空心样式、数值标签与可点击柱体','square'],
     ['line_chart_demo','LC','Line Chart','折线图','Multi-series line chart through shell.LineChart with axes, gridlines, gap-broken series, dots and a legend toggle','基于 shell.LineChart 的多序列折线图：坐标轴、网格线、断点序列、点标记与图例切换','square'],
     ['calendar_demo','CD','Calendar','月历组件','Static month grid through shell.Calendar with leap-year dates, weekday headers, selected/today rings, tone marks and width reallocation','基于 shell.Calendar 的静态月历网格：闰年日期、星期表头、选中/今日圈、语义圆点与列宽重分配','square'],
+    ['stat_demo','ST','Stat Grid','指标网格','KPI metric grids through shell.Stat with three panels, tone-coded values, 2/3/4-column layout and live rearrangement','基于 shell.Stat 的 KPI 指标网格：三套面板、语义色调值、2/3/4 列布局与实时重排','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
