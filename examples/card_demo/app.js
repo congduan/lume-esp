@@ -105,10 +105,10 @@ function __A_List(p) {
  *  that swaps lume.theme.set() palettes live and a RESET button. Falls back to
  *  plain text 'card n/a' when shell.Card is unavailable. Pure ASCII copy. */
 
-var SAFE = 24;
-var CONTENT_W = 432;
-var CARD_W = 210;
-var CARD_H = 136;
+var SAFE = 0;
+var CONTENT_W = 400;
+var CARD_W = 194;
+var CARD_H = 122;
 var COL_GAP = 12;
 
 var THEMES = [
@@ -153,9 +153,18 @@ function recordTap(label) {
   lastEvent.set(label + ' #' + next);
 }
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -164,7 +173,7 @@ __A_Text({
   parent: root,
   text: 'CARD TONES',
   style: {
-    x: SAFE, y: 16, width: CONTENT_W, height: 28,
+    x: SAFE, y: 0, width: CONTENT_W, height: 24,
     fontSize: 20, color: 'accent', scroll: 'none'
   }
 });
@@ -175,7 +184,7 @@ __A_Text({
     return 'TAPS ' + pressCount() + '  ' + THEMES[themeIdx()].name + '  ' + lastEvent();
   },
   style: {
-    x: SAFE, y: 48, width: CONTENT_W, height: 22,
+    x: SAFE, y: 26, width: CONTENT_W, height: 20,
     fontSize: 14, color: 'textDim', scroll: 'none'
   }
 });
@@ -185,7 +194,7 @@ if (!hasCard) {
     parent: root,
     text: 'card n/a',
     style: {
-      x: SAFE, y: 120, width: CONTENT_W, height: 28,
+      x: SAFE, y: 80, width: CONTENT_W, height: 28,
       fontSize: 20, color: 'danger', scroll: 'none'
     }
   });
@@ -197,7 +206,7 @@ if (!hasCard) {
     gap: 8,
     a11yLabel: 'Surface counter card',
     style: __A_style({
-      x: SAFE, y: 82, width: CARD_W, height: CARD_H
+      x: SAFE, y: 54, width: CARD_W, height: CARD_H
     }),
     onPress: function () { recordTap('SURFACE'); },
     children: [
@@ -220,7 +229,7 @@ if (!hasCard) {
     gap: 8,
     a11yLabel: 'Accent highlight card',
     style: __A_style({
-      x: SAFE + CARD_W + COL_GAP, y: 82, width: CARD_W, height: CARD_H
+      x: SAFE + CARD_W + COL_GAP, y: 54, width: CARD_W, height: CARD_H
     }),
     onPress: function () { recordTap('ACCENT'); },
     children: [
@@ -244,7 +253,7 @@ if (!hasCard) {
     disabled: true,
     a11yLabel: 'Locked danger card',
     style: __A_style({
-      x: SAFE, y: 230, width: CARD_W, height: CARD_H
+      x: SAFE, y: 186, width: CARD_W, height: CARD_H
     }),
     onPress: function () { recordTap('LOCKED'); },
     children: [
@@ -267,7 +276,7 @@ if (!hasCard) {
     gap: 8,
     a11yLabel: 'Success status card',
     style: __A_style({
-      x: SAFE + CARD_W + COL_GAP, y: 230, width: CARD_W, height: CARD_H
+      x: SAFE + CARD_W + COL_GAP, y: 186, width: CARD_W, height: CARD_H
     }),
     onPress: function () { recordTap('SUCCESS'); },
     children: [
@@ -285,7 +294,7 @@ if (!hasCard) {
   var controls = __A_View({
     parent: root,
     style: {
-      x: SAFE, y: 384, width: CONTENT_W, height: 68,
+      x: SAFE, y: 324, width: CONTENT_W, height: 68,
       borderRadius: 12, background: 'surface',
       display: 'flex', flexDirection: 'row',
       justifyContent: 'center', alignItems: 'center',
@@ -297,7 +306,7 @@ if (!hasCard) {
     parent: controls,
     title: 'TOGGLE THEME',
     style: {
-      width: 204, height: 52,
+      width: 186, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -313,7 +322,7 @@ if (!hasCard) {
     parent: controls,
     title: 'RESET',
     style: {
-      width: 196, height: 52,
+      width: 186, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {

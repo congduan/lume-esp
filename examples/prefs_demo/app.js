@@ -41,7 +41,7 @@ function __A_Button(p, kids) { return Button(__A_props(p, true), kids); }
  *  boolean) and immediately reads them back on the same tick. RESET removes
  *  all three keys so the UI falls back to (default). All copy is ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var STR_TIERS = ['alpha', 'beta', 'gamma'];
 var K_STR = 'demo_str';
@@ -118,15 +118,22 @@ function resetPrefs() {
 
 readBack();
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'PREFS DEMO',
-  style: { x: SAFE, y: 48, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 8, width: CONTENT_W, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none' }
 });
 
@@ -134,14 +141,14 @@ if (!hasPrefs) {
   __A_Text({
     parent: root,
     text: 'prefs n/a',
-    style: { x: SAFE, y: 82, width: CONTENT_W, height: 24,
+    style: { x: SAFE, y: 42, width: CONTENT_W, height: 24,
       fontSize: 15, color: 'danger', scroll: 'none' }
   });
 }
 
 var card = __A_View({
   parent: root,
-  style: { x: SAFE, y: 116, width: CONTENT_W, height: 156,
+  style: { x: SAFE, y: 76, width: CONTENT_W, height: 156,
     background: 'surface', borderRadius: 12, padding: 16, gap: 12,
     display: 'flex', flexDirection: 'column', scroll: 'none' }
 });
@@ -170,7 +177,7 @@ __A_Text({
 var cycleBtn = __A_Button({
   parent: root,
   title: 'CYCLE',
-  style: { x: SAFE, y: 296, width: 156, height: 52,
+  style: { x: SAFE, y: 256, width: 156, height: 52,
     borderRadius: 12, background: 'accent' },
   onPress: cyclePrefs
 });
@@ -178,7 +185,7 @@ var cycleBtn = __A_Button({
 var resetBtn = __A_Button({
   parent: root,
   title: 'RESET',
-  style: { x: SAFE + 172, y: 296, width: 156, height: 52,
+  style: { x: SAFE + 172, y: 256, width: 156, height: 52,
     borderRadius: 12, background: 'surfaceAlt' },
   onPress: resetPrefs
 });
@@ -186,7 +193,7 @@ var resetBtn = __A_Button({
 __A_Text({
   parent: root,
   text: rcSig,
-  style: { x: SAFE, y: 372, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 332, width: CONTENT_W, height: 28,
     fontSize: 15, color: 'textDim', scroll: 'none' }
 });
 
