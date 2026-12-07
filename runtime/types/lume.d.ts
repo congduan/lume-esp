@@ -1107,6 +1107,60 @@ declare namespace lume.ui.shell {
   /** Static data table component (r361). Returns a View root. Pure layout, no interaction,
    * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
   function Table(props?: TableProps): lume.ui.Node;
+  /** Semantic dot colour for shell.Calendar marks (r366). */
+  type CalendarTone = 'accent' | 'danger' | 'success';
+  /** Per-day dot marker for shell.Calendar (r366). */
+  interface CalendarMark {
+    /** Day-of-month (1..31). Out-of-range or non-integer is ignored. */
+    day: number;
+    /** Dot colour under the number. Default 'accent'. */
+    tone?: CalendarTone;
+  }
+  /** Props for shell.Calendar (r366). All fields are optional. */
+  interface CalendarProps {
+    /** Year, e.g. 2026. Required unless `month`/`year` both omitted -> use "today"
+     *  (host clock via `new Date()`, but the component NEVER reads the clock if
+     *   both are supplied). Integer 1900..2999 else RangeError. */
+    year?: number;
+    /** Month, 1..12. Integer else RangeError. */
+    month?: number;
+    /** First day-of-week index for the header row: 0 = Sunday (default), 1 = Monday.
+     *  Any other value -> RangeError. */
+    weekStart?: 0 | 1;
+    /** Selected day-of-month (1..31). 0/omitted = nothing selected. Drawn as a filled
+     *  accent circle behind the number. */
+    selected?: number;
+    /** Today's day-of-month, drawn with an outline ring. 0/omitted = no ring.
+     *  (Explicit prop; the component does not auto-detect today.) */
+    today?: number;
+    /** Per-day markers (dots). Max 32 entries else RangeError; duplicates ignored. */
+    marks?: CalendarMark[];
+    /** Show previous/next month days in the leading/trailing blanks, dimmed. Default false. */
+    showAdjacent?: boolean;
+    /** Total content width in px. Default: style.width > declared[parent].width >
+     *  __lumeScreen.w > 448. */
+    width?: number;
+    /** Fixed cell height in px (default 40). Width is width/7 floored. */
+    cellHeight?: number;
+    /** Day-number font size. Default 15. */
+    fontSize?: number;
+    /** Weekday header font size. Default 11. */
+    headerFontSize?: number;
+    /** Show the 3-letter weekday header row (SUN..SAT / MON..SUN). Default true. */
+    weekHeader?: boolean;
+    /** Show 1px `textDim` grid lines between cells. Default false. */
+    grid?: boolean;
+    /** Show the header row with "MONTH YEAR" label above the weekday row. Default true. */
+    title?: boolean;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Static month-grid calendar (r366). Returns a View root: a fixed 6-row x 7-column
+   *  grid of View cells with Text day numbers, pure layout (no Canvas, no timers,
+   *  no effects, no extra onPause subscription). Bound with idempotent shell.dispose(root). */
+  function Calendar(props?: CalendarProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
