@@ -107,9 +107,9 @@ function __A_List(p) {
  *  Falls back to plain text 'divider n/a' when shell.Divider is unavailable.
  *  Pure ASCII copy; font sizes strictly 14 / 20. */
 
-var SAFE = 24;
-var CONTENT_W = 432;
-var INNER_W = 408;
+var SAFE = 0;
+var CONTENT_W = 400;
+var INNER_W = 376;
 
 var THEMES = [
   {
@@ -182,9 +182,18 @@ function mountPrimaryDivider(mode) {
   });
 }
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -193,7 +202,7 @@ __A_Text({
   parent: root,
   text: 'DIVIDER GALLERY',
   style: {
-    x: SAFE, y: 14, width: CONTENT_W, height: 28,
+    x: SAFE, y: 0, width: CONTENT_W, height: 24,
     fontSize: 20, color: 'accent', scroll: 'none'
   }
 });
@@ -205,7 +214,7 @@ __A_Text({
       '  THEME ' + THEMES[themeIdx()].name;
   },
   style: {
-    x: SAFE, y: 44, width: CONTENT_W, height: 22,
+    x: SAFE, y: 26, width: CONTENT_W, height: 20,
     fontSize: 14, color: 'textDim', scroll: 'none'
   }
 });
@@ -215,7 +224,7 @@ if (!hasDivider) {
     parent: root,
     text: 'divider n/a',
     style: {
-      x: SAFE, y: 120, width: CONTENT_W, height: 28,
+      x: SAFE, y: 80, width: CONTENT_W, height: 28,
       fontSize: 20, color: 'danger', scroll: 'none'
     }
   });
@@ -254,10 +263,10 @@ if (!hasDivider) {
     parent: root,
     tone: 'surface',
     padding: 12,
-    gap: 8,
+    gap: 6,
     radius: 12,
     style: __A_style({
-      x: SAFE, y: 72, width: CONTENT_W, height: 214,
+      x: SAFE, y: 50, width: CONTENT_W, height: 196,
       scroll: 'none'
     }),
     children: [
@@ -288,14 +297,14 @@ if (!hasDivider) {
     padding: 12,
     gap: 12,
     style: __A_style({
-      x: SAFE, y: 298, width: CONTENT_W, height: 88,
+      x: SAFE, y: 254, width: CONTENT_W, height: 74,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, [
     __A_Text({
       text: 'LEFT PANEL\nVERTICAL SPLIT',
       style: {
-        width: 176, height: 48,
+        width: 164, height: 48,
         fontSize: 14, color: 'text', textAlign: 'center', scroll: 'none'
       }
     }),
@@ -303,7 +312,7 @@ if (!hasDivider) {
     __A_Text({
       text: 'RIGHT PANEL\nLIVE THEME',
       style: {
-        width: 176, height: 48,
+        width: 164, height: 48,
         fontSize: 14, color: 'text', textAlign: 'center', scroll: 'none'
       }
     })
@@ -314,10 +323,10 @@ if (!hasDivider) {
     direction: 'row',
     justify: 'space-between',
     align: 'center',
-    padding: 8,
+    padding: 6,
     gap: 12,
     style: __A_style({
-      x: SAFE, y: 398, width: CONTENT_W, height: 68,
+      x: SAFE, y: 336, width: CONTENT_W, height: 64,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, []);
@@ -326,7 +335,7 @@ if (!hasDivider) {
     parent: controls,
     title: 'CYCLE VARIANT',
     style: {
-      width: 200, height: 52,
+      width: 184, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -340,7 +349,7 @@ if (!hasDivider) {
     parent: controls,
     title: 'TOGGLE THEME',
     style: {
-      width: 200, height: 52,
+      width: 184, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {

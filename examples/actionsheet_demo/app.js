@@ -104,11 +104,11 @@ function __A_List(p) {
  *  anchor placement, dispatches OPEN/PIN/RENAME via shell.Toast, and gates DELETE
  *  behind a shell.Dialog confirmation. All UI copy is ASCII-only. */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var CARD_H = 72;
 var CARD_GAP = 10;
-var CARDS_Y = 112;
+var CARDS_Y = 72;
 
 var ITEMS = [
   { id: 'notes', label: 'NOTES.MD', meta: '2.4 KB  LONG PRESS FOR ACTIONS' },
@@ -120,9 +120,18 @@ var taps = signal(0);
 var lastKey = signal('NONE');
 var dialogOpen = signal(false);
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -133,7 +142,7 @@ __A_Text({
     return 'ACTIONSHEET  TAPS ' + taps() + '  LAST ' + lastKey();
   },
   style: {
-    x: SAFE, y: 80, width: CONTENT_W, height: 22,
+    x: SAFE, y: 40, width: CONTENT_W, height: 22,
     fontSize: 13, color: 'accent', scroll: 'none'
   }
 });
@@ -226,7 +235,7 @@ __A_Text({
     return 'LONG PRESS A CARD  dialog open: ' + (dialogOpen() ? 'true' : 'false');
   },
   style: {
-    x: SAFE, y: 364, width: CONTENT_W, height: 22,
+    x: SAFE, y: 324, width: CONTENT_W, height: 22,
     fontSize: 12, color: 'textDim', scroll: 'none'
   }
 });

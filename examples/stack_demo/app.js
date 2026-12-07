@@ -107,8 +107,8 @@ function __A_List(p) {
  *  Falls back to plain text 'stack n/a' when shell.Stack is unavailable.
  *  Pure ASCII copy; font sizes strictly 14 / 20. */
 
-var SAFE = 24;
-var CONTENT_W = 432;
+var SAFE = 0;
+var CONTENT_W = 400;
 
 var THEMES = [
   {
@@ -154,7 +154,7 @@ var hasStack = !!(lume.ui && lume.ui.shell && typeof lume.ui.shell.Stack === 'fu
 function makeColorTile(label, bgToken) {
   return __A_View({
     style: {
-      width: 120, height: 48, borderRadius: 8, background: bgToken,
+      width: 112, height: 48, borderRadius: 8, background: bgToken,
       display: 'flex', flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
       padding: 0, gap: 0, scroll: 'none'
     }
@@ -169,7 +169,7 @@ function makeColorTile(label, bgToken) {
 function makeDynItem(label) {
   return __A_View({
     style: {
-      width: 112, height: 28, borderRadius: 8, background: 'surfaceAlt',
+      width: 108, height: 28, borderRadius: 8, background: 'surfaceAlt',
       display: 'flex', flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
       padding: 0, gap: 0, scroll: 'none'
     }
@@ -208,7 +208,7 @@ function mountJustifyStack(mode) {
     align: 'center',
     padding: 8,
     style: __A_style({
-      x: 0, y: 0, width: CONTENT_W, height: 64,
+      x: 0, y: 0, width: CONTENT_W, height: 60,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, [
@@ -218,9 +218,18 @@ function mountJustifyStack(mode) {
   ]);
 }
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -229,7 +238,7 @@ __A_Text({
   parent: root,
   text: 'STACK LAYOUT',
   style: {
-    x: SAFE, y: 16, width: CONTENT_W, height: 28,
+    x: SAFE, y: 0, width: CONTENT_W, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none'
   }
 });
@@ -242,7 +251,7 @@ __A_Text({
       '  GAP ' + t.spacing + '  ' + t.name;
   },
   style: {
-    x: SAFE, y: 48, width: CONTENT_W, height: 22,
+    x: SAFE, y: 30, width: CONTENT_W, height: 20,
     fontSize: 14, color: 'textDim', scroll: 'none'
   }
 });
@@ -252,7 +261,7 @@ if (!hasStack) {
     parent: root,
     text: 'stack n/a',
     style: {
-      x: SAFE, y: 120, width: CONTENT_W, height: 28,
+      x: SAFE, y: 80, width: CONTENT_W, height: 28,
       fontSize: 20, color: 'danger', scroll: 'none'
     }
   });
@@ -264,7 +273,7 @@ if (!hasStack) {
     align: 'center',
     padding: 8,
     style: __A_style({
-      x: SAFE, y: 76, width: CONTENT_W, height: 64,
+      x: SAFE, y: 54, width: CONTENT_W, height: 64,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, [
@@ -280,7 +289,7 @@ if (!hasStack) {
     align: 'center',
     padding: { top: 8, right: 12, bottom: 8, left: 12 },
     style: __A_style({
-      x: SAFE, y: 148, width: CONTENT_W, height: 144,
+      x: SAFE, y: 124, width: CONTENT_W, height: 132,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, [
@@ -292,7 +301,7 @@ if (!hasStack) {
   justifyHost = __A_View({
     parent: root,
     style: {
-      x: SAFE, y: 300, width: CONTENT_W, height: 64,
+      x: SAFE, y: 262, width: CONTENT_W, height: 60,
       padding: 0, gap: 0, scroll: 'none'
     }
   });
@@ -306,7 +315,7 @@ if (!hasStack) {
     padding: 8,
     gap: 8,
     style: __A_style({
-      x: SAFE, y: 376, width: CONTENT_W, height: 76,
+      x: SAFE, y: 330, width: CONTENT_W, height: 68,
       background: 'surface', borderRadius: 12, scroll: 'none'
     })
   }, []);
@@ -315,7 +324,7 @@ if (!hasStack) {
     parent: controls,
     title: function () { return dir() === 'row' ? 'COLUMN' : 'ROW'; },
     style: {
-      width: 124, height: 52,
+      width: 112, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -327,7 +336,7 @@ if (!hasStack) {
     parent: controls,
     title: 'JUSTIFY',
     style: {
-      width: 124, height: 52,
+      width: 112, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -341,7 +350,7 @@ if (!hasStack) {
     parent: controls,
     title: 'TOGGLE THEME',
     style: {
-      width: 148, height: 52,
+      width: 140, height: 52,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {

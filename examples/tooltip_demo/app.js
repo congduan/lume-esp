@@ -103,11 +103,11 @@ function __A_List(p) {
  *  (singleton replacement) and CLOSE (idempotent close). Falls back to plain text
  *  'tooltip n/a' when shell.Tooltip is unavailable. All visible copy is ASCII. */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var CARD_H = 58;
 var CARD_GAP = 8;
-var CARDS_Y = 108;
+var CARDS_Y = 68;
 
 var ITEMS = [
   { id: 'gesture', title: 'GESTURE', sub: 'TAP OR LONG PRESS FOR HINT', hint: 'Long press card for actions' },
@@ -124,9 +124,18 @@ var gen = 0;
 
 var hasTooltip = !!(lume.ui && lume.ui.shell && typeof lume.ui.shell.Tooltip === 'function');
 
-var root = __A_View({
+var frame = __A_View({
   style: {
-    x: 0, y: 0, width: 480, height: 480,
+    width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none'
+  }
+});
+
+var root = __A_View({
+  parent: frame,
+  style: {
+    width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none'
   }
 });
@@ -137,7 +146,7 @@ __A_Text({
     return 'TOOLTIP  OPEN ' + opens() + '  CLOSED ' + closes();
   },
   style: {
-    x: SAFE, y: 78, width: CONTENT_W, height: 22,
+    x: SAFE, y: 38, width: CONTENT_W, height: 22,
     fontSize: 14, color: 'accent', scroll: 'none'
   }
 });
@@ -169,7 +178,7 @@ if (!hasTooltip) {
     parent: root,
     text: 'tooltip n/a',
     style: {
-      x: SAFE, y: 120, width: CONTENT_W, height: 24,
+      x: SAFE, y: 80, width: CONTENT_W, height: 24,
       fontSize: 14, color: 'danger', scroll: 'none'
     }
   });
@@ -177,8 +186,8 @@ if (!hasTooltip) {
   for (var i = 0; i < ITEMS.length; i++) {
     (function (item, idx) {
       var y = CARDS_Y + idx * (CARD_H + CARD_GAP);
-      var cx = SAFE + Math.floor(CONTENT_W / 2);
-      var cy = y + Math.floor(CARD_H / 2);
+      var cx = 40 + SAFE + Math.floor(CONTENT_W / 2);
+      var cy = 40 + y + Math.floor(CARD_H / 2);
       var cardNode = lume.ui.shell.Card({
         parent: root,
         style: __A_style({
@@ -211,7 +220,7 @@ if (!hasTooltip) {
     parent: root,
     title: 'SHOW ALL',
     style: {
-      x: SAFE, y: 310, width: 158, height: 48,
+      x: SAFE, y: 270, width: 158, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -224,7 +233,7 @@ if (!hasTooltip) {
     parent: root,
     title: 'CLOSE',
     style: {
-      x: SAFE + 170, y: 310, width: 158, height: 48,
+      x: SAFE + 170, y: 270, width: 158, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -240,7 +249,7 @@ __A_Text({
     return 'LAST ' + lastHint() + '  ACTIVE ' + (active() ? 'YES' : 'NO');
   },
   style: {
-    x: SAFE, y: 368, width: CONTENT_W, height: 22,
+    x: SAFE, y: 328, width: CONTENT_W, height: 22,
     fontSize: 12, color: 'textDim', scroll: 'none'
   }
 });
