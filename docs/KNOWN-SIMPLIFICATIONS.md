@@ -3677,3 +3677,10 @@ old LittleFS contents are not automatically migrated.
 - **`size` 保持 `positive()` 1..120 整数校验（不夹取）**：`runtime/shell.js:598-603` 的 `positive()` 校验 `1..120` 整数并抛 `RangeError`（并非 clamp），且内部消费方 `shell.TextField`（`:1365`）传入 `size: Math.min(48, height)`（48px）；为避免破坏 `TextField` 与既有契约，`IconButton` 保留 `positive('IconButton size', p.size, 56, 120)`，同时新增非有限/非数字 `size` 抛 `TypeError`。
 - **Button 前景色真机 bridge 边界**：`tone: 'primary' | 'danger'` 在 JS 侧通过 `__ownedEffects[id]` 响应式写入 `ATTR_TEXT_COLOR`（58）为 `theme.colors.surface`，但 `lume_ui_bridge.c:492,662` 在 `LUME_NODE_BUTTON` 创建时对内部 `lv_label` 写了白色局部样式而 `LUME_ATTR_TEXT_COLOR` 作用于外层 `obj`。因本轮严禁改动固件源码，真机上 `primary`/`danger` 按钮字色对比度留待后续 bridge 修复或接板验收。
 - **验证口径**：纯 JS runtime + `.d.ts` + host harness（177/177）+ `lume check --no-emu` + playground 产物验证，零固件改动；未跑 esp32sim，CO5300 AMOLED 色彩/透明度观感与 CST9220 触控手感留待接板验收。
+
+## r353 - `lume.ui.shell.Card` 能力硬化（纯 JS runtime，零固件改动）
+
+- **`View` 不支持底层 a11y / disabled 透传**：实证 `firmware/components/lume-engine/prelude/prelude.js:1447-1459` 与 `lume_ui_bridge.h/.c` 的 `NODE_VIEW` 无 `a11yLabel` / `a11y disabled` 属性通道。`shell.Card` 不虚构 `View` prop，仅在 JS 侧对同时缺少 `children` 与 `a11yLabel` 的空卡经模块级 `cardWarnedNoLabel` 触发一次性 `console.warn`，并在 `disabled: true` 时附加 `opacity: 0.45` 且向 `View` 传入 `cardNoop` 屏蔽原 `onPress`。
+- **`radius` 缺省按挂载时 `theme.radius` 快照**：为保持向后兼容（`View` spy 快照里 `style.borderRadius` 为数值 `12`），缺省 `radius` 在挂载时读取 `lume.theme.get().radius`（未定义时回落 `12`）；`lume.theme.set()` 会重绘卡片 `tone` 背景色，但不会动态修改已挂载卡片的圆角。
+- **既有空卡调用方触发 warn-once**：`examples/badge_pill_demo/app.js:212` 先以无 `children` 调用 `sh.Card(...)` 再通过 `parent:` 挂载子节点，会按契约输出一次 `lume: Card rendered without children or a11yLabel` 警告但不影响渲染。
+- **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 177/177、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 esp32sim，无真机验收，CO5300 AMOLED 四色 `tone` 对比度、45% 禁用透明度观感与 CST9220 触控手感留待接板验收。
