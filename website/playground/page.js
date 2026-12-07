@@ -103,6 +103,7 @@
     ['table_demo','TB','Table Demo','数据表格','Static data table through shell.Table with fixed/auto column allocation, right-aligned numbers, zebra striping, tone rows and width reallocation','基于 shell.Table 的静态数据表格展示：固定/自适应列宽分配、数字右对齐、斑马纹、语义色调行与宽屏/窄屏列宽重分配','square'],
     ['timeline_demo','TL','Timeline Demo','垂直时间线','Vertical timeline through shell.Timeline with filled and outline tone dots, connecting rail lines, right-aligned timestamps and live rail width switching','基于 shell.Timeline 的垂直时间线展示：实心/空心语义圆点、连续轨道竖线、右侧时间戳与轨道宽度实时重排','square'],
     ['description_list_demo','DL','Description List','键值描述列表','Key-value lists through shell.DescriptionList with device/network/about panels, right/left value alignment and zebra striping','基于 shell.DescriptionList 的键值描述列表：设备/网络/关于三张面板、左右值对齐切换与斑马纹','square'],
+    ['bar_chart_demo','BC','Bar Chart','柱状图','Vertical bar chart through shell.BarChart with three datasets, solid/ghost styles, value labels and tappable bars','基于 shell.BarChart 的垂直柱状图：三组数据、实心/空心样式、数值标签与可点击柱体','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
