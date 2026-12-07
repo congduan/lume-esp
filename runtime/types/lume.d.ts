@@ -1440,6 +1440,58 @@ declare namespace lume.ui.shell {
    * app effects, zero onPause subscriptions; idempotent shell.dispose(root).
    * Touch feel is deferred to board bring-up. */
   function BarChart(props?: BarChartProps): lume.ui.Node;
+  /** Horizontal label placement used by shell.LineChart axis and legend text. */
+  type LineChartAlign = 'left' | 'center' | 'right';
+  /** One series in shell.LineChart (r365). */
+  interface LineChartSeries {
+    /** Legend label; also the default series colour derivation key. Omit or '' for no label. */
+    label?: string;
+    /** Y values, one per x slot. Non-finite entries (or shorter arrays) render as gaps
+     * (the polyline breaks, no point/segment drawn across the gap). */
+    values: number[];
+    /** #RRGGBB or a theme colour key. Falls back to a built-in palette by index. */
+    color?: string;
+    /** Draw a 3px filled circle at each finite point. Default false. */
+    dots?: boolean;
+    /** Optional 1px translucent area fill below the line (uses the series colour). Default false. */
+    area?: boolean;
+  }
+  /** Optional axis configuration for shell.LineChart (r365). */
+  interface LineChartAxis {
+    /** Horizontal gridlines count (1..6). Default 3. 0 = no gridlines. */
+    ySteps?: number;
+    /** Fixed Y domain max. 0/omitted = auto-fit across all series (nice-rounded up). */
+    max?: number;
+    /** Fixed Y domain min. Default 0. */
+    min?: number;
+    /** Show Y tick value labels on the left gutter. Default true when ySteps > 0. */
+    yLabels?: boolean;
+    /** X tick labels (one per slot, or fewer for sparse labelling). Omit = no x labels. */
+    xLabels?: string[];
+  }
+  /** Props for shell.LineChart (r365). */
+  interface LineChartProps {
+    /** At least 1 series required, max 4 (throw RangeError beyond). */
+    series: LineChartSeries[];
+    /** Total content width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Plot height in px (excludes x-label band). Default 140. */
+    height?: number;
+    /** Y-axis config. Omit for defaults (auto domain, 3 gridlines, y labels, no x labels). */
+    axis?: LineChartAxis;
+    /** Render a legend row under the plot. Default true when any series has a label. */
+    legend?: boolean;
+    /** Points-per-series cap; >64 throws RangeError. Default 64. */
+    maxPoints?: number;
+    parent?: lume.ui.Node;
+    x?: number; y?: number;
+  }
+  /** Multi-series line chart (r365). Returns a View root. Pure chart, no
+   * interaction (no onSelect), no timers, no user effects and no onPause
+   * subscription. One Canvas paints all series, gridlines and area hatching;
+   * Text nodes carry the axis labels and legend. Idempotent shell.dispose(root).
+   * Board visuals stay deferred to bring-up. */
+  function LineChart(props?: LineChartProps): lume.ui.Node;
   interface LauncherApp {
     id: string; label: string;
     /** Badge fill colour; round shape defaults to bg-3 (#1F2C3D). */
