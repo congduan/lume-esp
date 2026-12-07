@@ -1360,6 +1360,48 @@ declare namespace lume.ui.shell {
   }
   /** Top header toolbar component with title, optional subtitle, leading/trailing actions and optional bottom status summary (r371). Returns a View root. Static layout; no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
   function Toolbar(props?: ToolbarProps): lume.ui.Node;
+  /** Single node in a hierarchical shell.Tree (r372). */
+  interface TreeItem {
+    /** Stable key. Optional; when omitted a path-derived key ('0.1.2') is used. */
+    key?: string;
+    /** Row label (single line, ellipsised). */
+    label: string;
+    /** Optional secondary text shown dimmed after the label. */
+    detail?: string;
+    /** Children; a non-empty array makes the node expandable. */
+    children?: TreeItem[];
+    /** Optional per-row tone for the label text. Default inherits 'text'. */
+    tone?: 'text' | 'textDim' | 'accent' | 'danger' | 'success';
+  }
+  /** Props for shell.Tree (r372). */
+  interface TreeProps {
+    /** Root items; required, at least 1. Missing/empty -> legal empty View (no throw). */
+    items: TreeItem[];
+    /** Keys (or path keys) that are expanded. Uncontrolled when omitted: all collapsed. */
+    expanded?: string[];
+    /** Called with (key, nextExpanded: boolean) when a chevron row is pressed. The component is controlled: it does NOT mutate `expanded` itself. */
+    onToggle?: (key: string, expanded: boolean) => void;
+    /** Left indent per depth level in px. Default 16. */
+    indent?: number;
+    /** Row height in px. Default 40. */
+    rowHeight?: number;
+    /** Body font size. Default 15. */
+    fontSize?: number;
+    /** Chevron glyph for collapsed nodes. Default '+'. */
+    chevronCollapsed?: string;
+    /** Chevron glyph for expanded nodes. Default '-'. */
+    chevronExpanded?: string;
+    /** Total content width in px. Default: style.width > declared[parent].width > __lumeScreen.w > 448. */
+    width?: number;
+    /** Max rendered data rows before the rest are dropped with a trailing '...' row (appended outside maxRows). 0 = no cap. Default 0. */
+    maxRows?: number;
+    /** Optional parent node id for mounting and default width resolution. */
+    parent?: lume.ui.Node;
+    /** Optional root style overrides (background/borderColor/borderRadius/width/x/y etc.). */
+    style?: lume.ui.Style;
+  }
+  /** Hierarchical expandable tree component (r372). Returns a View root. Pure layout; only press handlers, no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
+  function Tree(props?: TreeProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
