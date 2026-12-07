@@ -770,6 +770,54 @@ declare namespace lume.ui.shell {
    * backgrounds are live 22% RGB blends over theme surfaceAlt/surface and
    * repaint on theme.set. Returns the pill View node id. */
   function Pill(props: PillProps): lume.ui.Node;
+  /** Placeholder block shape variant for shell.Skeleton (r351). */
+  type SkeletonVariant = 'text' | 'rect' | 'circle';
+  /** Single placeholder block specification used by Skeleton preset 'custom' (r351). */
+  interface SkeletonLineSpec {
+    /** Block shape variant (default 'text'). */
+    variant?: SkeletonVariant;
+    /** Block width in nonnegative px (or '0%'..'100%' string; default text='100%',
+     * rect='100%', circle=48). */
+    width?: number;
+    /** Block height in nonnegative px (default text=14, rect=96, circle=width). */
+    height?: number;
+    /** Block corner radius in nonnegative px (default text=4, rect=12,
+     * circle=floor(width/2)). */
+    radius?: number;
+  }
+  /** Skeleton loading placeholder props (r351). All props are optional and
+   * malformed inputs degrade to safe defaults without throwing. */
+  interface SkeletonProps {
+    /** Optional parent node id to mount the skeleton root View into. */
+    parent?: lume.ui.Node;
+    /** Preset layout. 'lines' (default): 3 text lines with the last at 60% width.
+     * 'card': a 96px rect plus 3 text lines. 'avatar': a 48px circle beside 3 lines.
+     * 'custom': render exactly `items`, in order. */
+    preset?: 'lines' | 'card' | 'avatar' | 'custom';
+    /** Custom item list (only honored when preset === 'custom'; ignored otherwise).
+     * An empty array renders zero children inside a valid empty View; non-array
+     * degrades to the default 'lines' layout and null items degrade to text lines. */
+    items?: SkeletonLineSpec[];
+    /** Shimmer sweep period in ms. 0 (or non-finite/negative) = static with zero
+     * interval timers. Default 1200. */
+    shimmerMs?: number;
+    /** Number of shimmer passes before auto-stop; 0 = infinite. Default 0. */
+    shimmerCount?: number;
+    /** Gap between stacked items in px. Default 8. */
+    gap?: number;
+    /** Base placeholder color (#RRGGBB hex or theme token name); defaults to a
+     * live 8% RGB blend of theme `textDim` over `surface` that repaints on
+     * lume.theme.set(). */
+    color?: string;
+    /** Optional style overrides merged onto the root View container. */
+    style?: lume.ui.Style;
+  }
+  /** Loading placeholder container (r351). Pure View blocks with zero Canvas
+   * budget and zero firmware/bridge changes; uses at most one shared interval
+   * timer per instance (0 timers when shimmerMs === 0). Returns a View root
+   * node id for shell.dispose(root) cleanup and joins the shared app PAUS
+   * teardown. Void all props; pure layout, no interaction. */
+  function Skeleton(props?: SkeletonProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
