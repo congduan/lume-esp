@@ -7765,6 +7765,336 @@
     return finish(root);
   }
   shell.Rating = Rating;
+  /* r371: top header toolbar component (lume.ui.shell.Toolbar).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Supports optional
+   * leading action slot, title + optional subtitle column, up to 3 trailing
+   * action slots laid out right-to-left in array order, optional bottom status
+   * summary line, and optional 1px textDim bottom divider outside bar height. */
+  var TOOLBAR_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  function toolbarHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function toolbarThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: toolbarHex(cols.bg, TOOLBAR_FALLBACK.bg),
+      primary: toolbarHex(cols.primary, TOOLBAR_FALLBACK.primary),
+      surface: toolbarHex(cols.surface, TOOLBAR_FALLBACK.surface),
+      surfaceAlt: toolbarHex(cols.surfaceAlt, TOOLBAR_FALLBACK.surfaceAlt),
+      text: toolbarHex(cols.text, TOOLBAR_FALLBACK.text),
+      textDim: toolbarHex(cols.textDim, TOOLBAR_FALLBACK.textDim),
+      accent: toolbarHex(cols.accent, TOOLBAR_FALLBACK.accent),
+      danger: toolbarHex(cols.danger, TOOLBAR_FALLBACK.danger),
+      success: toolbarHex(cols.success, TOOLBAR_FALLBACK.success)
+    };
+  }
+  function toolbarResolveStyleColor(raw, colors) {
+    if (typeof raw !== 'string') return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return null;
+  }
+  function toolbarResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function toolbarValidAction(a) {
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+    if (typeof a.label !== 'string' || a.label.length === 0) return null;
+    var id = (typeof a.id === 'string' && a.id.length > 0) ? a.id : a.label;
+    var tone = (a.tone === 'text' || a.tone === 'accent' || a.tone === 'danger' || a.tone === 'success')
+      ? a.tone : 'text';
+    return {
+      label: a.label,
+      id: id,
+      disabled: a.disabled === true,
+      tone: tone
+    };
+  }
+  function Toolbar(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p) {
+      return finish(View({
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var validActions = [];
+    if (Array.isArray(p.actions)) {
+      if (p.actions.length > 3) {
+        throw new RangeError('lume: Toolbar actions accepts at most 3 items');
+      }
+      for (var ai = 0; ai < p.actions.length; ai++) {
+        var act = toolbarValidAction(p.actions[ai]);
+        if (act) validActions.push(act);
+      }
+    }
+
+    var leadingRaw = Array.isArray(p.leading) ? p.leading[0] : p.leading;
+    var leading = toolbarValidAction(leadingRaw);
+
+    var titleStr = (typeof p.title === 'string' && p.title.length > 0) ? p.title : '';
+    var subtitleStr = (typeof p.subtitle === 'string' && p.subtitle.length > 0) ? p.subtitle : '';
+    var statusStr = (typeof p.status === 'string' && p.status.length > 0) ? p.status : '';
+    var align = p.align === 'center' ? 'center' : 'left';
+
+    var titleFontSize = (typeof p.titleFontSize === 'number' && isFinite(p.titleFontSize) && p.titleFontSize > 0)
+      ? Math.max(1, Math.round(p.titleFontSize)) : 18;
+    var captionFontSize = (typeof p.captionFontSize === 'number' && isFinite(p.captionFontSize) && p.captionFontSize > 0)
+      ? Math.max(1, Math.round(p.captionFontSize)) : 12;
+    var showDivider = p.divider !== false;
+    var onAction = typeof p.onAction === 'function' ? p.onAction : null;
+
+    var colors = toolbarThemeColors();
+    var rootWidth = toolbarResolveWidth(p, userStyle);
+    var hasExplicitWidth = typeof p.width === 'number' && isFinite(p.width) && p.width > 0;
+    var leadingSize = (typeof p.leadingSize === 'number' && isFinite(p.leadingSize) && p.leadingSize > 0)
+      ? Math.max(1, Math.round(p.leadingSize)) : 40;
+    var totalSlots = (leading ? 1 : 0) + validActions.length;
+    var slotW = (totalSlots > 0 && totalSlots * leadingSize > rootWidth)
+      ? Math.max(1, Math.floor(rootWidth / totalSlots)) : leadingSize;
+
+    var titleLineH = titleFontSize + 6;
+    var captionLineH = captionFontSize + 6;
+    var subtitleExtra = subtitleStr.length > 0 ? captionLineH : 0;
+    var statusLineH = statusStr.length > 0 ? (captionFontSize + 8) : 0;
+    var defaultBarH = 56 + subtitleExtra + statusLineH;
+    var barHeight = (typeof p.height === 'number' && isFinite(p.height) && p.height > 0)
+      ? Math.max(1, Math.round(p.height))
+      : ((userStyle && typeof userStyle.height === 'number' && isFinite(userStyle.height) && userStyle.height > 0)
+        ? Math.max(1, Math.round(userStyle.height)) : defaultBarH);
+    var statusH = statusLineH > 0 ? Math.min(statusLineH, Math.max(1, Math.floor(barHeight / 2))) : 0;
+    var topRowH = Math.max(1, barHeight - statusH);
+    var rootHeight = barHeight + (showDivider ? 1 : 0);
+
+    var leadingW = leading ? slotW : 0;
+    var actionsW = validActions.length * slotW;
+    var titleColX = leadingW;
+    var titleColW = Math.max(0, rootWidth - leadingW - actionsW);
+
+    function makeSlot(item, slotX) {
+      var ink = item.disabled ? colors.textDim : colors[item.tone];
+      var labelNode = Text({
+        text: item.label,
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: captionFontSize,
+          color: ink,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var slotProps = {
+        style: {
+          x: slotX,
+          y: 0,
+          width: slotW,
+          height: topRowH,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          gap: 0,
+          borderRadius: 8,
+          scroll: 'none'
+        }
+      };
+      if (!item.disabled && onAction) {
+        slotProps.onPress = (function (actId) {
+          return function () {
+            if (disposed) return;
+            onAction(actId);
+          };
+        })(item.id);
+      }
+      var slotView = View(slotProps, [labelNode]);
+      childNodes.push(labelNode, slotView);
+      return slotView;
+    }
+
+    var rootChildren = [];
+
+    if (leading) {
+      rootChildren.push(makeSlot(leading, 0));
+    }
+
+    var titleChildren = [];
+    var innerPad = titleColW >= 24 ? 8 : 0;
+    var innerW = Math.max(0, titleColW - innerPad * 2);
+    var titleY = 0;
+    var subtitleY = 0;
+    if (titleStr.length > 0 && subtitleStr.length > 0) {
+      var blockH = titleLineH + 2 + captionLineH;
+      titleY = Math.max(0, Math.floor((topRowH - blockH) / 2));
+      subtitleY = titleY + titleLineH + 2;
+    } else if (titleStr.length > 0) {
+      titleY = Math.max(0, Math.floor((topRowH - titleLineH) / 2));
+    } else if (subtitleStr.length > 0) {
+      subtitleY = Math.max(0, Math.floor((topRowH - captionLineH) / 2));
+    }
+    if (titleStr.length > 0) {
+      var titleNode = Text({
+        text: titleStr,
+        style: {
+          x: innerPad,
+          y: titleY,
+          width: innerW,
+          height: titleLineH,
+          fontSize: titleFontSize,
+          color: colors.text,
+          textAlign: align,
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(titleNode);
+      titleChildren.push(titleNode);
+    }
+    if (subtitleStr.length > 0) {
+      var subtitleNode = Text({
+        text: subtitleStr,
+        style: {
+          x: innerPad,
+          y: subtitleY,
+          width: innerW,
+          height: captionLineH,
+          fontSize: captionFontSize,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(subtitleNode);
+      titleChildren.push(subtitleNode);
+    }
+    var titleCol = View({
+      style: {
+        x: titleColX,
+        y: 0,
+        width: titleColW,
+        height: topRowH,
+        flexGrow: 1,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      }
+    }, titleChildren);
+    childNodes.push(titleCol);
+    rootChildren.push(titleCol);
+
+    for (var j = 0; j < validActions.length; j++) {
+      var actionX = rootWidth - (j + 1) * slotW;
+      rootChildren.push(makeSlot(validActions[j], actionX));
+    }
+
+    if (statusStr.length > 0) {
+      var statusPadX = rootWidth >= 24 ? 12 : 0;
+      var statusW = Math.max(1, rootWidth - statusPadX * 2);
+      var statusNode = Text({
+        text: statusStr,
+        style: {
+          x: statusPadX,
+          y: topRowH,
+          width: statusW,
+          height: statusH,
+          fontSize: captionFontSize,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(statusNode);
+      rootChildren.push(statusNode);
+    }
+
+    if (showDivider) {
+      var dividerNode = View({
+        style: {
+          x: 0,
+          y: barHeight,
+          width: rootWidth,
+          height: 1,
+          background: colors.textDim,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, []);
+      childNodes.push(dividerNode);
+      rootChildren.push(dividerNode);
+    }
+
+    var rootStyle = {
+      width: rootWidth,
+      height: rootHeight,
+      background: colors.surface,
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' && hasExplicitWidth) return;
+        if (key === 'height') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = toolbarResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, rootChildren);
+    return finish(root);
+  }
+  shell.Toolbar = Toolbar;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
