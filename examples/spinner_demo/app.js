@@ -101,7 +101,7 @@ function __A_List(p) {
  *  Speed presets rebuild the spinner; TOGGLE drives a visible signal so the
  *  16ms frame loop stops and resumes. All visible copy is ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var SPEEDS = [1800, 900, 400];
 var speedIndex = signal(1);
@@ -113,15 +113,22 @@ var hasSpinner = !!(lume.ui && lume.ui.shell && typeof lume.ui.shell.Spinner ===
 function speedText() { return 'SPEED ' + SPEEDS[speedIndex()] + 'ms'; }
 function toggleText() { return visible() ? 'HIDE' : 'SHOW'; }
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'SPINNER DEMO',
-  style: { x: SAFE, y: 44, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 4, width: CONTENT_W, height: 28,
     fontSize: 20, color: 'accent', scroll: 'none' }
 });
 
@@ -142,7 +149,7 @@ if (!hasSpinner) {
   __A_Text({
     parent: root,
     text: 'spinner n/a',
-    style: { x: SAFE, y: 196, width: CONTENT_W, height: 28,
+    style: { x: SAFE, y: 156, width: CONTENT_W, height: 28,
       fontSize: 20, color: 'danger', scroll: 'none' }
   });
 }
@@ -150,7 +157,7 @@ if (!hasSpinner) {
 __A_Text({
   parent: root,
   text: 'SPEED SELECT',
-  style: { x: SAFE, y: 322, width: CONTENT_W, height: 22,
+  style: { x: SAFE, y: 274, width: CONTENT_W, height: 22,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 
@@ -163,13 +170,13 @@ if (hasSpinner) {
       speedIndex.set(index);
       rebuildSpinner();
     },
-    x: SAFE, y: 344, width: CONTENT_W, height: 48
+    x: SAFE, y: 296, width: CONTENT_W, height: 48
   }));
 } else {
   __A_Text({
     parent: root,
     text: 'SLOW  NORMAL  FAST',
-    style: { x: SAFE, y: 348, width: CONTENT_W, height: 44,
+    style: { x: SAFE, y: 300, width: CONTENT_W, height: 44,
       fontSize: 14, color: 'textDim', scroll: 'none' }
   });
 }
@@ -177,7 +184,7 @@ if (hasSpinner) {
 __A_Button({
   parent: root,
   title: toggleText,
-    style: { x: SAFE, y: 400, width: 150, height: 48,
+    style: { x: SAFE, y: 352, width: 150, height: 48,
       borderRadius: 12, background: 'surfaceAlt' },
   onPress: function () { visible.set(visible() ? 0 : 1); }
 });
@@ -185,7 +192,7 @@ __A_Button({
 __A_Text({
   parent: root,
   text: speedText,
-  style: { x: SAFE + 170, y: 408, width: CONTENT_W - 170, height: 26,
+  style: { x: SAFE + 170, y: 360, width: CONTENT_W - 170, height: 26,
     fontSize: 14, color: 'text', scroll: 'none' }
 });
 

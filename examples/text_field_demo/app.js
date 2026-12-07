@@ -102,22 +102,29 @@ function __A_List(p) {
  *  onChange writes the signal back, and the read-only field demonstrates the
  *  locked display state. All visible copy is ASCII (r64). */
 
-var SAFE = 76;
+var SAFE = 36;
 var CONTENT_W = 328;
 var MAX_NAME = 16;
 
 var name = signal('');
 var charCount = signal(0);
 
+var frame = __A_View({
+  style: { width: '100%', height: '100%',
+    background: 'bg', display: 'flex', flexDirection: 'column',
+    padding: 40, gap: 0, scroll: 'none' }
+});
+
 var root = __A_View({
-  style: { x: 0, y: 0, width: 480, height: 480,
+  parent: frame,
+  style: { width: '100%', height: '100%',
     background: 'bg', padding: 0, gap: 0, scroll: 'none' }
 });
 
 __A_Text({
   parent: root,
   text: 'TEXT FIELD DEMO',
-  style: { x: SAFE, y: 48, width: CONTENT_W, height: 32,
+  style: { x: SAFE, y: 8, width: CONTENT_W, height: 32,
     fontSize: 24, color: 'accent', scroll: 'none' }
 });
 
@@ -129,7 +136,7 @@ if (typeof TextField === 'function') {
     value: name,
     maxLength: MAX_NAME,
     clearable: true,
-    x: SAFE, y: 100, width: CONTENT_W, height: 56,
+    x: SAFE, y: 60, width: CONTENT_W, height: 56,
     onChange: function (t) { name.set(t); charCount.set(t.length); },
   }));
   fields.push(TextField({
@@ -137,13 +144,13 @@ if (typeof TextField === 'function') {
     value: 'cannot edit',
     readOnly: true,
     clearable: false,
-    x: SAFE, y: 176, width: CONTENT_W, height: 56,
+    x: SAFE, y: 136, width: CONTENT_W, height: 56,
   }));
 } else {
   __A_Text({
     parent: root,
     text: 'textfield n/a',
-    style: { x: SAFE, y: 120, width: CONTENT_W, height: 28,
+    style: { x: SAFE, y: 80, width: CONTENT_W, height: 28,
       fontSize: 16, color: 'textDim', scroll: 'none' }
   });
 }
@@ -151,14 +158,14 @@ if (typeof TextField === 'function') {
 __A_Text({
   parent: root,
   text: function () { return name() ? 'HELLO ' + name() : 'HELLO stranger'; },
-  style: { x: SAFE, y: 244, width: CONTENT_W, height: 28,
+  style: { x: SAFE, y: 204, width: CONTENT_W, height: 28,
     fontSize: 18, color: 'text', scroll: 'none' }
 });
 
 __A_Button({
   parent: root,
   title: 'CLEAR NAME',
-  style: __A_style({ x: SAFE, y: 292, width: 200, height: 48,
+  style: __A_style({ x: SAFE, y: 252, width: 200, height: 48,
     borderRadius: 8, background: 'surfaceAlt', fontSize: 14, scroll: 'none' }),
   onPress: function () { name.set(''); charCount.set(0); }
 });
@@ -166,7 +173,7 @@ __A_Button({
 __A_Text({
   parent: root,
   text: function () { return 'CHARS ' + charCount() + ' / ' + MAX_NAME; },
-  style: { x: SAFE, y: 364, width: CONTENT_W, height: 24,
+  style: { x: SAFE, y: 324, width: CONTENT_W, height: 24,
     fontSize: 14, color: 'textDim', scroll: 'none' }
 });
 

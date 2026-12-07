@@ -15,16 +15,17 @@ var tracks = [
   {name:'Blue Hour Engine',seconds:211}, {name:'Quiet Frequency',seconds:176}
 ];
 var selected = signal(0), page = signal('list'), position = signal(0), playing = signal(false);
-var root = View({style:{x:0,y:0,width:480,height:480,padding:0,gap:0,background:'primary',scroll:'none'}});
+var frame = View({style:{width:'100%',height:'100%',display:'flex',flexDirection:'column',padding:40,gap:0,background:'primary',scroll:'none'}});
+var root = View({parent:frame,style:{width:'100%',height:'100%',padding:0,gap:0,background:'primary',scroll:'none'}});
 Text({parent:root,text:function(){return page()==='list'?'LUME MUSIC':'NOW PLAYING';},
-  style:{x:80,y:76,width:320,height:24,fontSize:20,color:'text',textAlign:'center',scroll:'none'}});
+  style:{x:40,y:36,width:320,height:24,fontSize:20,color:'text',textAlign:'center',scroll:'none'}});
 Text({parent:root,text:'DEMO - UI ONLY / NO AUDIO',
-  style:{x:80,y:100,width:320,height:18,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}});
+  style:{x:40,y:60,width:320,height:18,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}});
 
 /* Five rows scroll around the selected track inside global [80..400] x [122..260]. */
 for (var row=0;row<5;row++) (function(slot){
-  var y=122+slot*28;
-  View({parent:root,style:{position:'absolute',x:80,y:y,width:320,height:25,
+  var y=82+slot*28;
+  View({parent:root,style:{position:'absolute',x:40,y:y,width:320,height:25,
     padding:0,gap:0,borderRadius:8,
     background:function(){
       if(page()!=='list')return 'primary';
@@ -42,11 +43,11 @@ for (var row=0;row<5;row++) (function(slot){
     var first=Math.max(0,Math.min(tracks.length-5,selected()-2));
     var idx=first+slot;
     return (idx+1<10?'0':'')+(idx+1)+'  '+tracks[idx].name;
-  },style:{x:90,y:y+3,width:300,height:20,fontSize:16,borderRadius:0,color:'text',scroll:'none'}});
+  },style:{x:50,y:y+3,width:300,height:20,fontSize:16,borderRadius:0,color:'text',scroll:'none'}});
 })(row);
 
 /* The progress dial is drawn on the playback page inside the safe area. */
-Canvas({parent:root,width:108,height:108,style:{position:'absolute',x:186,y:122,borderRadius:54,opacity:function(){return page()==='play'?1:0;},scroll:'none'},
+Canvas({parent:root,width:108,height:108,style:{position:'absolute',x:146,y:82,borderRadius:54,opacity:function(){return page()==='play'?1:0;},scroll:'none'},
   onDraw:function(c){
     c.clear();
     if(page()!=='play')return;
@@ -58,10 +59,10 @@ Canvas({parent:root,width:108,height:108,style:{position:'absolute',x:186,y:122,
     c.text(32,47,playing()?'PLAY':'PAUSE',colors.text);
   }});
 Text({parent:root,text:function(){return page()==='play'?tracks[selected()].name:'';},
-  style:{x:80,y:232,width:320,height:24,fontSize:20,color:'text',textAlign:'center',scroll:'none'}});
+  style:{x:40,y:192,width:320,height:24,fontSize:20,color:'text',textAlign:'center',scroll:'none'}});
 function stamp(t){var m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s;}
 Text({parent:root,text:function(){return page()==='play'?stamp(position())+' / '+stamp(tracks[selected()].seconds):'';},
-  style:{x:80,y:256,width:320,height:20,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}});
+  style:{x:40,y:216,width:320,height:20,fontSize:14,color:'textDim',textAlign:'center',scroll:'none'}});
 
 function rotate(steps){
   if(page()==='list')selected.set(Math.max(0,Math.min(tracks.length-1,selected()+steps)));
@@ -78,7 +79,8 @@ function outer(q){
 }
 /* ClickWheel inside safe bounds: cy=342, outerR=62 -> y in [280, 404] <= 405;
  * innerR=24 -> 48 px diameter center target. */
-var wheel=lume.ui.shell.ClickWheel({parent:root,cx:240,cy:342,outerR:62,innerR:24,
+/* ClickWheel stays screen-rooted so its gesture hit-test cx/cy matches screen coords. */
+var wheel=lume.ui.shell.ClickWheel({cx:240,cy:342,outerR:62,innerR:24,
   onRotate:rotate,onCenterTap:center,onOuterTap:outer});
 lume.system.setInterval(function(){
   if(page()==='play'&&playing()){

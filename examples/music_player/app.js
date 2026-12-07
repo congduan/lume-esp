@@ -539,9 +539,9 @@ function drawVolumeCanvas(c) {
 }
 
 /* ---- Now Playing Page (Wear OS 4-band centered radial stage) ----------- */
-var coverCanvas = __A_Canvas({ width: 140, height: 140, style: { position: 'absolute', x: 170, y: 76, scroll: 'none' },
+var coverCanvas = __A_Canvas({ width: 140, height: 140, style: { position: 'absolute', x: 128, y: 34, scroll: 'none' },
   onDraw: drawCoverStage });
-var coverTap = __A_View({ style: { position: 'absolute', x: 170, y: 76, width: 140, height: 140, borderRadius: 70, scroll: 'none' },
+var coverTap = __A_View({ style: { position: 'absolute', x: 128, y: 34, width: 140, height: 140, borderRadius: 70, scroll: 'none' },
   onPress: function () { musicShowPage(true); } });
 
 /* ---- r255: drag the r=62 progress ring to preview and seek ---------------- */
@@ -596,20 +596,20 @@ function musicBindRing(node) {
 }
 musicBindRing(coverTap);
 
-var transportCanvas = __A_Canvas({ width: 240, height: 72, style: { position: 'absolute', x: 120, y: 270, scroll: 'none' },
+var transportCanvas = __A_Canvas({ width: 240, height: 72, style: { position: 'absolute', x: 78, y: 228, scroll: 'none' },
   onDraw: drawTransportCanvas });
-var btnPrev = __A_View({ style: { position: 'absolute', x: 126, y: 280, width: 52, height: 52, borderRadius: 999, scroll: 'none' },
+var btnPrev = __A_View({ style: { position: 'absolute', x: 84, y: 238, width: 52, height: 52, borderRadius: 999, scroll: 'none' },
   onPress: function () { musicSelect(musicIndex - 1); } });
-var btnPlay = __A_View({ style: { position: 'absolute', x: 207, y: 273, width: 66, height: 66, borderRadius: 999, scroll: 'none' },
+var btnPlay = __A_View({ style: { position: 'absolute', x: 165, y: 231, width: 66, height: 66, borderRadius: 999, scroll: 'none' },
   onPress: musicPause });
-var btnNext = __A_View({ style: { position: 'absolute', x: 302, y: 280, width: 52, height: 52, borderRadius: 999, scroll: 'none' },
+var btnNext = __A_View({ style: { position: 'absolute', x: 260, y: 238, width: 52, height: 52, borderRadius: 999, scroll: 'none' },
   onPress: function () { musicSelect(musicIndex + 1); } });
 
-var volCanvas = __A_Canvas({ width: 276, height: 48, style: { position: 'absolute', x: 102, y: 352, scroll: 'none' },
+var volCanvas = __A_Canvas({ width: 276, height: 48, style: { position: 'absolute', x: 60, y: 310, scroll: 'none' },
   onDraw: drawVolumeCanvas });
-var btnVolDown = __A_View({ style: { position: 'absolute', x: 102, y: 352, width: 52, height: 48, borderRadius: 24, scroll: 'none' },
+var btnVolDown = __A_View({ style: { position: 'absolute', x: 60, y: 310, width: 52, height: 48, borderRadius: 24, scroll: 'none' },
   onPress: function () { musicSetVolume(musicVolume - 10); } });
-var btnVolUp = __A_View({ style: { position: 'absolute', x: 326, y: 352, width: 52, height: 48, borderRadius: 24, scroll: 'none' },
+var btnVolUp = __A_View({ style: { position: 'absolute', x: 284, y: 310, width: 52, height: 48, borderRadius: 24, scroll: 'none' },
   onPress: function () { musicSetVolume(musicVolume + 10); } });
 
 var volDragStart = 70;
@@ -618,57 +618,61 @@ lume.gesture.on(volCanvas, 'pan', function (e) {
   musicSetVolume(volDragStart + (e.dx || 0) * 100 / 180);
 });
 
-var musicNowPage = __A_View({ style: { width: 480, height: 480, background: '#000000', padding: 0, gap: 0, scroll: 'none' } }, [
-  /* Ambient circular watch screen bezel (r = 218 <= 220). */
+/* Ambient circular watch screen bezel shared behind both pages (r = 218 <= 220). */
+__A_View({ style: { position: 'absolute', x: 0, y: 0, width: 480, height: 480, background: '#000000', padding: 0, gap: 0, scroll: 'none' } }, [
   __A_View({ style: { position: 'absolute', x: 22, y: 22, width: 436, height: 436,
     borderRadius: 218, background: '#09131C', borderWidth: 1, borderColor: '#1B2A3B',
-    padding: 0, gap: 0, scroll: 'none' } }),
-  coverCanvas,
-  coverTap,
-  /* Track metadata: Title (20px bold) + Artist & Time (14px dim). */
-  __A_Text({ text: musicTitle, style: { position: 'absolute', x: 90, y: 220, width: 300, height: 26,
-    fontSize: 20, textAlign: 'center', longMode: 'dots', scroll: 'none' } }),
-  __A_Text({ text: function () { return musicShort(musicArtist(), 15) + '  |  ' + musicTime(); },
-    style: { position: 'absolute', x: 90, y: 248, width: 300, height: 18,
-      fontSize: 14, textAlign: 'center', opacity: 0.72, longMode: 'dots', scroll: 'none' } }),
-  /* 3-key transport controls + hit targets (52 / 66 / 52). */
-  transportCanvas,
-  btnPrev,
-  btnPlay,
-  btnNext,
-  /* Tactile pill volume bar + Vol-/Vol+ touch zones. */
-  volCanvas,
-  btnVolDown,
-  btnVolUp
+    padding: 0, gap: 0, scroll: 'none' } })
+]);
+
+var musicNowPage = __A_View({ style: { position: 'absolute', x: 0, y: 0, width: 480, height: 480, display: 'flex', flexDirection: 'column', padding: 42, gap: 0, scroll: 'none' } }, [
+  __A_View({ style: { width: '100%', height: '100%', padding: 0, gap: 0, scroll: 'none' } }, [
+    coverCanvas,
+    coverTap,
+    /* Track metadata: Title (20px bold) + Artist & Time (14px dim). */
+    __A_Text({ text: musicTitle, style: { position: 'absolute', x: 48, y: 178, width: 300, height: 26,
+      fontSize: 20, textAlign: 'center', longMode: 'dots', scroll: 'none' } }),
+    __A_Text({ text: function () { return musicShort(musicArtist(), 15) + '  |  ' + musicTime(); },
+      style: { position: 'absolute', x: 48, y: 206, width: 300, height: 18,
+        fontSize: 14, textAlign: 'center', opacity: 0.72, longMode: 'dots', scroll: 'none' } }),
+    /* 3-key transport controls + hit targets (52 / 66 / 52). */
+    transportCanvas,
+    btnPrev,
+    btnPlay,
+    btnNext,
+    /* Tactile pill volume bar + Vol-/Vol+ touch zones. */
+    volCanvas,
+    btnVolDown,
+    btnVolUp
+  ])
 ]);
 
 /* ---- Secondary Library & Lyrics Drawer Page (safe square [75, 405]) ---- */
 var musicLibraryItems = [
-  __A_View({ style: { position: 'absolute', x: 22, y: 22, width: 436, height: 436,
-    borderRadius: 218, background: '#09131C', borderWidth: 1, borderColor: '#1B2A3B',
-    padding: 0, gap: 0, scroll: 'none' } }),
-  __A_Text({ text: 'Library & Lyrics', style: { position: 'absolute', x: 84, y: 80, width: 312, height: 26,
+  __A_Text({ text: 'Library & Lyrics', style: { position: 'absolute', x: 42, y: 38, width: 312, height: 26,
     fontSize: 20, textAlign: 'center', scroll: 'none' } }),
-  __A_Text({ text: musicLineNow, style: { position: 'absolute', x: 84, y: 108, width: 312, height: 20,
+  __A_Text({ text: musicLineNow, style: { position: 'absolute', x: 42, y: 66, width: 312, height: 20,
     fontSize: 14, textAlign: 'center', opacity: 0.85, longMode: 'dots', scroll: 'none' } }),
-  __A_Button({ title: 'Back', style: { position: 'absolute', x: 84, y: 348, width: 72, height: 48,
+  __A_Button({ title: 'Back', style: { position: 'absolute', x: 42, y: 306, width: 72, height: 48,
     background: '#1F2C3D', borderRadius: 999, fontSize: 14 }, onPress: function () { musicShowPage(false); } }),
-  __A_Button({ title: '-0.5', style: { position: 'absolute', x: 162, y: 348, width: 54, height: 48,
+  __A_Button({ title: '-0.5', style: { position: 'absolute', x: 120, y: 306, width: 54, height: 48,
     background: '#16202E', borderRadius: 999, fontSize: 14 }, onPress: function () { musicOffset(-500); } }),
-  __A_Button({ title: '+0.5', style: { position: 'absolute', x: 222, y: 348, width: 54, height: 48,
+  __A_Button({ title: '+0.5', style: { position: 'absolute', x: 180, y: 306, width: 54, height: 48,
     background: '#16202E', borderRadius: 999, fontSize: 14 }, onPress: function () { musicOffset(500); } }),
-  __A_Button({ title: '<', style: { position: 'absolute', x: 284, y: 348, width: 52, height: 48,
+  __A_Button({ title: '<', style: { position: 'absolute', x: 242, y: 306, width: 52, height: 48,
     background: '#1F2C3D', borderRadius: 999, fontSize: 14 }, onPress: function () { musicPageBy(-1); } }),
-  __A_Button({ title: '>', style: { position: 'absolute', x: 344, y: 348, width: 52, height: 48,
+  __A_Button({ title: '>', style: { position: 'absolute', x: 302, y: 306, width: 52, height: 48,
     background: '#1F2C3D', borderRadius: 999, fontSize: 14 }, onPress: function () { musicPageBy(1); } })
 ];
 for (var m = 0; m < 4; m++) (function (index) {
   musicLibraryItems.push(__A_Button({ title: musicRows[index],
-    style: { position: 'absolute', x: 84, y: 136 + index * 52, width: 312, height: 48,
+    style: { position: 'absolute', x: 42, y: 94 + index * 52, width: 312, height: 48,
       background: index % 2 ? '#1F2C3D' : '#16202E', borderRadius: 12, fontSize: 14 },
     onPress: function () { if (musicPage * 4 + index < musicFiles.length) musicSelect(musicPage * 4 + index); } }));
 })(m);
-musicLibraryPage = __A_View({ visible: false, style: { width: 480, height: 480, background: '#000000', padding: 0, gap: 0, scroll: 'none' } }, musicLibraryItems);
+musicLibraryPage = __A_View({ visible: false, style: { position: 'absolute', x: 0, y: 0, width: 480, height: 480, display: 'flex', flexDirection: 'column', padding: 42, gap: 0, scroll: 'none' } }, [
+  __A_View({ style: { width: '100%', height: '100%', padding: 0, gap: 0, scroll: 'none' } }, musicLibraryItems)
+]);
 
 globalThis.musicUi = {
   coverCanvas: coverCanvas,
