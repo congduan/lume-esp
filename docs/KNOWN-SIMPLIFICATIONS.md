@@ -3684,3 +3684,11 @@ old LittleFS contents are not automatically migrated.
 - **`radius` 缺省按挂载时 `theme.radius` 快照**：为保持向后兼容（`View` spy 快照里 `style.borderRadius` 为数值 `12`），缺省 `radius` 在挂载时读取 `lume.theme.get().radius`（未定义时回落 `12`）；`lume.theme.set()` 会重绘卡片 `tone` 背景色，但不会动态修改已挂载卡片的圆角。
 - **既有空卡调用方触发 warn-once**：`examples/badge_pill_demo/app.js:212` 先以无 `children` 调用 `sh.Card(...)` 再通过 `parent:` 挂载子节点，会按契约输出一次 `lume: Card rendered without children or a11yLabel` 警告但不影响渲染。
 - **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 177/177、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 esp32sim，无真机验收，CO5300 AMOLED 四色 `tone` 对比度、45% 禁用透明度观感与 CST9220 触控手感留待接板验收。
+
+## r354 - `lume.ui.shell.Stack` 响应式布局容器（纯 JS runtime，零固件改动）
+
+- **仅 `direction` 支持函数 getter、`gap` 走 live `theme.spacing`**：`Stack` 不引入通用动态 style diff；`direction` 为函数时与缺省 `gap` 共享挂在 `root` 上的单条 `__ownedEffects[id]` effect（不新增 `lume.app.onPause` 订阅），仅在值变化时写入 `ATTR_FLEX_FLOW`(7) 或 `ATTR_GAP`(11)。`justify`/`align`/`padding`/`wrap`/`grow` 为挂载期静态属性；若 `p.style` 显式覆写 `flexDirection` 或 `gap`，逃生舱优先且 owned effect 不再回写。
+- **`lume.theme.set` 中 `spacing` 前置原子更新**：`runtime/shell.js` 调整为在 `nativeThemeSet()` 之前写入新 `spacing`（失败时在 `catch` 回滚 `prevSpacing`），解决原先同步 drain `__theme` effect 读到旧 `spacing` 的时序问题，同时维持非法 `spacing` 抛错的原子性。
+- **对象 `padding` 附带 `padding: 0` 防 `View` 间距注入**：`shell.js` 包装版 `View` 会对缺省 `style.padding` 注入主题 `spacing` 并登记 `spaced[id]`；`Stack` 在对象 `padding` 路径下显式写出 `padding: 0` 与四边 `paddingTop/Right/Bottom/Left` 防止后续 `theme.set` 覆盖，并在 `p.style.padding` 覆写时移除派生四边键。
+- **`wrap: 'wrap'` 严格拒绝 `column` 方向**：虽 `prelude.js` 支持 `column-wrap`，但 `Stack` 按契约对静态及动态 `column + wrap` 一律抛 `RangeError('lume: Stack wrap is only supported on row direction')`，不做静默降级。
+- **验证口径**：纯 host + `--no-emu` + playground 快照验证（`tests/*.js` 178/178、`npm test --prefix tools/lume` 121/121、`lume check --no-emu`、playground 两轮幂等），零固件改动；未跑 `idf.py build` 与 esp32sim，无真机验收，CO5300 AMOLED 上 LVGL flex 行/列切换重排观感、`space-between`/`row-wrap` 排版与 CST9220 触控手感留待接板验收。
