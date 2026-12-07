@@ -1234,6 +1234,54 @@ declare namespace lume.ui.shell {
    * press handlers attach via View({onPress}), with zero timers, zero effects,
    * zero Canvas and zero extra pause subscriptions. Idempotent shell.dispose(root) cleanup. */
   function Pagination(props?: PaginationProps): lume.ui.Node;
+  /** Semantic tone accepted by shell.Gauge segments and colour resolution (r369). */
+  type GaugeTone = 'neutral' | 'accent' | 'success' | 'danger';
+  /** One track segment for shell.Gauge (r369), drawn end-to-end beneath the value arc. */
+  interface GaugeSegment {
+    /** Segment share of the track 0..1; all segments should sum <= 1. Extra shares clamp. */
+    share: number;
+    /** Semantic theme tone key used when `color` is omitted. */
+    tone?: GaugeTone;
+    /** Segment colour: '#RRGGBB' or theme key. Takes precedence over `tone`. */
+    color?: string;
+  }
+  /** Props for shell.Gauge (r369). */
+  interface GaugeProps {
+    /** Current value. Clamped into [min,max]. Non-finite -> treated as min. */
+    value: number;
+    /** Lower scale bound. Default 0. Must be finite and < max (RangeError otherwise). */
+    min?: number;
+    /** Upper scale bound. Default 100. Must be finite and > min (RangeError otherwise). */
+    max?: number;
+    /** Arc sweep in degrees, default 180 (flat side down). Range 30..270 (RangeError otherwise). */
+    sweep?: number;
+    /** Gauge diameter (outer) in px. Default: style.width > declared[parent].width > screen.w > 448. */
+    size?: number;
+    /** Track stroke thickness in px. Default 18. Must be > 0 and <= size/2 (RangeError otherwise). */
+    thickness?: number;
+    /** Track (unfilled) colour: '#RRGGBB' or theme key; default surfaceAlt. */
+    trackColor?: string;
+    /** Filled value arc colour: '#RRGGBB' or theme key; default accent. */
+    color?: string;
+    /** Optional multi-segment track drawn end-to-end beneath the value arc. Cumulative share clamps at 1. */
+    segments?: GaugeSegment[];
+    /** Major tick count around the arc (0 = none, max 24; RangeError outside 0..24). Draws ticks+1 radial marks. */
+    ticks?: number;
+    /** Optional centre label string rendered as a firmware-font Text node (empty -> no label). */
+    label?: string;
+    /** Optional secondary caption string rendered below label in 13px textDim (empty -> no caption). */
+    caption?: string;
+    /** Optional parent node id for mounting and width resolution. */
+    parent?: lume.ui.Node;
+    /** Optional root style overrides (style.fontSize overrides the centre label size). */
+    style?: lume.ui.Style;
+  }
+  /** Radial semicircle meter (r369). Returns a View root containing one Canvas
+   * (track, optional segments, value arc, optional radial ticks) and optional
+   * firmware-font Text nodes for label/caption. Static snapshot: 1 Canvas-owned
+   * draw effect, 0 timers, 0 user effects, 0 extra pause subscriptions.
+   * Idempotent shell.dispose(root) cleanup. */
+  function Gauge(props?: GaugeProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
