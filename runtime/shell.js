@@ -6969,6 +6969,266 @@
     var root = View({ parent: parentId, style: rootStyle }, rowNodes);
     return finish(root);
   }
+  /* r368: static pagination bar (lume.ui.shell.Pagination). Pure View/Text
+   * layout: zero Canvas, zero timers, zero effects, zero extra pause hooks,
+   * zero firmware/prelude changes. Page buttons and prev/next arrows divide
+   * the resolved width evenly (floor, last slot absorbs remainder) with
+   * explicit x/width coordinates. Press handlers attach directly via
+   * View({onPress}); disabled arrows, ellipsis and the active page stay
+   * non-firing. paginationWindow() is a pure non-enumerable helper exposed
+   * solely as a host harness anchor. */
+  var PAGINATION_FALLBACK = {
+    bg: '#07111D', surface: '#132435',
+    text: '#F2F7FB', textDim: '#9EB3C6', accent: '#40D8B0'
+  };
+  function paginationHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function paginationThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: paginationHex(cols.bg, PAGINATION_FALLBACK.bg),
+      surface: paginationHex(cols.surface, PAGINATION_FALLBACK.surface),
+      text: paginationHex(cols.text, PAGINATION_FALLBACK.text),
+      textDim: paginationHex(cols.textDim, PAGINATION_FALLBACK.textDim),
+      accent: paginationHex(cols.accent, PAGINATION_FALLBACK.accent)
+    };
+  }
+  function paginationContrastInk(hex, darkInk, lightInk) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return lum >= 128 ? darkInk : lightInk;
+  }
+  function paginationPageCount(raw) {
+    if (raw === undefined) return 1;
+    if (typeof raw !== 'number' || !isFinite(raw) || Math.floor(raw) !== raw || raw < 1) {
+      throw new RangeError('lume: Pagination pageCount must be an integer >= 1');
+    }
+    return raw;
+  }
+  function paginationClampPage(raw, count) {
+    if (typeof raw !== 'number' || !isFinite(raw)) return 0;
+    var n = Math.floor(raw);
+    if (n < 0) return 0;
+    if (n >= count) return count - 1;
+    return n;
+  }
+  function paginationMaxButtons(raw) {
+    if (typeof raw !== 'number' || !isFinite(raw)) return 5;
+    var n = Math.round(raw);
+    if (n < 3) return 3;
+    if (n > 9) return 9;
+    return n;
+  }
+  function paginationPosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return fallback;
+    return Math.max(1, Math.round(raw));
+  }
+  function paginationResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function paginationWindow(pageCount, page, maxButtons, showEdges) {
+    var count = paginationPageCount(pageCount);
+    var cur = paginationClampPage(page, count);
+    var maxB = paginationMaxButtons(maxButtons);
+    var edges = showEdges === undefined ? true : Boolean(showEdges);
+    var out = [], i;
+    if (count <= maxB) {
+      for (i = 0; i < count; i++) out.push(i);
+      return out;
+    }
+    if (!edges) {
+      var halfNoEdge = Math.floor(maxB / 2);
+      var s0 = cur - halfNoEdge;
+      if (s0 < 0) s0 = 0;
+      if (s0 + maxB > count) s0 = count - maxB;
+      for (i = s0; i < s0 + maxB; i++) out.push(i);
+      return out;
+    }
+    var last = count - 1;
+    var inner = maxB - 2;
+    var half = Math.floor(inner / 2);
+    var winStart = cur - half;
+    var winEnd = winStart + inner - 1;
+    if (winStart < 1) {
+      winStart = 1;
+      winEnd = winStart + inner - 1;
+    }
+    if (winEnd > last - 1) {
+      winEnd = last - 1;
+      winStart = winEnd - inner + 1;
+    }
+    out.push(0);
+    if (winStart > 1) out.push('...');
+    for (i = winStart; i <= winEnd; i++) out.push(i);
+    if (winEnd < last - 1) out.push('...');
+    out.push(last);
+    return out;
+  }
+  function paginationExplicitPages(raw, count) {
+    var out = [], seen = {}, i;
+    for (i = 0; i < raw.length; i++) {
+      var v = raw[i];
+      if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v) continue;
+      if (v < 0 || v >= count) continue;
+      if (seen[v]) continue;
+      seen[v] = 1;
+      out.push(v);
+    }
+    return out;
+  }
+  function Pagination(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var pageCount = paginationPageCount(p.pageCount);
+    var currentPage = paginationClampPage(p.page, pageCount);
+    var onPageChange = typeof p.onPageChange === 'function' ? p.onPageChange : null;
+    var maxButtons = paginationMaxButtons(p.maxButtons);
+    var showEdges = p.showEdges === undefined ? true : Boolean(p.showEdges);
+    var arrows = p.arrows === undefined ? true : Boolean(p.arrows);
+    var totalWidth = paginationResolveWidth(p, userStyle);
+    var height = paginationPosInt(p.height, 36);
+    var fontSize = paginationPosInt(p.fontSize, 15);
+    var colors = paginationThemeColors();
+    var accent = paginationHex(p.accent, colors.accent);
+    var activeInk = paginationContrastInk(accent, colors.bg, colors.text);
+    var pillRadius = Math.min(8, Math.floor(height / 2));
+
+    var items = Array.isArray(p.pages)
+      ? paginationExplicitPages(p.pages, pageCount)
+      : paginationWindow(pageCount, currentPage, maxButtons, showEdges);
+
+    var slots = [], i;
+    if (arrows) slots.push({ kind: 'prev' });
+    for (i = 0; i < items.length; i++) {
+      if (items[i] === '...') slots.push({ kind: 'ellipsis' });
+      else slots.push({ kind: 'page', page: items[i] });
+    }
+    if (arrows) slots.push({ kind: 'next' });
+
+    var disposed = false;
+    var childNodes = [];
+    var slotNodes = [];
+    var slotCount = slots.length;
+    var baseW = slotCount > 0 ? Math.floor(totalWidth / slotCount) : 0;
+    var curX = 0;
+
+    for (i = 0; i < slotCount; i++) {
+      var slot = slots[i];
+      var slotW = (i === slotCount - 1) ? totalWidth - baseW * (slotCount - 1) : baseW;
+      var slotX = curX;
+      curX += slotW;
+
+      var label = '';
+      var ink = colors.text;
+      var bg = colors.surface;
+      var radius = pillRadius;
+      var handler = undefined;
+
+      if (slot.kind === 'prev') {
+        label = '<';
+        if (currentPage <= 0) {
+          ink = colors.textDim;
+        } else {
+          handler = (function (target) {
+            return function () {
+              if (disposed) return;
+              if (onPageChange) onPageChange(target);
+            };
+          })(currentPage - 1);
+        }
+      } else if (slot.kind === 'next') {
+        label = '>';
+        if (currentPage >= pageCount - 1) {
+          ink = colors.textDim;
+        } else {
+          handler = (function (target) {
+            return function () {
+              if (disposed) return;
+              if (onPageChange) onPageChange(target);
+            };
+          })(currentPage + 1);
+        }
+      } else if (slot.kind === 'ellipsis') {
+        label = '...';
+        ink = colors.textDim;
+        bg = null;
+        radius = 0;
+      } else {
+        label = String(slot.page + 1);
+        if (slot.page === currentPage) {
+          bg = accent;
+          ink = activeInk;
+        } else {
+          handler = (function (target) {
+            return function () {
+              if (disposed) return;
+              if (onPageChange) onPageChange(target);
+            };
+          })(slot.page);
+        }
+      }
+
+      var textNode = Text({
+        text: label,
+        style: {
+          width: '100%', height: 'auto', fontSize: fontSize,
+          color: ink, textAlign: 'center', longMode: 'dots', scroll: 'none'
+        }
+      });
+      var slotStyle = {
+        x: slotX, y: 0, width: slotW, height: height,
+        display: 'flex', flexDirection: 'row',
+        alignItems: 'center', justifyContent: 'center',
+        padding: 0, gap: 0, borderRadius: radius, scroll: 'none'
+      };
+      if (bg !== null) slotStyle.background = bg;
+      var slotProps = { style: slotStyle };
+      if (handler) slotProps.onPress = handler;
+      var slotView = View(slotProps, [textNode]);
+      childNodes.push(textNode, slotView);
+      slotNodes.push(slotView);
+    }
+
+    var rootStyle = {
+      width: totalWidth, height: height,
+      display: 'flex', flexDirection: 'row', alignItems: 'center',
+      padding: 0, gap: 0, borderRadius: 0, scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+    }
+    var root = View({ parent: p.parent, style: rootStyle }, slotNodes);
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var ci = 0; ci < childNodes.length; ci++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.Pagination = Pagination;
+  /* Internal harness anchor: node-free windowing algorithm, intentionally
+   * non-enumerable so the JS <-> .d.ts contract gate sees only public APIs. */
+  Object.defineProperty(shell, 'paginationWindow', { value: paginationWindow, enumerable: false });
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
