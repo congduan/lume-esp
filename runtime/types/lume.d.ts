@@ -1161,6 +1161,46 @@ declare namespace lume.ui.shell {
    *  grid of View cells with Text day numbers, pure layout (no Canvas, no timers,
    *  no effects, no extra onPause subscription). Bound with idempotent shell.dispose(root). */
   function Calendar(props?: CalendarProps): lume.ui.Node;
+  /** Value text colour tone for shell.Stat (r367). Default 'neutral'. */
+  type StatTone = 'neutral' | 'accent' | 'success' | 'danger';
+  /** One KPI cell rendered by shell.Stat (r367). */
+  interface StatItem {
+    /** Metric label drawn above the value (small, dim). */
+    label: string;
+    /** Primary value string (e.g. '72 bpm', '4.2 GB', '98%'). */
+    value: string;
+    /** Optional short unit/sub-caption drawn under the value (dim). */
+    caption?: string;
+    /** Value text color tone. Default 'neutral' (normal text color). */
+    tone?: StatTone;
+  }
+  /** Props for shell.Stat (r367). All fields are optional. */
+  interface StatProps {
+    /** Metric cells; at least 1 required, max 8 (throw RangeError beyond). */
+    items: StatItem[];
+    /** Columns per row. Default 2. Clamped to [1, 4]. */
+    columns?: number;
+    /** Overall content width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Value font size in px. Default 26. */
+    valueFontSize?: number;
+    /** Label font size in px. Default 12. */
+    labelFontSize?: number;
+    /** Draw a 1px dim border around each cell. Default true. */
+    bordered?: boolean;
+    /** Cell corner radius in px. Default 12. */
+    radius?: number;
+    /** Gap between cells in px. Default 10. */
+    gap?: number;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** KPI metric grid (r367). Returns a View root. Pure layout, no interaction,
+   * no timers, no effects, no Canvas and no extra onPause subscription.
+   * Idempotent shell.dispose(root) cleanup. No scroll container. */
+  function Stat(props?: StatProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
