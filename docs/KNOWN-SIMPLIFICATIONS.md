@@ -3670,3 +3670,10 @@ old LittleFS contents are not automatically migrated.
 - **基于时钟差值的相位与 `shimmerCount` 停表**：用 `lume._nowMs() - startMs` 计算经过时长，避开引擎 20ms tick 跳帧导致的计数漂移；`shimmerCount > 0` 达到 `shimmerCount * shimmerMs` 后自动 `clearInterval` 并将块色落回底色。
 - **单一 owned effect 与共享 `onPause` 清场**：所有占位块共享挂在 `root` 上的单条 `effect` 同时跟踪 `lume.theme.get()` 与 shimmer `phase()`；`shell.dispose(root)` 与 `runtime/shell.js:597` 既有单一 `lume.app.onPause` 订阅共用 `disposeSkeleton()`（不新增第二处 `onPause` 订阅），确保 PAUS 与 dispose 后零残余 timer 与零死节点重绘。
 - **验证口径**：纯 JS runtime + `.d.ts` + host harness（175/175）+ `lume check --no-emu` + playground 产物验证，零固件改动；未跑 esp32sim，CO5300 AMOLED 上 8%/22% 灰阶对比度与呼吸流畅度留待接板验收。
+
+## r352 - `lume.ui.shell.IconButton` 消费刀与无障碍硬化（纯 JS runtime，零固件改动）
+
+- **Button 不支持 a11y 透传**：实证 `firmware/components/lume-engine/prelude/prelude.js:1526-1536` 与 `lume_ui_bridge.h/.c` 的 `NODE_BUTTON` 无 `a11y` / `a11yLabel` / `a11y disabled` 属性通道。`shell.IconButton` 不虚构 `Button` prop，跳过底层 a11y 透传，仅在 JS 侧做 `title`/`a11yLabel` 缺省检查（缺省时 `console.warn` 全局警告一次并正常渲染）与 `disabled: true` 下的 no-op `onPress` 屏蔽 + `opacity: 0.45` 降暗。
+- **`size` 保持 `positive()` 1..120 整数校验（不夹取）**：`runtime/shell.js:598-603` 的 `positive()` 校验 `1..120` 整数并抛 `RangeError`（并非 clamp），且内部消费方 `shell.TextField`（`:1365`）传入 `size: Math.min(48, height)`（48px）；为避免破坏 `TextField` 与既有契约，`IconButton` 保留 `positive('IconButton size', p.size, 56, 120)`，同时新增非有限/非数字 `size` 抛 `TypeError`。
+- **Button 前景色真机 bridge 边界**：`tone: 'primary' | 'danger'` 在 JS 侧通过 `__ownedEffects[id]` 响应式写入 `ATTR_TEXT_COLOR`（58）为 `theme.colors.surface`，但 `lume_ui_bridge.c:492,662` 在 `LUME_NODE_BUTTON` 创建时对内部 `lv_label` 写了白色局部样式而 `LUME_ATTR_TEXT_COLOR` 作用于外层 `obj`。因本轮严禁改动固件源码，真机上 `primary`/`danger` 按钮字色对比度留待后续 bridge 修复或接板验收。
+- **验证口径**：纯 JS runtime + `.d.ts` + host harness（177/177）+ `lume check --no-emu` + playground 产物验证，零固件改动；未跑 esp32sim，CO5300 AMOLED 色彩/透明度观感与 CST9220 触控手感留待接板验收。
