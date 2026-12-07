@@ -5756,6 +5756,283 @@
     };
     return root;
   }
+  /* r363: key-value description list (lume.ui.shell.DescriptionList).
+   * Pure View/Text layout: zero Canvas, zero timers, zero effects, zero extra
+   * pause hooks, zero firmware/prelude changes. Each row is a View row with
+   * exactly two Text children (left label, right value) at fixed x offsets;
+   * optional 1px dividers and zebra striping, optional maxHeight vertical
+   * scroll wrapper, and idempotent shell.dispose(root) cleanup. */
+  var DESCRIPTION_FALLBACK = {
+    bg: '#07111D',
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    danger: '#FF6B79',
+    success: '#40D8B0'
+  };
+  function descriptionHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function descriptionResolveColors() {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    return {
+      bg: descriptionHex(cols.bg, DESCRIPTION_FALLBACK.bg),
+      surface: descriptionHex(cols.surface, DESCRIPTION_FALLBACK.surface),
+      surfaceAlt: descriptionHex(cols.surfaceAlt, DESCRIPTION_FALLBACK.surfaceAlt),
+      text: descriptionHex(cols.text, DESCRIPTION_FALLBACK.text),
+      textDim: descriptionHex(cols.textDim, DESCRIPTION_FALLBACK.textDim),
+      accent: descriptionHex(cols.accent, DESCRIPTION_FALLBACK.accent),
+      danger: descriptionHex(cols.danger, DESCRIPTION_FALLBACK.danger),
+      success: descriptionHex(cols.success, DESCRIPTION_FALLBACK.success)
+    };
+  }
+  function descriptionPosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return fallback;
+    return Math.max(1, Math.round(raw));
+  }
+  function descriptionResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function descriptionToneColor(rawTone, colors) {
+    if (rawTone === undefined || rawTone === 'textDim') return colors.textDim;
+    if (rawTone === 'text') return colors.text;
+    if (rawTone === 'accent') return colors.accent;
+    if (rawTone === 'danger') return colors.danger;
+    if (rawTone === 'success') return colors.success;
+    if (typeof rawTone === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawTone)) return rawTone.toUpperCase();
+    return colors.textDim;
+  }
+  function DescriptionList(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p.parent;
+    var rowsInput = Array.isArray(p.items) ? p.items : [];
+    if (rowsInput.length > 32) {
+      throw new RangeError('lume: DescriptionList supports at most 32 items');
+    }
+
+    var totalWidth = descriptionResolveWidth(p, userStyle);
+    var labelWidth = (typeof p.labelWidth === 'number' && isFinite(p.labelWidth) && p.labelWidth > 0)
+      ? Math.floor(p.labelWidth) : 0;
+    if (labelWidth <= 0) labelWidth = Math.floor(totalWidth * 0.4);
+    if (labelWidth < 1) labelWidth = 1;
+    if (labelWidth > totalWidth) labelWidth = totalWidth;
+    var valueWidth = totalWidth - labelWidth;
+    var rowHeight = descriptionPosInt(p.rowHeight, 36);
+    var labelFontSize = descriptionPosInt(p.labelFontSize, 14);
+    var valueFontSize = descriptionPosInt(p.valueFontSize, 14);
+    var valueAlign = (p.valueAlign === 'left' || p.valueAlign === 'right') ? p.valueAlign : 'right';
+    var striped = p.striped === true;
+    var dividers = p.dividers === undefined ? true : Boolean(p.dividers);
+    var maxHeight = (typeof p.maxHeight === 'number' && isFinite(p.maxHeight) && p.maxHeight > 0)
+      ? Math.floor(p.maxHeight) : 0;
+    var colors = descriptionResolveColors();
+
+    var validItems = [];
+    for (var ii = 0; ii < rowsInput.length; ii++) {
+      var rawItem = rowsInput[ii];
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+      if (typeof rawItem.label !== 'string' || rawItem.label.trim().length === 0) continue;
+      var rawValue = rawItem.value;
+      var valueText = (typeof rawValue === 'number') ? String(rawValue)
+        : (typeof rawValue === 'string' ? rawValue : '');
+      validItems.push({
+        label: rawItem.label,
+        value: valueText,
+        labelColor: descriptionToneColor(rawItem.tone, colors)
+      });
+    }
+
+    var childNodes = [];
+    var flowChildren = [];
+    var visualRows = 0;
+
+    function pushDivider() {
+      var divNode = View({
+        style: {
+          width: totalWidth,
+          height: 1,
+          background: colors.textDim,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, []);
+      childNodes.push(divNode);
+      flowChildren.push(divNode);
+    }
+
+    function pushRow(labelText, valueText, labelColor, rowBg) {
+      if (dividers && visualRows > 0) pushDivider();
+      var labelNode = Text({
+        text: labelText,
+        style: {
+          x: 0,
+          y: 0,
+          width: labelWidth,
+          height: 'auto',
+          fontSize: labelFontSize,
+          color: labelColor,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var valueNode = Text({
+        text: valueText,
+        style: {
+          x: labelWidth,
+          y: 0,
+          width: valueWidth,
+          height: 'auto',
+          fontSize: valueFontSize,
+          color: colors.text,
+          textAlign: valueAlign,
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(labelNode, valueNode);
+      var rowStyle = {
+        width: totalWidth,
+        height: rowHeight,
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (rowBg !== undefined) rowStyle.background = rowBg;
+      var rowNode = View({ style: rowStyle }, [labelNode, valueNode]);
+      childNodes.push(rowNode);
+      flowChildren.push(rowNode);
+      visualRows++;
+    }
+
+    if (validItems.length === 0) {
+      var emptyText = Text({
+        text: 'No items',
+        style: {
+          x: 0,
+          y: 0,
+          width: totalWidth,
+          height: 'auto',
+          fontSize: 13,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(emptyText);
+      var emptyRow = View({
+        style: {
+          width: totalWidth,
+          height: rowHeight,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [emptyText]);
+      childNodes.push(emptyRow);
+      flowChildren.push(emptyRow);
+      visualRows++;
+    } else {
+      for (var ri = 0; ri < validItems.length; ri++) {
+        var item = validItems[ri];
+        pushRow(item.label, item.value, item.labelColor,
+          (striped && ri % 2 === 1) ? colors.surfaceAlt : undefined);
+      }
+    }
+
+    var dividerCount = dividers ? Math.max(0, visualRows - 1) : 0;
+    var contentHeight = visualRows * rowHeight + dividerCount;
+    var needsScroll = maxHeight > 0 && contentHeight > maxHeight;
+    var root;
+    if (needsScroll) {
+      var contentView = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          width: totalWidth,
+          height: contentHeight,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, flowChildren);
+      childNodes.push(contentView);
+      var scrollStyle = {
+        width: totalWidth,
+        height: maxHeight,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'vertical',
+        scrollbar: 'auto'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { scrollStyle[k] = userStyle[k]; });
+      }
+      root = View({ parent: parentId, style: scrollStyle }, [contentView]);
+    } else {
+      var rootStyle = {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        width: totalWidth,
+        height: contentHeight,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+      }
+      root = View({ parent: parentId, style: rootStyle }, flowChildren);
+    }
+
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var di = 0; di < childNodes.length; di++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[di]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
   shell.Table = Table;
   shell.EmptyState = EmptyState;
