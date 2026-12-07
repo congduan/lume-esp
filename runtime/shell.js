@@ -16,8 +16,14 @@
     var value = next.spacing;
     if (value !== undefined && (typeof value !== 'number' || !isFinite(value) || value < 0 || Math.floor(value) !== value))
       throw new Error('lume: theme spacing must be nonnegative integer pixels');
-    nativeThemeSet(next, options);
+    var prevSpacing = spacing;
     spacing = value;
+    try {
+      nativeThemeSet(next, options);
+    } catch (e) {
+      spacing = prevSpacing;
+      throw e;
+    }
     Object.keys(spaced).forEach(function (id) {
       var record = spaced[id];
       if (record.padding) {
@@ -3781,6 +3787,162 @@
     cleanups[root] = function () { disposeSkeleton(entry); };
     return root;
   }
+  var STACK_JUSTIFY = ['start', 'end', 'center', 'space-between', 'space-around', 'space-evenly'];
+  var STACK_ALIGN = ['start', 'end', 'center', 'stretch'];
+  var STACK_PAD_SIDES = ['top', 'right', 'bottom', 'left'];
+  var STACK_PAD_KEYS = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+  function stackDirection(v) {
+    if (v !== 'row' && v !== 'column') {
+      throw new TypeError('lume: Stack direction "' + String(v) + '" is invalid; expected row or column');
+    }
+    return v;
+  }
+  function stackFlowCode(dir, wrap) {
+    if (wrap === 'wrap' && dir === 'column') {
+      throw new RangeError('lume: Stack wrap is only supported on row direction');
+    }
+    if (dir === 'row') return wrap === 'wrap' ? 2 : 0;
+    return 1;
+  }
+  function stackThemeGap() {
+    var s = lume.theme.get().spacing;
+    return (typeof s === 'number' && isFinite(s) && s >= 0 && Math.floor(s) === s) ? s : 12;
+  }
+  function stackCollectChildren(input, out) {
+    if (input === undefined || input === null || input === false) return;
+    if (Array.isArray(input)) {
+      for (var i = 0; i < input.length; i++) stackCollectChildren(input[i], out);
+      return;
+    }
+    if (typeof input === 'number' && isFinite(input) && Math.floor(input) === input && input >= 0) {
+      out.push(input);
+      return;
+    }
+    throw new TypeError('lume: Stack children must be node ids, arrays, null or false; got ' + String(input));
+  }
+  function Stack(props, children) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : {};
+    var dirFn = typeof p.direction === 'function' ? p.direction : null;
+    var initDir = dirFn ? stackDirection(dirFn()) : stackDirection(p.direction === undefined ? 'column' : p.direction);
+    var wrap = p.wrap === undefined ? 'nowrap' : p.wrap;
+    if (wrap !== 'nowrap' && wrap !== 'wrap') {
+      throw new TypeError('lume: Stack wrap "' + String(wrap) + '" is invalid; expected nowrap or wrap');
+    }
+    var initFlow = stackFlowCode(initDir, wrap);
+    var justify = p.justify === undefined ? 'start' : p.justify;
+    if (typeof justify !== 'string' || STACK_JUSTIFY.indexOf(justify) < 0) {
+      throw new TypeError('lume: Stack justify "' + String(justify) + '" is invalid; expected one of ' + STACK_JUSTIFY.join(', '));
+    }
+    var align = p.align === undefined ? 'stretch' : p.align;
+    if (typeof align !== 'string' || STACK_ALIGN.indexOf(align) < 0) {
+      throw new TypeError('lume: Stack align "' + String(align) + '" is invalid; expected one of ' + STACK_ALIGN.join(', '));
+    }
+    var hasExplicitGap = p.gap !== undefined;
+    var initGap;
+    if (hasExplicitGap) {
+      if (typeof p.gap !== 'number' || !isFinite(p.gap) || p.gap < 0 || Math.floor(p.gap) !== p.gap) {
+        throw new RangeError('lume: Stack gap must be a nonnegative integer');
+      }
+      initGap = p.gap;
+    } else {
+      initGap = stackThemeGap();
+    }
+    var style = {
+      display: 'flex',
+      flexDirection: initDir,
+      justifyContent: justify,
+      alignItems: align,
+      gap: initGap
+    };
+    if (wrap === 'wrap') style.flexWrap = 'wrap';
+    if (p.padding === undefined) {
+      style.padding = 0;
+    } else if (typeof p.padding === 'number') {
+      if (!isFinite(p.padding) || p.padding < 0 || Math.floor(p.padding) !== p.padding) {
+        throw new RangeError('lume: Stack padding must be a nonnegative integer');
+      }
+      style.padding = p.padding;
+    } else if (p.padding !== null && typeof p.padding === 'object' && !Array.isArray(p.padding)) {
+      style.padding = 0;
+      for (var si = 0; si < STACK_PAD_SIDES.length; si++) {
+        var side = STACK_PAD_SIDES[si];
+        var sv = p.padding[side] === undefined ? 0 : p.padding[side];
+        if (typeof sv !== 'number' || !isFinite(sv) || sv < 0 || Math.floor(sv) !== sv) {
+          throw new RangeError('lume: Stack padding.' + side + ' must be a nonnegative integer');
+        }
+        style[STACK_PAD_KEYS[si]] = sv;
+      }
+    } else {
+      throw new TypeError('lume: Stack padding must be a number or { top, right, bottom, left } object');
+    }
+    if (p.grow !== undefined) {
+      if (typeof p.grow !== 'number' || !isFinite(p.grow) || Math.floor(p.grow) !== p.grow || p.grow < 0 || p.grow > 255) {
+        throw new RangeError('lume: Stack grow must be an integer 0..255');
+      }
+      style.flexGrow = p.grow;
+    }
+    var flatChildren = [];
+    stackCollectChildren(children, flatChildren);
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var userOverridesDir = false;
+    var userOverridesGap = false;
+    if (userStyle) {
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'flexDirection') && userStyle.flexDirection !== undefined) {
+        userOverridesDir = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'gap') && userStyle.gap !== undefined) {
+        userOverridesGap = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(userStyle, 'padding') && userStyle.padding !== undefined) {
+        delete style.paddingTop;
+        delete style.paddingRight;
+        delete style.paddingBottom;
+        delete style.paddingLeft;
+      }
+      Object.keys(userStyle).forEach(function (key) { style[key] = userStyle[key]; });
+    }
+    var id = View({ parent: p.parent, style: style }, flatChildren);
+    var trackDir = !!dirFn && !userOverridesDir;
+    var trackGap = !hasExplicitGap && !userOverridesGap;
+    if ((trackDir || trackGap) && typeof effect === 'function') {
+      var lastFlow = initFlow;
+      var lastGap = initGap;
+      var eff = effect(function () {
+        if (trackDir) {
+          var nextFlow = stackFlowCode(stackDirection(dirFn()), wrap);
+          if (nextFlow !== lastFlow) {
+            lastFlow = nextFlow;
+            lume.setAttr(id, 7, nextFlow); /* ATTR_FLEX_FLOW = 7 */
+          }
+        }
+        if (trackGap) {
+          var nextGap = stackThemeGap();
+          if (nextGap !== lastGap) {
+            lastGap = nextGap;
+            lume.setAttr(id, 11, nextGap); /* ATTR_GAP = 11 */
+          }
+        }
+      });
+      if (typeof __ownedEffects === 'object' && __ownedEffects) {
+        __ownedEffects[id] = __ownedEffects[id] || [];
+        __ownedEffects[id].push(eff);
+      }
+    }
+    var disposed = false;
+    cleanups[id] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var ci = 0; ci < flatChildren.length; ci++) {
+        var cid = flatChildren[ci];
+        if (cleanups[cid]) dispose(cid);
+        else if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(cid);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(id);
+      lume.removeChild(id);
+    };
+    return id;
+  }
+  shell.Stack = Stack;
   shell.StatusBar = StatusBar;
   shell.Keyboard = Keyboard;
   shell.Switch = Switch;
