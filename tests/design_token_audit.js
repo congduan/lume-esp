@@ -124,6 +124,15 @@ const ACCEPTED = [
     match: f => f.text === 'X',
     reason: "ASCII 'X' clear glyph on shell.TextField, not an icon placeholder",
   },
+  // r365: shell.LineChart axis tick labels are specified at 11px (the Canvas
+  // text primitive only supports 14px, so dense axis labels use Text nodes).
+  // Only numeric tick values and the demo's slot labels are exempt; body copy
+  // and buttons in the same app must still satisfy the >=12px red line.
+  {
+    app: 'line_chart_demo', rule: 'font-size', scope: 'square',
+    match: f => f.current === '11px' && /^(?:[0-9]+(?:\.[0-9])?|[TSB][0-6])$/.test(f.text),
+    reason: 'LineChart 11px axis tick and slot labels (dense axis Text nodes)',
+  },
 ];
 
 function findAccepted(finding) {
@@ -143,11 +152,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 112 apps (39 round + 73 square)', () => {
+check('catalog has 113 apps (39 round + 74 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 112 && roundCount === 39 && squareCount === 73,
-    `expected 112 (39+73), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 113 && roundCount === 39 && squareCount === 74,
+    `expected 113 (39+74), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -446,7 +455,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 112, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 113, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
