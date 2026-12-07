@@ -1146,6 +1146,47 @@ declare namespace lume.ui.shell {
   /** Vertical timeline component (r362). Returns a View root. Pure layout, no interaction,
    * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
   function Timeline(props?: TimelineProps): lume.ui.Node;
+  /** Horizontal value column text alignment supported by shell.DescriptionList (r363). */
+  type DescriptionAlign = 'left' | 'right';
+  /** Single label/value row for shell.DescriptionList (r363). */
+  interface DescriptionItem {
+    /** Row label (left column). Required, non-empty after trim. */
+    label: string;
+    /** Row value (right column). Numbers are stringified. */
+    value: string | number;
+    /** Optional per-row label color override ('text' | 'textDim' | 'accent' | 'danger' | 'success' | '#RRGGBB'). Bad values fall back to textDim. */
+    tone?: 'text' | 'textDim' | 'accent' | 'danger' | 'success' | string;
+  }
+  /** Props for shell.DescriptionList (r363). */
+  interface DescriptionListProps {
+    /** Rows to render; 1..32 items (throw RangeError beyond 32). Missing/empty renders a single dim 'No items' line. */
+    items?: DescriptionItem[];
+    /** Label column width in px. Default: auto - 40% of content width, floored. */
+    labelWidth?: number;
+    /** Value horizontal alignment. Default 'right'. */
+    valueAlign?: DescriptionAlign;
+    /** Total content width in px. Default: parent/screen width when measurable, else 448. */
+    width?: number;
+    /** Row height in px. Default 36. */
+    rowHeight?: number;
+    /** Label font size. Default 14. */
+    labelFontSize?: number;
+    /** Value font size. Default 14. */
+    valueFontSize?: number;
+    /** Show a 1px divider between rows. Default true. */
+    dividers?: boolean;
+    /** Zebra striping on alternates. Default false. */
+    striped?: boolean;
+    /** Vertical scroll when all rows exceed maxHeight px. 0 = no wrapper. Default 0. */
+    maxHeight?: number;
+    /** Extra root style overrides merged with highest priority. */
+    style?: lume.ui.Style;
+    /** Optional parent node id. */
+    parent?: lume.ui.Node;
+  }
+  /** Key-value description list component (r363). Returns a View root. Pure layout, no interaction,
+   * no timers, no effects, zero Canvas, and idempotent shell.dispose(root) cleanup. */
+  function DescriptionList(props?: DescriptionListProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
