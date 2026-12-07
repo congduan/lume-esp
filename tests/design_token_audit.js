@@ -133,6 +133,14 @@ const ACCEPTED = [
     match: f => f.current === '11px' && /^(?:[0-9]+(?:\.[0-9])?|[TSB][0-6])$/.test(f.text),
     reason: 'LineChart 11px axis tick and slot labels (dense axis Text nodes)',
   },
+  // r366: shell.Calendar weekday header labels are specified at 11px so seven
+  // columns fit a 360px grid. Only the seven three-letter labels are exempt;
+  // the title, day numbers, buttons and footer still satisfy the >=12px rule.
+  {
+    app: 'calendar_demo', rule: 'font-size', scope: 'square',
+    match: f => f.current === '11px' && /^(?:SUN|MON|TUE|WED|THU|FRI|SAT)$/.test(f.text),
+    reason: 'Calendar 11px weekday header labels (seven-column month grid)',
+  },
 ];
 
 function findAccepted(finding) {
@@ -152,11 +160,11 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 113 apps (39 round + 74 square)', () => {
+check('catalog has 114 apps (39 round + 75 square)', () => {
   const roundCount = catalog.filter(c => c.shape === 'round').length;
   const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 113 && roundCount === 39 && squareCount === 74,
-    `expected 113 (39+74), got ${catalog.length} (${roundCount}+${squareCount})`);
+  assert(catalog.length === 114 && roundCount === 39 && squareCount === 75,
+    `expected 114 (39+75), got ${catalog.length} (${roundCount}+${squareCount})`);
 });
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
@@ -455,7 +463,7 @@ for (const { name, shape } of catalog) {
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 113, `got ${audited}`));
+check('audited every catalog app via real prelude', () => assert(audited === 114, `got ${audited}`));
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
