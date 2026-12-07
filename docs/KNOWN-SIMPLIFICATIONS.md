@@ -3663,3 +3663,10 @@ old LittleFS contents are not automatically migrated.
 - **模块级单例与生命周期边界**：同一时刻最多存在一个活动 Tooltip，再次打开立即关闭旧气泡（清定时器、取消 opacity 动画、移除节点、触发旧 `onClose` 一次）；`lume.app.onPause` 复用 `runtime/shell.js:330` 既有清场订阅（不新增订阅），PAUS 时立即清理并保证 `onClose` 至多触发一次。不支持多气泡堆叠，也不在底层列表滚动时动态跟踪锚点位移。
 - **定时器与 180ms 淡出边界**：`durationMs` 缺省按 `<=16` 字符 1800ms / 其余 2600ms，`0` 常驻不建定时器，`1..10000` 经 `lume.system.setTimeout` 驱动并在到期前 180ms 启动 `lume.anim.to(..., { attr: 'opacity', to: 0 })`（`lume.anim` 不可用时到期直接移除）；定时器粒度受引擎 20ms tick 周期限制，通过记录 `deadline = lume._nowMs() + durationMs` 避免晚点叠加漂移。
 - **验证口径**：纯 JS runtime + `.d.ts` + host harness（174/174）+ `lume check --no-emu` + playground 产物验证，零固件改动；未跑 esp32sim，真机触摸手感、CO5300 对比度、缺口视觉效果与 CST9220 事件时序留待接板验收。
+
+## r351 - `lume.ui.shell.Skeleton` 骨架屏加载占位（纯 JS runtime，零固件改动）
+
+- **颜色呼吸替代渐变扫光（零 Canvas）**：bridge 无 `linear-gradient` 原语且严禁占用共享 Canvas 预算（Canvas 用量 = 0）。shimmer 通过单个 `lume.system.setInterval` 驱动余弦相位，在默认 8% 底色（`textDim` 叠 `surface`）与 22% 高亮色之间同步更新所有占位块 `ATTR_BG_COLOR`；显式传入 `color` 时按亮度方向向 `#FFFFFF`/`#000000` 混合 20%。不借用 `lume.anim` 以避免引入额外 `__animTimer`，确保 `shimmerMs > 0` 时严格单 timer、`shimmerMs === 0`（或非有限/负数、或空 `items: []`）时严格 0 timer。
+- **基于时钟差值的相位与 `shimmerCount` 停表**：用 `lume._nowMs() - startMs` 计算经过时长，避开引擎 20ms tick 跳帧导致的计数漂移；`shimmerCount > 0` 达到 `shimmerCount * shimmerMs` 后自动 `clearInterval` 并将块色落回底色。
+- **单一 owned effect 与共享 `onPause` 清场**：所有占位块共享挂在 `root` 上的单条 `effect` 同时跟踪 `lume.theme.get()` 与 shimmer `phase()`；`shell.dispose(root)` 与 `runtime/shell.js:597` 既有单一 `lume.app.onPause` 订阅共用 `disposeSkeleton()`（不新增第二处 `onPause` 订阅），确保 PAUS 与 dispose 后零残余 timer 与零死节点重绘。
+- **验证口径**：纯 JS runtime + `.d.ts` + host harness（175/175）+ `lume check --no-emu` + playground 产物验证，零固件改动；未跑 esp32sim，CO5300 AMOLED 上 8%/22% 灰阶对比度与呼吸流畅度留待接板验收。
