@@ -673,6 +673,67 @@ declare namespace lume.ui.shell {
    * animation timer, disposes built child shell nodes and removes the subtree.
    * On-device touch feel and CO5300 contrast remain deferred to bring-up. */
   function Accordion(props?: AccordionProps): lume.ui.Node;
+  /** Compact dot or count badge props (r349). All props are optional and
+   * fall back to safe defaults without throwing. */
+  interface BadgeProps {
+    parent?: lume.ui.Node;
+    /** Numeric or string label (or reactive getter). undefined or null renders
+     * a dot with no Text child; 0 renders '0' (not hidden). */
+    value?: number | string | null | (() => number | string | null | undefined);
+    /** Numeric cap before displaying `${max}+` (default 99). */
+    max?: number;
+    /** Semantic tone resolved live from lume.theme.get().colors (default
+     * 'accent'): accent->accent, danger->danger, success->success,
+     * neutral->textDim, info->text. Accepts a reactive getter. */
+    tone?: 'accent' | 'danger' | 'success' | 'neutral' | 'info' | (() => 'accent' | 'danger' | 'success' | 'neutral' | 'info');
+    /** Diameter / height in px (default 20 for value badges, 8 for dot). */
+    size?: number;
+    /** When true, ignores value/max and renders a solid circular dot. */
+    dot?: boolean;
+    /** When false, node is still created and returned with visible=0 (default true). */
+    visible?: boolean;
+    /** Absolute overlay coordinates {x, y} in nonnegative px relative to the
+     * parent container (sets position:'absolute', x and y). */
+    anchor?: { x: number; y: number };
+    style?: lume.ui.Style;
+  }
+  /** Compact circular dot or numeric count indicator (r349). Pure View + Text
+   * with zero Canvas budget, no module-level singleton and no firmware change.
+   * Colors resolve reactively from lume.theme.get().colors so theme.set
+   * repaints live badges. Returns the badge View node id. */
+  function Badge(props?: BadgeProps): lume.ui.Node;
+  /** Inline status pill / tag props (r349). */
+  interface PillProps {
+    parent?: lume.ui.Node;
+    /** Required non-empty ASCII label (or reactive getter). Missing, non-string
+     * or empty string throws TypeError. */
+    text: string | (() => string);
+    /** Semantic tone resolved live from lume.theme.get().colors (default
+     * 'neutral'): accent->accent, danger->danger, success->success,
+     * neutral->textDim, info->text. Accepts a reactive getter. */
+    tone?: 'accent' | 'danger' | 'success' | 'neutral' | 'info' | (() => 'accent' | 'danger' | 'success' | 'neutral' | 'info');
+    /** Leading indicator: 'dot' renders a small tone-coloured dot left of the
+     * label; undefined (default) renders text only. */
+    icon?: 'dot';
+    /** Visual fill style (default 'soft'). 'soft' computes a live 22% RGB blend
+     * of the resolved tone over theme surfaceAlt/surface (avoiding ATTR_OPACITY
+     * so text stays opaque) with tone-coloured text; 'solid' fills with the
+     * tone colour and inverse theme bg text. */
+    fill?: 'soft' | 'solid';
+    /** Size tier (default 'md'): 'sm' = 20px height / 14px font / 8px padX,
+     * 'md' = 24px height / 14px font / 10px padX, 'lg' = 32px height / 20px
+     * font / 12px padX. Font sizes match the bridge's bundled 14/20/32 faces. */
+    size?: 'sm' | 'md' | 'lg';
+    /** ASCII character truncation limit (default 16). Strings longer than
+     * maxChars are sliced to maxChars and suffixed with ASCII '..'. */
+    maxChars?: number;
+    style?: lume.ui.Style;
+  }
+  /** Inline rounded status pill / tag (r349). Pure View + Text with zero
+   * Canvas budget, no module-level singleton and no firmware change. Soft
+   * backgrounds are live 22% RGB blends over theme surfaceAlt/surface and
+   * repaint on theme.set. Returns the pill View node id. */
+  function Pill(props: PillProps): lume.ui.Node;
   interface ClickWheelProps {
     parent?: lume.ui.Node;
     /** Absolute screen center and radii in pixels. outerR >= 40; 1 <= innerR < outerR. */
