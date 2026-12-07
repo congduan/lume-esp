@@ -5001,6 +5001,370 @@
     };
     return root;
   }
+  /* r361: static data table (lume.ui.shell.Table).
+   * Pure View/Text layout: zero Canvas, zero timers, zero effects, zero extra
+   * pause hooks, zero firmware/prelude changes. Fixed columns are
+   * allocated first and the remaining width is split equally across auto
+   * columns (Math.floor, last auto column absorbs the integer remainder) so
+   * header and body rows align column-by-column on exact x/width metrics. */
+  var TABLE_FALLBACK = {
+    bg: '#07111D',
+    surface: '#132435',
+    surfaceAlt: '#1C3449',
+    text: '#F2F7FB',
+    textDim: '#9EB3C6',
+    accent: '#40D8B0',
+    danger: '#FF6B79',
+    success: '#40D8B0'
+  };
+  function tableHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function tableContrastInk(hex, darkInk, lightInk) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return lum >= 128 ? darkInk : lightInk;
+  }
+  function tableResolveColors() {
+    var themeObj = lume.theme.get();
+    var cols = (themeObj && themeObj.colors) || {};
+    return {
+      bg: tableHex(cols.bg, TABLE_FALLBACK.bg),
+      surface: tableHex(cols.surface, TABLE_FALLBACK.surface),
+      surfaceAlt: tableHex(cols.surfaceAlt, TABLE_FALLBACK.surfaceAlt),
+      text: tableHex(cols.text, TABLE_FALLBACK.text),
+      textDim: tableHex(cols.textDim, TABLE_FALLBACK.textDim),
+      accent: tableHex(cols.accent, TABLE_FALLBACK.accent),
+      danger: tableHex(cols.danger, TABLE_FALLBACK.danger),
+      success: tableHex(cols.success, TABLE_FALLBACK.success)
+    };
+  }
+  function tablePosInt(raw, fallback) {
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return fallback;
+    return Math.max(1, Math.round(raw));
+  }
+  function tableResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function tableAllocateColumns(columns, totalWidth) {
+    var count = columns.length;
+    var widths = [];
+    var fixedSum = 0;
+    var autoIndices = [];
+    var i;
+    for (i = 0; i < count; i++) {
+      var fw = columns[i].width;
+      if (fw > 0) {
+        widths[i] = fw;
+        fixedSum += fw;
+      } else {
+        widths[i] = 0;
+        autoIndices.push(i);
+      }
+    }
+    if (autoIndices.length > 0) {
+      var remaining = Math.max(0, totalWidth - fixedSum);
+      var base = Math.floor(remaining / autoIndices.length);
+      var rem = remaining - base * autoIndices.length;
+      for (i = 0; i < autoIndices.length; i++) {
+        widths[autoIndices[i]] = base + (i === autoIndices.length - 1 ? rem : 0);
+      }
+    }
+    var xs = [];
+    var curX = 0;
+    for (i = 0; i < count; i++) {
+      xs[i] = curX;
+      curX += widths[i];
+    }
+    return { widths: widths, xs: xs };
+  }
+  function Table(props) {
+    var p = (props && typeof props === 'object' && !Array.isArray(props)) ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+
+    if (!p || !Array.isArray(p.columns) || p.columns.length === 0) {
+      var emptyStyle = {
+        width: tableResolveWidth(p, userStyle),
+        height: 0,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { emptyStyle[k] = userStyle[k]; });
+      }
+      var emptyRoot = View({ parent: parentId, style: emptyStyle }, []);
+      var emptyDisposed = false;
+      cleanups[emptyRoot] = function () {
+        if (emptyDisposed) return;
+        emptyDisposed = true;
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(emptyRoot);
+        lume.removeChild(emptyRoot);
+      };
+      return emptyRoot;
+    }
+
+    if (p.columns.length > 6) {
+      throw new RangeError('lume: Table supports at most 6 columns');
+    }
+
+    var cols = [];
+    var hasHeader = false;
+    var ci;
+    for (ci = 0; ci < p.columns.length; ci++) {
+      var rawCol = p.columns[ci];
+      var colObj = (rawCol && typeof rawCol === 'object' && !Array.isArray(rawCol)) ? rawCol : {};
+      var label = typeof colObj.label === 'string' ? colObj.label : '';
+      if (label.length > 0) hasHeader = true;
+      var fixedW = (typeof colObj.width === 'number' && isFinite(colObj.width) && colObj.width > 0)
+        ? Math.floor(colObj.width) : 0;
+      var align = (colObj.align === 'left' || colObj.align === 'center' || colObj.align === 'right')
+        ? colObj.align : 'left';
+      cols.push({ label: label, width: fixedW, align: align });
+    }
+
+    var totalWidth = tableResolveWidth(p, userStyle);
+    var rowHeight = tablePosInt(p.rowHeight, 44);
+    var headerFontSize = tablePosInt(p.headerFontSize, 13);
+    var bodyFontSize = tablePosInt(p.bodyFontSize, 15);
+    var striped = p.striped === true;
+    var dividers = p.dividers === undefined ? true : Boolean(p.dividers);
+    var maxHeight = (typeof p.maxHeight === 'number' && isFinite(p.maxHeight) && p.maxHeight > 0)
+      ? Math.floor(p.maxHeight) : 0;
+
+    var colors = tableResolveColors();
+    var alloc = tableAllocateColumns(cols, totalWidth);
+    var colW = alloc.widths;
+    var colX = alloc.xs;
+    var rowsInput = Array.isArray(p.rows) ? p.rows : [];
+
+    var childNodes = [];
+    var flowChildren = [];
+    var visualRows = 0;
+
+    function pushDivider() {
+      var divNode = View({
+        style: {
+          width: totalWidth,
+          height: 1,
+          background: colors.textDim,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, []);
+      childNodes.push(divNode);
+      flowChildren.push(divNode);
+    }
+
+    function pushRow(cellTexts, fontSize, textColor, rowBg) {
+      if (dividers && visualRows > 0) pushDivider();
+      var cellNodes = [];
+      for (var c = 0; c < cols.length; c++) {
+        var cw = colW[c];
+        var padX = cw >= 20 ? 8 : (cw >= 8 ? 2 : 0);
+        var txtNode = Text({
+          text: cellTexts[c],
+          style: {
+            width: '100%',
+            height: 'auto',
+            fontSize: fontSize,
+            color: textColor,
+            textAlign: cols[c].align,
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        var cellNode = View({
+          style: {
+            x: colX[c],
+            y: 0,
+            width: cw,
+            height: rowHeight,
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            padding: 0,
+            paddingLeft: padX,
+            paddingRight: padX,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, [txtNode]);
+        childNodes.push(txtNode, cellNode);
+        cellNodes.push(cellNode);
+      }
+      var rowStyle = {
+        width: totalWidth,
+        height: rowHeight,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (rowBg !== undefined) rowStyle.background = rowBg;
+      var rowNode = View({ style: rowStyle }, cellNodes);
+      childNodes.push(rowNode);
+      flowChildren.push(rowNode);
+      visualRows++;
+    }
+
+    if (hasHeader) {
+      var headerCells = [];
+      for (ci = 0; ci < cols.length; ci++) headerCells.push(cols[ci].label);
+      pushRow(headerCells, headerFontSize, colors.textDim, undefined);
+    }
+
+    if (rowsInput.length === 0) {
+      if (dividers && visualRows > 0) pushDivider();
+      var noDataText = Text({
+        text: 'No data',
+        style: {
+          width: '100%',
+          height: 'auto',
+          fontSize: bodyFontSize,
+          color: colors.textDim,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var noDataRow = View({
+        style: {
+          width: totalWidth,
+          height: rowHeight,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          paddingLeft: 8,
+          paddingRight: 8,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [noDataText]);
+      childNodes.push(noDataText, noDataRow);
+      flowChildren.push(noDataRow);
+      visualRows++;
+    } else {
+      for (var ri = 0; ri < rowsInput.length; ri++) {
+        var rawRow = rowsInput[ri];
+        var isRowObj = !!(rawRow && typeof rawRow === 'object' && !Array.isArray(rawRow));
+        var rawCells = (isRowObj && Array.isArray(rawRow.cells)) ? rawRow.cells : null;
+        var cells = [];
+        for (ci = 0; ci < cols.length; ci++) {
+          var cellVal = (rawCells && ci < rawCells.length && typeof rawCells[ci] === 'string')
+            ? rawCells[ci] : '';
+          cells.push(cellVal);
+        }
+        var tone = isRowObj ? rawRow.tone : undefined;
+        var rowBg = undefined;
+        var rowFg = colors.text;
+        if (tone === 'surface') {
+          rowBg = colors.surfaceAlt;
+          rowFg = tableContrastInk(rowBg, colors.bg, colors.text);
+        } else if (tone === 'accent') {
+          rowBg = colors.accent;
+          rowFg = tableContrastInk(rowBg, colors.bg, colors.text);
+        } else if (tone === 'danger') {
+          rowBg = colors.danger;
+          rowFg = tableContrastInk(rowBg, colors.bg, colors.text);
+        } else if (tone === 'success') {
+          rowBg = colors.success;
+          rowFg = tableContrastInk(rowBg, colors.bg, colors.text);
+        } else if (striped && (ri % 2 === 1)) {
+          rowBg = colors.surfaceAlt;
+          rowFg = colors.text;
+        }
+        pushRow(cells, bodyFontSize, rowFg, rowBg);
+      }
+    }
+
+    var dividerCount = dividers ? Math.max(0, visualRows - 1) : 0;
+    var contentHeight = visualRows * rowHeight + dividerCount;
+    var needsScroll = maxHeight > 0 && contentHeight > maxHeight;
+
+    var root;
+    if (needsScroll) {
+      var contentView = View({
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          width: totalWidth,
+          height: contentHeight,
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, flowChildren);
+      childNodes.push(contentView);
+      var scrollStyle = {
+        width: totalWidth,
+        height: maxHeight,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'vertical',
+        scrollbar: 'auto'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { scrollStyle[k] = userStyle[k]; });
+      }
+      root = View({ parent: parentId, style: scrollStyle }, [contentView]);
+    } else {
+      var rootStyle = {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        width: totalWidth,
+        height: contentHeight,
+        padding: 0,
+        gap: 0,
+        borderRadius: 0,
+        scroll: 'none'
+      };
+      if (userStyle) {
+        Object.keys(userStyle).forEach(function (k) { rootStyle[k] = userStyle[k]; });
+      }
+      root = View({ parent: parentId, style: rootStyle }, flowChildren);
+    }
+
+    var disposed = false;
+    cleanups[root] = function () {
+      if (disposed) return;
+      disposed = true;
+      for (var di = 0; di < childNodes.length; di++) {
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[di]);
+      }
+      if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+      lume.removeChild(root);
+    };
+    return root;
+  }
+  shell.Table = Table;
   shell.EmptyState = EmptyState;
   shell.Avatar = Avatar;
   shell.Banner = Banner;
