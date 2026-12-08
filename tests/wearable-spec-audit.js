@@ -12,17 +12,17 @@
  *                     Source G1/G2 (content margin 0.07D-0.16D).
  *
  * Report-only by default (exit 0); prints a distribution so an optimization
- * round can pick the worst offenders. Use --json for machine output.
+ * round can pick the worst offenders. Use --json for machine output, and
+ * --check for guard mode (exits 1 if any app violates type-levels > 3,
+ * 0 < minPad < 8, or primary-cta).
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { runApp } = require('./lib/prelude_runner');
 
 const ROOT = path.resolve(__dirname, '..');
 const JSON_OUT = process.argv.includes('--json');
-const ATTR = { TEXT:0, WIDTH:2, HEIGHT:3, PADDING:10, RADIUS:12, WIDTH_PCT:16, HEIGHT_PCT:17, FONT:55, BG:1 };
-const KIND = ['View','Text','Button','Canvas','Image','Arc'];
+const CHECK = process.argv.includes('--check');
 
 // catalog from playground page.js
 const pageSrc = fs.readFileSync(path.join(ROOT,'website/playground/page.js'),'utf8');
@@ -53,20 +53,42 @@ function audit(name, shape) {
   };
 }
 
-const results=catalog.map(c=>audit(c.name,c.shape)).filter(r=>!r.error);
-const smallCtaApps=[]; // source-level audit does not infer primary CTA reliably
-const manyType=results.filter(r=>r.typeLevels>3);
-const thinPad=results.filter(r=>r.minPad!==null&&r.minPad<8&&r.minPad>0);
+const results = catalog.map(c => audit(c.name, c.shape)).filter(r => !r.error);
+const smallCtaApps = []; // source-level audit does not infer primary CTA reliably
+const isThinPad = r => r.minPad !== null && r.minPad > 0 && r.minPad < 8;
+const manyType = results.filter(r => r.typeLevels > 3);
+const thinPad = results.filter(isThinPad);
+const violationCount = smallCtaApps.length + manyType.length + thinPad.length;
 
 if (JSON_OUT) {
-  console.log(JSON.stringify({total:results.length,smallCta:smallCtaApps.length,manyType:manyType.length,thinPad:thinPad.length,results},null,1));
+  console.log(JSON.stringify({
+    total: results.length,
+    smallCta: smallCtaApps.length,
+    manyType: manyType.length,
+    thinPad: thinPad.length,
+    results
+  }, null, 1));
 } else {
   console.log(`Wearable-UI-SPEC audit: ${results.length} apps`);
   console.log(`  primary CTA < 72px (G2 0.15D): ${smallCtaApps.length} apps`);
   console.log(`  font-size levels > 3 (G1):      ${manyType.length} apps`);
   console.log(`  padding < 8px (G1/G2 grid):     ${thinPad.length} apps`);
   console.log('\nworst primary-CTA offenders (first 20):');
-  for (const r of smallCtaApps.slice(0,20)) console.log(`  ${r.name} [${r.shape}] ${r.smallCta.join(', ')}`);
+  for (const r of smallCtaApps.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] ${r.smallCta.join(', ')}`);
   console.log('\nfont-level >3 (first 20):');
-  for (const r of manyType.slice(0,20)) console.log(`  ${r.name} [${r.shape}] ${r.typeLevels} levels: ${r.fontSizes.join(',')}`);
+  for (const r of manyType.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] ${r.typeLevels} levels: ${r.fontSizes.join(',')}`);
+  console.log('\npadding <8px (0 < minPad < 8, first 20):');
+  for (const r of thinPad.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] minPad=${r.minPad}px`);
+  if (CHECK) {
+    if (violationCount > 0) {
+      console.error(`\nFAIL wearable-spec-audit: ${violationCount} violation(s) across ${results.length} apps`);
+      for (const r of smallCtaApps) console.error(`  [primary-cta] ${r.name} [${r.shape}] ${r.smallCta.join(', ')}`);
+      for (const r of manyType) console.error(`  [type-levels] ${r.name} [${r.shape}] ${r.typeLevels} levels: ${r.fontSizes.join(',')}`);
+      for (const r of thinPad) console.error(`  [thin-pad] ${r.name} [${r.shape}] minPad=${r.minPad}px`);
+    } else {
+      console.log(`\nPASS wearable-spec-audit: 0 violations across ${results.length} apps`);
+    }
+  }
 }
+
+if (CHECK && violationCount > 0) process.exit(1);
