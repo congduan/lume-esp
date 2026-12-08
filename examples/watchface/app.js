@@ -244,7 +244,7 @@ __A_Text({ parent: digital, text: function () { return faceDate(); }, style: { p
  * after boot. singleBuffer is safe and refunds the work buffer (1x budget).
  * r228: stays on __A_Canvas; for-in copy forwards singleBuffer to Canvas(o). */
 __A_Canvas({ parent: digital, width: 12, height: 12, singleBuffer: true, style: { position: 'absolute', x: 210, y: 329 }, onDraw: function (c) { c.circle(6, 6, 5, '#40D8B0'); } });
-__A_Text({ parent: digital, text: function () { return faceTwo(faceNow().getSeconds()); }, style: { position: 'absolute', x: 228, y: 320, width: 48, height: 32, textAlign: 'left', fontSize: 20, color: 'accent' } });
+__A_Text({ parent: digital, text: function () { return faceTwo(faceNow().getSeconds()); }, style: { position: 'absolute', x: 228, y: 320, width: 48, height: 32, textAlign: 'left', fontSize: 14, color: 'accent' } });
 var analog = facePanel(); facePages.push(analog);
 __A_cornerLabel(analog, 'LUME / ANALOG', 80, 72, 280); /* above the dial canvas at y=96 */
 /* r225: full-canvas repaint once per 1 Hz faceNow tick (FULL invalidate), so a
@@ -278,7 +278,7 @@ __A_Text({ parent: modular, text: function () { return faceDate(); }, style: { p
 function modularCard(x, y, label, value, detail, color) {
   var card = __A_View({ parent: modular, style: { position: 'absolute', x: x, y: y, width: 156, height: 88, background: 'surface', borderRadius: faceTheme.radius, scroll: 'none' } });
   __A_Text({ parent: card, text: label, style: { position: 'absolute', x: 16, y: 10, width: 124, height: 20, fontSize: 14, color: 'textDim' } });
-  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 34, width: 124, height: 32, fontSize: 20, color: color || 'text' } });
+  var valueNode = __A_Text({ parent: card, text: value, style: { position: 'absolute', x: 16, y: 34, width: 124, height: 32, fontSize: 14, color: color || 'text' } });
   __A_Text({ parent: card, text: detail, style: { position: 'absolute', x: 16, y: 64, width: 124, height: 18, fontSize: 14, color: 'textDim' } });
   return { card: card, value: valueNode };
 }
