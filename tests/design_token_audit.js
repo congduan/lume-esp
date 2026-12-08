@@ -496,7 +496,7 @@ for (const { name, shape } of catalog) {
 }
 
 if (!ROOT_ARG) {
-  check('audited every catalog app via real prelude', () => assert(audited === 124, `got ${audited}`));
+  check('audited every catalog app via real prelude', () => assert(audited === catalog.length, `got ${audited}, expected ${catalog.length}`));
 } else {
   check('audited every catalog app via real prelude', () => assert(audited === catalog.length, `got ${audited}, expected ${catalog.length}`));
 }
