@@ -45,7 +45,7 @@ $ grep -n "tap\|ring\|RING\|sel\|wrRotate\|wrConfirm\|wrSubmit\|WORDS" examples/
 | Theme | old inline colors | wordle theme with preserved green/yellow/gray verdict colors |
 | Bundle | old app source 25654 B | `lume check --no-emu` bundle **12333 B** |
 
-Geometry choice: 466 round has a 330px safe square. 26 keys at 72px fit at most `floor(330/72)=4` columns, so seven rows need 504px. The three-zone ring fits: HUD 20 + grid 119 + input 44 + ring 72 + actions 72 = 327px; 3px remain for `space-between`. Square: 20+166+44+72+72=374 <=392. Ring and action widths are `floor((CW-16)/3)`: 104/125px, with two 8px gaps. The grid's native 20px labels replace the old 5x7 `GLYPHS`/`SPANS`; those tables served only pixel drawing and are no longer needed. The 19px round cells make the native glyph slightly taller than a color cell; real AMOLED legibility and overlap need a board image. The 743 words and all rule function bodies are byte-for-byte unchanged. No shell import. Playground metadata now describes the large tap ring; gallery and generated app/source bundles were rebuilt twice, both runs reported 125 apps and identical hashes. The cross-reference search found no other old-paradigm consumer harness or metadata.
+Geometry choice: 466 round has a 330px safe square. 26 keys at 72px fit at most `floor(330/72)=4` columns, so seven rows need 504px. The three-zone ring fits: HUD 20 + grid 119 + input 44 + ring 72 + actions 72 = 327px; 3px remain for `space-between`. Square: 20+166+44+72+72=374 <=392. Ring and action widths are `floor((CW-16)/3)`: 104/125px, with two 8px gaps. The grid's native 20px labels replace the old 5x7 `GLYPHS`/`SPANS`; those tables served only pixel drawing and are no longer needed. The 19px round cells make the native glyph slightly taller than a color cell; real AMOLED legibility and overlap need a board image. The 743 words and all rule function bodies are byte-for-byte unchanged (`var WORDS` through `function wrEmit`: 6186/6186 bytes; `function wrEmit` through GAME UI: 3582/3582 bytes). No shell import. Playground metadata now describes the large tap ring; gallery and generated app/source bundles were rebuilt twice, both runs reported 125 apps and identical hashes. The cross-reference search found no other old-paradigm consumer harness or metadata.
 
 ## §3 Harness migration
 
@@ -126,11 +126,21 @@ $ git diff 26a04396 --stat -- firmware/ sdkconfig* runtime/
 <empty>
 ```
 
-The first `tests/*.js` sweep ran while generated assets and the report were uncommitted. It flagged the design-token audit against the stale playground bundle and two clean-tree guards (`r381_docs_freshness`, `r383_design_guard`). After rebuilding and committing the generated assets, the design-token audit passed. The final clean-tree sweep result follows below.
+The first `tests/*.js` sweep ran while generated assets and the report were uncommitted. It flagged the design-token audit against the stale playground bundle and two clean-tree guards (`r381_docs_freshness`, `r383_design_guard`). After rebuilding and committing assets and docs, the next sweep hit the documented intermittent `music_player` timing flake. Its standalone rerun passed (`exit=0`); the final clean-tree sweep below had zero FAIL.
 
 ```text
+$ node tests/music_player.js 2>&1 | tail -8; echo exit=${PIPESTATUS[0]}
+Scheduler: stop and negative-index wrap PASS
+Lyrics: five-line window and missing LRC PASS
+Library: recursive scan, ID3 title order, last track and offset KV PASS
+Restart: last track and LRC offset restored, playback starts at zero PASS
+APIC cover: Image src, node swap, fallback PASS
+Resume: seekMs saved position, first decode 12002ms PASS
+Scrub: pan preview + panend seekMs 9375ms PASS
+Seek failure: silent fallback for resume and drag PASS
+exit=0
 $ for f in tests/*.js; do node "$f" >/tmp/r389-$$.out 2>&1 || echo "FAIL $f"; done; echo DONE
-PENDING
+DONE
 ```
 
 ## §5 Deferred
