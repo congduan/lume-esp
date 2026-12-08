@@ -51,7 +51,7 @@
     ['gestures','↗','Gestures','手势','Tap, swipe, hold and pan','点击、滑动、长按与拖动','square'],
     ['aurora_clock','o','Aurora Clock','极光时钟','Flowing ribbons and time','流动极光与时间','round'],
     ['flapdot','b','Flapdot','拍拍鸟','One-tap arcade flyer','一键街机飞行','square'],
-    ['wordring','WR','Word Ring','字母环','Tap-only 5-letter word game','点选字母的 5 字母猜词','round'],
+    ['wordring','WR','Word Ring','字母环','Wrist letter ring with large tap zones','腕上大触区字母环猜词','round'],
     ['image_gallery','IM','Image Gallery','图片画廊','TF-card photos with Fs fallback','TF 卡图片，回退到 Fs','round'],
     ['files','FS','File Manager','文件管理器','Wrist icon-grid browser with swipe paging','腕上图标格浏览，滑动翻页','round'],
     ['adc_meter','AD','ADC Meter','电压表','ADC1 pin and attenuation voltage readout','ADC1 引脚与衰减档位电压读数','round'],
