@@ -113,16 +113,24 @@ function specDraw(ctx) {
   return { x: 0, y: 0, w: specW, h: specH };
 }
 
-/* r202: key texts moved into [84,396]; the 400x200 spectrum canvas is a
-   harness budget anchor (dirty rect) and is untouched. */
+/* r376: center spectrum canvas and HUD inside round safe square on 466x466
+ * while keeping the 400x200 spectrum canvas budget anchor untouched. */
+var specScreenW = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
+var specScreenH = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
+var specRound = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (specScreenW === 466 && specScreenH === 466);
+var specTextW = 312;
+var specTextX = Math.floor((specScreenW - specTextW) / 2);
+var specCanvasX = Math.floor((specScreenW - specW) / 2);
+var specCanvasY = specRound ? 140 : 149;
 var specCanvas = Canvas({ width: specW, height: specH,
-  style: { position: 'absolute', x: 40, y: 149 }, onDraw: specDraw });
+  style: { position: 'absolute', x: specCanvasX, y: specCanvasY }, onDraw: specDraw });
 var specRoot = View({ style: { width: '100%', height: '100%', background: '#0D1420', scroll: 'none' } }, [
-  Text({ text: 'LIVE SPECTRUM', style: { position: 'absolute', x: 84, y: 80, width: 312, height: 34, fontSize: 24, color: '#F2F7FB', borderRadius: 0 } }),
-  Text({ text: function () { return specHud(); }, style: { position: 'absolute', x: 84, y: 114, width: 312, height: 25, fontSize: 12, color: '#9EB3C6', borderRadius: 0 } }),
+  Text({ text: 'LIVE SPECTRUM', style: { position: 'absolute', x: specTextX, y: specRound ? 74 : 80, width: specTextW, height: 34, fontSize: 24, color: '#F2F7FB', borderRadius: 0 } }),
+  Text({ text: function () { return specHud(); }, style: { position: 'absolute', x: specTextX, y: specRound ? 108 : 114, width: specTextW, height: 25, fontSize: 12, color: '#9EB3C6', borderRadius: 0 } }),
   specCanvas,
-  Text({ text: function () { return 'VU ' + Math.round(specVu() * 100) + '%'; }, style: { position: 'absolute', x: 84, y: 352, width: 312, height: 28, fontSize: 18, color: '#40D8B0', borderRadius: 0 } }),
-  Text({ text: 'TAP START / STOP   SWIPE UP 256 / 512', style: { position: 'absolute', x: 84, y: 382, width: 312, height: 22, fontSize: 12, color: '#9EB3C6', textAlign: 'center', borderRadius: 0 } })
+  Text({ text: function () { return 'VU ' + Math.round(specVu() * 100) + '%'; }, style: { position: 'absolute', x: specTextX, y: specRound ? 344 : 352, width: specTextW, height: 28, fontSize: 18, color: '#40D8B0', borderRadius: 0 } }),
+  Text({ text: 'TAP START / STOP   SWIPE UP 256 / 512', style: { position: 'absolute', x: specTextX, y: specRound ? 372 : 382, width: specTextW, height: 22, fontSize: 12, color: '#9EB3C6', textAlign: 'center', borderRadius: 0 } })
 ]);
 lume.gesture.on(specRoot, 'tap', specToggle);
 lume.gesture.on(specCanvas, 'tap', specToggle);

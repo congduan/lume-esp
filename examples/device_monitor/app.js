@@ -122,19 +122,36 @@ var GAUGE_W = 196;
 var GAUGE_H = 140;
 var SMALL_W = 128;
 var ROW_H = 38;
-/* r240 round layout: the 480 square uses a 24px inset; the 466 round needs a
- * wider side inset and shorter rows so every text line stays inside the
- * visible circle (centre 233,233 r=233). 480 values are untouched. */
-var PAD_X = __A_ADAPT ? 80 : 24;
-var PAD_Y = __A_ADAPT ? 60 : 24;
-var GAP_Y = __A_ADAPT ? 18 : 24;
-var HEAD_H = __A_ADAPT ? 32 : 40;
-var CARD_W = __A_ADAPT ? 147 : 204;
-var CARD_H = __A_ADAPT ? 104 : 127;
-var CARD_PAD = __A_ADAPT ? 10 : 16;
-var CARD_GAP = __A_ADAPT ? 4 : 8;
-var FOOT_H = __A_ADAPT ? 46 : 56;
-var FOOT_PAD = __A_ADAPT ? 8 : 12;
+/* r376 round layout: derive round safe insets via shell.safeInsets('round', size)
+ * (with identical inscribed-square fallback when shell is not loaded). At 466
+ * round, insets=(68,69,69,68) side=329; header, 4x(143x101) cards, and 2-line
+ * footer all stay strictly inside the visible circle without text overflow.
+ * 480 square values are untouched. */
+var IS_ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (SW === 466 && SH === 466);
+function roundSafeInsets(size) {
+  if (typeof lume === 'object' && lume && lume.ui && lume.ui.shell &&
+      typeof lume.ui.shell.safeInsets === 'function') {
+    return lume.ui.shell.safeInsets('round', size);
+  }
+  var side = Math.floor(size / Math.SQRT2);
+  var near = Math.floor((size - side) / 2);
+  var far = size - side - near;
+  return { top: near, right: far, bottom: far, left: near };
+}
+var R_INSETS = IS_ROUND ? roundSafeInsets(Math.min(SW, SH)) : { top: 0, right: 0, bottom: 0, left: 0 };
+var PAD_X = IS_ROUND ? Math.round((R_INSETS.left + 12) / __A_KX) : 24;
+var PAD_Y = IS_ROUND ? Math.round((R_INSETS.top + 2) / __A_KY) : 24;
+var GAP_Y = IS_ROUND ? 12 : 24;
+var ROW_GAP = IS_ROUND ? 16 : 24;
+var HEAD_H = IS_ROUND ? 28 : 40;
+var HEAD_FONT = IS_ROUND ? 20 : 24;
+var CARD_W = IS_ROUND ? 147 : 204;
+var CARD_H = IS_ROUND ? 104 : 127;
+var CARD_PAD = IS_ROUND ? 8 : 16;
+var CARD_GAP = IS_ROUND ? 2 : 8;
+var FOOT_H = IS_ROUND ? 58 : 56;
+var FOOT_PAD = IS_ROUND ? 6 : 12;
 
 function fixed(value, digits) {
   if (typeof value !== 'number' || !isFinite(value) || value < 0) return '--';
@@ -231,8 +248,8 @@ function card(width, label, value) {
 function row(children, height, justify) {
   return __A_View({ style: {
     width: '100%', height: height,
-    display: 'flex', flexDirection: 'row', gap: 24,
-    justifyContent: justify || 'start'
+    display: 'flex', flexDirection: 'row', gap: ROW_GAP,
+    justifyContent: justify || (IS_ROUND ? 'space-between' : 'start')
   } }, children);
 }
 
@@ -326,11 +343,11 @@ function monitorMetric(label,value,large){return __A_View({style:{width:CARD_W,h
 ]);}
 var screenRoot=__A_View({style:{width:'100%',height:'100%',background:'bg',scroll:'none',display:'flex',flexDirection:'column',padding:PAD_Y,paddingLeft:PAD_X,paddingRight:PAD_X,paddingTop:PAD_Y,paddingBottom:PAD_Y,gap:GAP_Y},onPress:refresh},[
   __A_View({style:{width:'100%',height:HEAD_H,display:'flex',flexDirection:'row',justifyContent:'space-between',alignItems:'center',padding:0}},[
-    __A_Text({text:'Device',style:{fontSize:24,color:'text'}}),__A_Text({text:'LIVE / 2 Hz',style:{fontSize:12,color:'textDim'}})
+    __A_Text({text:'Device',style:{fontSize:HEAD_FONT,color:'text'}}),__A_Text({text:'LIVE / 2 Hz',style:{fontSize:12,color:'textDim'}})
   ]),
-  row([monitorMetric('BATTERY',function(){return Math.round(battPct())+'%';},true),monitorMetric('TEMPERATURE',function(){return tempLine();},true)],CARD_H+4),
-  row([monitorMetric('POWER',function(){return powerLine();},false),monitorMetric('ACCEL / m/s2',function(){return accelLine();},false)],CARD_H+4),
-  __A_View({style:{width:'100%',height:FOOT_H,background:'surfaceAlt',borderRadius:12,padding:FOOT_PAD,display:'flex',flexDirection:'column',gap:4}},[
+  row([monitorMetric('BATTERY',function(){return Math.round(battPct())+'%';},true),monitorMetric('TEMPERATURE',function(){return tempLine();},true)],IS_ROUND?CARD_H:CARD_H+4),
+  row([monitorMetric('POWER',function(){return powerLine();},false),monitorMetric('ACCEL / m/s2',function(){return accelLine();},false)],IS_ROUND?CARD_H:CARD_H+4),
+  __A_View({style:{width:'100%',height:FOOT_H,background:'surfaceAlt',borderRadius:12,padding:FOOT_PAD,display:'flex',flexDirection:'column',justifyContent:'center',gap:2,scroll:'none'}},[
     __A_Text({text:function(){return 'WiFi '+netLine()+' / BLE '+bleLine();},style:{width:'100%',fontSize:12,color:'textDim',longMode:'dots'}}),
     __A_Text({text:function(){return 'Storage '+storeLine()+' / gyro '+gyroLine();},style:{width:'100%',fontSize:12,color:'textDim',longMode:'dots'}})
   ])

@@ -231,10 +231,20 @@ function __A_Canvas(p) {
   };
   return Canvas(o);
 }
-function __A_View(p, kids) { return View(__A_style(p), kids); }
-function __A_Text(p, kids) { return Text(__A_style(p), kids); }
-function __A_Button(p, kids) { return Button(__A_style(p), kids); }
-function __A_Image(p, kids) { return Image(__A_style(p), kids); }
+function __A_props(p, minTouch) {
+  if (!__A_ADAPT || !p || typeof p !== 'object') return p;
+  var o = {}, k;
+  for (k in p) o[k] = (k === 'style') ? __A_style(p[k]) : p[k];
+  if (minTouch && p.style && o.style) {
+    if (typeof p.style.width === 'number' && p.style.width >= 48 && o.style.width < 48) o.style.width = 48;
+    if (typeof p.style.height === 'number' && p.style.height >= 48 && o.style.height < 48) o.style.height = 48;
+  }
+  return o;
+}
+function __A_View(p, kids) { return View(__A_props(p, !!(p && p.onPress)), kids); }
+function __A_Text(p, kids) { return Text(__A_props(p), kids); }
+function __A_Button(p, kids) { return Button(__A_props(p, true), kids); }
+function __A_Image(p, kids) { return Image(__A_props(p), kids); }
 
 
 var pstate = particleState(9173);
@@ -299,18 +309,27 @@ var scene = __A_Canvas({ parent: particleRoot, width: PW, height: PH,
     return [area];
   } });
 
-/* r233: square-screen HUD and controls inside [44,436]; particle simulation
-   and full-bleed 480x480 canvas are unchanged. */
+/* r376: square keeps [44,436]; round adapts HUD and buttons into the inscribed
+ * safe square (matching shell.safeInsets('round', size)) while the particle
+ * simulation and full-bleed canvas remain unchanged. */
+var P_ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (SW === 466 && SH === 466);
+var P_HUD_X = P_ROUND ? 80 : 44;
+var P_HUD_W = P_ROUND ? 320 : 392;
+var P_HUD_Y = P_ROUND ? 76 : 32;
+var P_BTN_Y = P_ROUND ? 348 : 396;
+var P_BTN_GAP = 12;
+var P_BTN_W = Math.floor((P_HUD_W - P_BTN_GAP) / 2);
 __A_Text({ parent: particleRoot, text: 'FLUID PARTICLES',
-  style: { position: 'absolute', x: 44, y: 32, width: 392, height: 28, fontSize: 20, color: '#F2F7FB', borderRadius: 0 } });
+  style: { position: 'absolute', x: P_HUD_X, y: P_HUD_Y, width: P_HUD_W, height: 28, fontSize: 20, color: '#F2F7FB', borderRadius: 0 } });
 __A_Text({ parent: particleRoot, text: function () { return pMode() + '  N=' + PN + (pShake() ? '  SHAKE' : ''); },
-  style: { position: 'absolute', x: 44, y: 62, width: 392, height: 24, fontSize: 16, color: '#40D8B0', borderRadius: 0 } });
+  style: { position: 'absolute', x: P_HUD_X, y: P_HUD_Y + 30, width: P_HUD_W, height: 24, fontSize: 16, color: '#40D8B0', borderRadius: 0 } });
 __A_Text({ parent: particleRoot, text: 'TAP=BURST  SWIPE=STIR  SHAKE DEVICE',
-  style: { position: 'absolute', x: 44, y: 86, width: 392, height: 22, fontSize: 13, color: '#9EB3C6', borderRadius: 0 } });
+  style: { position: 'absolute', x: P_HUD_X, y: P_HUD_Y + 54, width: P_HUD_W, height: 22, fontSize: 13, color: '#9EB3C6', borderRadius: 0 } });
 __A_Button({ parent: particleRoot, title: 'STIR', onPress: function () { stirRandom(); },
-  style: { position: 'absolute', x: 44, y: 396, width: 190, height: 48, background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
+  style: { position: 'absolute', x: P_HUD_X, y: P_BTN_Y, width: P_BTN_W, height: 48, background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
 __A_Button({ parent: particleRoot, title: 'MODE', onPress: function () { cycleMode(); },
-  style: { position: 'absolute', x: 246, y: 396, width: 190, height: 48, background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
+  style: { position: 'absolute', x: P_HUD_X + P_BTN_W + P_BTN_GAP, y: P_BTN_Y, width: P_BTN_W, height: 48, background: '#1F2C3D', borderRadius: 8, fontSize: 16, color: '#F2F7FB' } });
 
 function stirRandom() {
   particlePerturb(pstate, PW / 2, PH / 2,
