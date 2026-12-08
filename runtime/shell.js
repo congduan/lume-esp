@@ -9148,6 +9148,351 @@
     return finish(root);
   }
   shell.Menu = Menu;
+  /* r375: controlled numeric stepper/input row (lume.ui.shell.NumberInput).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Renders a horizontal
+   * flex-row with left '-' button, flexGrow:1 center value column (optional
+   * top label, main value text, optional dimmed right unit text), and right
+   * '+' button. Reuses bcResolveWidth / bcThemeColors / bcResolveStyleColor
+   * from r373 so width precedence is props.width > style.width >
+   * declared[parent].width > __lumeScreen.w > 448 and all colors resolve to
+   * #RRGGBB literals at construction time. */
+  var NI_DEFAULT_BTN_SIZE = 40;
+  var NI_DEFAULT_FONT_SIZE = 18;
+  var NI_DEFAULT_LABEL_FONT = 12;
+  var NI_MIN_DECIMALS = 0;
+  var NI_MAX_DECIMALS = 3;
+  function niCleanFloat(v) {
+    if (!isFinite(v)) return v;
+    if (Math.abs(v) < 1e6) {
+      var rounded = Math.round(v * 1e9) / 1e9;
+      return rounded === 0 ? 0 : rounded;
+    }
+    return v === 0 ? 0 : v;
+  }
+  function niClampToRange(v, minVal, maxVal) {
+    var out = v;
+    if (minVal !== undefined && out < minVal) out = minVal;
+    if (maxVal !== undefined && out > maxVal) out = maxVal;
+    return niCleanFloat(out);
+  }
+  function niStepValue(currentVal, dir, step, minVal, maxVal, wrap) {
+    var rawNext = niCleanFloat(currentVal + dir * step);
+    var hasMin = minVal !== undefined;
+    var hasMax = maxVal !== undefined;
+    if (wrap && hasMin && hasMax && maxVal > minVal) {
+      if (rawNext >= minVal && rawNext <= maxVal) return rawNext;
+      var span = maxVal - minVal;
+      if (dir > 0 && rawNext > maxVal) {
+        if (currentVal >= maxVal && step <= span) return niCleanFloat(minVal);
+        return niCleanFloat(minVal + (((rawNext - minVal) % span) + span) % span);
+      }
+      if (dir < 0 && rawNext < minVal) {
+        if (currentVal <= minVal && step <= span) return niCleanFloat(maxVal);
+        return niCleanFloat(minVal + (((rawNext - minVal) % span) + span) % span);
+      }
+    }
+    return niClampToRange(rawNext, minVal, maxVal);
+  }
+  function NumberInput(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var step = p.step === undefined ? 1 : p.step;
+    if (typeof step !== 'number' || !isFinite(step) || step <= 0) {
+      throw new RangeError('lume: NumberInput step must be a positive finite number');
+    }
+
+    var hasMin = typeof p.min === 'number' && isFinite(p.min);
+    var hasMax = typeof p.max === 'number' && isFinite(p.max);
+    var minVal = hasMin ? p.min : undefined;
+    var maxVal = hasMax ? p.max : undefined;
+    if (hasMin && hasMax && minVal > maxVal) {
+      throw new RangeError('lume: NumberInput min must be <= max');
+    }
+
+    var wrap = p.wrap === true;
+    var isDisabled = p.disabled === true;
+    var onChange = typeof p.onChange === 'function' ? p.onChange : null;
+
+    var rawVal = (typeof p.value === 'number' && isFinite(p.value))
+      ? p.value : (hasMin ? minVal : 0);
+    var currentVal = niClampToRange(rawVal, minVal, maxVal);
+
+    var decimals = 0;
+    if (typeof p.decimals === 'number' && isFinite(p.decimals)) {
+      var dFloor = Math.floor(p.decimals);
+      decimals = Math.max(NI_MIN_DECIMALS, Math.min(NI_MAX_DECIMALS, dFloor));
+    }
+
+    var baseStr;
+    if (typeof p.format === 'function') {
+      baseStr = String(p.format(currentVal));
+    } else {
+      baseStr = (currentVal === 0 ? 0 : currentVal).toFixed(decimals);
+    }
+    var prefixStr = (typeof p.prefix === 'string' && p.prefix.length > 0) ? p.prefix : '';
+    var suffixStr = (typeof p.suffix === 'string' && p.suffix.length > 0) ? p.suffix : '';
+    var unitStr = (typeof p.unit === 'string' && p.unit.length > 0) ? p.unit : '';
+    var showUnit = suffixStr.length === 0 && unitStr.length > 0;
+    var displayValueText = prefixStr + baseStr + suffixStr;
+
+    var labelStr = (typeof p.label === 'string' && p.label.length > 0) ? p.label : '';
+    var hasLabel = labelStr.length > 0;
+
+    var colors = bcThemeColors();
+    var rootWidth = bcResolveWidth(p, userStyle);
+    var btnSize = (typeof p.buttonSize === 'number' && isFinite(p.buttonSize) && p.buttonSize > 0)
+      ? Math.max(1, Math.floor(p.buttonSize)) : NI_DEFAULT_BTN_SIZE;
+    var fontSize = (typeof p.fontSize === 'number' && isFinite(p.fontSize) && p.fontSize > 0)
+      ? Math.max(1, Math.round(p.fontSize)) : NI_DEFAULT_FONT_SIZE;
+    var labelFontSize = (typeof p.labelFontSize === 'number' && isFinite(p.labelFontSize) && p.labelFontSize > 0)
+      ? Math.max(1, Math.round(p.labelFontSize)) : NI_DEFAULT_LABEL_FONT;
+    var unitFontSize = Math.max(11, fontSize - 4);
+
+    var borderW = 1;
+    if (userStyle && typeof userStyle.borderWidth === 'number' && isFinite(userStyle.borderWidth) &&
+        userStyle.borderWidth >= 0 && Math.floor(userStyle.borderWidth) === userStyle.borderWidth) {
+      borderW = userStyle.borderWidth;
+    }
+    var padBase = (userStyle && typeof userStyle.padding === 'number' && isFinite(userStyle.padding) && userStyle.padding >= 0)
+      ? Math.floor(userStyle.padding) : 4;
+    var padT = (userStyle && typeof userStyle.paddingTop === 'number' && isFinite(userStyle.paddingTop) && userStyle.paddingTop >= 0)
+      ? Math.floor(userStyle.paddingTop) : padBase;
+    var padB = (userStyle && typeof userStyle.paddingBottom === 'number' && isFinite(userStyle.paddingBottom) && userStyle.paddingBottom >= 0)
+      ? Math.floor(userStyle.paddingBottom) : padBase;
+    var padL = (userStyle && typeof userStyle.paddingLeft === 'number' && isFinite(userStyle.paddingLeft) && userStyle.paddingLeft >= 0)
+      ? Math.floor(userStyle.paddingLeft) : padBase;
+    var padR = (userStyle && typeof userStyle.paddingRight === 'number' && isFinite(userStyle.paddingRight) && userStyle.paddingRight >= 0)
+      ? Math.floor(userStyle.paddingRight) : padBase;
+
+    var innerWidth = Math.max(0, rootWidth - padL - padR - 2 * borderW);
+    var rowGap = innerWidth >= 2 * btnSize + 24 ? 8 : (innerWidth >= 2 * btnSize + 8 ? 4 : 0);
+    var btnW = (innerWidth > 0 && 2 * btnSize + 2 * rowGap > innerWidth)
+      ? Math.max(1, Math.floor((innerWidth - 2 * rowGap) / 2)) : btnSize;
+    var centerW = Math.max(0, innerWidth - 2 * btnW - 2 * rowGap);
+
+    var labelH = hasLabel ? (labelFontSize + 4) : 0;
+    var valH = fontSize + 6;
+    var colContentH = hasLabel ? (labelH + 2 + valH) : valH;
+    var innerHeight = Math.max(btnSize, colContentH);
+    var defaultRootH = innerHeight + padT + padB + 2 * borderW;
+    var rootHeight = (userStyle && typeof userStyle.height === 'number' && isFinite(userStyle.height) && userStyle.height > 0)
+      ? Math.max(defaultRootH, Math.floor(userStyle.height)) : defaultRootH;
+
+    var canWrap = wrap && hasMin && hasMax && maxVal > minVal;
+    var decDisabled = isDisabled || (!canWrap && hasMin && currentVal <= minVal);
+    var incDisabled = isDisabled || (!canWrap && hasMax && currentVal >= maxVal);
+
+    function makeStepBtn(glyph, dir, btnDisabled) {
+      var glyphH = Math.min(btnSize, fontSize + 6);
+      var glyphNode = Text({
+        text: glyph,
+        style: {
+          width: btnW,
+          height: glyphH,
+          fontSize: fontSize,
+          color: btnDisabled ? colors.textDim : colors.text,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var btnProps = {
+        style: {
+          width: btnW,
+          height: btnSize,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: colors.surfaceAlt,
+          borderRadius: 6,
+          padding: 0,
+          gap: 0,
+          scroll: 'none'
+        }
+      };
+      if (!btnDisabled && onChange) {
+        btnProps.onPress = function () {
+          if (disposed) return;
+          var nextVal = niStepValue(currentVal, dir, step, minVal, maxVal, wrap);
+          onChange(nextVal);
+        };
+      }
+      var btnView = View(btnProps, [glyphNode]);
+      childNodes.push(glyphNode, btnView);
+      return btnView;
+    }
+
+    var decBtn = makeStepBtn('-', -1, decDisabled);
+    var incBtn = makeStepBtn('+', 1, incDisabled);
+
+    var colKids = [];
+    if (hasLabel) {
+      var labelNode = Text({
+        text: labelStr,
+        style: {
+          width: centerW,
+          height: labelH,
+          fontSize: labelFontSize,
+          color: colors.textDim,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(labelNode);
+      colKids.push(labelNode);
+    }
+
+    if (showUnit) {
+      var unitGap = centerW >= 24 ? 4 : 0;
+      var estUnitW = Math.ceil(unitStr.length * unitFontSize * 0.65) + 4;
+      var maxUnitW = Math.floor(Math.max(0, centerW - unitGap) * 0.4);
+      var unitW = Math.max(0, Math.min(estUnitW, maxUnitW));
+      var availValW = Math.max(0, centerW - unitW - (unitW > 0 ? unitGap : 0));
+      var estValW = Math.ceil(displayValueText.length * fontSize * 0.65) + 6;
+      var valW = Math.max(0, Math.min(estValW, availValW));
+      var unitH = Math.min(valH, unitFontSize + 6);
+
+      var valNodeWithUnit = Text({
+        text: displayValueText,
+        style: {
+          width: valW,
+          height: valH,
+          fontSize: fontSize,
+          color: colors.text,
+          textAlign: 'right',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var unitNode = Text({
+        text: unitStr,
+        style: {
+          width: unitW,
+          height: unitH,
+          fontSize: unitFontSize,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var valueRow = View({
+        style: {
+          width: centerW,
+          height: valH,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          gap: unitW > 0 ? unitGap : 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [valNodeWithUnit, unitNode]);
+      childNodes.push(valNodeWithUnit, unitNode, valueRow);
+      colKids.push(valueRow);
+    } else {
+      var valNode = Text({
+        text: displayValueText,
+        style: {
+          width: centerW,
+          height: valH,
+          fontSize: fontSize,
+          color: colors.text,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(valNode);
+      colKids.push(valNode);
+    }
+
+    var valueCol = View({
+      style: {
+        width: centerW,
+        height: innerHeight,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexGrow: 1,
+        padding: 0,
+        gap: hasLabel ? 2 : 0,
+        borderRadius: 0,
+        scroll: 'none'
+      }
+    }, colKids);
+    childNodes.push(valueCol);
+
+    var rootStyle = {
+      width: rootWidth,
+      height: rootHeight,
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      background: colors.surface,
+      borderWidth: borderW,
+      borderColor: colors.textDim,
+      borderRadius: 8,
+      padding: padBase,
+      gap: rowGap,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' || key === 'height' || key === 'borderWidth' || key === 'gap') return;
+        if (key === 'flexDirection' || key === 'alignItems' || key === 'justifyContent') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = bcResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        if (key === 'backgroundColor') {
+          if (userStyle.background === undefined) {
+            var resolvedBg = bcResolveStyleColor(userStyle[key], colors);
+            if (resolvedBg !== null) rootStyle.background = resolvedBg;
+          }
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, [decBtn, valueCol, incBtn]);
+    return finish(root);
+  }
+  shell.NumberInput = NumberInput;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
