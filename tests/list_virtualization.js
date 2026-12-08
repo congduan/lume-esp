@@ -113,7 +113,9 @@ ok('files example seeds 1000 entries without creating 1000 rows', () => {
   const before = creates.length;
   run('seedTestEntries(); __lume_tick()');
   const made = creates.length - before;
-  assert(made > 0 && made < 60, 'files app created ' + made + ' nodes');
-  console.log('EVIDENCE files seedTestEntries(): 1000 entries, ' + made + ' new nodes');
+  // r386: the wrist redesign uses a fixed 4-cell grid, so 1000 entries create
+  // ZERO new nodes on reseed (stronger than the old virtualized-row bound).
+  assert(made >= 0 && made < 60, 'files app created ' + made + ' nodes');
+  console.log('EVIDENCE files seedTestEntries(): 1000 entries, ' + made + ' new nodes (fixed 4-cell grid)');
 });
 console.log('PASS 10 list virtualization cases');

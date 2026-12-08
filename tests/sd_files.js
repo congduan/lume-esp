@@ -86,8 +86,11 @@ const checks = [
     test: s => (blockFrom(s, 'function makeDir()').match(/\btry\s*\{/g) || []).length >= 2 },
   { name: 'SD/ virtual entry cannot be deleted',
     test: s => /name === 'SD\/'/.test(s) && /Cannot delete SD entry/.test(s) },
-  { name: 'single shared delete Dialog (no duplicate flow)',
-    test: s => (s.match(/lume\.ui\.shell\.Dialog\(/g) || []).length === 1 },
+  { name: 'single shared two-stage delete flow (no duplicate paths)',
+    test: s => (s.match(/function askDelete\(name\)/g) || []).length === 1 &&
+               /pendingDelete\(\) === name/.test(s) &&
+               /press DEL again to delete/.test(s) &&
+               !/lume\.ui\.shell\./.test(s) },
   { name: 'HUD queries Sd.statvfs()',
     test: s => /sd\.statvfs\(\)/.test(s) },
   { name: 'statvfs number error code discriminated via typeof === object',
