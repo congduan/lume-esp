@@ -80,7 +80,7 @@
     ['bezier_picker','BZ','Bezier Picker','缓动曲线','Compare four cubic-bezier easing curves side by side','同屏对比四条 cubic-bezier 自定义缓动曲线','square'],
     ['spring_tuner','SG','Spring Tuner','弹簧缓动','Tune stiffness, damping and mass for physics spring easing','调节刚度、阻尼与质量，实时预览物理弹簧缓动曲线','square'],
     ['compress_roundtrip','DF','Compress Roundtrip','压缩回环','Native DEFLATE level 1/6/9 round-trip with inflate verify','原生 DEFLATE 1/6/9 档压缩与 inflate 逐字节回环校验','square'],
-    ['contacts_list','CL','Contacts List','通讯录分组','Grouped contacts with shell.ListView sticky headers and filter','基于 shell.ListView 的分组通讯录：吸顶段头、动态追加与空态过滤','square'],
+    ['contacts_list','CL','Contacts List','腕上通讯录','One contact per screen: big card, swipe paging, page dots and CALL','一屏一张联系人卡：大头像盘、swipe 翻页、页点与呼叫按钮','square'],
     ['contacts_card','CC','Contacts Card','通讯录卡片','Wrist-native: one big contact per screen, swipe to page','小屏原生：一屏一张大号联系人卡，左右滑动切换','square'],
     ['actionsheet_demo','AS','Action Sheet','动作面板','Long-press cards to open anchored shell.ActionSheet with Dialog confirm','长按卡片唤起锚定放置的 shell.ActionSheet，支持 Toast 回执与 Dialog 删除确认','square'],
     ['text_field_demo','TX','Text Field','文本输入','Controlled one-line text entry through shell.TextField','通过 shell.TextField 实现受控单行文本输入','square'],
