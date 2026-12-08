@@ -9503,6 +9503,441 @@
     return finish(root);
   }
   shell.NumberInput = NumberInput;
+  /* r377: controlled toggle/filter chip and flow-wrapping chip group
+   * (lume.ui.shell.Chip, lume.ui.shell.ChipGroup). Pure View + Text
+   * implementation: zero Canvas, zero timers, zero effects, zero extra pause
+   * hooks, zero C or prelude changes. Colors resolve to #RRGGBB literals at
+   * construction time via bcThemeColors / bcResolveStyleColor (r373). */
+  var CHIP_SIZES = {
+    sm: { height: 28, fontSize: 12, padX: 10 },
+    md: { height: 36, fontSize: 14, padX: 14 }
+  };
+  var CHIP_MIN_TOUCH = 48;
+  var CHIP_REMOVE_W = 18;    /* 4px gap + 14px 'x' slot */
+  var CHIP_REMOVE_GAP = 4;
+  var CHIP_REMOVE_SLOT = 14;
+  var CHIP_GROUP_MAX_ITEMS = 12;
+  function chipContrastColor(hex, colors) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+    return lum >= 128 ? colors.bg : colors.text;
+  }
+  function chipEstimateWidth(label, sizeKey, removable, minTouch, padL, padR) {
+    var sz = CHIP_SIZES[sizeKey];
+    var pL = padL !== undefined ? padL : sz.padX;
+    var pR = padR !== undefined ? padR : sz.padX;
+    var textW = Math.ceil(label.length * sz.fontSize * 0.62);
+    var remW = removable ? CHIP_REMOVE_W : 0;
+    var w = textW + pL + pR + remW;
+    if (minTouch && w < CHIP_MIN_TOUCH) w = CHIP_MIN_TOUCH;
+    return w;
+  }
+  function chipGroupNonNegInt(name, value, fallback) {
+    var n = value === undefined ? fallback : value;
+    if (typeof n !== 'number' || !isFinite(n) || n < 0 || Math.floor(n) !== n) {
+      throw new RangeError('lume: ChipGroup ' + name + ' must be a non-negative integer');
+    }
+    return n;
+  }
+  function chipGroupResolveWidth(p, userStyle) {
+    if (p && typeof p.maxWidth === 'number' && isFinite(p.maxWidth) && p.maxWidth > 0) {
+      return Math.max(1, Math.floor(p.maxWidth));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function Chip(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    if (typeof p.label !== 'string' || p.label.length === 0) {
+      throw new TypeError('lume: Chip label must be a non-empty string');
+    }
+    var sizeKey = p.size === undefined ? 'md' : p.size;
+    if (sizeKey !== 'sm' && sizeKey !== 'md') {
+      throw new TypeError("lume: Chip size must be 'sm' or 'md'");
+    }
+
+    var sz = CHIP_SIZES[sizeKey];
+    var selected = p.selected === true;
+    var removable = p.removable === true;
+    var disabled = p.disabled === true;
+    var minTouch = p.minTouch === true;
+    var onPress = typeof p.onPress === 'function' ? p.onPress : null;
+    var onRemove = typeof p.onRemove === 'function' ? p.onRemove : null;
+
+    var colors = bcThemeColors();
+    var activeBg = colors.accent;
+    if (p.color !== undefined) {
+      var resolvedColor = bcResolveStyleColor(p.color, colors);
+      if (resolvedColor !== null) activeBg = resolvedColor;
+    }
+    var bgColor = disabled ? colors.surfaceAlt : (selected ? activeBg : colors.surfaceAlt);
+    var fgColor = disabled ? colors.textDim : (selected ? chipContrastColor(activeBg, colors) : colors.textDim);
+
+    var basePad = (userStyle && typeof userStyle.padding === 'number' && isFinite(userStyle.padding) && userStyle.padding >= 0)
+      ? Math.floor(userStyle.padding) : sz.padX;
+    var padL = (userStyle && typeof userStyle.paddingLeft === 'number' && isFinite(userStyle.paddingLeft) && userStyle.paddingLeft >= 0)
+      ? Math.floor(userStyle.paddingLeft) : basePad;
+    var padR = (userStyle && typeof userStyle.paddingRight === 'number' && isFinite(userStyle.paddingRight) && userStyle.paddingRight >= 0)
+      ? Math.floor(userStyle.paddingRight) : basePad;
+
+    var defaultH = minTouch ? Math.max(sz.height, CHIP_MIN_TOUCH) : sz.height;
+    var chipH = (userStyle && typeof userStyle.height === 'number' && isFinite(userStyle.height) && userStyle.height > 0)
+      ? Math.floor(userStyle.height) : defaultH;
+    var defaultW = chipEstimateWidth(p.label, sizeKey, removable, minTouch, padL, padR);
+    var chipW = (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0)
+      ? Math.floor(userStyle.width) : defaultW;
+
+    var innerW = Math.max(0, chipW - padL - padR);
+    var textH = Math.min(chipH, sz.fontSize + 6);
+    var labelW = removable ? Math.max(0, innerW - CHIP_REMOVE_W) : innerW;
+
+    var rootChildren = [];
+    var labelNode = Text({
+      text: p.label,
+      style: {
+        width: labelW,
+        height: textH,
+        fontSize: sz.fontSize,
+        color: fgColor,
+        textAlign: removable ? 'left' : 'center',
+        longMode: 'dots',
+        scroll: 'none'
+      }
+    });
+    childNodes.push(labelNode);
+    rootChildren.push(labelNode);
+
+    if (removable) {
+      var remText = Text({
+        text: 'x',
+        style: {
+          width: CHIP_REMOVE_SLOT,
+          height: textH,
+          fontSize: sz.fontSize,
+          color: fgColor,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var remProps = {
+        style: {
+          width: CHIP_REMOVE_SLOT,
+          height: chipH,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      };
+      if (!disabled && onRemove) {
+        remProps.onPress = function () {
+          if (disposed) return;
+          onRemove();
+        };
+      }
+      var remBtn = View(remProps, [remText]);
+      childNodes.push(remText, remBtn);
+      rootChildren.push(remBtn);
+    }
+
+    var rootStyle = {
+      width: chipW,
+      height: chipH,
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: bgColor,
+      borderRadius: 999,
+      padding: 0,
+      paddingLeft: padL,
+      paddingRight: padR,
+      gap: removable ? CHIP_REMOVE_GAP : 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' || key === 'height') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = bcResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        if (key === 'backgroundColor') {
+          if (userStyle.background === undefined) {
+            var resolvedBg = bcResolveStyleColor(userStyle[key], colors);
+            if (resolvedBg !== null) rootStyle.background = resolvedBg;
+          }
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var rootProps = { parent: parentId, style: rootStyle };
+    if (!disabled && onPress) {
+      rootProps.onPress = function () {
+        if (disposed) return;
+        onPress(!selected);
+      };
+    }
+    var root = View(rootProps, rootChildren);
+    return finish(root);
+  }
+  shell.Chip = Chip;
+  function ChipGroup(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    if (!p || !Array.isArray(p.items)) {
+      throw new TypeError('lume: ChipGroup items must be an array');
+    }
+    if (p.items.length < 1 || p.items.length > CHIP_GROUP_MAX_ITEMS) {
+      throw new RangeError('lume: ChipGroup items must have 1..' + CHIP_GROUP_MAX_ITEMS + ' entries');
+    }
+    var mode = p.mode === undefined ? 'multiple' : p.mode;
+    if (mode !== 'single' && mode !== 'multiple') {
+      throw new TypeError("lume: ChipGroup mode must be 'single' or 'multiple'");
+    }
+    var sizeKey = p.size === undefined ? 'md' : p.size;
+    if (sizeKey !== 'sm' && sizeKey !== 'md') {
+      throw new TypeError("lume: ChipGroup size must be 'sm' or 'md'");
+    }
+    var gap = chipGroupNonNegInt('gap', p.gap, 8);
+    var rowGap = chipGroupNonNegInt('rowGap', p.rowGap, 8);
+    var allowDeselect = p.allowDeselect !== false;
+    var minTouch = p.minTouch === true;
+    var onChange = typeof p.onChange === 'function' ? p.onChange : null;
+    var userStyle = (p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p.parent;
+    var disposed = false;
+    var chipIds = [];
+    var rowIds = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < chipIds.length; ci++) {
+          dispose(chipIds[ci]);
+        }
+        for (var ri = 0; ri < rowIds.length; ri++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(rowIds[ri]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    var seenKeys = Object.create(null);
+    var valid = [];
+    for (var vi = 0; vi < p.items.length; vi++) {
+      var raw = p.items[vi];
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      if (typeof raw.key !== 'string' || raw.key.length === 0) continue;
+      if (typeof raw.label !== 'string' || raw.label.length === 0) continue;
+      if (seenKeys[raw.key]) {
+        throw new TypeError('lume: ChipGroup item keys must be unique');
+      }
+      seenKeys[raw.key] = true;
+      valid.push({
+        key: raw.key,
+        label: raw.label,
+        disabled: raw.disabled === true
+      });
+    }
+    if (valid.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var activeKeys = [];
+    var activeMap = Object.create(null);
+    if (Array.isArray(p.selected)) {
+      for (var si = 0; si < p.selected.length; si++) {
+        var sk = p.selected[si];
+        if (typeof sk !== 'string' || !seenKeys[sk] || activeMap[sk]) continue;
+        activeMap[sk] = true;
+        activeKeys.push(sk);
+        if (mode === 'single') break;
+      }
+    }
+
+    var colors = bcThemeColors();
+    var containerW = chipGroupResolveWidth(p, userStyle);
+    var padBase = (userStyle && typeof userStyle.padding === 'number' && isFinite(userStyle.padding) && userStyle.padding >= 0)
+      ? Math.floor(userStyle.padding) : 0;
+    var padT = (userStyle && typeof userStyle.paddingTop === 'number' && isFinite(userStyle.paddingTop) && userStyle.paddingTop >= 0)
+      ? Math.floor(userStyle.paddingTop) : padBase;
+    var padB = (userStyle && typeof userStyle.paddingBottom === 'number' && isFinite(userStyle.paddingBottom) && userStyle.paddingBottom >= 0)
+      ? Math.floor(userStyle.paddingBottom) : padBase;
+    var padL = (userStyle && typeof userStyle.paddingLeft === 'number' && isFinite(userStyle.paddingLeft) && userStyle.paddingLeft >= 0)
+      ? Math.floor(userStyle.paddingLeft) : padBase;
+    var padR = (userStyle && typeof userStyle.paddingRight === 'number' && isFinite(userStyle.paddingRight) && userStyle.paddingRight >= 0)
+      ? Math.floor(userStyle.paddingRight) : padBase;
+    var innerW = Math.max(1, containerW - padL - padR);
+    var chipH = minTouch ? Math.max(CHIP_SIZES[sizeKey].height, CHIP_MIN_TOUCH) : CHIP_SIZES[sizeKey].height;
+
+    var rows = [];
+    var curRow = [];
+    var curX = 0;
+    for (var i = 0; i < valid.length; i++) {
+      var item = valid[i];
+      var natW = chipEstimateWidth(item.label, sizeKey, false, minTouch);
+      var w = Math.min(innerW, natW);
+      if (curRow.length === 0) {
+        curRow.push({ item: item, width: w, clipped: natW > innerW });
+        curX = w;
+      } else if (curX + gap + w <= innerW) {
+        curRow.push({ item: item, width: w, clipped: natW > innerW });
+        curX += gap + w;
+      } else {
+        rows.push(curRow);
+        curRow = [{ item: item, width: w, clipped: natW > innerW }];
+        curX = w;
+      }
+    }
+    if (curRow.length > 0) rows.push(curRow);
+
+    var contentH = rows.length * chipH + Math.max(0, rows.length - 1) * rowGap;
+    var totalH = contentH + padT + padB;
+    var rowViews = [];
+    for (var r = 0; r < rows.length; r++) {
+      var line = rows[r];
+      var lineChips = [];
+      for (var c = 0; c < line.length; c++) {
+        var slot = line[c];
+        var entry = slot.item;
+        var isSel = activeMap[entry.key] === true;
+        var chipProps = {
+          label: entry.label,
+          selected: isSel,
+          disabled: entry.disabled,
+          size: sizeKey,
+          minTouch: minTouch
+        };
+        if (p.color !== undefined) chipProps.color = p.color;
+        if (slot.clipped) chipProps.style = { width: slot.width };
+        if (!entry.disabled && onChange) {
+          chipProps.onPress = (function (k, wasSel) {
+            return function () {
+              if (disposed) return;
+              var next;
+              if (mode === 'single') {
+                next = wasSel ? (allowDeselect ? [] : [k]) : [k];
+              } else if (wasSel) {
+                next = [];
+                for (var ai = 0; ai < activeKeys.length; ai++) {
+                  if (activeKeys[ai] !== k) next.push(activeKeys[ai]);
+                }
+              } else {
+                next = activeKeys.slice();
+                next.push(k);
+              }
+              onChange(next);
+            };
+          })(entry.key, isSel);
+        }
+        var chipId = Chip(chipProps);
+        chipIds.push(chipId);
+        lineChips.push(chipId);
+      }
+      var rowView = View({
+        style: {
+          width: innerW,
+          height: chipH,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'start',
+          padding: 0,
+          gap: gap,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, lineChips);
+      rowIds.push(rowView);
+      rowViews.push(rowView);
+    }
+
+    var rootStyle = {
+      width: containerW,
+      height: totalH,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'start',
+      padding: padBase,
+      gap: rowGap,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' || key === 'height' || key === 'gap') return;
+        if (key === 'flexDirection' || key === 'alignItems') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = bcResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        if (key === 'backgroundColor') {
+          if (userStyle.background === undefined) {
+            var resolvedBg = bcResolveStyleColor(userStyle[key], colors);
+            if (resolvedBg !== null) rootStyle.background = resolvedBg;
+          }
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+    var root = View({ parent: parentId, style: rootStyle }, rowViews);
+    return finish(root);
+  }
+  shell.ChipGroup = ChipGroup;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
