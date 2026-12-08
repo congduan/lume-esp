@@ -217,7 +217,7 @@ assert(preset, 'LUME_DEMO_PRESETS.ws_echo missing from browser stub');
   const appsBlock = (BUILD.match(/const apps = \[([\s\S]*?)\];/) || [])[1];
   assert(appsBlock, 'build.mjs apps array not found');
   const apps = appsBlock.split(',').map(x => x.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-  assert.equal(apps.length, 124, 'playground manifest must have 124 apps');
+  assert.equal(apps.length, 125, 'playground manifest must have 125 apps');
   assert(apps.includes('ws_echo'), 'ws_echo missing from build.mjs manifest');
   const line = PAGE.split('\n').find(l => l.includes("['ws_echo'"));
   assert(line, 'ws_echo not registered in website/playground/page.js');
@@ -235,7 +235,7 @@ assert(preset, 'LUME_DEMO_PRESETS.ws_echo missing from browser stub');
     'generated ws_echo source missing');
   assert(read('website/examples.html').includes('examples/ws_echo/app.js'),
     'ws_echo gallery card missing');
-  console.log('PASS registration metadata (124 apps / square / ASCII icon / generated artifacts)');
+  console.log('PASS registration metadata (125 apps / square / ASCII icon / generated artifacts)');
 }
 
 // 8. ASCII discipline on the app source and the new browser literals.
