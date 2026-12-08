@@ -53,7 +53,7 @@
     ['flapdot','b','Flapdot','拍拍鸟','One-tap arcade flyer','一键街机飞行','square'],
     ['wordring','WR','Word Ring','字母环','Tap-only 5-letter word game','点选字母的 5 字母猜词','round'],
     ['image_gallery','IM','Image Gallery','图片画廊','TF-card photos with Fs fallback','TF 卡图片，回退到 Fs','round'],
-    ['files','FS','File Manager','文件管理器','Browse directories and preview text','浏览目录并预览文本','round'],
+    ['files','FS','File Manager','文件管理器','Wrist icon-grid browser with swipe paging','腕上图标格浏览，滑动翻页','round'],
     ['adc_meter','AD','ADC Meter','电压表','ADC1 pin and attenuation voltage readout','ADC1 引脚与衰减档位电压读数','round'],
     ['crypto_check','CR','Crypto Check','加密校验','SHA-256, HMAC, CRC32 and AES loopback','SHA-256、HMAC、CRC32 与 AES 回环','round'],
     ['archive_view','AR','Archive Viewer','压缩包查看','DEFLATE inflate of embedded payloads','内置 DEFLATE 数据解压展示','round'],
