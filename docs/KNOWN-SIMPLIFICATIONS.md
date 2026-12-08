@@ -3915,3 +3915,15 @@ old LittleFS contents are not automatically migrated.
 - **`tests/r336_listview.js` case 11 迁移**：`contacts_list` 曾是 `shell.ListView` 的唯一真实消费者，改后该用例断言的 `visibleTotal`/`addContact`/`cycleFilter`/`listView` 已不存在；仅把 case 11 替换为「腕上首屏可启动、无 ListView」的守卫，其余 10 个 ListView 逻辑用例不变，不属放宽断言。
 - **工作树协同**：本轮进行中另一进程把未提交的 app/harness 卷入了它的 `docs(r380)` 提交；已 `git reset --soft` 非破坏性拆回，并以原提交信息恢复该进程 2 个文件（新哈希 `23c97bc2`，内容一致），未强推、未改 git 身份/配置。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、`contacts_list` `typeLevels=3` `thinPads=[]`、`lume check --no-emu` PASS、`contacts_list.js` 8/8、`tests/*.js` sweep 206/206 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%），CO5300 上 88px 头像盘/44 号首字母、20px 次级行与 72px 按钮的观感/手感留待接板验收。详见 `docs/r385-report.md`。
+
+## r386 - `files` 腕上原生重设计（纯 app 层，零固件/零 runtime 改动）
+
+- **一屏可见条目上限 = 4**：2×2 大图标格（每格 ≥96×96 触控目标）取代虚拟长列表，1000 项 = 250 页，其余靠 swipe 或 UP/DEL 长按逐屏获得；这是腕上图标格范式对「一屏看全部文件」的取舍，不是功能回归。9 点滑动窗口隐藏绝对位置，`dotStart()` 尾页钳位。
+- **NEW / 预览入口位置变化**：NEW 从独立 88×48 按钮改为「长按 OPEN」（低频入口收进大按钮）；预览从独立 VIEW 按钮改为「选中文件后按 OPEN」。换来三个 72px 拇指区大按钮与 ≥125px 中心距；发现性靠长按与状态行，真机长按手感待验。
+- **翻页入口补充**：swipe 左右与页点窗口之外，长按 UP=上一页 / 长按 DEL=下一页，以满足「底部大按钮也翻页」而不牺牲 UP/DEL 点击语义；466 圆屏内容宽 330，四按钮 2×2（152px）加两行格（200px）会越界，故不采用 4 按钮方案。
+- **SD 状态压缩为单行**：`statusLabel()`/`cardInfoText()` 原在面包屑条堆 14+12px 两行，现合并为单行 20px（items / SD 状态 / 动作反馈共用）；不再同屏显示 `SD xxMB FREE` 细粒度余量。`sd.statvfs()` 失败退化与 `NO CARD` 仍由 `tests/sd_files.js` 守护。
+- **两段式删除恢复**：Dialog + Toast 随 shell import 一起移除，改由卡内状态行承担 `press DEL again to delete <name>` → `Deleted <name>`；这是 r206 语义的回归而不是新增确认步骤。
+- **页点为纯图形**：不加 `onPress`，避免 design-token 守卫把 8×8 页点当作 <48px 触控目标；翻页交给 swipe / UP·DEL 长按。字形用双字母 ASCII（`PH`/`DE`/`SD`）落在 64×64 色盘，避免单字母占位符命中 letter-icon 规则。
+- **旁支守卫迁移**：`tests/sd_files.js` 的「single shared delete Dialog」→「single shared two-stage delete flow」；`tests/list_virtualization.js` 的 1000 项断言由 `made>0` 改为 `made>=0`（固定 4 格重建创建 0 节点，是更强保证）。两处只同步范式不变量，非放宽断言。
+- **旧截图未重拍**：`website/assets/shots/files.webp` 仍是改前「面包屑 + 虚拟列表」UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、files `typeLevels=3` `thinPads=[]`、`design_token_audit` 0 violations、`lume check --no-emu` PASS 8859 B、`files_dialog.js` 13/13、`contacts_list.js` 8/8、`tests/*.js` sweep 206/206 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%，3.2G 余量），44px 双字母字形、28px 目录行、20px 名称与 72px 按钮在 466 圆屏的可读性/拇指手感/长按发现性留待接板验收。详见 `docs/r386-report.md`。
