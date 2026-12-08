@@ -151,7 +151,7 @@ if (typeof TextField === 'function') {
     parent: root,
     text: 'textfield n/a',
     style: { x: SAFE, y: 80, width: CONTENT_W, height: 28,
-      fontSize: 16, color: 'textDim', scroll: 'none' }
+      fontSize: 18, color: 'textDim', scroll: 'none' }
   });
 }
 

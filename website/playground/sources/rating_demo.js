@@ -283,7 +283,7 @@ if (!hasRating) {
     text: function () { return SCENES[sceneIdx()].caption; },
     style: {
       x: 16, y: 226, width: CONTENT_W - 32, height: 20,
-      fontSize: 13, color: 'textDim', textAlign: 'center', scroll: 'none'
+      fontSize: 14, color: 'textDim', textAlign: 'center', scroll: 'none'
     }
   });
 

@@ -253,7 +253,7 @@ if (!hasGauge) {
     text: function () { return metaText(); },
     style: {
       x: 16, y: 12, width: CONTENT_W - 32, height: 20,
-      fontSize: 13, color: 'textDim', textAlign: 'center', scroll: 'none'
+      fontSize: 14, color: 'textDim', textAlign: 'center', scroll: 'none'
     }
   });
 
