@@ -1,11 +1,14 @@
-/* r326 host harness for examples/inbox_swipe (shell.SwipeRow inside a real List).
- * Standalone CommonJS; reuses tests/lib/prelude_runner.js and the same fake
- * clock / gesture driver as tests/SwipeRow.js.
+/* r387 host harness for examples/inbox_swipe (wrist-native one-message-per-screen).
+ * Standalone CommonJS: node tests/inbox_swipe.js
  *
- *   node tests/inbox_swipe.js
- *
- * Logic only: touch feel, swipe threshold comfort, scroll smoothness and
- * CO5300 display contrast require physical board bring-up. */
+ * Runs the real app against the firmware prelude host runner and checks the
+ * wrist-native one-per-screen model: one big card, graphical page dots, swipe
+ * paging with wrap, and three 72px PREV/ARCHIVE/NEXT buttons. The old r326
+ * SwipeRow/List/scroll-arbitration assertions no longer apply; they are mapped
+ * to the equivalent one-per-screen semantics below (see docs/r387-report.md).
+ * Geometry assertions are source/node-tree level only -- no pixels. No board
+ * here: real touch feel and legibility stay deferred to bring-up.
+ */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,28 +17,28 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const ROOT = path.resolve(__dirname, '..');
-const shellSrc = fs.readFileSync(path.join(ROOT, 'runtime/shell.js'), 'utf8');
-const appSrc = fs.readFileSync(path.join(ROOT, 'examples/inbox_swipe/app.js'), 'utf8')
-  .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
+const appSrc = fs.readFileSync(path.join(ROOT, 'examples/inbox_swipe/app.js'), 'utf8');
 
 const ATTR_TEXT = 0;
-const ATTR_HEIGHT = 3;
+const ATTR_BG = 1;
+const ATTR_W = 2;
+const ATTR_H = 3;
 const ATTR_VISIBLE = 5;
-const ATTR_SCROLL_DIR = 20;
-const ATTR_TRANSLATE_X = 49;
-const ACTION_W = 96;
+const ATTR_RADIUS = 12;
+const ACCENT = 0x2F81F7;
+const SURFACE_ALT = 0x222B36;
+const DANGER = 0xB4232F;
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('PASS ' + name); };
 
-/* Boot shell + real examples/inbox_swipe/app.js with the same fake animation
- * clock and drag/move/up helpers as tests/SwipeRow.js. */
-function boot(initialMessages) {
-  const seed = initialMessages !== undefined
-    ? 'globalThis.__INBOX_INITIAL = ' + JSON.stringify(initialMessages) + ';\n'
+/* Boot with the same fake animation clock and gesture/tap/drag helpers the
+ * r326 harness used, minus the SwipeRow-only List removal acks. */
+function boot(seedMessages, options) {
+  const seed = seedMessages !== undefined
+    ? 'globalThis.__INBOX_INITIAL = ' + JSON.stringify(seedMessages) + ';\n'
     : '';
-  const app = runApp(shellSrc + '\n' + seed + appSrc);
+  const app = runApp(seed + appSrc, options || {});
   let now = 0;
-  let removedCursor = 0;
   const pending = new Map();
   vm.runInContext('var __now=0; lume._nowMs=function(){return __now;};', app.ctx);
   const nativeAnimate = app.lume.nativeAnimate;
@@ -69,17 +72,6 @@ function boot(initialMessages) {
     app.gesture(id, 0, x, y, 0);
     app.gesture(id, 2, x, y, 40);
   };
-  /* Mirror LVGL remove acknowledgements so List's waiting queue drains and
-   * flushes the rebuilt rows on the next tick. */
-  app.ackRemovals = () => {
-    const toAck = [];
-    for (; removedCursor < app.messages.length; removedCursor++) {
-      const m = app.messages[removedCursor];
-      if (m[0] === 'remove') toAck.push(m[1]);
-    }
-    for (const id of toAck) app.removed(id);
-    vm.runInContext('__lume_tick()', app.ctx);
-  };
   return app;
 }
 
@@ -90,179 +82,182 @@ function lastAttr(app, id, attr) {
   }
   return undefined;
 }
-
-ok('renders 8 initial items as SwipeRow instances inside a scrollable List', () => {
-  const a = boot();
-  const api = a.ctx.inboxSwipe;
-  const items = api.items();
-  const rows = api.rows();
-  assert.equal(items.length, 8);
-  assert.equal(rows.length, 8);
-  for (const r of rows) {
-    assert.equal(typeof r.row, 'number');
-    assert.equal(typeof r.content, 'number');
-    assert.equal(typeof r.action, 'number');
-    assert.equal(r.offset(), 0);
-    assert.equal(r.isOpen(), false);
+function textIds(s, text) {
+  return s.messages.filter(m => m[0] === 'attr' && m[3] === text).map(m => m[1]);
+}
+function lastText(s, id) {
+  const ms = s.messages.filter(m => m[0] === 'attr' && m[1] === id && m[2] === ATTR_TEXT);
+  return ms.length ? ms[ms.length - 1][3] : undefined;
+}
+function nodes(s) {
+  const out = {};
+  for (const m of s.messages) {
+    if (m[0] === 'create') out[m[1]] = { id: m[1], attrs: {} };
+    else if (m[0] === 'attr' && out[m[1]]) out[m[1]].attrs[m[2]] = m[3];
   }
-  /* List forces vertical scroll (ATTR_SCROLL_DIR = 1) and spacer height 8*84 = 672 > 324. */
-  assert.equal(lastAttr(a, api.listId, ATTR_SCROLL_DIR), 1);
-  const spacer = a.messages.find(m => m[0] === 'create' && m[3] === api.listId && m[2] === 0);
-  assert.ok(spacer, 'List spacer View created');
-  assert.equal(lastAttr(a, spacer[1], ATTR_HEIGHT), 8 * 84);
-  assert.equal(lastAttr(a, api.emptyText, ATTR_VISIBLE), 0);
+  return out;
+}
+function dots(s) {
+  return Object.values(nodes(s)).filter(n =>
+    n.attrs[ATTR_W] === 8 && n.attrs[ATTR_H] === 8 && n.attrs[ATTR_RADIUS] === 4);
+}
+function buttons(s) {
+  return Object.values(nodes(s)).filter(n =>
+    n.attrs[ATTR_H] === 72 && typeof n.attrs[ATTR_TEXT] === 'string');
+}
+function swipe(s, from, to) {
+  const id = s.ctx.inboxSwipe.root;
+  s.gesture(id, 0, from, 200, 0);
+  s.gesture(id, 1, to, 200, 20);
+  s.gesture(id, 2, to, 200, 40);
+}
+function archiveCurrent(s) {
+  const id = textIds(s, 'ARCHIVE')[0];
+  s.press(id);
+  s.press(id);
+}
+
+ok('initial render: 8 messages, idx=0, title/summary/position correct and data verbatim', () => {
+  assert.ok(/^[\x00-\x7F]*$/.test(appSrc), 'no Unicode glyphs in firmware fonts');
+  const s = boot();
+  const api = s.ctx.inboxSwipe;
+  const msgs = api.items();
+  assert.equal(msgs.length, 8);
+  assert.equal(api.idx(), 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(msgs[0])),
+    { id: 'm1', title: 'Build green', summary: 'CI pipeline passed on main' });
+  assert.equal(msgs[7].title, 'Weekend hike');
+  assert.equal(api.cur().title, 'Build green');
+  assert.equal(textIds(s, 'Build green').length, 1, 'one big title Text');
+  assert.equal(textIds(s, 'CI pipeline passed on main').length, 1, 'one summary Text');
+  assert.equal(textIds(s, '1 / 8  ARCHIVED=0').length, 1, 'position line');
+  assert.equal(lastAttr(s, api.emptyText, ATTR_VISIBLE), 0);
+  /* geometry: one 392x264 card + 44px square margins, three 72px thumb buttons */
+  const card = Object.values(nodes(s)).find(n => n.attrs[ATTR_W] === 392 && n.attrs[ATTR_H] === 264);
+  assert.ok(card, 'one 392x264 message card');
+  assert.equal(card.attrs[ATTR_W] + 2 * 44, 480);
+  const btns = buttons(s);
+  assert.deepEqual(btns.map(n => n.attrs[ATTR_TEXT]), ['PREV', 'ARCHIVE', 'NEXT']);
+  assert.ok(btns.every(n => n.attrs[ATTR_H] === 72 && n.attrs[ATTR_W] === 125));
+  assert.equal(btns[1].attrs[ATTR_BG], DANGER, 'ARCHIVE uses the danger colour');
+  assert.equal(textIds(s, 'ARCHIVE').length, 1, 'single primary archive CTA');
 });
 
-ok('opening row A then opening row B auto-closes A to 0', () => {
-  const a = boot();
-  const rows = a.ctx.inboxSwipe.rows();
-  const A = rows[0], B = rows[1];
-  a.drag(A.content, [[320, 150], [220, 150]]);
-  a.advance(200);
-  assert.equal(A.isOpen(), true);
-  assert.equal(A.offset(), -ACTION_W);
-  assert.equal(lastAttr(a, A.content, ATTR_TRANSLATE_X), -ACTION_W);
-
-  a.drag(B.content, [[320, 234], [220, 234]]);
-  a.advance(200);
-  assert.equal(B.isOpen(), true);
-  assert.equal(B.offset(), -ACTION_W);
-  assert.equal(A.isOpen(), false);
-  assert.equal(A.offset(), 0);
-  assert.equal(lastAttr(a, A.content, ATTR_TRANSLATE_X), 0);
+ok('swipe left advances, swipe right goes back, and both ends wrap', () => {
+  const s = boot();
+  const api = s.ctx.inboxSwipe;
+  const titleId = textIds(s, 'Build green')[0];
+  swipe(s, 200, 140);
+  assert.equal(api.idx(), 1);
+  assert.equal(lastText(s, titleId), 'Board shipment', 'the one title Text rebinds');
+  swipe(s, 140, 200);
+  assert.equal(api.idx(), 0);
+  swipe(s, 140, 200);
+  assert.equal(api.idx(), 7, 'right wrap to last message');
+  assert.equal(api.cur().title, 'Weekend hike');
+  swipe(s, 200, 140);
+  assert.equal(api.idx(), 0, 'left wrap back to first');
 });
 
-ok('tapping B action removes B, preserves order, updates status and rebuilds rows', () => {
-  const a = boot();
-  const api = a.ctx.inboxSwipe;
+ok('PREV / NEXT buttons page and wrap', () => {
+  const s = boot();
+  const api = s.ctx.inboxSwipe;
+  s.press(textIds(s, 'NEXT')[0]);
+  assert.equal(api.idx(), 1);
+  s.press(textIds(s, 'PREV')[0]);
+  assert.equal(api.idx(), 0);
+  s.press(textIds(s, 'PREV')[0]);
+  assert.equal(api.idx(), 7, 'PREV wraps to last');
+  s.press(textIds(s, 'NEXT')[0]);
+  assert.equal(api.idx(), 0, 'NEXT wraps to first');
+});
+
+ok('ARCHIVE is two-stage, removes current item, preserves order and auto-advances', () => {
+  const s = boot();
+  const api = s.ctx.inboxSwipe;
   const before = api.items().map(m => m.title);
-  const targetTitle = before[1];
-  const B = api.rows()[1];
-
-  /* Closed tap does nothing. */
-  a.tap(B.action);
-  assert.equal(api.items().length, 8);
-
-  /* Swipe open B then tap its ARCHIVE action. */
-  a.drag(B.content, [[320, 234], [220, 234]]);
-  a.advance(200);
-  assert.equal(B.isOpen(), true);
-  a.tap(B.action);
-
+  const id = textIds(s, 'ARCHIVE')[0];
+  s.press(id);
+  assert.equal(api.status(), 'press ARCHIVE again to archive Build green', 'first press only arms');
+  assert.equal(api.items().length, 8, 'nothing removed until confirmed');
+  assert.equal(api.pendingArchive(), 'm1');
+  s.press(id);
   const after = api.items().map(m => m.title);
   assert.equal(after.length, before.length - 1);
-  assert.ok(!after.includes(targetTitle), 'archived title must be gone');
-  assert.deepEqual(after, before.filter((_, i) => i !== 1), 'remaining order preserved');
-  assert.ok(api.status().includes('archived'), 'status includes archived: ' + api.status());
-  assert.ok(api.status().includes(targetTitle), 'status names archived item: ' + api.status());
-
-  /* Flush List rebuild after remove acks: 7 fresh SwipeRows rendered. */
-  a.ackRemovals();
-  assert.equal(api.rows().length, 7);
-  assert.equal(api.rowById('m2'), null);
+  assert.deepEqual(after, before.filter((_, i) => i !== 0), 'remaining order preserved');
+  assert.equal(api.status(), 'archived Build green');
+  assert.ok(s.ctx.statusText().includes('archived Build green'), 'status line names archived item');
+  assert.ok(s.ctx.statusText().includes('ARCHIVED=1'));
+  assert.equal(api.idx(), 0, 'next message slides into the same index');
+  assert.equal(api.cur().title, 'Board shipment', 'auto-jumped to next message');
+  assert.equal(api.pendingArchive(), '', 'confirmation disarmed');
 });
 
-ok('vertical pan does not change any row offset or write translateX', () => {
-  const a = boot();
-  const rows = a.ctx.inboxSwipe.rows();
-  const beforeTx = a.messages.filter(m => m[0] === 'attr' && m[2] === ATTR_TRANSLATE_X).length;
-  const beforeAnims = a.messages.filter(m => m[0] === 'animate').length;
-
-  a.drag(rows[0].content, [[220, 260], [220, 180]]);   /* dy = -80, dx = 0 */
-  a.drag(rows[2].content, [[220, 180], [222, 260]]);   /* dy = +80, dx = +2 */
-  a.advance(200);
-
-  for (const r of rows) {
-    assert.equal(r.offset(), 0);
-    assert.equal(r.isOpen(), false);
-  }
-  assert.equal(a.messages.filter(m => m[0] === 'attr' && m[2] === ATTR_TRANSLATE_X).length, beforeTx);
-  assert.equal(a.messages.filter(m => m[0] === 'animate').length, beforeAnims);
-});
-
-ok('List scroll event triggers closeAll and returns open row to 0', () => {
-  const a = boot();
-  const api = a.ctx.inboxSwipe;
-  const A = api.rows()[0];
-  a.drag(A.content, [[320, 150], [220, 150]]);
-  a.advance(200);
-  assert.equal(A.isOpen(), true);
-  assert.equal(A.offset(), -ACTION_W);
-
-  /* Native LVGL scroll dispatch on listId. */
-  a.scroll(api.listId, 90);
-  a.advance(200);
-  assert.equal(A.isOpen(), false);
-  assert.equal(A.offset(), 0);
-  assert.equal(lastAttr(a, A.content, ATTR_TRANSLATE_X), 0);
-
-  /* Fallback pan gesture directly on listId also closes an open row. */
-  const B = api.rows()[1];
-  a.drag(B.content, [[320, 234], [220, 234]]);
-  a.advance(200);
-  assert.equal(B.isOpen(), true);
-  a.move(api.listId, [[220, 300], [220, 240]]);
-  a.advance(200);
-  assert.equal(B.isOpen(), false);
-  assert.equal(B.offset(), 0);
-});
-
-ok('archiving every message empties items and shows Inbox empty state', () => {
-  const a = boot();
-  const api = a.ctx.inboxSwipe;
+ok('ARCHIVE on the last item wraps to first; archiving all shows Inbox empty', () => {
+  const s = boot();
+  const api = s.ctx.inboxSwipe;
+  api.idx.set(7);
+  assert.equal(api.cur().title, 'Weekend hike');
+  archiveCurrent(s);
+  assert.equal(api.idx(), 0, 'wrap to first after removing last item');
+  assert.equal(api.cur().title, 'Build green');
+  assert.equal(api.items().length, 7);
   while (api.items().length > 0) {
-    const first = api.rows()[0];
-    assert.ok(first, 'mounted SwipeRow available for remaining item');
-    a.drag(first.content, [[320, 150], [220, 150]]);
-    a.advance(200);
-    a.tap(first.action);
-    a.ackRemovals();
+    assert.ok(api.cur(), 'a current message exists before each archive');
+    archiveCurrent(s);
   }
   assert.equal(api.items().length, 0);
-  assert.equal(api.rows().length, 0);
-  assert.equal(lastAttr(a, api.emptyText, ATTR_VISIBLE), 1);
-  assert.equal(lastAttr(a, api.emptyText, ATTR_TEXT), 'Inbox empty');
+  assert.equal(api.idx(), 0);
+  assert.equal(lastAttr(s, api.emptyText, ATTR_VISIBLE), 1);
+  assert.equal(lastText(s, api.emptyText), 'Inbox empty');
 });
 
-ok('initializing with an empty list does not throw and shows empty state', () => {
-  const a = boot([]);
-  const api = a.ctx.inboxSwipe;
-  assert.equal(api.items().length, 0);
-  assert.equal(api.rows().length, 0);
-  assert.equal(lastAttr(a, api.emptyText, ATTR_VISIBLE), 1);
-  assert.equal(lastAttr(a, api.emptyText, ATTR_TEXT), 'Inbox empty');
-  /* Scroll on empty list is also safe. */
-  a.scroll(api.listId, 0);
-});
-
-ok('List scroll preserves vertical virtualization and row wrappers do not set scroll none', () => {
+ok('dot window scrolls with idx (>9 messages), active dot stays unique', () => {
   const many = Array.from({ length: 12 }, (_, i) => ({
     id: 'x' + i, title: 'Msg ' + i, summary: 'Body ' + i
   }));
-  const a = boot(many);
-  const api = a.ctx.inboxSwipe;
-  assert.equal(api.rows().length, 8, 'overscan 4 + 4 visible mounts 8 of 12 at y=0');
-  assert.equal(api.rowById('x10'), null);
-  /* Verify List row containers (direct non-spacer children of listId) do not
-   * emit ATTR_SCROLL_DIR = 0 (scroll:'none'). */
-  const rowIds = a.messages
-    .filter(m => m[0] === 'attr' && m[2] === 6 && m[3] === api.listId)
-    .map(m => m[1]);
-  assert.equal(rowIds.length, 8);
-  for (const rid of rowIds) {
-    assert.notEqual(lastAttr(a, rid, ATTR_SCROLL_DIR), 0, 'rowContainer must not set scroll:none');
-  }
-  /* Open row 0, then scroll down so x10 enters the window: row 0 closes AND
-   * List's chained onScroll handler advances the virtual window. */
-  const first = api.rows()[0];
-  a.drag(first.content, [[320, 150], [220, 150]]);
-  a.advance(200);
-  assert.equal(first.isOpen(), true);
-  a.scroll(api.listId, 260);
-  a.advance(200);
-  a.ackRemovals();
-  assert.equal(first.isOpen(), false);
-  assert.ok(api.rowById('x10'), 'chained scroll handler still mounts newly visible rows');
+  const s = boot(many);
+  const api = s.ctx.inboxSwipe;
+  const ds = dots(s);
+  assert.equal(ds.length, 9, 'window capped at 9 dots');
+  assert.equal(ds.filter(d => d.attrs[ATTR_BG] === ACCENT).length, 1, 'exactly one active dot');
+  assert.equal(ds[0].attrs[ATTR_BG], ACCENT);
+  api.idx.set(11);
+  assert.equal(api.dotStart(), 3, 'window clamps at last page (12 - 9 = 3)');
+  const ds2 = dots(s);
+  assert.equal(ds2.filter(d => d.attrs[ATTR_BG] === ACCENT).length, 1, 'still exactly one active dot');
+  assert.equal(ds2[8].attrs[ATTR_BG], ACCENT, 'active dot follows cursor into last window slot');
+  assert.ok(ds2.slice(0, 8).every(d => d.attrs[ATTR_BG] === SURFACE_ALT));
+  api.idx.set(5);
+  assert.equal(api.dotStart(), 1, 'window follows cursor mid-list');
+});
+
+ok('__INBOX_INITIAL seed override replaces the 8 default messages', () => {
+  const seed = [
+    { id: 's1', title: 'Seed one', summary: 'First seeded body' },
+    { id: 's2', title: 'Seed two', summary: 'Second seeded body' },
+    { id: 's3', title: 'Seed three', summary: 'Third seeded body' }
+  ];
+  const s = boot(seed);
+  const api = s.ctx.inboxSwipe;
+  assert.equal(api.items().length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.cur())), seed[0]);
+  assert.equal(textIds(s, 'Seed one').length, 1);
+  assert.equal(textIds(s, '1 / 3  ARCHIVED=0').length, 1);
+});
+
+ok('466 round geometry keeps the card, dots and 72px buttons in the safe square; BACK swallowed', () => {
+  const s = boot(undefined, { screen: { w: 466, h: 466, shape: 'round' } });
+  const api = s.ctx.inboxSwipe;
+  const pad = Math.round((466 - 466 / Math.SQRT2) / 2);
+  const cw = 466 - 2 * pad;
+  const card = Object.values(nodes(s)).find(n => n.attrs[ATTR_W] === cw && n.attrs[ATTR_H] === 208);
+  assert.ok(card, 'card width equals 466 - 2*PAD on round');
+  assert.equal(card.attrs[ATTR_W] + 2 * pad, 466, 'no horizontal overflow on round');
+  assert.ok(dots(s).every(d => d.attrs[ATTR_W] === 8 && d.attrs[ATTR_H] === 8), 'dots stay on 8px grid');
+  const btns = buttons(s);
+  assert.ok(btns.every(b => b.attrs[ATTR_H] === 72 && b.attrs[ATTR_W] === Math.floor((cw - 16) / 3)));
+  assert.equal(vm.runInContext('__lume_back()', s.ctx), true, 'BACK swallowed by app');
 });
 
 console.log('PASS ' + n + ' inbox_swipe cases');
