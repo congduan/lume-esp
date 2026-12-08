@@ -180,6 +180,27 @@ jobs:
             python3 scripts/check_website.py
           } 2>&1 | tee artifacts/ci/docs-freshness.log
 
+      # r383: design-audit gate. Two host audits already existed but both were
+      # report-only (always exit 0) and ran in no CI workflow, so a DESIGN-TOKENS
+      # regression (font size / spacing / contrast) or a watchface label drifting
+      # outside the round 466px visible circle could ship with every gate green.
+      # --check turns them into real gates (non-zero on any unaccepted violation).
+      # The design-token audit's hand-written ACCEPTED exemption table is also
+      # guarded against silent drift by a committed baseline
+      # (tests/fixtures/design_token_accepted_baseline.json): a rule covering MORE
+      # findings than the baseline is a failure. --check never rewrites anything;
+      # CI must never run --update-baseline. round_corner_audit SKIPs the browser
+      # DOM audit when Playwright is absent (host geometry still gates).
+      - name: Design audits (design-token + round-corner --check)
+        run: |
+          set -euo pipefail
+          {
+            echo '===== design_token_audit.js --check ====='
+            node tests/design_token_audit.js --check
+            echo '===== round_corner_audit.js --check ====='
+            node tests/round_corner_audit.js --check
+          } 2>&1 | tee artifacts/ci/design-audits.log
+
       # 25 C host assertion harnesses (8 original + ota_fw.c added in r309 +
       # 16 added in r191). Compile
       # commands are copied from docs/build.md "Debug screenshot" + the .c

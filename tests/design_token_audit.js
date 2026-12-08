@@ -16,7 +16,9 @@
  *
  * Usage:
  *   node tests/design_token_audit.js
+ *   node tests/design_token_audit.js --check
  *   node tests/design_token_audit.js --json
+ *   node tests/design_token_audit.js --check --json
  *
  * Exit 0 when violations === 0 (excluding documented ACCEPTED entries);
  * Exit 1 on any unaccepted violation or self-check failure.
@@ -26,10 +28,32 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 const { runApp } = require('./lib/prelude_runner');
 
-const ROOT = path.resolve(__dirname, '..');
+function getArgValue(flag) {
+  const idx = process.argv.indexOf(flag);
+  if (idx === -1) return null;
+  if (idx + 1 >= process.argv.length || process.argv[idx + 1].startsWith('--')) {
+    console.error(`Missing value for ${flag}`);
+    process.exit(2);
+  }
+  return process.argv[idx + 1];
+}
+
+const ROOT_ARG = getArgValue('--root');
+const ROOT = ROOT_ARG ? path.resolve(ROOT_ARG) : path.resolve(__dirname, '..');
 const JSON_OUT = process.argv.includes('--json');
+const CHECK = process.argv.includes('--check');
+/* r383: exemption-baseline drift guard. `ACCEPTED` is a hand-written rule table;
+ * without a baseline, adding a rule that swallows a new finding is a one-line
+ * edit nobody reviews. The baseline records, per rule id, how many findings it
+ * currently covers plus a stable fingerprint of them. --check fails when a rule
+ * covers MORE than its baseline (a hole was opened) and warns when it covers
+ * fewer (harmless, but the baseline is then stale and worth refreshing).
+ * --update-baseline rewrites the file; CI never runs it. */
+const UPDATE_BASELINE = process.argv.includes('--update-baseline');
+const BASELINE_PATH = path.join(__dirname, 'fixtures', 'design_token_accepted_baseline.json');
 
 const KIND_NAMES = ['View', 'Text', 'Button', 'Canvas', 'Image', 'Arc'];
 const ATTR_TEXT = 0;
@@ -144,8 +168,14 @@ const ACCEPTED = [
 ];
 
 function findAccepted(finding) {
-  for (const ex of ACCEPTED) {
-    if (ex.app === finding.app && ex.rule === finding.rule && ex.match(finding)) return ex;
+  for (let i = 0; i < ACCEPTED.length; i++) {
+    const ex = ACCEPTED[i];
+    if (ex.app === finding.app && ex.rule === finding.rule && ex.match(finding)) {
+      /* r383: rules have no author-assigned id, so derive a stable one from the
+       * fields that identify the exemption. Index is deliberately NOT part of it:
+       * inserting an unrelated rule must not churn the baseline. */
+      return { ex, id: `${ex.scope}:${ex.app}:${ex.rule}` };
+    }
   }
   return null;
 }
@@ -160,12 +190,14 @@ for (const line of catalogBlock[1].split('\n')) {
   if (m) catalog.push({ name: m[1], shape: m[2] });
 }
 
-check('catalog has 124 apps (39 round + 85 square)', () => {
-  const roundCount = catalog.filter(c => c.shape === 'round').length;
-  const squareCount = catalog.filter(c => c.shape === 'square').length;
-  assert(catalog.length === 124 && roundCount === 39 && squareCount === 85,
-    `expected 124 (39+85), got ${catalog.length} (${roundCount}+${squareCount})`);
-});
+if (!ROOT_ARG) {
+  check('catalog has 125 apps (39 round + 86 square)', () => {
+    const roundCount = catalog.filter(c => c.shape === 'round').length;
+    const squareCount = catalog.filter(c => c.shape === 'square').length;
+    assert(catalog.length === 125 && roundCount === 39 && squareCount === 86,
+      `expected 125 (39+86), got ${catalog.length} (${roundCount}+${squareCount})`);
+  });
+}
 
 // ---- line-number lookup helper in examples/<app>/app.js ----
 function buildLineFinder(src) {
@@ -459,11 +491,15 @@ for (const { name, shape } of catalog) {
   audited++;
   for (const f of findings) {
     const acc = findAccepted(f);
-    allFindings.push({ ...f, accepted: !!acc, reason: acc ? acc.reason : null });
+    allFindings.push({ ...f, accepted: !!acc, reason: acc ? acc.ex.reason : null, ruleId: acc ? acc.id : null });
   }
 }
 
-check('audited every catalog app via real prelude', () => assert(audited === 124, `got ${audited}`));
+if (!ROOT_ARG) {
+  check('audited every catalog app via real prelude', () => assert(audited === 124, `got ${audited}`));
+} else {
+  check('audited every catalog app via real prelude', () => assert(audited === catalog.length, `got ${audited}, expected ${catalog.length}`));
+}
 
 const violations = allFindings.filter(f => !f.accepted);
 const acceptedList = allFindings.filter(f => f.accepted);
@@ -496,10 +532,140 @@ const summary = {
   square_accepted: acceptedList.filter(v => v.shape === 'square').length,
 };
 
-if (JSON_OUT) {
-  console.log(JSON.stringify({ summary, violations, accepted: acceptedList }, null, 2));
-} else {
-  console.log(`AUDIT apps=${summary.apps} violations=${summary.violations} (round=${summary.round_violations} square=${summary.square_violations}) accepted=${summary.accepted} (round=${summary.round_accepted} square=${summary.square_accepted})`);
+/* ---- r383: exemption baseline drift check ---- */
+function buildBaseline() {
+  const byRule = {};
+  for (const f of acceptedList) {
+    const id = f.ruleId;
+    if (!byRule[id]) byRule[id] = { count: 0, findings: [] };
+    byRule[id].count += 1;
+    byRule[id].findings.push({
+      app: f.app, rule: f.rule, node: f.node, file: f.file, line: f.line || null,
+      current: f.current,
+    });
+  }
+  const rules = {};
+  for (const id of Object.keys(byRule).sort()) {
+    const entries = byRule[id].findings
+      .map(x => `${x.app}|${x.rule}|${x.node}|${x.current}`)
+      .sort();
+    rules[id] = {
+      count: byRule[id].count,
+      fingerprint: crypto.createHash('sha256').update(entries.join('\n')).digest('hex').slice(0, 16),
+      findings: byRule[id].findings.sort((a, b) =>
+        (a.app + a.node).localeCompare(b.app + b.node)),
+    };
+  }
+  return {
+    _comment: 'Committed exemption baseline for tests/design_token_audit.js --check. '
+      + 'A rule covering MORE findings than listed here is a FAILURE (a hole was opened). '
+      + 'Covering fewer is a stale-baseline warning. Refresh with --update-baseline; '
+      + 'never in CI.',
+    total: acceptedList.length,
+    rules,
+  };
 }
 
-process.exitCode = failures ? 1 : 0;
+let baselineFailures = 0;
+let baselineWarnings = 0;
+let baselinePayload = null;
+
+if (CHECK && !ROOT_ARG && !UPDATE_BASELINE) {
+  const current = buildBaseline();
+  let stored = null;
+  try {
+    stored = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
+  } catch (e) {
+    stored = null;
+  }
+  if (!stored) {
+    err(`FAIL exemption baseline missing or unreadable: ${path.relative(ROOT, BASELINE_PATH)}`);
+    err('     create it with: node tests/design_token_audit.js --update-baseline');
+    baselineFailures += 1;
+  } else {
+    const curIds = Object.keys(current.rules);
+    const oldIds = Object.keys(stored.rules || {});
+    /* Grown: a rule now covers findings the baseline did not sanction. */
+    for (const id of curIds) {
+      const c = current.rules[id];
+      const o = stored.rules[id];
+      if (!o) {
+        err(`FAIL new exemption rule not in baseline: ${id} (covers ${c.count} finding(s))`);
+        for (const f of c.findings) err(`       ${f.app} ${f.node} ${f.rule}: ${f.current}`);
+        baselineFailures += 1;
+        continue;
+      }
+      if (c.count > o.count) {
+        err(`FAIL exemption rule ${id} covers ${c.count} finding(s), baseline allows ${o.count}`);
+        const known = new Set((o.findings || []).map(x => `${x.app}|${x.rule}|${x.node}|${x.current}`));
+        for (const f of c.findings) {
+          if (!known.has(`${f.app}|${f.rule}|${f.node}|${f.current}`)) {
+            err(`       new: ${f.app} ${f.node} ${f.rule}: ${f.current}`);
+          }
+        }
+        baselineFailures += 1;
+      } else if (c.count < o.count) {
+        console.log(`WARN exemption rule ${id} covers ${c.count} finding(s), baseline says ${o.count} (stale baseline; refresh with --update-baseline)`);
+        baselineWarnings += 1;
+      } else if (c.fingerprint !== o.fingerprint) {
+        /* Same count, different findings: the hole moved. Treat as a change
+         * that needs a human look -- not a pass. */
+        err(`FAIL exemption rule ${id} covers the same count (${c.count}) but different findings than baseline (fingerprint ${c.fingerprint} != ${o.fingerprint})`);
+        baselineFailures += 1;
+      }
+    }
+    for (const id of oldIds) {
+      if (!curIds.includes(id)) {
+        console.log(`WARN baseline lists rule ${id} (${stored.rules[id].count} finding(s)) that no longer applies (stale baseline)`);
+        baselineWarnings += 1;
+      }
+    }
+  }
+  baselinePayload = {
+    ok: baselineFailures === 0,
+    total: acceptedList.length,
+    rules: current.rules,
+    baseline_failures: baselineFailures,
+    baseline_warnings: baselineWarnings,
+  };
+  failures += baselineFailures;
+}
+
+if (UPDATE_BASELINE && !ROOT_ARG) {
+  const built = buildBaseline();
+  fs.mkdirSync(path.dirname(BASELINE_PATH), { recursive: true });
+  fs.writeFileSync(BASELINE_PATH, JSON.stringify(built, null, 2) + '\n');
+  if (!JSON_OUT) {
+    console.log(`baseline written: ${path.relative(ROOT, BASELINE_PATH)} (${built.total} accepted finding(s) across ${Object.keys(built.rules).length} rule(s))`);
+  }
+}
+
+const finalOk = failures === 0;
+
+if (JSON_OUT) {
+  const payload = {
+    mode: CHECK ? 'check' : 'default',
+    ok: finalOk,
+    summary,
+    violations,
+    accepted: acceptedList,
+  };
+  if (baselinePayload) payload.baseline = baselinePayload;
+  console.log(JSON.stringify(payload, null, 2));
+} else {
+  console.log(`AUDIT apps=${summary.apps} violations=${summary.violations} (round=${summary.round_violations} square=${summary.square_violations}) accepted=${summary.accepted} (round=${summary.round_accepted} square=${summary.square_accepted})`);
+  if (CHECK) {
+    if (finalOk) {
+      console.log(`PASS design-token-audit --check: 0 unaccepted violations across ${summary.apps} apps (accepted=${summary.accepted})`);
+      if (baselineWarnings > 0) {
+        console.log(`     exemption baseline: 0 new exemptions, ${baselineWarnings} stale entr(ies)`);
+      } else if (baselinePayload) {
+        console.log(`     exemption baseline: matches committed baseline (${Object.keys(baselinePayload.rules).length} rule(s))`);
+      }
+    } else {
+      console.error(`FAIL design-token-audit --check: ${summary.violations} unaccepted violation(s), ${failures} check failure(s)`);
+    }
+  }
+}
+
+process.exitCode = finalOk ? 0 : 1;

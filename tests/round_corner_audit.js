@@ -12,9 +12,17 @@
  *      The CORNER band uses the playground safe-circle radius 160.1875 px
  *      (inset 15.625%). Set PLAYWRIGHT_MODULE=/path/to/playwright to enable.
  *
+ * Usage:
+ *   node tests/round_corner_audit.js
+ *   node tests/round_corner_audit.js --check
+ *   node tests/round_corner_audit.js --json
+ *   node tests/round_corner_audit.js --check --json
+ *
  * Exits 1 when a guard fails. Since r232 ANY watchface clipping risk fails
  * the harness (the r231 accepted-exception set was removed); risks in other
- * round apps are still reported, not failed.
+ * round apps are still reported, not failed. When Playwright is unavailable,
+ * layer 1 (host geometry) still gates exit code while layer 2 (browser DOM)
+ * is explicitly reported as SKIP (partial verification, exit 0 if host ok).
  */
 'use strict';
 const fs = require('node:fs');
@@ -22,12 +30,42 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
-const ROOT = path.resolve(__dirname, '..');
+function getArgValue(flag) {
+  const idx = process.argv.indexOf(flag);
+  if (idx === -1) return null;
+  if (idx + 1 >= process.argv.length || process.argv[idx + 1].startsWith('--')) {
+    console.error(`Missing value for ${flag}`);
+    process.exit(2);
+  }
+  return process.argv[idx + 1];
+}
+
+const ROOT_ARG = getArgValue('--root');
+const ROOT = ROOT_ARG ? path.resolve(ROOT_ARG) : path.resolve(__dirname, '..');
+const JSON_OUT = process.argv.includes('--json');
+const CHECK = process.argv.includes('--check');
 const CX = 233, CY = 233, VISIBLE = 233, SAFE = 160.1875;
 let failures = 0;
-function check(label, fn) {
-  try { fn(); console.log('PASS ' + label); }
-  catch (e) { failures++; console.error('FAIL ' + label + ': ' + (e && e.message ? e.message : String(e))); }
+let hostFailures = 0;
+const hostChecks = [];
+const hostLabels = [];
+
+function log(msg) { if (!JSON_OUT) console.log(msg); }
+function err(msg) { if (!JSON_OUT) console.error(msg); }
+function check(label, fn, layer = 'host') {
+  try {
+    fn();
+    if (layer === 'host') hostChecks.push({ label, ok: true, error: null });
+    log('PASS ' + label);
+  } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    failures++;
+    if (layer === 'host') {
+      hostFailures++;
+      hostChecks.push({ label, ok: false, error: msg });
+    }
+    err('FAIL ' + label + ': ' + msg);
+  }
 }
 function assert(cond, message) { if (!cond) throw new Error(message); }
 const dist = (box) => {
@@ -48,7 +86,11 @@ for (const line of block[1].split('\n')) {
   const m = line.match(/^\s*\['([^']+)'.*'round'\],?$/);
   if (m) roundApps.push(m[1]);
 }
-check('round catalog has 39 apps', () => assert(roundApps.length === 39, `got ${roundApps.length}`));
+if (!ROOT_ARG) {
+  check('round catalog has 39 apps', () => assert(roundApps.length === 39, `got ${roundApps.length}`));
+} else {
+  check('round catalog has apps', () => assert(roundApps.length > 0, `got ${roundApps.length}`));
+}
 
 // ---- layer 1: host-only structural + geometry guard ----
 const LABELS = [
@@ -92,11 +134,43 @@ check('watchface labels inside native 466 visible circle (host geometry)', () =>
     const { far, near } = dist(ink);
     assert(far <= VISIBLE - 2, `${t}: ink reaches r=${far.toFixed(1)} > ${VISIBLE - 2}`);
     assert(x >= CX - SAFE, `${t}: x=${x} outside the inscribed safe square`);
+    hostLabels.push({ text: t, x, y, near: Number(near.toFixed(1)), far: Number(far.toFixed(1)) });
     found.push(`${t}@(${x},${y}) near=${near.toFixed(0)} far=${far.toFixed(0)}`);
   }
   assert(found.length === 6, `expected 6 labels, got ${found.length}`);
-  console.log('  ' + found.join('\n  '));
+  log('  ' + found.join('\n  '));
 });
+
+function emitResult(browserResult) {
+  const ok = failures === 0;
+  const status = !ok ? 'fail' : (browserResult.skipped ? 'partial' : 'pass');
+  if (JSON_OUT) {
+    console.log(JSON.stringify({
+      mode: CHECK ? 'check' : 'default',
+      status,
+      ok,
+      round_apps: roundApps.length,
+      host: {
+        ok: hostFailures === 0,
+        failures: hostFailures,
+        checks: hostChecks,
+        labels: hostLabels,
+      },
+      browser: browserResult,
+    }, null, 2));
+  } else if (CHECK) {
+    if (ok && browserResult.skipped) {
+      console.log(`PASS round-corner-audit --check (partial: host geometry ok, browser DOM audit SKIPPED: ${browserResult.skip_reason})`);
+    } else if (ok) {
+      console.log(`PASS round-corner-audit --check: host geometry and browser DOM audit ok (${roundApps.length} round apps, watchface_risks=${browserResult.watchface_risks})`);
+    } else if (browserResult.skipped) {
+      console.error(`FAIL round-corner-audit --check: ${hostFailures} host failure(s) (browser DOM audit SKIPPED: ${browserResult.skip_reason})`);
+    } else {
+      console.error(`FAIL round-corner-audit --check: ${failures} failure(s) (host=${hostFailures}, watchface_risks=${browserResult.watchface_risks})`);
+    }
+  }
+  process.exitCode = ok ? 0 : 1;
+}
 
 // ---- layer 2: browser DOM audit (optional, needs Playwright) ----
 let playwright = null;
@@ -107,8 +181,17 @@ try {
 
 (async () => {
   if (!playwright) {
-    console.log('SKIP browser round audit: Playwright unavailable (set PLAYWRIGHT_MODULE)');
-    process.exitCode = failures ? 1 : 0;
+    const skipReason = 'Playwright unavailable (set PLAYWRIGHT_MODULE)';
+    log('SKIP browser round audit: ' + skipReason);
+    emitResult({
+      status: 'skipped',
+      skipped: true,
+      skip_reason: skipReason,
+      visited: 0,
+      risks: 0,
+      watchface_risks: 0,
+      findings: [],
+    });
     return;
   }
   const { createServer } = require('node:http');
@@ -127,6 +210,8 @@ try {
   const browser = await playwright.chromium.launch({ headless: true });
   let totalRisks = 0, visited = 0;
   const watchfaceRisks = [];
+  const browserFindings = [];
+  const browserChecks = [];
   const collect = (page) => page.evaluate(() => {
     const CX = 233, CY = 233, VIS = 233, SAFE = 160.1875;
     const dev = document.querySelector('#device').getBoundingClientRect();
@@ -196,17 +281,55 @@ try {
         for (const r of rs) {
           totalRisks++;
           const line = `${name}${prefix ? '/' + prefix : ''} ${r.level}/${r.band} "${r.text}" box=(${r.box}) near=${r.near} far=${r.far}`;
-          console.log('RISK ' + line);
+          log('RISK ' + line);
+          browserFindings.push({ app: name, face: prefix || null, ...r });
           if (name === 'watchface') watchfaceRisks.push(r.text);
         }
       }
     }
-    check('browser audit visited all 39 round apps', () => assert(visited === 39, `visited ${visited}`));
+    const browserCheck = (label, fn) => {
+      try { fn(); browserChecks.push({ label, ok: true, error: null }); log('PASS ' + label); }
+      catch (e) {
+        const msg = e && e.message ? e.message : String(e);
+        failures++;
+        browserChecks.push({ label, ok: false, error: msg });
+        err('FAIL ' + label + ': ' + msg);
+      }
+    };
+    browserCheck('browser audit visited all 39 round apps', () => assert(visited === 39, `visited ${visited}`));
     // r232: zero exceptions. The r231 modular CALENDAR card clipping was fixed
     // by the compact 2x2 card grid; any watchface risk now fails this harness.
-    check('watchface has zero round-corner clipping risks', () =>
+    browserCheck('watchface has zero round-corner clipping risks', () =>
       assert(watchfaceRisks.length === 0, `watchface risks: ${[...new Set(watchfaceRisks)].join(' | ')}`));
-    console.log(`AUDIT round_apps=${roundApps.length} risks=${totalRisks} watchface=${watchfaceRisks.length}`);
+    log(`AUDIT round_apps=${roundApps.length} risks=${totalRisks} watchface=${watchfaceRisks.length}`);
   } finally { await browser.close(); server.close(); }
-  process.exitCode = failures ? 1 : 0;
-})().catch(e => { failures++; console.error('FAIL browser audit: ' + (e.stack || e)); process.exitCode = 1; });
+  const browserOk = browserChecks.every(c => c.ok);
+  emitResult({
+    status: browserOk ? 'pass' : 'fail',
+    skipped: false,
+    skip_reason: null,
+    visited,
+    risks: totalRisks,
+    watchface_risks: watchfaceRisks.length,
+    checks: browserChecks,
+    findings: browserFindings,
+  });
+})().catch(e => {
+  failures++;
+  const msg = e && e.stack ? e.stack : String(e);
+  if (JSON_OUT) {
+    emitResult({
+      status: 'fail',
+      skipped: false,
+      skip_reason: null,
+      visited: 0,
+      risks: 0,
+      watchface_risks: 0,
+      error: msg,
+      findings: [],
+    });
+  } else {
+    console.error('FAIL browser audit: ' + msg);
+    process.exitCode = 1;
+  }
+});

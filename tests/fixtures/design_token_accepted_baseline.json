@@ -1,0 +1,1508 @@
+{
+  "_comment": "Committed exemption baseline for tests/design_token_audit.js --check. A rule covering MORE findings than listed here is a FAILURE (a hole was opened). Covering fewer is a stale-baseline warning. Refresh with --update-baseline; never in CI.",
+  "total": 181,
+  "rules": {
+    "round:settings:letter-icon": {
+      "count": 26,
+      "fingerprint": "dc54acd0e652ebae",
+      "findings": [
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#10",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "\"o\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#11",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "\"p\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#2",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"q\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#3",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"w\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#4",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"e\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#5",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"r\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#6",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"t\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#7",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "\"y\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#8",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "\"u\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#12/Button#9",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "\"i\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#13",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"a\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#14",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"s\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#15",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"d\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#16",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"f\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#17",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"g\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#18",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "\"h\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#19",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "\"j\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#20",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "\"k\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#23/Button#21",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "\"l\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#25",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "\"z\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#26",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "\"x\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#27",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "\"c\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#28",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "\"v\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#29",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "\"b\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#30",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "\"n\""
+        },
+        {
+          "app": "settings",
+          "rule": "letter-icon",
+          "node": "View#119/View#118/View#42/View#33/Button#31",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "\"m\""
+        }
+      ]
+    },
+    "round:settings:touch-target": {
+      "count": 33,
+      "fingerprint": "605333daf9a599a0",
+      "findings": [
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#10",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#11",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#2",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#3",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#4",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#5",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#6",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#7",
+          "file": "examples/settings/app.js",
+          "line": 422,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#8",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#12/Button#9",
+          "file": "examples/settings/app.js",
+          "line": 423,
+          "current": "26x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#13",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#14",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#15",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#16",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#17",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#18",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#19",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#20",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#23/Button#21",
+          "file": "examples/settings/app.js",
+          "line": 425,
+          "current": "24x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#25",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#26",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#27",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#28",
+          "file": "examples/settings/app.js",
+          "line": 426,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#29",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#30",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#31",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#33/Button#32",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "27x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#34",
+          "file": "examples/settings/app.js",
+          "line": 1327,
+          "current": "29x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#35",
+          "file": "examples/settings/app.js",
+          "line": 428,
+          "current": "29x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#36",
+          "file": "examples/settings/app.js",
+          "line": 424,
+          "current": "29x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#37",
+          "file": "examples/settings/app.js",
+          "line": 427,
+          "current": "29x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#39",
+          "file": "examples/settings/app.js",
+          "line": 429,
+          "current": "43x48"
+        },
+        {
+          "app": "settings",
+          "rule": "touch-target",
+          "node": "View#119/View#118/View#42/View#41/Button#40",
+          "file": "examples/settings/app.js",
+          "line": 429,
+          "current": "43x48"
+        }
+      ]
+    },
+    "square:calendar_demo:font-size": {
+      "count": 7,
+      "fingerprint": "0e438db4a41dabf6",
+      "findings": [
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#10",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#11",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#12",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#13",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#7",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#8",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "calendar_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#107/View#6/Text#9",
+          "file": "examples/calendar_demo/app.js",
+          "line": null,
+          "current": "11px"
+        }
+      ]
+    },
+    "square:keyboard_demo:letter-icon": {
+      "count": 26,
+      "fingerprint": "f518b59ab3af839d",
+      "findings": [
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#19",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"A\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#20",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"S\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#21",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"D\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#22",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"F\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#23",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"G\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#24",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"H\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#25",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"J\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#26",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"K\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#27",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"L\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#29",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"Z\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#30",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"X\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#31",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"C\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#32",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"V\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#33",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"B\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#34",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"N\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#35",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"M\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#10",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"E\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#11",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"R\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#12",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"T\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#13",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"Y\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#14",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"U\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#15",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"I\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#16",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"O\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#17",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"P\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#8",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"Q\""
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#9",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "\"W\""
+        }
+      ]
+    },
+    "square:keyboard_demo:touch-target": {
+      "count": 26,
+      "fingerprint": "e48abfcfdf7ac7c3",
+      "findings": [
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#19",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#20",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#21",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#22",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#23",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#24",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#25",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#26",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#27",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#29",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#30",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#31",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#32",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#33",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#34",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#35",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#10",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#11",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#12",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#13",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#14",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#15",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#16",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#17",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#8",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "keyboard_demo",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#9",
+          "file": "examples/keyboard_demo/app.js",
+          "line": null,
+          "current": "44x48"
+        }
+      ]
+    },
+    "square:line_chart_demo:font-size": {
+      "count": 10,
+      "fingerprint": "de50ac939f5050ae",
+      "findings": [
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#10",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#11",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#12",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#13",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#14",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#15",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#16",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#7",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#8",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        },
+        {
+          "app": "line_chart_demo",
+          "rule": "font-size",
+          "node": "View#1/View#2/View#4/View#5/Text#9",
+          "file": "examples/line_chart_demo/app.js",
+          "line": null,
+          "current": "11px"
+        }
+      ]
+    },
+    "square:text_field_demo:letter-icon": {
+      "count": 1,
+      "fingerprint": "c93b182b6ce06b64",
+      "findings": [
+        {
+          "app": "text_field_demo",
+          "rule": "letter-icon",
+          "node": "View#1/View#2/View#4/Button#6",
+          "file": "examples/text_field_demo/app.js",
+          "line": null,
+          "current": "\"X\""
+        }
+      ]
+    },
+    "square:wordle:letter-icon": {
+      "count": 26,
+      "fingerprint": "bbc18d1617c0d0fa",
+      "findings": [
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#19",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"A\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#20",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"S\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#21",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"D\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#22",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"F\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#23",
+          "file": "examples/wordle/app.js",
+          "line": 185,
+          "current": "\"G\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#24",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"H\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#25",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"J\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#26",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"K\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#18/Button#27",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"L\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#29",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"Z\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#30",
+          "file": "examples/wordle/app.js",
+          "line": 183,
+          "current": "\"X\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#31",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"C\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#32",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"V\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#33",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"B\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#34",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"N\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#28/Button#35",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"M\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#10",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"E\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#11",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"R\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#12",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"T\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#13",
+          "file": "examples/wordle/app.js",
+          "line": 191,
+          "current": "\"Y\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#14",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"U\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#15",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"I\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#16",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"O\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#17",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"P\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#8",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"Q\""
+        },
+        {
+          "app": "wordle",
+          "rule": "letter-icon",
+          "node": "View#1/View#6/View#7/Button#9",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "\"W\""
+        }
+      ]
+    },
+    "square:wordle:touch-target": {
+      "count": 26,
+      "fingerprint": "6d4ecbc3755cb972",
+      "findings": [
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#19",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#20",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#21",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#22",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#23",
+          "file": "examples/wordle/app.js",
+          "line": 185,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#24",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#25",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#26",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#18/Button#27",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#29",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#30",
+          "file": "examples/wordle/app.js",
+          "line": 183,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#31",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#32",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#33",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#34",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#28/Button#35",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#10",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#11",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#12",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#13",
+          "file": "examples/wordle/app.js",
+          "line": 191,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#14",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#15",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#16",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#17",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#8",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        },
+        {
+          "app": "wordle",
+          "rule": "touch-target",
+          "node": "View#1/View#6/View#7/Button#9",
+          "file": "examples/wordle/app.js",
+          "line": null,
+          "current": "44x48"
+        }
+      ]
+    }
+  }
+}
