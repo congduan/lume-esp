@@ -1,18 +1,18 @@
 /*
- * r149 host harness for examples/wordle (full Wordle-class game, pure app).
+ * r388 host harness for examples/wordle (wrist-native letter wheel).
  *
  *   node tests/wordle.js
  *
  * Part 1 runs the logic half (split at the GAME UI marker) in a bare vm with a
- * mocked KV store: verdict semantics incl. the standard repeated-letter rule,
- * dictionary hygiene, win/loss transitions and streak persistence.
- * Part 2 boots the REAL app against the firmware prelude with runtime/shell.js
- * prepended (the CLI bundles it; Node cannot eval the import) and drives the
- * QWERTY keyboard through native Button presses.
- * Part 3 covers ASCII copy, byte-identical playground source, the app
- * manifest, and the firmware/runtime zero-diff guard. Every source predicate
- * has a mutation proof. No hardware touch calibration: deferred to board
- * bring-up (docs/KNOWN-SIMPLIFICATIONS.md r149).
+ * mocked KV store: verdict semantics incl. the repeated-letter rule, glyph
+ * spans, dictionary hygiene, win/loss transitions, streak persistence and the
+ * wrapping wheel pure functions. Part 2 boots the REAL app against the
+ * firmware prelude (no shell.js) and drives the letter wheel / four 72px
+ * buttons through native presses, swipes, card taps and long-presses.
+ * Part 3 covers ASCII copy, byte-identical playground source, the manifest,
+ * the wheel geometry/tint wiring and the firmware/runtime zero-diff guard.
+ * Every source predicate has a mutation proof. No hardware calibration:
+ * deferred to board bring-up (docs/KNOWN-SIMPLIFICATIONS.md).
  */
 'use strict';
 const assert = require('node:assert/strict');
@@ -26,11 +26,10 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const BASE = '3514c76'; // r177: re-pinned to the board-id feat commit (firmware only)
 const source = read('examples/wordle/app.js');
-const shell = read('runtime/shell.js');
 const manifest = read('tools/playground/build.mjs');
 const playgroundSrc = read('website/playground/sources/wordle.js');
 const marker = '/* ------------------------------ GAME UI';
-const QWERTY = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+const AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /* r165: fixed wall clock for the daily pick. Host _systemTime defaults to
  * Date.now(); pinned here so day-index assertions are deterministic. */
 const FIXED_DAY_MS = Date.UTC(2026, 0, 15, 12, 0, 0);
@@ -43,7 +42,6 @@ function sliceBetween(s, a, b) {
   assert.ok(j >= 0, 'missing end marker: ' + b);
   return s.slice(i, j + b.length);
 }
-const wiring = sliceBetween(source, 'var keyboard = lume.ui.shell.Keyboard({', '\n});');
 
 /* ---------------------------- part 1: logic ---------------------------- */
 let kvStore = {};
@@ -285,19 +283,17 @@ check('KV keys <= 15 chars, storage failures non-fatal', () => {
   mockLume.storage.kv.set = s0;
 });
 
-// 13. canvas budget + geometry (keyboard geometry is asserted live below).
-// r153 removed the self-drawn 26-letter bar: letter verdicts now tint the
-// shell keyboard keys via keyStates, so the grid only has to fit the canvas
-// and the canvas must clear the keyboard.
-check('canvas budget 58016/230400 px, grid in bounds', () => {
-  assert.equal(s.IW * s.CANVAS_H, 58016);
+// 13. r388: compact grid budget (square fallback; round asserted live below).
+// The QWERTY keyboard is gone, so the old "canvas clears keyboard at y=240"
+// assertion is replaced by "grid fits the native screen" with the new canvas.
+check('canvas budget 22908/230400 px, grid in bounds', () => {
+  assert.equal(s.IW * s.CANVAS_H, 138 * 166);
   assert.ok(s.IW * s.CANVAS_H <= 230400);
   const gridRight = s.GX + 5 * (s.CELL + s.GAP) - s.GAP;
   const gridBottom = s.GY + 6 * (s.CELL + s.GAP) - s.GAP;
   assert.ok(gridRight <= s.IW, 'grid right inside canvas');
   assert.ok(gridBottom <= s.CANVAS_H, 'grid bottom inside canvas');
-  assert.ok(s.CANVAS_Y + s.CANVAS_H <= 240, 'canvas clears the keyboard at y 240');
-  assert.ok(240 + 4 * 48 + 2 * 4 <= 480, '4-row keyboard fits the 480 px screen');
+  assert.ok(s.CANVAS_Y + s.CANVAS_H <= 480, 'grid clears the 480 px screen');
 });
 
 // 14. r165: day ordinal + deterministic pick from the wall clock
@@ -340,6 +336,16 @@ check('r165 streak gap: 2+ days since last win breaks the run', () => {
   mockNowMs = FIXED_DAY_MS;
 });
 
+// 16. r388: wheel wraps A<->Z in both directions (pure logic)
+check('wheel wraps A<->Z in both directions', () => {
+  assert.equal(s.wdWheelLetter(0), 'A');
+  assert.equal(s.wdWheelLetter(25), 'Z');
+  assert.equal(s.wdWheelStep(0, -1), 25);
+  assert.equal(s.wdWheelLetter(s.wdWheelStep(0, -1)), 'Z');
+  assert.equal(s.wdWheelLetter(s.wdWheelStep(25, 1)), 'A');
+  assert.equal(s.wdWheelLetter(s.wdWheelStep(3, 26)), 'D');
+});
+
 /* ------------------------ part 2: live prelude ------------------------- */
 let ui = null;
 const uiKv = {};
@@ -351,17 +357,17 @@ function lastAttr(st, id, attr) {
   const hits = st.messages.filter(m => m[0] === 'attr' && m[1] === id && m[2] === attr);
   return hits.length ? hits[hits.length - 1][3] : undefined;
 }
-function probe(clockMs, appSrc) {
+function probe(clockMs, appSrc, opts) {
   uiKv.cur = undefined; delete uiKv.cur;
   Object.keys(uiKv).forEach(k => delete uiKv[k]);
   logs.length = 0;
-  /* r165: pin the wall clock before the app evaluates. The prelude reads
-   * lume._systemTime dynamically, so this survives the boot-time wdNewGame.
-   * No shared runner change: tests/sntp.js locks the literal Date.now() stub. */
+  /* r165: pin the wall clock before the app evaluates. No shared runner
+   * change: tests/sntp.js locks the literal Date.now() stub. */
   const clock = clockMs === undefined ? FIXED_DAY_MS : clockMs;
   const clockInit = 'lume._systemTime = function () { return ' + clock + '; };\n';
-  const st = runApp(clockInit + shell + '\n' + stripImport(appSrc === undefined ? source : appSrc), {
+  const st = runApp(clockInit + stripImport(appSrc === undefined ? source : appSrc), {
     filename: 'examples/wordle/app.js',
+    screen: (opts && opts.screen) || { w: 480, h: 480 },
     kv: {
       get: k => (k in uiKv ? uiKv[k] : null),
       set: (k, v) => { uiKv[k] = v; return 0; },
@@ -369,123 +375,218 @@ function probe(clockMs, appSrc) {
     },
     onLog: m => logs.push(m),
   });
-  const creates = st.messages.filter(m => m[0] === 'create');
-  const rows = creates.filter(m => m[3] === st.ctx.wdKb && m[2] === 0).map(m => m[1]);
-  const rowSet = new Set(rows);
-  const keys = creates.filter(m => m[2] === 2 && rowSet.has(m[3])).map(m => m[1]);
-  const labels = keys.map(id => lastAttr(st, id, 0));
-  const newBtn = creates.filter(m => m[2] === 2).map(m => m[1])
-    .find(id => lastAttr(st, id, 0) === 'NEW');
-  return { s: st, rows, keys, labels, newBtn };
+  /* Preserve the shared harness primitives (gesture/tap/drag) used by the
+   * other wrist-reference harnesses. */
+  st.tap = (id, x = 400, y = 160, t = 40) => {
+    st.gesture(id, 0, x, y, 0);
+    st.gesture(id, 2, x, y, t);
+  };
+  st.drag = (id, pts, step = 30) => {
+    pts.forEach((pt, i) => st.gesture(id, i ? 1 : 0, pt[0], pt[1], i * step));
+    const last = pts[pts.length - 1];
+    st.gesture(id, 2, last[0], last[1], pts.length * step);
+  };
+  st.longpress = (id, x = 200, y = 200) => {
+    st.gesture(id, 0, x, y, 0);
+    st.gesture(id, 1, x, y, 450);
+    st.gesture(id, 2, x, y, 460);
+  };
+  return st;
 }
-function press(p, label) {
-  const i = p.labels.indexOf(label);
-  assert.ok(i >= 0, 'missing key: ' + label);
-  p.s.press(p.keys[i]);
+const BTN_TITLES = ['PREV', 'ADD', 'BKSP', 'ENTER'];
+function buttons(p) {
+  const out = {};
+  for (const m of p.messages) {
+    if (m[0] === 'attr' && m[2] === 0 && typeof m[3] === 'string' &&
+        BTN_TITLES.indexOf(m[3]) >= 0) out[m[3]] = m[1];
+  }
+  return out;
 }
+function press(p, title) {
+  const b = buttons(p);
+  assert.ok(typeof b[title] === 'number', 'missing button: ' + title);
+  p.press(b[title]);
+}
+function swipe(p, from, to) {
+  const id = p.ctx.wordleWheel.root;
+  p.gesture(id, 0, from, 200, 0);
+  p.gesture(id, 1, to, 200, 20);
+  p.gesture(id, 2, to, 200, 40);
+}
+function note(p) { return vm.runInContext('wordleWheel.noteSig()', p.ctx); }
+function wheelLetter(p) { return p.ctx.wordleWheel.wheelLetter(); }
+function current(p) { return vm.runInContext('wdGetGame().current', p.ctx); }
 function typeWord(p, word) {
-  vm.runInContext('wdGetGame().current = ""', p.s.ctx);
-  for (const ch of word) press(p, ch.toUpperCase());
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).current, word);
+  vm.runInContext('wdGetGame().current = ""', p.ctx);
+  for (const ch of word) {
+    vm.runInContext('wordleWheel.wheel.set(' + AL.indexOf(ch.toUpperCase()) + ')', p.ctx);
+    press(p, 'ADD');
+  }
+  assert.equal(current(p), word);
 }
-const texts = (p, id) => p.s.messages
-  .filter(m => m[0] === 'attr' && m[1] === id && m[2] === 0).map(m => m[3]);
 
-// 14. real prelude boot: full paint, HUD attrs, draw stream, keyboard nodes
-check('prelude boot: paint + HUD + 4 keyboard rows / 29 keys', () => {
-  ui = probe();
-  assert.equal(ui.rows.length, 4, '4 rows');
-  assert.equal(ui.keys.length, 29, '26 letters + SPACE + BKSP + ENTER');
-  assert.equal(ui.labels.join(''), QWERTY + 'SPACEBKSPENTER');
-  assert.ok(ui.newBtn > 0, 'NEW button mounted');
-  assert.equal(vm.runInContext('wdGetGame()', ui.s.ctx).status, 'play');
+// 17. real prelude boot: grid canvas, wheel card, four 72px buttons, no shell
+check('prelude boot: grid + letter card + 4x72px buttons (no shell)', () => {
+  ui = probe(undefined, undefined, { screen: { w: 466, h: 466 } });
+  const w = ui.ctx.wordleWheel;
+  assert.equal(typeof w.wheelLetter, 'function');
+  assert.equal(wheelLetter(ui), 'A', 'wheel starts at A');
+  assert.equal(ui.ctx.PAD, 68, 'round safe padding');
+  assert.equal(ui.ctx.CW, 330, 'round content width');
+  assert.equal(ui.ctx.IW, 88, 'round grid width');
+  assert.equal(ui.ctx.CANVAS_H, 106, 'round grid height');
+  assert.ok(68 + 48 + 106 + 96 + 72 <= 398, 'wheel layout inside round safe square');
+  assert.equal(ui.ctx.BTN_W, 76, 'four 72px thumbs fit 330px content');
+  const bs = buttons(ui);
+  assert.deepEqual(Object.keys(bs), BTN_TITLES);
+  assert.equal(Object.keys(bs).length, 4);
   assert.ok(logs.some(m => m.indexOf('WD boot words=300') === 0), 'boot log: ' + logs[0]);
-  assert.ok(ui.s.messages.filter(m => m[0] === 'attr').length > 0, 'HUD text attrs');
-  const invs = ui.s.messages.filter(m => m[0] === 'invalidate');
+  const invs = ui.messages.filter(m => m[0] === 'invalidate');
   assert.ok(invs.length >= 1, 'first paint');
-  assert.deepEqual(invs[0].slice(2), [0, 0, 392, 148], 'first paint covers the canvas');
-  const firstCalls = ui.s.messages.filter(m => m[0] === 'draw').length;
-  assert.ok(firstCalls > 100 && firstCalls <= 1000, 'first-paint call budget ' + firstCalls);
-  assert.equal(vm.runInContext('painted', ui.s.ctx), true, 'first paint latches painted');
-  const before = ui.s.messages.length;
-  vm.runInContext('__lume_tick()', ui.s.ctx);
-  assert.equal(ui.s.messages.slice(before).filter(m => m[0] === 'invalidate').length, 0, 'idle tick skips paint');
-  console.log('EVIDENCE wordle idle 0 paints/tick; first paint ' + firstCalls + ' calls on 392x148 canvas');
+  assert.equal(invs[0][1], ui.ctx.wordleWheel.canvas, 'invalidate targets the grid canvas');
+  assert.deepEqual(invs[0].slice(2), [0, 0, 88, 106],
+    'first paint covers the round grid canvas');
+  const before = ui.messages.length;
+  vm.runInContext('__lume_tick()', ui.ctx);
+  assert.equal(ui.messages.slice(before).filter(m => m[0] === 'invalidate').length,
+    0, 'idle tick skips paint');
+  assert.equal(vm.runInContext('typeof lume.ui', ui.ctx), 'undefined', 'zero shell import');
 });
 
-// 15. keyboard callback injection: onKey / BKSP / SPACE / ENTER routing
-check('keyboard injection: onKey -> state, BKSP, SPACE ignored, ENTER submit', () => {
+// 18. ADD fills one slot per press; fifth fill caps with SLOT FULL
+check('ADD fills slots, sixth press reports SLOT FULL', () => {
   const p = probe();
-  press(p, 'Q'); press(p, 'W');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).current, 'qw');
-  press(p, 'SPACE');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).current, 'qw', 'SPACE ignored');
+  for (let i = 0; i < 5; i++) {
+    press(p, 'ADD');
+    assert.equal(current(p).length, i + 1);
+    assert.equal(note(p), 'SLOT ' + Math.min(i + 2, 5) + '/5 = A');
+  }
+  press(p, 'ADD');
+  assert.equal(current(p), 'aaaaa', 'slot capped at 5');
+  assert.equal(note(p), 'SLOT FULL - TAP ENTER', 'full is explicit, not silent');
+});
+
+// 19. BKSP via the dedicated 4th button AND via long-press ADD (both variants)
+check('BKSP deletes: dedicated button + long-press ADD', () => {
+  const p = probe();
+  press(p, 'ADD'); press(p, 'ADD'); press(p, 'ADD');
+  assert.equal(current(p), 'aaa');
   press(p, 'BKSP');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).current, 'q', 'BKSP removes one');
-  press(p, 'ENTER');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).attempt, 0, 'short submit rejected');
-  assert.equal(texts(p, p.s.ctx.wdKb).length, 0); // keyboard root itself carries no text
-  const answer = vm.runInContext('wdGetGame()', p.s.ctx).answer;
-  typeWord(p, answer);
-  press(p, 'ENTER');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).status, 'win');
-  assert.equal(uiKv['hisc.wordle'], 1, 'real prelude KV write on win');
+  assert.equal(current(p), 'aa', 'dedicated BKSP button removes one');
+  assert.equal(note(p), 'SLOT 3/5');
+  const b = buttons(p);
+  p.longpress(b.ADD);
+  assert.equal(current(p), 'a', 'long-press ADD also removes one');
+  assert.equal(note(p), 'SLOT 2/5');
+  p.longpress(b.ADD);
+  p.longpress(b.ADD);
+  assert.equal(current(p), '', 'long-press at empty is harmless');
+  assert.equal(note(p), 'SLOT EMPTY');
 });
 
-// 16. feedback colors actually reach the draw stream (grid + letter bar)
-check('feedback colors reach draw stream after a submitted guess', () => {
+// 20. wheel PREV/NEXT wrap via button, swipe and card taps
+check('wheel wraps via PREV, swipe and card tap', () => {
   const p = probe();
-  const st = vm.runInContext('wdGetGame()', p.s.ctx);
-  const answer = st.answer;
+  assert.equal(wheelLetter(p), 'A');
+  press(p, 'PREV');
+  assert.equal(wheelLetter(p), 'Z', 'PREV wraps A -> Z');
+  press(p, 'PREV');
+  assert.equal(wheelLetter(p), 'Y');
+  swipe(p, 200, 140);
+  assert.equal(wheelLetter(p), 'Z', 'swipe left -> next');
+  swipe(p, 140, 200);
+  assert.equal(wheelLetter(p), 'Y', 'swipe right -> prev');
+  p.tap(p.ctx.wordleWheel.card, 300, 200);
+  assert.equal(wheelLetter(p), 'Z', 'tap right half -> next');
+  p.tap(p.ctx.wordleWheel.card, 100, 200);
+  assert.equal(wheelLetter(p), 'Y', 'tap left half -> prev');
+  vm.runInContext('wordleWheel.wheel.set(25)', p.ctx);
+  swipe(p, 200, 140);
+  assert.equal(wheelLetter(p), 'A', 'swipe next wraps Z -> A');
+});
+
+// 21. submitted guess paints green/yellow/grey cells on the grid
+check('feedback colors reach the grid draw stream', () => {
+  const p = probe();
+  const answer = vm.runInContext('wdGetGame().answer', p.ctx);
   const guess = answer === 'slate' ? 'crane' : 'slate';
-  const before = p.s.messages.length;
+  const before = p.messages.length;
   typeWord(p, guess);
   press(p, 'ENTER');
-  const draws = p.s.messages.slice(before).filter(m => m[0] === 'draw');
+  const draws = p.messages.slice(before).filter(m => m[0] === 'draw');
   const inks = new Set(draws.map(m => m[7]));
   const rgb = h => parseInt(h.slice(1), 16); // host mirror of __canvasColor
   assert.ok(inks.has(rgb('#166B3E')) || inks.has(rgb('#8A6A12')),
     'a green or yellow cell fill was drawn');
   assert.ok(inks.has(rgb('#30343E')), 'a grey cell fill was drawn');
   assert.ok(inks.has(rgb('#4FE08A')) || inks.has(rgb('#F2CE45')),
-    'letter-state bar ink was drawn');
+    'grid verdict edges were drawn');
 });
 
-// 17. NEW button starts a fresh round after a win
-check('NEW button resets board after win', () => {
+// 22. win / loss status lines (r149 note wording preserved verbatim)
+check('win and loss show SOLVED / GAME OVER status lines', () => {
   const p = probe();
-  const answer = vm.runInContext('wdGetGame()', p.s.ctx).answer;
+  const answer = vm.runInContext('wdGetGame().answer', p.ctx);
   typeWord(p, answer);
   press(p, 'ENTER');
-  assert.equal(vm.runInContext('wdGetGame()', p.s.ctx).status, 'win');
-  p.s.press(p.newBtn);
-  const fresh = vm.runInContext('wdGetGame()', p.s.ctx);
+  assert.equal(vm.runInContext('wdGetGame().status', p.ctx), 'win');
+  assert.equal(note(p), 'SOLVED - TAP NEW');
+
+  const q = probe();
+  const words = ['slate','point','brown','fudge','mango','vivid','crane','notes']
+    .filter(w => w !== vm.runInContext('wdGetGame().answer', q.ctx)).slice(0, 6);
+  assert.equal(words.length, 6);
+  for (const w of words) { typeWord(q, w); press(q, 'ENTER'); }
+  assert.equal(vm.runInContext('wdGetGame().status', q.ctx), 'lose');
+  assert.equal(note(q), 'GAME OVER - TAP NEW');
+});
+
+// 23. NEW via long-press ENTER and via the wdNewRound handle
+check('NEW resets grid, slot and wheel', () => {
+  const p = probe();
+  const answer = vm.runInContext('wdGetGame().answer', p.ctx);
+  typeWord(p, answer);
+  press(p, 'ENTER');
+  assert.equal(vm.runInContext('wdGetGame().status', p.ctx), 'win');
+  const b = buttons(p);
+  p.longpress(b.ENTER);
+  const fresh = vm.runInContext('wdGetGame()', p.ctx);
   assert.equal(fresh.status, 'play');
   assert.equal(fresh.attempt, 0);
   assert.equal(fresh.current, '');
   assert.equal(fresh.rows.length, 0);
+  assert.equal(wheelLetter(p), 'A', 'wheel resets to A');
+  assert.equal(note(p), 'SLOT 1/5');
+  press(p, 'ADD');
+  vm.runInContext('wdNewRound()', p.ctx);
+  assert.equal(current(p), '', 'wdNewRound handle still clears the slot');
 });
 
-// 18. dispose chain removes all 33 keyboard nodes once; second call is a no-op
-check('shell.dispose removes 33 nodes once', () => {
+// 24. keyStates tint the letter card: hit/present/miss, G > Y > X
+check('letter card shows highest verdict: G > Y > X', () => {
   const p = probe();
-  const before = p.s.messages.filter(m => m[0] === 'remove').length;
-  vm.runInContext('lume.ui.shell.dispose(wdKb)', p.s.ctx);
-  const after = p.s.messages.filter(m => m[0] === 'remove').length;
-  assert.equal(after - before, 33);
-  vm.runInContext('lume.ui.shell.dispose(wdKb)', p.s.ctx);
-  assert.equal(p.s.messages.filter(m => m[0] === 'remove').length, after);
+  const w = p.ctx.wordleWheel;
+  vm.runInContext('wdGetGame().answer = "crane"', p.ctx);
+  typeWord(p, 'notes'); press(p, 'ENTER');    // e = Y
+  vm.runInContext('wordleWheel.wheel.set(4)', p.ctx); // E
+  assert.equal(w.verdict(), 'present');
+  assert.equal(w.cardBg(), '#8A6A12');
+  assert.equal(lastAttr(p, w.card, 1), 0x8A6A12, 'yellow tint reaches ATTR_BG_COLOR');
+  typeWord(p, 'eerie'); press(p, 'ENTER');    // e = G, overrides earlier Y
+  assert.equal(w.verdict(), 'hit', 'green outranks yellow');
+  assert.equal(w.cardBg(), '#166B3E');
+  assert.equal(lastAttr(p, w.card, 1), 0x166B3E);
+  vm.runInContext('wordleWheel.wheel.set(25)', p.ctx); // Z, never guessed
+  assert.equal(w.verdict(), '', 'unseen letter stays untinted');
+  assert.equal(w.cardBg(), 'surfaceAlt');
 });
 
-// 19. ~60 s smoke: keyboard traffic, submit/restart cycles, bounded state
+// 25. ~60 s smoke: wheel/button traffic, bounded state, canvas-local paints
 check('~60 s smoke: bounded state, draws and invalidates in canvas', () => {
   const p = probe();
-  const before = p.s.messages.length;
-  let keys = 0, submits = 0, restarts = 0;
-  // r196: seeded LCG replaces Math.random(). Same 8% BKSP / 4% SPACE /
-  // 88% letter mix and the same submit/restart cadence, but the key stream is
-  // fixed so draw traffic can no longer starve by chance.
-  let seed = 0x19600001;
+  const before = p.messages.length;
+  let adds = 0, bks = 0, wheels = 0, submits = 0, restarts = 0;
+  let seed = 0x38800001;
   const nextRandom = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -493,52 +594,53 @@ check('~60 s smoke: bounded state, draws and invalidates in canvas', () => {
   for (let t = 0; t < 1800; t++) {
     if (t % 15 === 0) {
       const r = nextRandom();
-      if (r < 0.08) press(p, 'BKSP');
-      else if (r < 0.12) press(p, 'SPACE');
-      else press(p, QWERTY.charAt(Math.floor(nextRandom() * 26)));
-      keys++;
+      if (r < 0.15) { press(p, 'BKSP'); bks++; }
+      else if (r < 0.25) { press(p, 'PREV'); wheels++; }
+      else { press(p, 'ADD'); adds++; }
     }
     if (t % 45 === 0 && t > 0) { press(p, 'ENTER'); submits++; }
-    if (t % 120 === 0 && t > 0) { p.s.press(p.newBtn); restarts++; }
+    if (t % 120 === 0 && t > 0) { p.longpress(buttons(p).ENTER); restarts++; }
   }
-  const fresh = p.s.messages.slice(before);
+  const fresh = p.messages.slice(before);
   const draws = fresh.filter(m => m[0] === 'draw');
   const invs = fresh.filter(m => m[0] === 'invalidate');
   assert.ok(draws.length > 1000, 'draw traffic ' + draws.length);
+  const cid = p.ctx.wordleWheel.canvas;
   for (const m of invs) {
-    const [, , x, y, w, h] = m;
-    assert.ok(x + w <= 392 && y + h <= 148, 'invalidate inside canvas');
-    assert.ok(w * h <= 392 * 148, 'invalidate within budget');
+    assert.equal(m[1], cid);
+    assert.ok(m[2] + m[4] <= 138 && m[3] + m[5] <= 166, 'invalidate inside canvas');
+    assert.ok(m[4] * m[5] <= 138 * 166, 'invalidate within budget');
   }
-  const st = vm.runInContext('wdGetGame()', p.s.ctx);
+  const st = vm.runInContext('wdGetGame()', p.ctx);
   assert.ok(st.current.length <= 5, 'slot bounded');
   assert.ok(st.attempt >= 0 && st.attempt <= 6, 'attempt bounded');
   assert.ok(st.rows.length <= 6, 'rows bounded');
   assert.ok(st.streak >= 0 && st.best >= 0, 'records bounded');
-  console.log('PASS wordle ~60 s smoke (keys=' + keys + ', submits=' + submits +
-    ', restarts=' + restarts + ', draws=' + draws.length + ', paints=' + invs.length + ')');
+  console.log('PASS wordle ~60 s smoke (adds=' + adds + ', bksp=' + bks +
+    ', wheels=' + wheels + ', submits=' + submits + ', restarts=' + restarts +
+    ', draws=' + draws.length + ', paints=' + invs.length + ')');
 });
 
-// 20. r165 live: fixed clock -> same word twice; +1 day -> new word; DAY #N
+// 26. r165 live: fixed clock -> same word twice; +1 day -> new word; DAY #N
 check('r165 live: same clock same word, +1 day new word, DAY #N in HUD', () => {
   const p = probe(FIXED_DAY_MS);
-  const w1 = vm.runInContext('wdGetGame().answer', p.s.ctx);
-  assert.equal(w1, vm.runInContext('wdPick(' + FIXED_DAY + ')', p.s.ctx), 'boot word is day-indexed');
-  p.s.press(p.newBtn);
-  const w2 = vm.runInContext('wdGetGame().answer', p.s.ctx);
+  const w1 = vm.runInContext('wdGetGame().answer', p.ctx);
+  assert.equal(w1, vm.runInContext('wdPick(' + FIXED_DAY + ')', p.ctx), 'boot word is day-indexed');
+  p.longpress(buttons(p).ENTER);
+  const w2 = vm.runInContext('wdGetGame().answer', p.ctx);
   assert.equal(w2, w1, 'same-day NEW -> same word');
 
-  const hud = p.s.messages.filter(m => m[0] === 'attr' && m[2] === 0)
+  const hud = p.messages.filter(m => m[0] === 'attr' && m[2] === 0)
     .map(m => m[3]).filter(v => typeof v === 'string' && v.indexOf('DAY #') === 0);
   assert.ok(hud.length > 0, 'HUD carries DAY #N');
   assert.ok(hud.some(v => v.indexOf('DAY #' + FIXED_DAY) === 0), 'DAY # matches injected clock');
 
-  vm.runInContext('lume._systemTime = function () { return ' + (FIXED_DAY_MS + 86400000) + '; };', p.s.ctx);
-  p.s.press(p.newBtn);
-  const w3 = vm.runInContext('wdGetGame().answer', p.s.ctx);
+  vm.runInContext('lume._systemTime = function () { return ' + (FIXED_DAY_MS + 86400000) + '; };', p.ctx);
+  p.longpress(buttons(p).ENTER);
+  const w3 = vm.runInContext('wdGetGame().answer', p.ctx);
   assert.notEqual(w3, w2, 'one day later -> different word');
-  assert.equal(w3, vm.runInContext('wdPick(' + (FIXED_DAY + 1) + ')', p.s.ctx));
-  assert.ok(p.s.messages.filter(m => m[0] === 'attr' && m[2] === 0)
+  assert.equal(w3, vm.runInContext('wdPick(' + (FIXED_DAY + 1) + ')', p.ctx));
+  assert.ok(p.messages.filter(m => m[0] === 'attr' && m[2] === 0)
     .some(m => typeof m[3] === 'string' && m[3].indexOf('DAY #' + (FIXED_DAY + 1)) === 0),
     'HUD DAY # advances with the clock');
 });
@@ -558,27 +660,37 @@ const listBlock = (manifest.match(/const apps = \[([\s\S]*?)\];/) || [])[1];
 assert.ok(listBlock, 'playground app list not found');
 const apps = listBlock.split(',')
   .map(x => x.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-const labelString = probe().labels.join('');
+const labelString = Object.keys(buttons(probe())).join('');
+const wiring = sliceBetween(source, 'function stepWheel(d) {', '\nfunction newRound() {');
 
 const checks = [
-  ['Keyboard registered on lume.ui.shell', [shell, x =>
-    x.includes('shell.Keyboard = Keyboard;') && x.includes('lume.ui.shell = shell;')]],
+  ['zero shell import / lume.ui.shell usage', [source, x =>
+    !x.includes('runtime/shell.js') && !x.includes('lume.ui.shell')]],
 
-  ['app wires onKey/onBackspace/onSubmit into game logic', [wiring, x =>
+  ['wheel actions forward to wdKey / wdBackspace / wdSubmit', [wiring, x =>
     x.includes('wdKey(state, ch)') && x.includes('wdBackspace(state)') &&
     x.includes('wdSubmit(state)')]],
 
-  ['Keyboard geometry: 44 px key, gap 0, x 16, y 240', [wiring, x =>
-    x.includes('keySize: 44, gap: 0, x: 16, y: 240')]],
+  ['wheel wraps A<->Z with modulo 26', [source, x =>
+    x.includes('function wdWheelStep(i, d) { return ((i + d) % 26 + 26) % 26; }')]],
 
-  ['keyStates consume wdLetterMarks (r153 tint replaces the letter bar)', [source, x =>
+  ['four 72px thumb buttons, width floor((CW-24)/4)', [source, x =>
+    x.includes('var BTN_W = Math.floor((CW - 24) / 4);') &&
+    (x.match(/height: 72/g) || []).length >= 4]],
+
+  ['keyStates consume wdLetterMarks (G > Y > X via hit/present/miss)', [source, x =>
     x.includes('var marks = wdLetterMarks(state)') &&
     x.includes("marks[ch] === 'G' ? 'hit'") &&
     x.includes("'Y' ? 'present'") &&
     x.includes("'miss'")]],
 
-  ['native nodes carry QWERTY + SPACE/BKSP/ENTER', [labelString, x =>
-    x === QWERTY + 'SPACEBKSPENTER']],
+  ['letter card tints from keyStates (hit/present/miss -> G/Y/X)', [source, x =>
+    x.includes("v === 'hit' ? COL.GREEN :") &&
+    x.includes("v === 'present' ? COL.YELLOW :") &&
+    x.includes("v === 'miss' ? COL.GRAY :")]],
+
+  ['native buttons are PREV / ADD / BKSP / ENTER', [labelString, x =>
+    x === BTN_TITLES.join('')]],
 
   ['all UI string literals ASCII-only (r64)', [lits,
     arr => arr.length > 0 && arr.every(v => /^[\x00-\x7F]*$/.test(v))]],
@@ -626,11 +738,13 @@ function must(name, mutation, checkName, sourceForCheck) {
   console.log('PASS wordle mutation: ' + name + ' -> FAIL as expected');
 }
 
-const REG = 'Keyboard registered on lume.ui.shell';
-const WIRE = 'app wires onKey/onBackspace/onSubmit into game logic';
-const GEO = 'Keyboard geometry: 44 px key, gap 0, x 16, y 240';
-const TINT = 'keyStates consume wdLetterMarks (r153 tint replaces the letter bar)';
-const LABELS = 'native nodes carry QWERTY + SPACE/BKSP/ENTER';
+const SHELL = 'zero shell import / lume.ui.shell usage';
+const WIRE = 'wheel actions forward to wdKey / wdBackspace / wdSubmit';
+const WRAP = 'wheel wraps A<->Z with modulo 26';
+const GEOM = 'four 72px thumb buttons, width floor((CW-24)/4)';
+const TINT = 'keyStates consume wdLetterMarks (G > Y > X via hit/present/miss)';
+const CARD = 'letter card tints from keyStates (hit/present/miss -> G/Y/X)';
+const LABELS = 'native buttons are PREV / ADD / BKSP / ENTER';
 const ASCII = 'all UI string literals ASCII-only (r64)';
 const SRC = 'playground sources/wordle.js byte-identical to example';
 const MANIFEST = 'wordle is in the playground manifest';
@@ -641,15 +755,19 @@ const DAILY_PICK = 'r165 wdPick is deterministic day % WORDS.length, no random p
 const DAY_KV = 'r165 KV_DAY key fits the 15-char NVS cap';
 const HUD_DAY = 'r165 HUD renders DAY #N';
 
-must('drop shell.Keyboard registration',
-  x => x.replace('shell.Keyboard = Keyboard;', ''), REG, shell);
-must('app stops forwarding onKey',
+must('reintroduce a shell import',
+  x => x + "\nimport '../../runtime/shell.js';", SHELL, source);
+must('wheel ADD stops forwarding to game logic',
   x => x.replace('wdKey(state, ch)', 'null'), WIRE, wiring);
-must('shrink the keyboard touch target',
-  x => x.replace('keySize: 44, gap: 0, x: 16, y: 240', 'keySize: 44, gap: 8, x: 16, y: 240'), GEO, wiring);
+must('wheel no longer wraps',
+  x => x.replace('((i + d) % 26 + 26) % 26', 'i + d'), WRAP, source);
+must('crowd the thumb zone with 3 buttons',
+  x => x.replace('Math.floor((CW - 24) / 4)', 'Math.floor((CW - 16) / 3)'), GEOM, source);
 must('keyStates drop feedback marks',
   x => x.replace('var marks = wdLetterMarks(state)', 'var marks = {}'), TINT, source);
-must('a key label drifts from QWERTY',
+must('card loses its verdict tint',
+  x => x.replace("v === 'hit' ? COL.GREEN :", "v === 'hit' ? COL.EMPTY :"), CARD, source);
+must('a button label drifts from the action set',
   x => x.slice(0, -1) + 'X', LABELS, labelString);
 must('a non-ASCII UI literal slips in',
   arr => arr.concat('中'), ASCII, lits);
