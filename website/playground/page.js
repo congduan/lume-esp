@@ -112,6 +112,7 @@
     ['rating_demo','RT','Rating','星级评分','Star rating display and interactive picker via shell.Rating with read-only 4.5 product, interactive service RATED k/5, 10-star score, 20/32px size and tone toggles','基于 shell.Rating 的星级评分条：只读 4.5 星商品、可点击实时回显 RATED k/5 服务评分、10 星基准以及 20/32px 尺寸与色调切换','square'],
     ['toolbar_demo','TR','Toolbar','顶部工具条','Top header action bar via shell.Toolbar with INBOX subtitle/status, centered DETAIL danger action and divider-free SELECT with disabled slot','基于 shell.Toolbar 的顶部工具条：INBOX 副标题与状态行、居中 DETAIL 危险动作、无分割线 SELECT 禁用态与动作回显','square'],
     ['tree_demo','TE','Tree','层级树','Hierarchical file browser tree via shell.Tree with 3-level expand/collapse, EXPAND all toggle, 448/360 WIDE truncation and row toggle echo','基于 shell.Tree 的层级文件树：三层展开折叠、全展/全收切换、448/360 宽度缩进截断与点击回显','square'],
+    ['breadcrumb_demo','BR','Breadcrumb','面包屑导航','Horizontal path navigation bar via shell.Breadcrumb with 5-level trail, disabled segment, 448/360 collapse preview and segment selection echo','基于 shell.Breadcrumb 的水平路径面包屑条：5 级路径、禁用段、448/360 宽度折叠预览与段落点击回显','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
