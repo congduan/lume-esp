@@ -72,7 +72,7 @@
     ['mochi','MC','Mochi','吉祥物','Programmatic Canvas mascot expressions','Canvas 绘制的吉祥物表情演示','square'],
     ['shell_demo','SB','Shell Demo','外壳组件','StatusBar and EdgeNavigation demo','状态栏与边缘导航演示','round'],
     ['sparkline_demo','SP','Sparkline','迷你折线图','Canvas mini line charts with shell.Sparkline','shell.Sparkline 迷你折线图','square'],
-    ['app_manager','AM','App Manager','应用管理','Two-tap uninstall from the installed app list via browser stub','浏览器桩应用列表：双击确认卸载','square'],
+    ['app_manager','AM','App Manager','应用管理','Wrist-native: one big app card per screen, swipe to page','小屏原生：一屏一张大号应用卡，左右滑动切换','square'],
     ['list_reorder','LR','List Reorder','列表拖动排序','Long-press a row, drag to reorder, release to drop','长按行拖动排序，松手落位','square'],
     ['list_swipe','LS','List Swipe','列表滑动动作','Swipe a row left to reveal a DELETE action','向左滑动一行露出删除动作','square'],
     ['inbox_swipe','IB','Inbox Swipe','收件箱滑动','Scrollable inbox with shell.SwipeRow swipe-to-archive','基于 shell.SwipeRow 的滚动收件箱左滑归档','square'],

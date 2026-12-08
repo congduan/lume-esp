@@ -1,9 +1,10 @@
 /*
- * r271 host harness for examples/app_manager (same-name coverage gap).
+ * r384 host harness for examples/app_manager.
  * Standalone CommonJS: node tests/app_manager.js
  *
  * Runs the real shell.js + app against the firmware prelude host runner and
- * exercises the two-tap UNINSTALL state machine through generated buttons.
+ * exercises the wrist-native one-app-per-screen model: page dots, swipe
+ * paging, and the two-tap UNINSTALL confirmation on the *current* card.
  * No board here: real app switching / LittleFS uninstall stays deferred.
  */
 'use strict';
@@ -24,13 +25,38 @@ function textIds(s, text) {
 }
 function uninstall(s) { return textIds(s, 'UNINSTALL'); }
 function rows(s) { return JSON.parse(JSON.stringify(s.ctx.rows())); }
+function swipe(s, from, to) {
+  const id = s.ctx.appManager.root;
+  s.gesture(id, 0, from, 200, 0);
+  s.gesture(id, 1, to, 200, 20);
+  s.gesture(id, 2, to, 200, 40);
+}
 
 check('rows mirror lume.apps.entries() with a live count', () => {
   const s = app();
   assert.deepEqual(rows(s), [{ id: 'clock', label: 'Clock' }, { id: 'calc', label: 'calc' }]);
   assert.equal(s.ctx.status(), '2 apps installed');
   assert.ok(s.messages.some(m => m[0] === 'attr' && m[3] === '2 apps installed'));
-  assert.equal(uninstall(s).length, 2, 'one UNINSTALL button per row');
+  assert.equal(uninstall(s).length, 1, 'one big UNINSTALL on the visible card');
+  assert.equal(s.ctx.idx(), 0);
+});
+
+check('swipe pages between installed apps and wraps', () => {
+  const s = app();
+  swipe(s, 200, 140);                 // left flick -> next
+  assert.equal(s.ctx.idx(), 1, 'NEXT wraps to the second app');
+  assert.equal(s.ctx.cur().id, 'calc');
+  swipe(s, 140, 200);                 // right flick -> previous
+  assert.equal(s.ctx.idx(), 0);
+  swipe(s, 200, 140);
+  assert.equal(s.ctx.pendingRemove(), '', 'paging clears a pending removal');
+});
+
+check('NEXT button pages without a swipe', () => {
+  const s = app();
+  s.press(textIds(s, 'NEXT')[0]);
+  assert.equal(s.ctx.idx(), 1);
+  assert.equal(s.ctx.cur().label, 'calc');
 });
 
 check('first tap only arms the confirmation, nothing is removed', () => {
@@ -65,7 +91,7 @@ check('a failed remove is reported and the row stays', () => {
   assert.deepEqual(rows(s), [{ id: 'clock', label: 'Clock' }, { id: 'calc', label: 'calc' }]);
 });
 
-check('HEADER home button and BACK both route to the shell', () => {
+check('HOME button and BACK both route to the shell', () => {
   const s = app();
   s.press(textIds(s, '< HOME')[0]);
   assert.deepEqual(s.messages.filter(m => m[0] === 'home'), [['home']]);
