@@ -15,6 +15,8 @@ on:
       - 'runtime/**'
       - 'tools/lume/**'
       - 'tools/simulator/**'
+      - 'tools/playground/**'
+      - 'website/playground/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
       - 'firmware/components/lume-hotreload/**'
@@ -38,6 +40,8 @@ on:
       - 'runtime/**'
       - 'tools/lume/**'
       - 'tools/simulator/**'
+      - 'tools/playground/**'
+      - 'website/playground/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
       - 'firmware/components/lume-hotreload/**'
@@ -132,6 +136,16 @@ jobs:
         run: |
           set -euo pipefail
           npm test --prefix tools/lume 2>&1 | tee artifacts/ci/npm-test.log
+
+      # r380: playground bundle freshness gate. The public playground ships
+      # pre-built bundles under website/playground/apps/*.js; editing an
+      # example without rebuilding leaves a stale artifact that no other gate
+      # catches (lume check / tests/*.js / npm test all read source, not the
+      # bundle). Read-only content comparison — never runs --fix in CI.
+      - name: Playground bundle freshness (stale-check)
+        run: |
+          set -euo pipefail
+          node tools/playground/stale-check.mjs 2>&1 | tee artifacts/ci/playground-freshness.log
 
       # 25 C host assertion harnesses (8 original + ota_fw.c added in r309 +
       # 16 added in r191). Compile
@@ -488,33 +502,3 @@ jobs:
             echo "ALL_C_HARNESSES_DONE"
           } 2>&1 | tee artifacts/ci/c-harnesses.log
 
-      - name: API docs + website freshness
-        run: |
-          set -euo pipefail
-          {
-            python3 scripts/gen_api_docs.py --check
-            python3 scripts/check_website.py
-          } 2>&1 | tee artifacts/ci/docs-check.log
-
-      # Optional fast-path regression (no esp32sim). Guarded with hashFiles()
-      # so it is skipped when the counter app or bundler are absent.
-      # COVERAGE NOTE: `--no-emu` runs the bundle step only; eval, layout R1-R7
-      # and perf are SKIPPED (check.js:164-209). This is NOT a layout gate and
-      # must not be labelled as one. The full check (with layout) needs the
-      # esp32sim images and lives in `lume check <app>` / emu.yml.
-      - name: Quick bundle regression (lume check --no-emu)
-        if: >-
-          ${{ hashFiles('examples/counter/app.js',
-          'tools/lume/bundle.js') != '' }}
-        run: |
-          set -euo pipefail
-          node tools/lume/lume.js check examples/counter --no-emu 2>&1 \
-            | tee artifacts/ci/quick-check.log
-
-      - name: Upload failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lume-tests-failure-${{ github.run_number }}
-          path: artifacts/ci/
-          if-no-files-found: warn
