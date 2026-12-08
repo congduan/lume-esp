@@ -241,7 +241,7 @@ if (!hasToolbar) {
     text: function () { return metaText(); },
     style: {
       x: 16, y: 14, width: CONTENT_W - 32, height: 20,
-      fontSize: 13, color: 'textDim', textAlign: 'center', scroll: 'none'
+      fontSize: 14, color: 'textDim', textAlign: 'center', scroll: 'none'
     }
   });
 
@@ -268,7 +268,7 @@ if (!hasToolbar) {
     text: function () { return SCENES[sceneIdx()].desc; },
     style: {
       x: 16, y: 208, width: CONTENT_W - 32, height: 20,
-      fontSize: 12, color: 'textDim', textAlign: 'center', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', textAlign: 'center', longMode: 'dots', scroll: 'none'
     }
   });
 
@@ -277,7 +277,7 @@ if (!hasToolbar) {
     text: 'TAP TOOLBAR ACTIONS OR CYCLE SCENES',
     style: {
       x: 16, y: 238, width: CONTENT_W - 32, height: 20,
-      fontSize: 12, color: 'textDim', textAlign: 'center', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', textAlign: 'center', longMode: 'dots', scroll: 'none'
     }
   });
 
