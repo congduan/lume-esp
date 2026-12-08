@@ -219,7 +219,7 @@ if (!hasBreadcrumb) {
     text: function () { return metaText(); },
     style: {
       x: SAFE, y: 26, width: CONTENT_W, height: 20,
-      fontSize: 13, color: 'textDim', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', longMode: 'dots', scroll: 'none'
     }
   });
 
@@ -237,7 +237,7 @@ if (!hasBreadcrumb) {
     text: 'ACTIVE TRAIL (TAP SEGMENT)',
     style: {
       x: 16, y: 16, width: CONTENT_W - 32, height: 20,
-      fontSize: 13, color: 'textDim', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', longMode: 'dots', scroll: 'none'
     }
   });
 
@@ -254,7 +254,7 @@ if (!hasBreadcrumb) {
     text: 'COLLAPSED 360 PREVIEW (> SEPARATOR)',
     style: {
       x: 16, y: 122, width: CONTENT_W - 32, height: 20,
-      fontSize: 13, color: 'textDim', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', longMode: 'dots', scroll: 'none'
     }
   });
 
