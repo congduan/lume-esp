@@ -3883,3 +3883,11 @@ old LittleFS contents are not automatically migrated.
 - **CI 只做只读 `--check`，不自动重建**：`scripts/gen_api_docs.py --check`、`gen_examples_gallery.py --check`、`check_website.py` 三个已存在的 `--check` 门在 r381 前没有任何 CI step 跑，导致源改了忘重建站点产物时宿主回归矩阵仍全绿。r381 在 `.github/workflows/tests.yml` 的 `host` job 串行接入三道只读检查（`set -euo pipefail`，任一非零变红），产物过期时由提交者本地重生成后重提，CI 绝不「重建并提交」（与 r380 stale-check 禁 `--fix` 同源原则）。
 - **harness 在真实树做注入-还原**：`tests/r381_docs_freshness.js` 因三个脚本硬编码 `Path(__file__).parents[1]`（无法指向合成临时树），采用「注入重建区域内一行 → 断言 `--check` exit 1 → `finally` 写回原字节」策略证明门确会 fail，并断言还原后 `git status` 无残留漂移。CI 里 `tests/*.js` 串行执行，无并发风险；本地若与其他手动进程并行触碰 `api.html` 可能撞车（`git checkout -- website/api.html` 恢复即可），非 CI 路径。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`r381_docs_freshness.js` 7/7、三 `--check` 干净树 exit 0、`playground stale-check` 124 ok、`tests/*.js` 全量 202/202 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、YAML 解析通过、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 93%）；新 CI step 的 GitHub Actions 实跑留待推送后。详见 `docs/r381-report.md`。
+
+## r382 - PROPS_DRIFT 检查（纯工具/测试层 + 一行 d.ts 收敛，零固件/零 runtime 改动）
+
+- **PROPS_DRIFT 是 warning 而非 CI 门**：`lume contract` 新增第六项检查——对 `runtime/shell.js` 里形如 `function Comp(props)` 的 shell 组件，比对 `interface CompProps` 声明的成员与实现真正读取的属性（含 `var p = props` 这类别名与 `props['x']` 下标读取）；声明了却从不读取的成员报 `PROPS_DRIFT` warning。刻意不在本轮接入 `tests.yml` 变红门：检查是新的、历史误报率未知，应先观察若干轮稳定为零再提升为阻断项（与 r380/r381 的产物新鲜度门分级策略一致）。
+- **整对象转发即跳过**：27/51 个组件把 props 整体转交给 helper（`Object.assign(..., props)`、`...props`、`helper(props)`），属性级静态分析无法判定其漂移，标 `forwardsAll` 并跳过，不猜测。
+- **只扫 `lume.ui.shell`**：其他命名空间（`lume.ui` 核心组件、硬件 API）由 C 侧实现，props 契约由 `tests/bridge_protocol.c` 的 `_Static_assert` 校验；把文本扫描扩过去等于对不在 JS 里的代码做猜测。
+- **本轮的实质发现只有一处**：`CheckboxProps.style?: lume.ui.Style` 声明了但 `Checkbox(p)` 从不读取，已从 `runtime/types/lume.d.ts` 删除（类型面与行为对齐）；`gen_api_docs.py --check` 仍为 `244 entries` 不变（顶层 API 目录未动），`check_website.py` missing/invented 均为 none。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`tests/r382_props_drift.js` 10/10、`lume contract` 0 problems / 51 组件 0 漂移、`gen_api_docs --check` + `check_website.py` 通过、`playground stale-check` 124 ok、`npm test` 121/121、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 93%，3.4G 余量）。详见 `docs/r382-report.md`。
