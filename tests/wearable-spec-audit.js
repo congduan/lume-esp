@@ -8,13 +8,16 @@
  *                     Source G2 (bottom pill button 0.15D).
  *   - type-levels   : distinct font sizes in one app <= 3
  *                     Source G1 (title/secondary/label = 3 levels).
- *   - safe-margin   : root container padding >= 40px (0.083D)
- *                     Source G1/G2 (content margin 0.07D-0.16D).
+ *   - thin-pad      : every literal `padding: N` declaration must be 0 or >= 8px
+ *                     (8px grid; no `0 < N < 8` anywhere in the app, so a
+ *                     `padding: 0` elsewhere in the file cannot mask violations;
+ *                     updated in r379 from minPad-only check).
+ *                     Source G1/G2 (8px spacing grid).
  *
  * Report-only by default (exit 0); prints a distribution so an optimization
  * round can pick the worst offenders. Use --json for machine output, and
  * --check for guard mode (exits 1 if any app violates type-levels > 3,
- * 0 < minPad < 8, or primary-cta).
+ * any literal padding with 0 < pad < 8, or primary-cta).
  */
 'use strict';
 const fs = require('node:fs');
@@ -44,18 +47,20 @@ function audit(name, shape) {
   const fonts = [...new Set([...src.matchAll(/fontSize\s*:\s*(\d+)/g)].map(m=>Number(m[1])))].sort((a,b)=>a-b);
   const radii = [...new Set([...src.matchAll(/borderRadius\s*:\s*(\d+)/g)].map(m=>Number(m[1])))].sort((a,b)=>a-b);
   const pads = [...src.matchAll(/padding\s*:\s*(\d+)/g)].map(m=>Number(m[1]));
+  const thinPads = pads.filter(p => p > 0 && p < 8);
   return {
     name, shape,
     typeLevels: fonts.length,
     fontSizes: fonts,
     radii,
     minPad: pads.length ? Math.min(...pads) : null,
+    thinPads,
   };
 }
 
 const results = catalog.map(c => audit(c.name, c.shape)).filter(r => !r.error);
 const smallCtaApps = []; // source-level audit does not infer primary CTA reliably
-const isThinPad = r => r.minPad !== null && r.minPad > 0 && r.minPad < 8;
+const isThinPad = r => Array.isArray(r.thinPads) && r.thinPads.length > 0;
 const manyType = results.filter(r => r.typeLevels > 3);
 const thinPad = results.filter(isThinPad);
 const violationCount = smallCtaApps.length + manyType.length + thinPad.length;
@@ -77,14 +82,14 @@ if (JSON_OUT) {
   for (const r of smallCtaApps.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] ${r.smallCta.join(', ')}`);
   console.log('\nfont-level >3 (first 20):');
   for (const r of manyType.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] ${r.typeLevels} levels: ${r.fontSizes.join(',')}`);
-  console.log('\npadding <8px (0 < minPad < 8, first 20):');
-  for (const r of thinPad.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] minPad=${r.minPad}px`);
+  console.log('\npadding <8px (0 < pad < 8, first 20):');
+  for (const r of thinPad.slice(0, 20)) console.log(`  ${r.name} [${r.shape}] thinPads=[${r.thinPads.join(',')}]px`);
   if (CHECK) {
     if (violationCount > 0) {
       console.error(`\nFAIL wearable-spec-audit: ${violationCount} violation(s) across ${results.length} apps`);
       for (const r of smallCtaApps) console.error(`  [primary-cta] ${r.name} [${r.shape}] ${r.smallCta.join(', ')}`);
       for (const r of manyType) console.error(`  [type-levels] ${r.name} [${r.shape}] ${r.typeLevels} levels: ${r.fontSizes.join(',')}`);
-      for (const r of thinPad) console.error(`  [thin-pad] ${r.name} [${r.shape}] minPad=${r.minPad}px`);
+      for (const r of thinPad) console.error(`  [thin-pad] ${r.name} [${r.shape}] thinPads=[${r.thinPads.join(',')}]px`);
     } else {
       console.log(`\nPASS wearable-spec-audit: 0 violations across ${results.length} apps`);
     }
