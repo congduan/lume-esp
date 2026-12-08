@@ -131,6 +131,26 @@
   // metadata only (7-tuple: id, icon, en, zh, descEn, descZh, shape). Both the
   // picker and the editor dropdown derive from the catalog, so the rendered
   // list can no longer drift from the manifest.
+  // r377: separate the app list into Apps / Components / Developer so desktop-
+  // paradigm component demos and dev tools do not masquerade as wrist apps in
+  // the default grid. Only explicit overrides listed here move out of "Apps";
+  // anything not listed stays an app.
+  const CATEGORY = {
+    components: ['gestures','keyboard_demo','controls_demo','color_demo','shell_demo','sparkline_demo','list_reorder','list_swipe','actionsheet_demo','text_field_demo','date_picker_demo','tabs_demo','range_slider_demo','spinner_demo','prefs_demo','accordion_demo','badge_pill_demo','tooltip_demo','skeleton_demo','icon_button_demo','card_demo','stack_demo','divider_demo','banner_demo','avatar_demo','empty_state_demo','table_demo','timeline_demo','description_list_demo','bar_chart_demo','line_chart_demo','stat_demo','pagination_demo','gauge_demo','rating_demo','toolbar_demo','tree_demo','breadcrumb_demo','menu_demo','number_input_demo','chip_group_demo'],
+    developer: ['power_demo','svg_icon','adc_meter','crypto_check','archive_view','img_view','vec_demo','frame_budget','bezier_picker','spring_tuner','compress_roundtrip','perf_jsstats','imu_poll','device_monitor','web_config','ws_echo']
+  };
+  const CATEGORY_OF = (function () {
+    const map = new Map();
+    CATEGORY.components.forEach(n => map.set(n, 'components'));
+    CATEGORY.developer.forEach(n => map.set(n, 'developer'));
+    return map;
+  })();
+  const GROUP_ORDER = ['apps', 'components', 'developer'];
+  const GROUP_LABELS = {
+    apps:      { en: 'Apps',       zh: '应用' },
+    components:{ en: 'Components', zh: '组件演示' },
+    developer: { en: 'Developer',  zh: '开发者工具' }
+  };
   function catalogNames() {
     const names = examples.map(entry => entry[0]).filter(name => Object.hasOwn(LUME_SOURCES, name));
     const seen = new Set(names);
@@ -366,17 +386,28 @@
   function renderList() {
     const zh = document.documentElement.lang === 'zh';
     list.replaceChildren();
-    for (const name of catalogNames()) {
-      const [, icon, en, cn, description, descriptionZh] = meta(name);
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'app-item'; button.dataset.app = name;
-      button.setAttribute('aria-current', String(name === current));
-      const symbol = document.createElement('span'); symbol.className = 'app-icon'; symbol.textContent = icon;
-      const copy = document.createElement('span');
-      const strong = document.createElement('strong'); strong.textContent = zh ? cn : en;
-      const small = document.createElement('small'); small.textContent = zh ? descriptionZh : description;
-      copy.append(strong, small); button.append(symbol, copy);
-      button.addEventListener('click', () => select(name)); list.append(button);
+    const names = catalogNames();
+    const grouped = { apps: [], components: [], developer: [] };
+    for (const name of names) grouped[CATEGORY_OF.get(name) || 'apps'].push(name);
+    for (const group of GROUP_ORDER) {
+      const members = grouped[group];
+      if (!members.length) continue;
+      const head = document.createElement('div');
+      head.className = 'app-group-head';
+      head.textContent = GROUP_LABELS[group][zh ? 'zh' : 'en'];
+      list.append(head);
+      for (const name of members) {
+        const [, icon, en, cn, description, descriptionZh] = meta(name);
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'app-item'; button.dataset.app = name;
+        button.setAttribute('aria-current', String(name === current));
+        const symbol = document.createElement('span'); symbol.className = 'app-icon'; symbol.textContent = icon;
+        const copy = document.createElement('span');
+        const strong = document.createElement('strong'); strong.textContent = zh ? cn : en;
+        const small = document.createElement('small'); small.textContent = zh ? descriptionZh : description;
+        copy.append(strong, small); button.append(symbol, copy);
+        button.addEventListener('click', () => select(name)); list.append(button);
+      }
     }
     for (const option of sourcePicker.options) {
       const entry = examples.find(item => item[0] === option.value);
