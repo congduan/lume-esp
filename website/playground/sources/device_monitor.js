@@ -238,7 +238,7 @@ function card(width, label, value) {
     width: width, height: ROW_H,
     background: 'surface', borderColor: monitorTheme.colors.surfaceAlt, borderWidth: 1, borderRadius: 10,
     display: 'flex', flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', padding: 6, scroll: 'none'
+    alignItems: 'center', padding: 8, scroll: 'none'
   }, onPress: function () { refresh(); } }, [
     __A_Text({ text: label, style: {} }),
     __A_Text({ text: value, style: {} })

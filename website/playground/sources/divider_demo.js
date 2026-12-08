@@ -323,7 +323,7 @@ if (!hasDivider) {
     direction: 'row',
     justify: 'space-between',
     align: 'center',
-    padding: 6,
+    padding: 8,
     gap: 12,
     style: __A_style({
       x: SAFE, y: 336, width: CONTENT_W, height: 64,
@@ -335,7 +335,7 @@ if (!hasDivider) {
     parent: controls,
     title: 'CYCLE VARIANT',
     style: {
-      width: 184, height: 52,
+      width: 184, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {
@@ -349,7 +349,7 @@ if (!hasDivider) {
     parent: controls,
     title: 'TOGGLE THEME',
     style: {
-      width: 184, height: 52,
+      width: 184, height: 48,
       borderRadius: 10, background: 'surfaceAlt', scroll: 'none'
     },
     onPress: function () {

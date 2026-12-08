@@ -257,7 +257,7 @@ function drawToggleCardCanvas(c, kind, isOn) {
 }
 
 function drawSliderCardCanvas(c, kind, pct) {
-  c.fillColor('#16202E'); c.fillRect(0, 0, 296, 52);
+  c.fillColor('#16202E'); c.fillRect(0, 0, 296, 50);
   if (kind === 'brt') {
     /* Golden sun icon (#FFD78E) */
     c.arc(9, 10, 3, 0, 360, 2, '#FFD78E');
@@ -280,7 +280,7 @@ function drawSliderCardCanvas(c, kind, pct) {
   c.text(valX, 3, valStr, '#F2F7FB');
 
   /* Recessed rail + stepped gradient teal fill + 32px circular thumb. */
-  var rx = 16, rw = 264, ry = 35;
+  var rx = 16, rw = 264, ry = 33;
   drawCapsule(c, rx - 2, ry - 4, rw + 4, 8, '#1F2C3D', '#35485E');
   var fillW = Math.max(0, Math.round((pct / 100) * rw));
   var stops = ['#148A75', '#1B9F87', '#24B398', '#2FC6A6', '#38D2AC', '#40D8B0'];
@@ -296,9 +296,9 @@ function drawSliderCardCanvas(c, kind, pct) {
     }
     c.fillCircle(rx, ry, 3, stops[0]);
   }
-  /* 32px circular thumb (r=15 inside 52px canvas height) with layered shadow. */
+  /* 32px circular thumb (r=15 inside 50px canvas height) with layered shadow. */
   var tx = rx + fillW;
-  c.fillCircle(tx, ry + 2, 15, '#091018');
+  c.fillCircle(tx, ry + 1, 15, '#091018');
   c.fillCircle(tx, ry, 15, '#40D8B0');
   c.fillCircle(tx, ry, 13, '#EDF4FA');
   c.fillCircle(tx, ry - 1, 11, '#FFFFFF');
@@ -357,24 +357,24 @@ __A_Canvas({ parent: root, width: 320, height: 12,
     drawMicroLabel(c, 'OUTPUT', 2, 2, '#6E859E');
   } });
 
-/* Row 2: Brightness slider card (320x66). Tap cycles 1..5; pan drags directly. */
-var brtCanvas = __A_Canvas({ width: 296, height: 52, style: { scroll: 'none' },
+/* Row 2: Brightness slider card (320x68). Tap cycles 1..5; pan drags directly. */
+var brtCanvas = __A_Canvas({ width: 296, height: 50, style: { scroll: 'none' },
   onDraw: function (c) { drawSliderCardCanvas(c, 'brt', Math.round((brt() / 5) * 100)); } });
 var brtCard = lume.ui.shell.Card({ parent: root,
   onPress: function () { cycleBrt(); },
-  style: { position: 'absolute', x: 10, y: 138, width: 320, height: 66,
-    padding: 7, gap: 0, borderRadius: 12, borderWidth: 1,
+  style: { position: 'absolute', x: 10, y: 138, width: 320, height: 68,
+    padding: 8, gap: 0, borderRadius: 12, borderWidth: 1,
     background: '#16202E', borderColor: '#253447',
     alignItems: 'center', justifyContent: 'center' },
   children: [brtCanvas] });
 
-/* Row 3: Volume slider card (320x66). Tap cycles 0..10; pan drags directly. */
-var volCanvas = __A_Canvas({ width: 296, height: 52, style: { scroll: 'none' },
+/* Row 3: Volume slider card (320x68). Tap cycles 0..10; pan drags directly. */
+var volCanvas = __A_Canvas({ width: 296, height: 50, style: { scroll: 'none' },
   onDraw: function (c) { drawSliderCardCanvas(c, 'vol', vol() * 10); } });
 var volCard = lume.ui.shell.Card({ parent: root,
   onPress: function () { cycleVol(); },
-  style: { position: 'absolute', x: 10, y: 210, width: 320, height: 66,
-    padding: 7, gap: 0, borderRadius: 12, borderWidth: 1,
+  style: { position: 'absolute', x: 10, y: 212, width: 320, height: 68,
+    padding: 8, gap: 0, borderRadius: 12, borderWidth: 1,
     background: '#16202E', borderColor: '#253447',
     alignItems: 'center', justifyContent: 'center' },
   children: [volCanvas] });
