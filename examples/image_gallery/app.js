@@ -232,14 +232,14 @@ function main() {
               position: 'absolute', x: cx, y: cy, width: 155, height: 110,
               background: function () { return activeIdx() === slot ? '#14292E' : '#16202E'; },
               borderColor: function () { return activeIdx() === slot ? '#34A88B' : '#233245'; },
-              borderWidth: 1, borderRadius: 12, padding: 6,
+              borderWidth: 1, borderRadius: 12, padding: 8,
               display: 'flex', flexDirection: 'column', alignItems: 'center',
               justifyContent: 'space-between', scroll: 'none'
             }
           }, [
             entry.node,
             __A_Text({ text: entry.name + '  ' + entry.meta, style: {
-              width: 140, height: 18, fontSize: 12, color: '#9EB3C6', textAlign: 'center'
+              width: 136, height: 16, fontSize: 12, color: '#9EB3C6', textAlign: 'center'
             } })
           ]));
         } else {
