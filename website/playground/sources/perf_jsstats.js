@@ -51,9 +51,13 @@ function __A_Button(p, kids) { return Button(__A_props(p, true), kids); }
  *  the app renders "perf n/a" cleanly without throwing. ASCII-only copy (r64).
  *  Emulated readings are not on-device hardware acceptance. */
 
-var SAFE_X = 76;
-var CONTENT_W = 328;
-var BAR_W = 300;
+var IS_ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (SW === 466 && SH === 466);
+var SAFE_X = IS_ROUND ? 76 : 44;
+var CONTENT_W = IS_ROUND ? 328 : 392;
+var BAR_W = CONTENT_W - 28;
+var BTN_GAP = IS_ROUND ? 8 : 10;
+var BTN_W = Math.floor((CONTENT_W - BTN_GAP * 2) / 3);
 var ANIM_CAP = 8;
 
 var hasPerf = (typeof lume === 'object' && lume !== null &&
@@ -229,23 +233,23 @@ __A_View({ style: { x: SAFE_X, y: 292, width: CONTENT_W, height: 44,
   })
 ]);
 
-/* Action buttons row: START SOFT ANIM, +TIMER, -TIMER */
+/* Action buttons row: equal-width siblings across CONTENT_W */
 __A_View({ style: { x: SAFE_X, y: 344, width: CONTENT_W, height: 48,
   display: 'flex', flexDirection: 'row', justifyContent: 'space-between',
-  alignItems: 'center', gap: 8, scroll: 'none' } }, [
+  alignItems: 'center', gap: BTN_GAP, scroll: 'none' } }, [
   __A_Button({
     title: 'START SOFT ANIM',
-    style: { width: 168, height: 48, background: '#2563EB', borderRadius: 10 },
+    style: { width: BTN_W, height: 48, background: '#2563EB', borderRadius: 10, fontSize: 12 },
     onPress: startSoftAnim
   }),
   __A_Button({
     title: '+TIMER',
-    style: { width: 72, height: 48, background: '#1F6F5E', borderRadius: 10 },
+    style: { width: BTN_W, height: 48, background: '#1F6F5E', borderRadius: 10, fontSize: 12 },
     onPress: addTimer
   }),
   __A_Button({
     title: '-TIMER',
-    style: { width: 72, height: 48, background: '#475569', borderRadius: 10 },
+    style: { width: BTN_W, height: 48, background: '#475569', borderRadius: 10, fontSize: 12 },
     onPress: removeTimer
   })
 ]);

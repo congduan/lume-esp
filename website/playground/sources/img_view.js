@@ -253,12 +253,12 @@ var root = __A_View({ style: { width: '100%', height: '100%', background: '#0000
     display: 'flex', flexDirection: 'row', gap: 10, scroll: 'none'
   } }, [
     __A_Button({ title: 'NEXT', onPress: nextScale, style: {
-      flexGrow: 1, height: 48, borderRadius: 12,
+      width: 155, height: 48, borderRadius: 12,
       background: '#116354', borderColor: '#40D8B0', borderWidth: 1,
       color: '#F2F7FB', fontSize: 20
     } }),
     __A_Button({ title: 'MODE', onPress: toggleMode, style: {
-      flexGrow: 1, height: 48, borderRadius: 12,
+      width: 155, height: 48, borderRadius: 12,
       background: '#16202E', borderColor: '#233245', borderWidth: 1,
       color: '#F2F7FB', fontSize: 20
     } })

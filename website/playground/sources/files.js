@@ -480,7 +480,7 @@ const root = __A_View({ style: {
       __A_Button({
         title: 'NEW',
         style: {
-          flexGrow: 1, height: 48, borderRadius: 12,
+          width: 88, height: 48, borderRadius: 12,
           background: '#16202E', borderColor: '#233245', borderWidth: 1,
           color: '#F2F7FB', fontSize: 14
         },
@@ -489,7 +489,7 @@ const root = __A_View({ style: {
       __A_Button({
         title: 'VIEW',
         style: {
-          flexGrow: 1, height: 48, borderRadius: 12,
+          width: 88, height: 48, borderRadius: 12,
           background: '#116354', borderColor: '#40D8B0', borderWidth: 1,
           color: '#F2F7FB', fontSize: 14
         },
@@ -498,7 +498,7 @@ const root = __A_View({ style: {
       __A_Button({
         title: 'DEL',
         style: {
-          flexGrow: 1, height: 48, marginLeft: 16, borderRadius: 12,
+          width: 88, height: 48, marginLeft: 16, borderRadius: 12,
           background: '#2A1720', borderColor: '#7A3240', borderWidth: 1,
           color: '#FF6B79', fontSize: 14
         },

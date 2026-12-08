@@ -150,11 +150,11 @@ View({ style: {
       var r = lume.ble.write('ping');
       if (r === 0) pings.set(pings() + 1);
       else linkStatus.set('BLE write error: ' + r);
-    }, style: { flexGrow: 1, height: 48, borderRadius: 12, background: COLORS.accent, fontSize: 13 } }),
+    }, style: { width: 120, height: 48, borderRadius: 12, background: COLORS.accent, fontSize: 13 } }),
     Button({ title: 'Advertise', onPress: startBle,
-      style: { flexGrow: 1, height: 48, borderRadius: 12, fontSize: 13 } }),
+      style: { width: 120, height: 48, borderRadius: 12, fontSize: 13 } }),
     Button({ title: 'Stop', onPress: stopBle,
-      style: { flexGrow: 1, height: 48, marginLeft: 16, borderRadius: 12,
+      style: { width: 120, height: 48, marginLeft: 16, borderRadius: 12,
         background: COLORS.danger, borderColor: '#7A3240', borderWidth: 1,
         color: '#FF6B79', fontSize: 13 } })
   ]),

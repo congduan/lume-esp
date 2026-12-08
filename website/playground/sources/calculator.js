@@ -93,13 +93,16 @@ var C_FN = '#2E3340';      /* operators, backspace */
 var C_AC = '#B3453C';      /* clear */
 var C_EQ = '#2E86FF';      /* equals */
 
-/* Key rows use fixed heights: 76 display + 8 gap + 5x56 + 4x6 = 388 <= 392 square [44,436]. */
+/* Key rows use fixed widths: 4 cols x 92 + 3 x 8 gap = 392 inside [44,436]. */
 var KEY_H = 56;
+var KEY_GAP = 8;
+var KEY_W = 92;
 
-function key(label, bg, flexGrow, onPress) {
+function key(label, bg, span, onPress) {
+  var cols = span || 1;
   return Button({
     title: label,
-    style: { flexGrow: flexGrow || 1, height: KEY_H, borderRadius: 10, background: bg },
+    style: { width: KEY_W * cols + KEY_GAP * (cols - 1), height: KEY_H, borderRadius: 10, background: bg },
     onPress: onPress
   });
 }
