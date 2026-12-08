@@ -1515,6 +1515,77 @@ declare namespace lume.ui.shell {
   }
   /** Controlled numeric stepper/input row (r375). Returns a View root. Pure View + Text; zero Canvas, zero timers, zero effects. Idempotent shell.dispose(root) cleanup. */
   function NumberInput(props?: NumberInputProps): lume.ui.Node;
+  /** Size preset supported by shell.Chip and shell.ChipGroup (r377). */
+  type ChipSize = 'sm' | 'md';
+  /** Props for shell.Chip (r377). */
+  interface ChipProps {
+    /** Required non-empty chip label text. Missing or empty string throws TypeError. */
+    label: string;
+    /** Controlled selected state. Selected renders accent fill with luminance-contrasted text; unselected renders surfaceAlt with textDim. Default false. */
+    selected?: boolean;
+    /** When true, renders a right-side ASCII 'x' remove slot (+18px width) wired to onRemove. Default false. */
+    removable?: boolean;
+    /** When true, dims text to textDim on surfaceAlt and attaches zero press handlers. Default false. */
+    disabled?: boolean;
+    /** Controlled press handler invoked with the toggled target state (!selected) without mutating internal state. Non-function attaches zero press handlers. */
+    onPress?: (selected: boolean) => void;
+    /** Remove handler invoked when the right-side 'x' slot is pressed (only when removable is true and not disabled). */
+    onRemove?: () => void;
+    /** Size preset: 'sm' (28px height, 12px font, 10px padX) or 'md' (36px height, 14px font, 14px padX). Default 'md'. Invalid values throw TypeError. */
+    size?: ChipSize;
+    /** When true, enforces >= 48x48 touch target dimensions for wearable red-line compliance. Default false. */
+    minTouch?: boolean;
+    /** Optional selected-state fill override (theme color key or '#RRGGBB'), literalized at construction time with zero effects. */
+    color?: string;
+    /** Optional parent node id for mounting. */
+    parent?: lume.ui.Node;
+    /** Optional root style escape-hatch (width/height/background/borderColor/borderRadius/x/y etc.; theme color keys literalized with zero effects). */
+    style?: lume.ui.Style;
+  }
+  /** Controlled selectable/removable filter chip pill (r377). Returns a View root (borderRadius:999, scroll:'none', longMode:'dots'). Pure View + Text; zero Canvas, zero timers, zero effects. Idempotent shell.dispose(root) cleanup. */
+  function Chip(props?: ChipProps): lume.ui.Node;
+  /** Selection mode supported by shell.ChipGroup (r377). */
+  type ChipGroupMode = 'single' | 'multiple';
+  /** Single option entry for shell.ChipGroup (r377). */
+  interface ChipGroupItem {
+    /** Unique non-empty option identifier. Duplicate keys throw TypeError; malformed entries with missing/empty key are skipped. */
+    key: string;
+    /** Non-empty display label. Malformed entries with missing/empty label are skipped. */
+    label: string;
+    /** When true, renders the chip dimmed in textDim with zero press handler. Default false. */
+    disabled?: boolean;
+  }
+  /** Props for shell.ChipGroup (r377). */
+  interface ChipGroupProps {
+    /** 1..12 chip items. Non-array throws TypeError; empty or >12 throws RangeError; duplicate valid keys throw TypeError; malformed items are skipped (all-bad returns an empty View). */
+    items: ChipGroupItem[];
+    /** Selection mode: 'single' or 'multiple'. Default 'multiple'. Invalid values throw TypeError. */
+    mode?: ChipGroupMode;
+    /** Controlled array of selected item keys (single mode keeps the first matching key; non-array treated as []). */
+    selected?: string[];
+    /** Controlled change callback receiving a fresh array of next selected keys without mutating caller input. Non-function attaches zero press handlers. */
+    onChange?: (nextKeys: string[]) => void;
+    /** In single mode, whether pressing the currently selected chip clears selection to [] (true) or retains [key] (false). Default true. */
+    allowDeselect?: boolean;
+    /** Horizontal spacing between chips in a row in px (non-negative integer). Default 8. Invalid values throw RangeError. */
+    gap?: number;
+    /** Vertical spacing between wrapped rows in px (non-negative integer). Default 8. Invalid values throw RangeError. */
+    rowGap?: number;
+    /** Maximum container width in px used for flow wrapping. Resolution order: maxWidth > style.width > declared[parent].width > __lumeScreen.w > 448. */
+    maxWidth?: number;
+    /** Size preset forwarded to each child Chip ('sm' | 'md'). Default 'md'. */
+    size?: ChipSize;
+    /** Forwarded to each child Chip to enforce >= 48x48 touch targets. Default false. */
+    minTouch?: boolean;
+    /** Optional selected-state fill override forwarded to each child Chip (theme key or '#RRGGBB'). */
+    color?: string;
+    /** Optional parent node id for mounting and container width resolution. */
+    parent?: lume.ui.Node;
+    /** Optional root container style overrides (background/borderColor/borderRadius/padding/x/y etc.; theme colors literalized with zero effects). */
+    style?: lume.ui.Style;
+  }
+  /** Flow-wrapping single-select or multi-select chip group (r377). Returns a flex-column View root of left-aligned flex-row lines wrapping at maxWidth. Pure View + Text; zero Canvas, zero timers, zero effects. Idempotent shell.dispose(root) cleanup. */
+  function ChipGroup(props?: ChipGroupProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
