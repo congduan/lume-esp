@@ -190,6 +190,7 @@ export function parseDts(source) {
   let nested = [];      // [{ name, depth }] matching gen_api_docs.py:41
   let depth = 0;        // brace depth relative to declare namespace opener
   let pending = null;   // { qual, ns, name, line, isGlobal, lines }
+  let ifaceOpen = null; // { index, depth } for the interface currently being read
 
   for (let idx = 0; idx < cleanLines.length; idx++) {
     const lineNo = idx + 1;
@@ -265,6 +266,20 @@ export function parseDts(source) {
       addNamespacePrefixes(nestedNs, namespacePrefixes);
     }
 
+    if (ifaceOpen !== null && depth >= ifaceOpen.depth) {
+      /* r382: member line inside the current interface block (depth is deeper
+       * than the namespace, so this must run outside the expectedDepth guard). */
+      const pm = line.match(/^\s{2,}([A-Za-z_$][\w$]*)(\?)?\s*:\s*(.*)$/);
+      if (pm && !/^(readonly|\[|[A-Za-z_$][\w$]*\s*\()/.test(line.trim())) {
+        interfaces[ifaceOpen.index].props.push({
+          name: pm[1],
+          optional: pm[2] === '?',
+          line: lineNo,
+          isMethod: false,
+        });
+      }
+    }
+
     if (depth === expectedDepth) {
       const fm = line.match(/^\s*function (\w+)(?:<[^>]*>)?\s*\(/);
       if (fm) {
@@ -308,7 +323,11 @@ export function parseDts(source) {
               name: im[1],
               line: lineNo,
               isProps: im[1].endsWith('Props'),
+              props: [],
             });
+            /* Track the newest interface block: record (index, depth) so member
+             * lines can be attributed without disturbing the `nested` stack. */
+            ifaceOpen = { index: interfaces.length - 1, depth: depth + 1 };
           }
         }
       }
@@ -316,6 +335,7 @@ export function parseDts(source) {
 
     depth += countChar(line, '{') - countChar(line, '}');
     nested = nested.filter(n => depth > n.depth);
+    if (ifaceOpen !== null && depth < ifaceOpen.depth) ifaceOpen = null;
     if (depth <= 0) {
       namespace = null;
       nested = [];
@@ -478,8 +498,71 @@ export function extractJsMembers({ preludeSrc = null, shellSrc = null, dtsNamesp
 }
 
 /* ------------------------------------------------------------------ */
-/* Main checker                                                       */
+/* r382: props-level drift extraction for lume.ui.shell components    */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Locate the brace-balanced body of `function <name>(<arg>) { ... }` in a JS
+ * source string and return every property read of the argument (direct
+ * `arg.foo` plus transitive aliases such as `var p = props;` or
+ * `var p = isObj ? props : null;`).
+ *
+ * Pure textual analysis -- no evaluation -- so it works on any shell.js
+ * snapshot without trusting the vm stub.
+ */
+export function extractFunctionPropReads(source, fnName) {
+  const head = new RegExp(`function\\s+${fnName}\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*\\)\\s*\\{`);
+  const m = head.exec(source);
+  if (!m) return null;
+  const arg = m[1];
+  let i = m.index + m[0].length;
+  let depth = 1;
+  while (i < source.length && depth > 0) {
+    const ch = source[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') depth -= 1;
+    i += 1;
+  }
+  const body = source.slice(m.index + m[0].length, Math.max(i - 1, 0));
+
+  /* Collect aliases: `var x = arg;` / `var x = arg ? ... : ...` / `x = arg` */
+  const aliases = new Set([arg]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const al of Array.from(aliases)) {
+      const reAssign = new RegExp(
+        `(?:var|let|const)?\\s*([A-Za-z_$][\\w$]*)\\s*=\\s*[^;\\n]*\\b${al}\\b(?!\\s*[.\\[])`,
+        'g',
+      );
+      for (const am of body.matchAll(reAssign)) {
+        const alias = am[1];
+        if (alias !== al && !aliases.has(alias)) {
+          aliases.add(alias);
+          grew = true;
+        }
+      }
+    }
+  }
+
+  const reads = new Set();
+  let forwardsAll = /\b(?:Object\.assign\s*\(\s*[^,)]*,\s*(?:props|p)\b|\.\.\.\s*(?:props|p)\b)/.test(body);
+  for (const al of aliases) {
+    const reRead = new RegExp(`\\b${al}\\s*\\.\\s*([A-Za-z_$][\\w$]*)`, 'g');
+    for (const rm of body.matchAll(reRead)) reads.add(rm[1]);
+    /* Bracket string access: arg['foo'] */
+    const reIndex = new RegExp(`\\b${al}\\s*\\[\\s*['"]([A-Za-z_$][\\w$]*)['"]\\s*\\]`, 'g');
+    for (const rm of body.matchAll(reIndex)) reads.add(rm[1]);
+    /* Whole-object forwarding into a helper: `helper(al)` / `helper(x, al)` --
+     * the helper reads the remaining props, so property-level analysis cannot
+     * decide drift for this component. */
+    const reForward = new RegExp(`[A-Za-z_$][\\w$.]*\\s*\\([^()\\n]*\\b${al}\\s*[,)]`, 'g');
+    if (reForward.test(body)) forwardsAll = true;
+  }
+
+  return { arg, aliases: Array.from(aliases), reads: Array.from(reads).sort(), forwardsAll, bodyStart: m.index };
+}
+
 
 export function checkContract(input = ROOT) {
   const opts = typeof input === 'string' ? { root: input } : (input || {});
@@ -516,6 +599,7 @@ export function checkContract(input = ROOT) {
           dtsFunctions: 0,
           dtsConsts: 0,
           dtsOnlySkipped: 0,
+          propsDrift: [],
           problems: problems.length,
           warnings: warnings.length,
         },
@@ -658,6 +742,52 @@ export function checkContract(input = ROOT) {
     }
   }
 
+  /* Check 6 (r382): PROPS_DRIFT -- `interface XxxProps` members vs the
+   * properties actually read by `function Xxx(props)` in runtime/shell.js.
+   * Only lume.ui.shell components that are declared as plain functions are
+   * considered; factory helpers, aliases and C-backed namespaces are skipped.
+   * MISSING_IMPL for a props member means the d.ts promises an option the
+   * implementation never looks at -- a silent typings/behaviour divergence. */
+  const propsDrift = [];
+  if (typeof shellSrc === 'string' && shellSrc.length > 0) {
+    for (const iface of dts.interfaces) {
+      if (iface.ns !== 'lume.ui.shell' || !iface.isProps) continue;
+      const compName = iface.name.replace(/Props$/, '');
+      if (!compName) continue;
+      /* Only check components that exist as `function Comp(arg) {...}`. */
+      const fnName = new RegExp(`function\\s+${compName}\\s*\\(`);
+      if (!fnName.test(shellSrc)) continue;
+      const info = extractFunctionPropReads(shellSrc, compName);
+      if (!info || info.reads.length === 0) continue;
+      const readSet = new Set(info.reads);
+      const declared = iface.props || [];
+      const notRead = declared.filter(p => !p.isMethod && !readSet.has(p.name));
+
+      /* Skip components that spread/forward the whole props object to helpers. */
+      const forwardsAll = info.forwardsAll === true;
+
+      propsDrift.push({
+        component: compName,
+        interface: iface.name,
+        declared: declared.map(p => p.name),
+        read: info.reads,
+        notRead: notRead.map(p => ({ name: p.name, line: p.line, optional: p.optional })),
+        forwardsAll,
+      });
+
+      if (!forwardsAll) {
+        for (const p of notRead) {
+          warnings.push({
+            code: 'PROPS_DRIFT',
+            path: `lume.ui.shell.${compName}(props.${p.name})`,
+            detail: `${iface.name}.${p.name} (lume.d.ts:${p.line}` +
+              `${p.optional ? ', optional' : ''}) is never read by function ${compName} in runtime/shell.js`,
+          });
+        }
+      }
+    }
+  }
+
   const cBackedInDts = [...dts.namespaces].filter(n => cBackedSet.has(n)).length;
 
   return {
@@ -673,6 +803,7 @@ export function checkContract(input = ROOT) {
       dtsFunctions: dts.functions.length,
       dtsConsts: dts.consts.length,
       dtsOnlySkipped,
+      propsDrift,
       problems: problems.length,
       warnings: warnings.length,
     },
@@ -737,5 +868,14 @@ export function renderContract(result, { json = false } = {}) {
     `contract: ${result.problems.length} problem(s) across ${s.namespaces} namespaces ` +
     `(${s.jsMembers} JS, ${s.dtsMembers} d.ts, ${result.warnings.length} warning(s))`,
   );
+  if (Array.isArray(s.propsDrift) && s.propsDrift.length > 0) {
+    const analysed = s.propsDrift.length;
+    const forwarded = s.propsDrift.filter(c => c.forwardsAll).length;
+    const drifted = s.propsDrift.filter(c => !c.forwardsAll && c.notRead.length).length;
+    lines.push(
+      `props-drift (r382): ${analysed} shell component(s) checked ` +
+      `(${forwarded} forward whole props to helpers and are skipped), ${drifted} with declared-unread props`,
+    );
+  }
   return lines.join('\n') + '\n';
 }
