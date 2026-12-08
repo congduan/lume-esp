@@ -8789,6 +8789,365 @@
     return finish(root);
   }
   shell.Breadcrumb = Breadcrumb;
+  /* r374: dropdown/context menu panel (lume.ui.shell.Menu).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Renders a vertical
+   * flex-column panel (default width 220 clamped to [120, containerWidth],
+   * borderRadius 8, 1px textDim border) with an optional 28px non-interactive
+   * title row, optional 1px textDim dividerBefore lines (ignored on the first
+   * valid item), and fixed-height item rows (rowHeight default 40, clamped to
+   * [32, 64]) containing left-aligned label and optional right-aligned hint
+   * (max 16 chars, dots-truncated, omitted when absent). Preserves original
+   * items[] index in onSelect(item, index). */
+  var MENU_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var MENU_MAX_ITEMS = 10;
+  var MENU_MIN_WIDTH = 120;
+  var MENU_DEFAULT_WIDTH = 220;
+  var MENU_MIN_ROW_HEIGHT = 32;
+  var MENU_MAX_ROW_HEIGHT = 64;
+  var MENU_DEFAULT_ROW_HEIGHT = 40;
+  var MENU_TITLE_HEIGHT = 28;
+  var MENU_HINT_MAX_CHARS = 16;
+  function menuHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function menuThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: menuHex(cols.bg, MENU_FALLBACK.bg),
+      primary: menuHex(cols.primary, MENU_FALLBACK.primary),
+      surface: menuHex(cols.surface, MENU_FALLBACK.surface),
+      surfaceAlt: menuHex(cols.surfaceAlt, MENU_FALLBACK.surfaceAlt),
+      text: menuHex(cols.text, MENU_FALLBACK.text),
+      textDim: menuHex(cols.textDim, MENU_FALLBACK.textDim),
+      accent: menuHex(cols.accent, MENU_FALLBACK.accent),
+      danger: menuHex(cols.danger, MENU_FALLBACK.danger),
+      success: menuHex(cols.success, MENU_FALLBACK.success)
+    };
+  }
+  function menuResolveStyleColor(raw, colors) {
+    if (typeof raw !== 'string') return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return null;
+  }
+  function menuContainerWidth(p) {
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function menuResolveWidth(p, userStyle) {
+    var containerW = menuContainerWidth(p);
+    var maxW = Math.max(MENU_MIN_WIDTH, containerW);
+    var req = MENU_DEFAULT_WIDTH;
+    if (p && typeof p.width === 'number' && isFinite(p.width)) {
+      req = Math.floor(p.width);
+    } else if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width)) {
+      req = Math.floor(userStyle.width);
+    }
+    if (req < MENU_MIN_WIDTH) return MENU_MIN_WIDTH;
+    if (req > maxW) return maxW;
+    return req;
+  }
+  function menuIsValidItem(it) {
+    return !!(it && typeof it === 'object' && !Array.isArray(it) &&
+      typeof it.label === 'string' && it.label.length > 0);
+  }
+  function menuFormatHint(hint) {
+    if (typeof hint !== 'string' || hint.length === 0) return '';
+    if (hint.length <= MENU_HINT_MAX_CHARS) return hint;
+    return hint.slice(0, MENU_HINT_MAX_CHARS - 3) + '...';
+  }
+  function Menu(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p || !Array.isArray(p.items) || p.items.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+    if (p.items.length > MENU_MAX_ITEMS) {
+      throw new RangeError('lume: Menu items accepts at most ' + MENU_MAX_ITEMS + ' items');
+    }
+
+    var valid = [];
+    for (var vi = 0; vi < p.items.length; vi++) {
+      var raw = p.items[vi];
+      if (!menuIsValidItem(raw)) continue;
+      var itemKey = (typeof raw.key === 'string' && raw.key.length > 0) ? raw.key : String(vi);
+      var rawHint = (typeof raw.hint === 'string' && raw.hint.length > 0) ? raw.hint : undefined;
+      valid.push({
+        label: raw.label,
+        key: itemKey,
+        hint: rawHint,
+        displayHint: rawHint !== undefined ? menuFormatHint(rawHint) : '',
+        disabled: raw.disabled === true,
+        dividerBefore: raw.dividerBefore === true,
+        origIndex: vi
+      });
+    }
+    if (valid.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var colors = menuThemeColors();
+    var rootWidth = menuResolveWidth(p, userStyle);
+    var rowHeight = MENU_DEFAULT_ROW_HEIGHT;
+    if (typeof p.rowHeight === 'number' && isFinite(p.rowHeight)) {
+      rowHeight = Math.max(MENU_MIN_ROW_HEIGHT, Math.min(MENU_MAX_ROW_HEIGHT, Math.floor(p.rowHeight)));
+    }
+    var fontSize = (typeof p.fontSize === 'number' && isFinite(p.fontSize) && p.fontSize > 0)
+      ? Math.max(1, Math.round(p.fontSize)) : 14;
+    var hintFontSize = Math.max(11, fontSize - 2);
+    var titleFontSize = Math.max(11, fontSize - 2);
+    var onSelect = typeof p.onSelect === 'function' ? p.onSelect : null;
+    var highlightIdx = -1;
+    if (typeof p.highlight === 'number' && isFinite(p.highlight) &&
+        Math.floor(p.highlight) === p.highlight &&
+        p.highlight >= 0 && p.highlight < p.items.length) {
+      highlightIdx = p.highlight;
+    }
+    var titleText = (typeof p.title === 'string' && p.title.length > 0) ? p.title : '';
+
+    var borderW = 1;
+    if (userStyle && typeof userStyle.borderWidth === 'number' && isFinite(userStyle.borderWidth) &&
+        userStyle.borderWidth >= 0 && Math.floor(userStyle.borderWidth) === userStyle.borderWidth) {
+      borderW = userStyle.borderWidth;
+    }
+    var padBase = (userStyle && typeof userStyle.padding === 'number' && isFinite(userStyle.padding) && userStyle.padding >= 0)
+      ? Math.floor(userStyle.padding) : 0;
+    var padT = (userStyle && typeof userStyle.paddingTop === 'number' && isFinite(userStyle.paddingTop) && userStyle.paddingTop >= 0)
+      ? Math.floor(userStyle.paddingTop) : padBase;
+    var padB = (userStyle && typeof userStyle.paddingBottom === 'number' && isFinite(userStyle.paddingBottom) && userStyle.paddingBottom >= 0)
+      ? Math.floor(userStyle.paddingBottom) : padBase;
+    var padL = (userStyle && typeof userStyle.paddingLeft === 'number' && isFinite(userStyle.paddingLeft) && userStyle.paddingLeft >= 0)
+      ? Math.floor(userStyle.paddingLeft) : padBase;
+    var padR = (userStyle && typeof userStyle.paddingRight === 'number' && isFinite(userStyle.paddingRight) && userStyle.paddingRight >= 0)
+      ? Math.floor(userStyle.paddingRight) : padBase;
+
+    var innerWidth = Math.max(0, rootWidth - padL - padR - 2 * borderW);
+    var rowPadX = Math.min(12, Math.floor(innerWidth / 8));
+    var contentW = Math.max(0, innerWidth - 2 * rowPadX);
+    var labelH = Math.min(rowHeight, fontSize + 6);
+    var hintH = Math.min(rowHeight, hintFontSize + 6);
+    var titleH = Math.min(MENU_TITLE_HEIGHT, titleFontSize + 6);
+
+    var rootChildren = [];
+    var contentHeight = 0;
+
+    if (titleText.length > 0) {
+      var titleNode = Text({
+        text: titleText,
+        style: {
+          width: contentW,
+          height: titleH,
+          fontSize: titleFontSize,
+          color: colors.textDim,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var titleRow = View({
+        style: {
+          width: innerWidth,
+          height: MENU_TITLE_HEIGHT,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          padding: 0,
+          paddingLeft: rowPadX,
+          paddingRight: rowPadX,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      }, [titleNode]);
+      childNodes.push(titleNode, titleRow);
+      rootChildren.push(titleRow);
+      contentHeight += MENU_TITLE_HEIGHT;
+    }
+
+    for (var ri = 0; ri < valid.length; ri++) {
+      var entry = valid[ri];
+      if (ri > 0 && entry.dividerBefore) {
+        var divView = View({
+          style: {
+            width: '100%',
+            height: 1,
+            background: colors.textDim,
+            padding: 0,
+            gap: 0,
+            borderRadius: 0,
+            scroll: 'none'
+          }
+        }, []);
+        childNodes.push(divView);
+        rootChildren.push(divView);
+        contentHeight += 1;
+      }
+
+      var isHighlighted = entry.origIndex === highlightIdx;
+      var rowBg = isHighlighted ? colors.surfaceAlt : colors.surface;
+      var labelColor = entry.disabled
+        ? colors.textDim
+        : (isHighlighted ? colors.accent : colors.text);
+
+      var hasHint = entry.displayHint.length > 0;
+      var rowGap = 0;
+      var labelW = contentW;
+      var hintW = 0;
+      if (hasHint) {
+        rowGap = contentW >= 40 ? 8 : 0;
+        var estHintW = Math.ceil(entry.displayHint.length * hintFontSize * 0.65) + 4;
+        var maxHintW = Math.floor(Math.max(0, contentW - rowGap) * 0.45);
+        hintW = Math.max(0, Math.min(estHintW, maxHintW));
+        labelW = Math.max(0, contentW - hintW - (hintW > 0 ? rowGap : 0));
+      }
+
+      var rowKids = [];
+      var labelNode = Text({
+        text: entry.label,
+        style: {
+          width: labelW,
+          height: labelH,
+          fontSize: fontSize,
+          color: labelColor,
+          textAlign: 'left',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      childNodes.push(labelNode);
+      rowKids.push(labelNode);
+
+      if (hasHint) {
+        var hintNode = Text({
+          text: entry.displayHint,
+          style: {
+            width: hintW,
+            height: hintH,
+            fontSize: hintFontSize,
+            color: colors.textDim,
+            textAlign: 'right',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(hintNode);
+        rowKids.push(hintNode);
+      }
+
+      var rowProps = {
+        style: {
+          width: innerWidth,
+          height: rowHeight,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: rowBg,
+          padding: 0,
+          paddingLeft: rowPadX,
+          paddingRight: rowPadX,
+          gap: hasHint ? rowGap : 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      };
+      if (!entry.disabled && !isHighlighted && onSelect) {
+        rowProps.onPress = (function (itemEntry) {
+          return function () {
+            if (disposed) return;
+            var payload = {
+              label: itemEntry.label,
+              key: itemEntry.key,
+              disabled: itemEntry.disabled
+            };
+            if (itemEntry.hint !== undefined) payload.hint = itemEntry.hint;
+            if (itemEntry.dividerBefore) payload.dividerBefore = true;
+            onSelect(payload, itemEntry.origIndex);
+          };
+        })(entry);
+      }
+      var rowView = View(rowProps, rowKids);
+      childNodes.push(rowView);
+      rootChildren.push(rowView);
+      contentHeight += rowHeight;
+    }
+
+    var totalHeight = contentHeight + padT + padB + 2 * borderW;
+    var rootStyle = {
+      width: rootWidth,
+      height: totalHeight,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      background: colors.surface,
+      borderWidth: borderW,
+      borderColor: colors.textDim,
+      borderRadius: 8,
+      padding: 0,
+      gap: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' || key === 'height' || key === 'borderWidth' || key === 'gap') return;
+        if (key === 'flexDirection' || key === 'alignItems') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = menuResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        if (key === 'backgroundColor') {
+          if (userStyle.background === undefined) {
+            var resolvedBg = menuResolveStyleColor(userStyle[key], colors);
+            if (resolvedBg !== null) rootStyle.background = resolvedBg;
+          }
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, rootChildren);
+    return finish(root);
+  }
+  shell.Menu = Menu;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
