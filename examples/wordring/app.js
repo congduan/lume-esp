@@ -253,6 +253,7 @@ function statusText() {
   if (state.status === 'lose') return 'LOST ' + state.answer.toUpperCase();
   return noteSig() || slots();
 }
+function statusSize() { frame(); return noteSig() || state.status !== 'play' ? 28 : 44; }
 function updateHud() {
   hudSig.set('TRY ' + Math.min(state.attempt + 1, ROWS) + '/' + ROWS +
     '  STREAK ' + state.streak + '  BEST ' + (state.best > 0 ? state.best : '-'));
@@ -282,8 +283,12 @@ var ring = View({ style:{ width:CW, height:72, display:'flex', flexDirection:'ro
   justifyContent:'space-between', alignItems:'center', gap:8, padding:0, scroll:'none' } }, [
   Button({ title:'<', onPress:function(){ rotate(-1); }, style:{ width:RING_W, height:72,
     background:'surfaceAlt', borderRadius:12, fontSize:28 } }),
-  Button({ title:function(){ frame(); return ALPHABET.charAt(state.sel); }, onPress:confirm,
-    style:{ width:RING_W, height:72, background:'accent', borderRadius:12, fontSize:44 } }),
+  View({ style:{ width:RING_W, height:72, background:'accent', borderRadius:12,
+    display:'flex', alignItems:'center', justifyContent:'center', padding:0, scroll:'none' } }, [
+    Text({ text:function(){ frame(); return ALPHABET.charAt(state.sel); },
+      style:{ width:RING_W, height:48, fontSize:44, color:'text', textAlign:'center',
+        borderRadius:0, scroll:'none' } })
+  ]),
   Button({ title:'>', onPress:function(){ rotate(1); }, style:{ width:RING_W, height:72,
     background:'surfaceAlt', borderRadius:12, fontSize:28 } })
 ]);
@@ -299,7 +304,7 @@ var root = View({ style:{ width:'100%', height:'100%', background:'bg', scroll:'
   Text({ text:function(){ return hudSig(); }, style:{ width:CW, height:20, fontSize:20,
     color:'text', textAlign:'center', longMode:'dots', borderRadius:0, scroll:'none' } }),
   grid,
-  Text({ text:statusText, style:{ width:CW, height:44, fontSize:44, color:'text',
+  Text({ text:statusText, style:{ width:CW, height:44, fontSize:statusSize, color:'text',
     textAlign:'center', longMode:'dots', borderRadius:0, scroll:'none' } }),
   ring,
   View({ style:{ width:CW, height:72, display:'flex', flexDirection:'row',
