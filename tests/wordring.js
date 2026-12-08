@@ -277,7 +277,7 @@ function tapLetter(ch) {
 }
 function enterWord(w) { for (const ch of w) tapLetter(ch); }
 function reset(answer) {
-  ui.press(41);
+  ui.press(42);
   ui.ctx.state.answer = answer;
   assert.equal(ui.ctx.state.current, '');
   assert.equal(ui.ctx.state.rows.length, 0);
@@ -291,8 +291,8 @@ function reset(answer) {
   assert.equal(ui.ctx.IH, 119);
   assert.equal(ui.ctx.BTN_W, 104);
   assert.ok(20 + 119 + 44 + 72 + 72 <= 330);
-  assert.equal(lastText(37), 'TRY 1/6  STREAK 0  BEST -');
-  assert.equal(lastText(38), '_ _ _ _ _');
+  assert.equal(lastText(38), 'TRY 1/6  STREAK 0  BEST -');
+  assert.equal(lastText(39), '_ _ _ _ _');
   assert.equal(ui.ctx.state.rows.length, 0);
   assert.equal(ui.messages.find(m => m[0] === 'invalidate' && m[1] === ui.ctx.canvas).slice(2).join(','), '0,0,99,119');
   assert.ok(ui.messages.filter(m => m[0] === 'draw').length > 30, '30 empty verdict cells painted');
@@ -307,41 +307,41 @@ function reset(answer) {
   assert.equal(lastText(34), 'Z', 'selected letter shown at 44px');
   right(); assert.equal(ui.ctx.state.sel, 0);
   middle(); assert.equal(ui.ctx.state.current, 'a');
-  assert.equal(lastText(38), 'A _ _ _ _');
+  assert.equal(lastText(39), 'A _ _ _ _');
   for (let i = 0; i < 4; i++) middle();
   middle(); assert.equal(ui.ctx.state.current, 'aaaaa');
   assert.equal(ui.ctx.noteSig(), 'SLOT FULL - ENTER');
-  ui.press(39); assert.equal(ui.ctx.state.current, 'aaaa');
+  ui.press(40); assert.equal(ui.ctx.state.current, 'aaaa');
   console.log('PASS wordring ring tap: bidirectional wrap, center confirm, full guard and DEL');
 }
 
 // 15. ENTER short / duplicate guards, successful row and NEW clear.
 {
   reset('crane');
-  ui.press(40); assert.equal(ui.ctx.noteSig(), 'NEED 5 LETTERS');
+  ui.press(41); assert.equal(ui.ctx.noteSig(), 'NEED 5 LETTERS');
   assert.equal(ui.ctx.state.attempt, 0);
-  enterWord('slate'); ui.press(40);
+  enterWord('slate'); ui.press(41);
   assert.equal(ui.ctx.state.attempt, 1);
   assert.equal(ui.ctx.state.rows[0].word, 'slate');
-  assert.equal(lastText(37), 'TRY 2/6  STREAK 0  BEST -');
-  enterWord('slate'); ui.press(40);
+  assert.equal(lastText(38), 'TRY 2/6  STREAK 0  BEST -');
+  enterWord('slate'); ui.press(41);
   assert.equal(ui.ctx.noteSig(), 'ALREADY TRIED');
   assert.equal(ui.ctx.state.attempt, 1);
-  ui.press(41); assert.equal(ui.ctx.state.attempt, 0);
+  ui.press(42); assert.equal(ui.ctx.state.attempt, 0);
   assert.equal(ui.ctx.state.rows.length, 0);
-  assert.equal(lastText(38), '_ _ _ _ _');
+  assert.equal(lastText(39), '_ _ _ _ _');
   console.log('PASS wordring ENTER guards, verdict row and NEW reset');
 }
 
 // 16. win: five green cells and persisted streak/best.
 {
   reset('crane');
-  enterWord('crane'); ui.press(40);
+  enterWord('crane'); ui.press(41);
   assert.equal(ui.ctx.state.status, 'win');
   assert.equal(ui.ctx.state.rows[0].marks.join(''), 'GGGGG');
   assert.equal(uiKv['wr.streak'], 1);
   assert.equal(uiKv['wr.best'], 1);
-  assert.equal(lastText(38), 'WIN IN 1 TRIES');
+  assert.equal(lastText(39), 'WIN IN 1 TRIES');
   middle(); assert.equal(ui.ctx.state.current, '', 'locked after win');
   console.log('PASS wordring win: five green, streak and best in KV, board locked');
 }
@@ -350,14 +350,14 @@ function reset(answer) {
 {
   reset('crane');
   for (const w of ['slate','point','brown','fudge','mango','vivid']) {
-    enterWord(w); ui.press(40);
+    enterWord(w); ui.press(41);
   }
   assert.equal(ui.ctx.state.status, 'lose');
   assert.equal(ui.ctx.state.rows.length, 6);
   assert.equal(ui.ctx.state.attempt, 6);
   assert.equal(uiKv['wr.streak'], 0);
   const sel = ui.ctx.state.sel;
-  right(); middle(); ui.press(39); ui.press(40);
+  right(); middle(); ui.press(40); ui.press(41);
   assert.equal(ui.ctx.state.sel, sel);
   assert.equal(ui.ctx.state.attempt, 6);
   console.log('PASS wordring lose: six guesses, streak reset and board locked');
@@ -365,13 +365,13 @@ function reset(answer) {
 
 // 18. deterministic ~60 s event smoke; paint stays inside the compact grid.
 {
-  ui.press(41);
+  ui.press(42);
   const before = ui.messages.length;
   let taps = 0, submits = 0, restarts = 0;
   for (let t = 0; t < 1800; t++) {
     if (t % 15 === 0) { (t % 3 === 0 ? left : t % 3 === 1 ? right : middle)(); taps++; }
-    if (t % 45 === 0 && t > 0) { ui.press(40); submits++; }
-    if (t % 120 === 0 && t > 0) { ui.press(39); ui.press(41); restarts++; }
+    if (t % 45 === 0 && t > 0) { ui.press(41); submits++; }
+    if (t % 120 === 0 && t > 0) { ui.press(40); ui.press(42); restarts++; }
   }
   const invs = ui.messages.slice(before).filter(m => m[0] === 'invalidate');
   assert.ok(invs.length > 10);
