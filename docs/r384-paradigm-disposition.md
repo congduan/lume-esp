@@ -72,7 +72,7 @@
 | toolbar_demo | toolbar（桌面工具条） | DEMO-KEEP | 工具条组件标本，保留以展示组件能力，非腕上场景。 | P3 |
 | tree_demo | toolbar / 树形文件浏览 | DEMO-KEEP | 树组件标本，non-wrist showcase。 | P3 |
 | web_config | Web 配置表单 | DEV-KEEP | 设备配网/token 配置工具，归 Developer。 | P3 |
-| wordle | qwerty（5x6 QWERTY） | REDESIGN | 猜词是真实游戏任务，480 上 QWERTY 必小键，需换大键/滚轮输入。 | P1 |
+| wordle | qwerty（5x6 QWERTY） | REDESIGN | 猜词是真实游戏任务，480 上 QWERTY 必小键，需换大键/滚轮输入。（r388 已完成：字母轮 + 72px 动作按钮） | P1 |
 | wordring | qwerty（环形键盘） | REDESIGN | 同上，环排 QWERTY 仍是手机输入法移植，需腕上重做。 | P1 |
 | ws_echo | WebSocket echo 控制台 | DEV-KEEP | 网络回环调试控制台，归 Developer。 | P3 |
 

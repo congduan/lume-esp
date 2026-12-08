@@ -3939,3 +3939,14 @@ old LittleFS contents are not automatically migrated.
 - **旧截图未重拍**：`website/assets/shots/inbox_swipe.webp` 仍是 r326「列表 + SwipeRow」UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
 - **旁支引用迁移**：`tests/r336_listview.js` 的 boot helper 注释去掉过期 inbox_swipe 引用（纯注释）；`tests/inbox_swipe.js` 的 8 例由 SwipeRow/List/滚动仲裁语义迁移为一屏一卡语义，覆盖未减（详见 `docs/r387-report.md` §3）。`tools/lume/contract.test.js` 用合成源码测 contract auto 模式，不读取真实 app，本轮不改且单测仍 121/121。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、inbox_swipe `typeLevels=2` `thinPads=[]`、`design_token_audit` 0 violations、`lume check --no-emu` PASS 3987 B、`inbox_swipe.js` 8/8、`tests/*.js` sweep 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%，~3G 余量）。详见 `docs/r387-report.md`。
+
+## r388 - `wordle` 腕上字母轮重设计（纯 app 层，零固件/零 runtime 改动）
+
+- **字母轮输入速度 vs QWERTY**：26 键 QWERTY 被一屏一大字母卡 + 三态色卡片替代；每个字母通常需「翻轮 + ADD」两步（连续同字母可连按 ADD），熟悉 QWERTY 的用户盲打会变慢。换来的是腕上无 44px 小键、26 字母 wrap 一屏可见可扫。几何实证：330px 圆屏安全方形里 26 个 ≥72px 键需 7 行 504px，根本放不下；不是单纯缩小键盘。未做用户测试，输入效率取舍待接板验证。
+- **NEW 与 BKSP 交互变更**：NEW 从常驻 72x48 按钮改为长按 ENTER（另留 `wdNewRound` handle）；胜负文案仍沿用 r149 的 `SOLVED - TAP NEW` / `GAME OVER - TAP NEW`，存在「提示 TAP 但入口是长按」的发现性落差。四按钮布局保留专用 BKSP，同时长按 ADD 也删字；长按是否被系统手势吞掉、误触率全部未实测。
+- **判定网格可读性取舍**：为把整个输入层塞进 466 圆屏 safe square，网格从 392x148/CELL 22 缩到 88x106/CELL 16（方屏 138x166/CELL 26），格内 5x7 字形放大 2x/3x 由 canvas 直接 fillRect 绘制（不占 `fontSize` 层级，audit 仍 `typeLevels=3`）。色块判定不变，字形清晰度与边缘抗锯齿留待真机截图确认。
+- **反馈位置变更**：r153 的 G/Y/X 键帽染色与 r149 的 26 字母自绘状态条都取消，最高 verdict 改染「当前字母」大卡背景与 28px verdict 行；失去全字母一览，视线无需在键盘上找字母。顺带修掉 r153 已知的大写查小写 map 失配（本轮 `verdict()` 显式 `.toLowerCase()`）。
+- **swipe 方向沿用腕上样板**：`e.dir === 1 || 'right'` → 上一字母，其余 → 下一字母；与 LVGL `LV_DIR_LEFT/RIGHT` 直觉可能相反，为保持 contacts_list/files/inbox_swipe 的交互语言一致本轮不改，接板后再定夺。
+- **旁支守卫迁移**：`tests/design_token_audit.js` 删掉两条 wordle QWERTY 豁免（几何理由已失效）并重生成 accepted baseline（129 / 7 rules，`--check` 报 `matches committed baseline`）；`website/playground/page.js` 描述去 keyboard 化；`tests/keyboard_states.js` 只描述 shell 通用染色表，不是 wordle 消费者，保持原样。
+- **旧截图未重拍**：`website/assets/shots/wordle.webp` 仍是 r149 QWERTY 截图（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、wordle `typeLevels=3` `thinPads=[]`、`lume check --no-emu` PASS 12680 B、`wordle.js` 59 断言/60 PASS、`tests/*.js` sweep 提交后 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、`design_token_audit` 0 violations + baseline match、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%，~3.2G 余量）。详见 `docs/r388-report.md`。
