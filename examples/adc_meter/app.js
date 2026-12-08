@@ -175,33 +175,33 @@ function refresh() {
   return { raw: r, mv: m };
 }
 
-var meter = __A_Canvas({ width: 320, height: 94, style: { position: 'absolute', x: 4, y: 150, scroll: 'none' },
+var meter = __A_Canvas({ width: 320, height: 92, style: { position: 'absolute', x: 4, y: 136, scroll: 'none' },
   onDraw: function (c) {
     sampleSeq();
     var ratio = barRatio();
-    c.fillColor('#09101A'); c.fillRect(0, 0, 320, 94);
-    c.fillColor('#233245'); c.fillRect(0, 0, 320, 94);
-    c.fillColor('#0F1926'); c.fillRect(1, 1, 318, 92);
+    c.fillColor('#09101A'); c.fillRect(0, 0, 320, 92);
+    c.fillColor('#233245'); c.fillRect(0, 0, 320, 92);
+    c.fillColor('#0F1926'); c.fillRect(1, 1, 318, 90);
     c.text(10, 6, 'TREND ADC1', '#5C7794');
     c.text(254, 6, Math.round(ratio * 100) + '% FS', '#5C7794');
     /* 3 subtle horizontal gridlines */
-    c.line(10, 30, 310, 30, '#1B2838', 1);
-    c.line(10, 48, 310, 48, '#1B2838', 1);
-    c.line(10, 66, 310, 66, '#1B2838', 1);
+    c.line(10, 28, 310, 28, '#1B2838', 1);
+    c.line(10, 46, 310, 46, '#1B2838', 1);
+    c.line(10, 64, 310, 64, '#1B2838', 1);
     /* Sparkline polyline (<= 15 segments) */
     var n = history.length;
     if (n === 1) {
-      var y0 = 68 - Math.round((history[0] / FULL_SCALE_MV) * 40);
+      var y0 = 66 - Math.round((history[0] / FULL_SCALE_MV) * 38);
       c.line(10, y0, 306, y0, '#40D8B0', 2);
       c.fillCircle(306, y0, 4, '#40D8B0');
     } else if (n > 1) {
       var step = 296 / (HISTORY_LEN - 1);
       var startX = 306 - (n - 1) * step;
       var px = Math.round(startX);
-      var py = 68 - Math.round((history[0] / FULL_SCALE_MV) * 40);
+      var py = 66 - Math.round((history[0] / FULL_SCALE_MV) * 38);
       for (var i = 1; i < n; i++) {
         var nx = Math.round(startX + i * step);
-        var ny = 68 - Math.round((history[i] / FULL_SCALE_MV) * 40);
+        var ny = 66 - Math.round((history[i] / FULL_SCALE_MV) * 38);
         c.line(px, py, nx, ny, '#40D8B0', 2);
         px = nx; py = ny;
       }
@@ -209,10 +209,10 @@ var meter = __A_Canvas({ width: 320, height: 94, style: { position: 'absolute', 
       c.fillCircle(px, py, 3, '#40D8B0');
     }
     /* Bottom linear scale bar */
-    c.fillColor('#1F2C3D'); c.fillRect(10, 78, 300, 6);
+    c.fillColor('#1F2C3D'); c.fillRect(10, 76, 300, 6);
     var w = Math.round(300 * ratio);
     if (w > 0) {
-      c.fillColor('#40D8B0'); c.fillRect(10, 78, w, 6);
+      c.fillColor('#40D8B0'); c.fillRect(10, 76, w, 6);
     }
   } });
 
@@ -253,28 +253,28 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
 
     /* Hero readout card */
     __A_View({ style: {
-      position: 'absolute', x: 4, y: 34, width: 320, height: 108,
+      position: 'absolute', x: 4, y: 32, width: 320, height: 96,
       background: '#142030', borderColor: '#233245', borderWidth: 1, borderRadius: 12,
       scroll: 'none'
     } }, [
       __A_Text({ text: mvDisplay, style: {
-        position: 'absolute', x: 14, y: 10, width: 196, height: 50,
+        position: 'absolute', x: 14, y: 8, width: 196, height: 48,
         fontSize: 44, color: '#40D8B0'
       } }),
       __A_Text({ text: 'mV', style: {
-        position: 'absolute', x: 216, y: 18, width: 90, height: 22,
+        position: 'absolute', x: 216, y: 14, width: 90, height: 22,
         fontSize: 16, color: '#F2F7FB', textAlign: 'right'
       } }),
       __A_Text({ text: '0-3300 mV', style: {
-        position: 'absolute', x: 216, y: 42, width: 90, height: 16,
+        position: 'absolute', x: 216, y: 38, width: 90, height: 16,
         fontSize: 12, color: '#9EB3C6', textAlign: 'right'
       } }),
       __A_Text({ text: 'RAW 0..4095', style: {
-        position: 'absolute', x: 14, y: 76, width: 130, height: 20,
+        position: 'absolute', x: 14, y: 68, width: 130, height: 20,
         fontSize: 12, color: '#9EB3C6'
       } }),
       __A_Text({ text: rawDisplay, style: {
-        position: 'absolute', x: 150, y: 74, width: 156, height: 22,
+        position: 'absolute', x: 150, y: 66, width: 156, height: 22,
         fontSize: 16, color: '#F2F7FB', textAlign: 'right'
       } })
     ]),
@@ -282,21 +282,21 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     /* Sparkline + bar canvas */
     meter,
 
-    /* Pin / Atten controls */
+    /* Pin / Atten controls (16px clear gap below TREND, 16px horizontal gap) */
     __A_Button({ title: 'PIN', onPress: cyclePin, style: {
-      position: 'absolute', x: 4, y: 252, width: 156, height: 48,
+      position: 'absolute', x: 4, y: 244, width: 152, height: 48,
       borderRadius: 12, background: '#16202E', borderColor: '#233245', borderWidth: 1,
       color: '#F2F7FB', fontSize: 16
     } }),
     __A_Button({ title: 'ATTEN', onPress: cycleAtten, style: {
-      position: 'absolute', x: 168, y: 252, width: 156, height: 48,
+      position: 'absolute', x: 172, y: 244, width: 152, height: 48,
       borderRadius: 12, background: '#16202E', borderColor: '#233245', borderWidth: 1,
       color: '#F2F7FB', fontSize: 16
     } }),
     __A_Text({
       text: function () { return pinDisplay() + '   ' + attenDisplay(); },
       style: {
-        position: 'absolute', x: 4, y: 306, width: 320, height: 20,
+        position: 'absolute', x: 4, y: 304, width: 320, height: 20,
         fontSize: 12, color: '#9EB3C6', textAlign: 'center'
       }
     })
