@@ -23,6 +23,15 @@ var SAFE = 40;
 var W = 400;
 var H = 360;
 var TRACE_POINTS = 24;
+var SW = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
+var SH = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
+var INSETS = (lume.ui && lume.ui.shell && typeof lume.ui.shell.safeInsets === 'function')
+  ? lume.ui.shell.safeInsets('round', Math.min(SW, SH))
+  : { top: 70, right: 71, bottom: 71, left: 70 };
+var SAFE_SIDE = Math.min(SW, SH) - INSETS.left - INSETS.right;
+var INNER_W = Math.min(312, SAFE_SIDE - 16);
+var IN_X = Math.floor((SW - INNER_W) / 2) - SAFE;
+var IN_Y = INSETS.top - SAFE;
 
 var C_TEXT = hubTheme.colors.text;
 var C_DIM = hubTheme.colors.textDim;
@@ -163,25 +172,27 @@ var battArc = Arc({
 
 /* Native metric cards make the landing page readable at arm's length.
  * The existing canvas still renders TRACE and SYSTEM without changing navigation.
- * r214/r216: cards, title and status line all sit in the round safe square
- * [75,405] above the safe-square tab bar (y=352..400). Two 150px columns with
- * a 12px gutter clear the 8px gap minimum; 84..396 leaves a 9px inset inside
- * the safe square on both edges. */
-var gaugeCards=[View({parent:dashRoot,style:{x:0,y:0,width:400,height:308,background:'bg',padding:0,scroll:'none'}})];
-function metricCard(x,y,label,value,unit){
-  var id=View({parent:dashRoot,style:{x:x-SAFE,y:y-SAFE,width:150,height:98,background:'surface',borderRadius:12,padding:12,
-    display:'flex',flexDirection:'column',justifyContent:'space-between',gap:4,scroll:'none'}},[
-    Text({text:label,style:{fontSize:14,color:'textDim'}}),
-    Text({text:value,style:{fontSize:24,color:'text'}}),
-    Text({text:unit,style:{fontSize:14,color:'textDim'}})
+ * r376: derive placement from shell.safeInsets('round', size) so 466x466 round
+ * and 480x480 stay centered in the inscribed safe square, extend opaque cover
+ * to H so canvas ACCEL text never bleeds behind tabs, and keep 3 lines inside cards. */
+var gaugeCards=[View({parent:dashRoot,style:{x:0,y:0,width:W,height:H,background:'bg',padding:0,scroll:'none'}})];
+var COL_GAP = 12;
+var CARD_W = Math.floor((INNER_W - COL_GAP) / 2);
+var CARD_H = 92;
+function metricCard(col,rowY,label,value,unit){
+  var id=View({parent:dashRoot,style:{x:IN_X+col*(CARD_W+COL_GAP),y:rowY,width:CARD_W,height:CARD_H,background:'surface',borderRadius:12,padding:8,
+    display:'flex',flexDirection:'column',justifyContent:'space-between',gap:2,scroll:'none'}},[
+    Text({text:label,style:{fontSize:12,color:'textDim'}}),
+    Text({text:value,style:{fontSize:22,color:'text'}}),
+    Text({text:unit,style:{fontSize:12,color:'textDim'}})
   ]);gaugeCards.push(id);
 }
-metricCard(84,112,'BATTERY',function(){return Math.round(view().pct)+'%';},'Charge level');
-metricCard(246,112,'TEMPERATURE',function(){return view().temp;},'Board sensor');
-metricCard(84,222,'USB POWER',function(){return view().vbus;},'VBUS input');
-metricCard(246,222,'UPTIME',function(){return view().uptime;},'Since start');
-gaugeCards.push(Text({parent:dashRoot,text:'LUME HUB',style:{x:44,y:38,width:312,height:28,fontSize:24,color:'text'}}));
-gaugeCards.push(Text({parent:dashRoot,text:function(){return view().charge+'  /  accelerometer live';},style:{x:44,y:286,width:312,height:20,fontSize:14,color:'textDim'}}));
+metricCard(0,IN_Y+36,'BATTERY',function(){return Math.round(view().pct)+'%';},'Charge level');
+metricCard(1,IN_Y+36,'TEMPERATURE',function(){return view().temp;},'Board sensor');
+metricCard(0,IN_Y+136,'USB POWER',function(){return view().vbus;},'VBUS input');
+metricCard(1,IN_Y+136,'UPTIME',function(){return view().uptime;},'Since start');
+gaugeCards.push(Text({parent:dashRoot,text:'LUME HUB',style:{x:IN_X,y:IN_Y+4,width:INNER_W,height:26,fontSize:22,color:'text',textAlign:'center'}}));
+gaugeCards.push(Text({parent:dashRoot,text:function(){return view().charge+'  /  accelerometer live';},style:{x:IN_X,y:IN_Y+236,width:INNER_W,height:20,fontSize:12,color:'textDim'}}));
 lume.setAttr(battArc,5,0);
 
 function drawGauge(ctx, v) {
@@ -394,18 +405,21 @@ lume.gesture.on(backdrop, 'swipe', function (e) {
 
 /* --- tab bar ------------------------------------------------------------ */
 
-/* r216: three 98x48 tabs with 9px gaps inside safe square [84..396, 352..400]. */
-function tab(x, index, label) {
+/* r376: three equal 98x48 tabs with 9px gaps centered in the round safe square. */
+var TAB_GAP = 9;
+var TAB_W = Math.floor((INNER_W - TAB_GAP * 2) / 3);
+var TAB_Y = IN_Y + 264;
+function tab(index, label) {
   return Button({ parent: dashRoot, title: label, style: {
-    x: x - SAFE, y: 312, width: 98, height: 48,
+    x: IN_X + index * (TAB_W + TAB_GAP), y: TAB_Y, width: TAB_W, height: 48,
     background: function () { return view().page === index ? 'accent' : 'surface'; },
     borderColor: hubTheme.colors.surfaceAlt, borderWidth: 1, borderRadius: 10
   }, onPress: function () { go(index); } });
 }
 
-tab(84, 0, 'GAUGE');
-tab(191, 1, 'TRACE');
-tab(298, 2, 'SYSTEM');
+tab(0, 'GAUGE');
+tab(1, 'TRACE');
+tab(2, 'SYSTEM');
 
 /* r194: the TRACE strip is now a shell.Sparkline overlay. The signal stays
  * with the caller -- each series getter reads view().trace inside the
@@ -423,6 +437,13 @@ var traceSpark = lume.ui.shell.Sparkline({ parent: dashRoot, x: 44, y: 60, width
   ] });
 lume.setAttr(traceSpark, 5, 0);
 
-/* Bottom indicator pill: a quiet hint that an upward swipe leaves the app. */
-View({ style: { width: 64, height: 3, background: hubTheme.colors.surfaceAlt, borderRadius: 2 },
-  align: 'bottom-mid', alignOffset: { y: -10 } });
+/* Bottom indicator pill: explicit padding:0 keeps height at 4px (avoiding
+ * theme.spacing=12 inflating it to 24px) and positions it inside the round
+ * safe boundary with zero clipping. */
+View({ style: {
+  position: 'absolute',
+  x: Math.floor((SW - 56) / 2),
+  y: SH - INSETS.bottom + 4,
+  width: 56, height: 4, padding: 0,
+  background: hubTheme.colors.surfaceAlt, borderRadius: 2, scroll: 'none'
+} });
