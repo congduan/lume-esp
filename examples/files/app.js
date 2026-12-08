@@ -1,130 +1,57 @@
-/* r230 adaptive: app authored on a 480 logical canvas; map to real screen.
- * At 480 this block is an exact no-op (all wrappers forward unchanged args).
- * Mechanism mirrors the r227 __A_* shim (13 round flagships + 16 others). */
-var SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __A_ADAPT = SW !== 480 || SH !== 480;
-var __A_KX = SW / 480, __A_KY = SH / 480;
-function __A_SX(v) { return Math.round(v * __A_KX); }
-function __A_SY(v) { return Math.round(v * __A_KY); }
-var __A_XK = ',width,x,borderRadius,borderWidth,gap,margin,marginLeft,marginRight,padding,paddingLeft,paddingRight,minWidth,maxWidth,letterSpacing,translateX,';
-var __A_YK = ',height,y,borderRadius,borderWidth,gap,margin,marginTop,marginBottom,padding,paddingTop,paddingBottom,minHeight,maxHeight,lineHeight,translateY,';
-function __A_style(s) {
-  if (!__A_ADAPT || !s || typeof s !== 'object') return s;
-  var o = {}, k;
-  for (k in s) {
-    var v = s[k];
-    if (typeof v === 'number' && __A_XK.indexOf(',' + k + ',') >= 0) o[k] = __A_SX(v);
-    else if (typeof v === 'number' && __A_YK.indexOf(',' + k + ',') >= 0) o[k] = __A_SY(v);
-    else o[k] = v;
-  }
-  return o;
-}
-function __A_ctx(c) {
-  if (c.__r230Ctx) return c.__r230Ctx;
-  var w = { nodeId: c.nodeId };
-  function pt(p) { return [__A_SX(p[0]), __A_SY(p[1])]; }
-  function sg(s) { return [__A_SX(s[0]), __A_SY(s[1]), __A_SX(s[2]), __A_SY(s[3])]; }
-  w.clear = function () { return c.clear(); };
-  w.fillColor = function (x) { return c.fillColor(x); };
-  w.fillRect = function (x, y, ww, hh) { return c.fillRect(__A_SX(x), __A_SY(y), __A_SX(ww), __A_SY(hh)); };
-  w.line = function (a, b, d, e, col, wd) { return c.line(__A_SX(a), __A_SY(b), __A_SX(d), __A_SY(e), col, wd); };
-  w.polyline = function (p, col, wd) { return c.polyline(p.map(pt), col, wd); };
-  w.retainPath = function (p, col, wd) { return c.retainPath(p.map(pt), col, wd); };
-  w.retainSegments = function (p, col, wd) { return c.retainSegments(p.map(sg), col, wd); };
-  w.drawPath = function (id, dx, dy) { return c.drawPath(id, dx === undefined ? 0 : __A_SX(dx), dy === undefined ? 0 : __A_SY(dy)); };
-  w.retainImage = function (id, ww, hh, px) {
-    var rw = Math.min(SW, __A_SX(ww)), rh = Math.min(SH, __A_SY(hh));
-    if (rw === ww && rh === hh) return c.retainImage(id, ww, hh, px);
-    var out = new Uint16Array(rw * rh);
-    for (var y = 0; y < rh; y++) {
-      var sy = Math.min(hh - 1, Math.round(y * hh / rh));
-      for (var x = 0; x < rw; x++) {
-        var sx = Math.min(ww - 1, Math.round(x * ww / rw));
-        out[y * rw + x] = px[sy * ww + sx];
-      }
-    }
-    return c.retainImage(id, rw, rh, out);
-  };
-  w.drawImage = function (id, dx, dy, flip) { return c.drawImage(id, dx === undefined ? 0 : __A_SX(dx), dy === undefined ? 0 : __A_SY(dy), flip); };
-  w.circle = function (x, y, r, col) { return c.circle(__A_SX(x), __A_SY(y), __A_SX(r), col); };
-  w.fillCircle = function (x, y, r, col) { return c.fillCircle(__A_SX(x), __A_SY(y), __A_SX(r), col); };
-  w.fillEllipse = function (x, y, rx, ry, col) { return c.fillEllipse(__A_SX(x), __A_SY(y), __A_SX(rx), __A_SY(ry), col); };
-  w.ellipse = function (x, y, rx, ry, col, wd) { return c.ellipse(__A_SX(x), __A_SY(y), __A_SX(rx), __A_SY(ry), col, wd); };
-  w.arc = function (x, y, r, fr, to, wd, col) { return c.arc(__A_SX(x), __A_SY(y), __A_SX(r), fr, to, wd, col); };
-  w.text = function (x, y, str, col, sz) { return c['text'](__A_SX(x), __A_SY(y), str, col, sz); };
-  c.__r230Ctx = w;
-  return w;
-}
-function __A_Canvas(p) {
-  if (!__A_ADAPT || !p) return Canvas(p);
-  var o = {}, k;
-  for (k in p) o[k] = p[k];
-  var cw = Math.min(SW, __A_SX(Number(p.width) || 0)), ch = Math.min(SH, __A_SY(Number(p.height) || 0));
-  o.width = cw; o.height = ch; o.style = __A_style(p.style);
-  var fn = p.onDraw;
-  o.onDraw = function (c) {
-    var d = fn(__A_ctx(c));
-    if (!d || typeof d !== 'object') return d;
-    function rect(r) {
-      var x = __A_SX(r.x), y = __A_SY(r.y);
-      return { x: x, y: y, w: Math.min(cw - x, __A_SX(r.w)), h: Math.min(ch - y, __A_SY(r.h)) };
-    }
-    return Array.isArray(d) ? d.map(rect) : rect(d);
-  };
-  return Canvas(o);
-}
-function __A_props(p, minTouch) {
-  if (!__A_ADAPT || !p || typeof p !== 'object') return p;
-  var o = {}, k;
-  for (k in p) o[k] = (k === 'style') ? __A_style(p[k]) : p[k];
-  if (minTouch && p.style && o.style) {
-    if (typeof p.style.width === 'number' && p.style.width >= 48 && o.style.width < 48) o.style.width = 48;
-    if (typeof p.style.height === 'number' && p.style.height >= 48 && o.style.height < 48) o.style.height = 48;
-  }
-  return o;
-}
-function __A_View(p, kids) { return View(__A_props(p, !!(p && p.onPress)), kids); }
-function __A_Text(p, kids) { return Text(__A_props(p), kids); }
-function __A_Button(p, kids) { return Button(__A_props(p, true), kids); }
-function __A_Image(p, kids) { return Image(__A_props(p), kids); }
-function __A_List(p) {
-  if (!__A_ADAPT || !p) return List(p);
-  var o = __A_props(p);
-  o.itemHeight = (typeof p.itemHeight === 'number' && p.itemHeight >= 48) ? Math.max(48, __A_SY(p.itemHeight)) : __A_SY(p.itemHeight);
-  return List(o);
-}
-
-/**
- * File browser (examples/files, r206 round AMOLED redesign).
+/** Files (r386 wrist-native redesign): large icon-grid file browser.
  *
- * Fs directory browsing, enter/parent navigation, mkdir, text file preview,
- * and Dialog-confirmed recursive delete. r127 adds TF-card (Sd) mount discovery
- * via an SD/ virtual entry in Fs root with per-op Sd->Fs fallback and try/catch
- * degradation. r206 aligns the presentation layer to the 480x480 round AMOLED
- * [76, 404] safe square with grouped cards, vector folder/file/SD icons, empty
- * state, and danger-isolated delete controls (<= 240 draw calls per frame).
+ *  Replaces the phone-style breadcrumb + virtualized row list + three 48px
+ *  buttons with the wrist pattern used by app_manager / contacts_list /
+ *  contacts_card: a current-directory line, a 2x2 grid of >=96px icon cells,
+ *  graphical page dots, swipe paging and three 72px thumb-zone buttons.
+ *  NEW is a longpress on OPEN -- a low-frequency entry that keeps the thumb
+ *  row to three wide 72px targets (no four-button crowding).
+ *
+ *  The filesystem access layer (sdOrFs / listDir / readText / removeAt /
+ *  mkdirAt / pathExists / isDirPath / loadDir / goUp / openEntry / removeTree /
+ *  deleteEntry / makeDir / previewSelected) is preserved verbatim; only the
+ *  presentation and interaction paradigm changed. No shell import: inline
+ *  status line replaces Toast/Dialog, like the other three wrist references.
+ *  Font tiers [20,28,44]; literal padding all 0; ASCII-only; adapts to
+ *  466 round / 480 square via __lumeScreen.
  */
-import '../../runtime/shell.js';
+var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
+var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
+var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (__SW === 466 && __SH === 466);
+var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
+var CW = __SW - PAD * 2;
+var PER_PAGE = 4;                 /* one 2x2 grid per screen */
+var MAX_DOTS = 9;                 /* sliding dot window like contacts_list */
+var CELL_W = Math.floor((CW - 8) / 2);
+var CELL_H = 96;                  /* >= 96px touch target */
+var GRID_H = CELL_H * 2;
+var BTN_W = Math.floor((CW - 16) / 3);
+var PREVIEW_ROWS = 5;
+var DOTS_H = 8;                   /* 8px dots; keeps 466-round content <= 330 */
+var HEADER_H = 56;
 
-lume.theme.set({ colors: {
-  bg: '#000000', primary: '#09101A', surface: '#16202E', surfaceAlt: '#1F2C3D',
-  text: '#F2F7FB', textDim: '#9EB3C6', accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
-}, radius: 12, spacing: 12 });
-
-const ROW_H = 52;
-const LIST_H = 212;
-const PREVIEW_ROWS = 7;
+lume.theme.set({
+  colors: {
+    bg: '#07111D', primary: '#07111D', surface: '#132435', surfaceAlt: '#1C3449',
+    text: '#F2F7FB', textDim: '#9EB3C6', accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  },
+  radius: 12
+});
 
 /* ============ State ============ */
-const cwd = signal('/');
-const entries = signal([]);
-const selected = signal(null);
-const preview = signal(null);   /* { name, lines } | null */
-const onSd = signal(false);     /* true = browsing TF card root, false = Fs */
+var cwd = signal('/');
+var entries = signal([]);
+var selected = signal(null);
+var preview = signal(null);       /* { name, lines } | null */
+var onSd = signal(false);         /* true = browsing TF card root, false = Fs */
+var status = signal('');          /* inline feedback line (Toast/Dialog replacement) */
+var pendingDelete = signal('');   /* two-stage DEL confirmation */
+var cursor = signal(0);           /* index into entries(); drives the visible page */
 
-function notify(message) { lume.ui.shell.Toast.show(message); }
+function notify(message) { status.set(message); }
 
+/* ============ Data layer (semantics preserved from r206) ============ */
 var sd = (lume.storage && lume.storage.Sd) || null;
 var sdReady = !!(sd && typeof sd.mounted === 'function' && sd.mounted() === true);
 
@@ -141,7 +68,6 @@ function readText(p) { return onSd() ? sdOrFs('read', p) : Fs.read(p); }
 function removeAt(p) { return onSd() ? sdOrFs('remove', p) : Fs.remove(p); }
 function mkdirAt(p) { return onSd() ? sdOrFs('mkdir', p) : Fs.mkdir(p); }
 
-/* ============ Data layer ============ */
 function isDirPath(p) {
   try {
     return pathExists(p + '/') === true;
@@ -188,6 +114,7 @@ function loadDir(path) {
     entries.set([]);
     cwd.set(clean === '/' ? '/' : clean + '/');
     selected.set(null);
+    cursor.set(0);
     closePreview();
     notify('Read failed: ' + list);
     return;
@@ -208,6 +135,7 @@ function loadDir(path) {
   }));
   cwd.set(clean === '/' ? '/' : clean + '/');
   selected.set(null);
+  cursor.set(0);
   closePreview();
 }
 
@@ -269,6 +197,7 @@ function deleteEntry(name) {
   else notify('Delete failed ' + err);
 }
 
+/* Two-stage DEL: first press arms, second press removes (r206 semantics). */
 function askDelete(name) {
   if (!name) {
     notify('Select an item first');
@@ -278,20 +207,19 @@ function askDelete(name) {
     notify('Cannot delete SD entry');
     return;
   }
-  lume.ui.shell.Dialog({
-    title: 'Delete ' + name + '?',
-    message: name + ' cannot be recovered.',
-    buttons: [
-      { label: 'Cancel', style: 'plain' },
-      { label: 'Delete', style: 'danger', onPress: function () { deleteEntry(name); } }
-    ]
-  });
+  if (pendingDelete() === name) {
+    pendingDelete.set('');
+    deleteEntry(name);
+    return;
+  }
+  pendingDelete.set(name);
+  status.set('press DEL again to delete ' + name);
 }
 
 function removeSelected() {
   const name = selected();
   if (!name) {
-    notify('Select an item or use row DEL');
+    status.set('select an item, or use the row DEL');
     return;
   }
   askDelete(name);
@@ -348,216 +276,236 @@ function previewSelected() {
   lume.setAttr(previewPanel, 5, 1);
 }
 
-/* ============ Inline SVG Icons (0 Canvas PSRAM, 0 draw calls) ============ */
-function svgBuf(svg) {
-  var b = new Uint8Array(svg.length);
-  for (var i = 0; i < svg.length; i++) b[i] = svg.charCodeAt(i);
-  return b.buffer;
+/* ============ Paging / cursor (presentation only) ============ */
+function pageCount() { return Math.max(1, Math.ceil(entries().length / PER_PAGE)); }
+function page() {
+  var n = pageCount();
+  if (cursor() < 0 || cursor() >= entries().length) return 0;
+  return Math.max(0, Math.min(Math.floor(cursor() / PER_PAGE), n - 1));
+}
+function pageStart() { return page() * PER_PAGE; }
+function cellAt(i) { return entries()[pageStart() + i] || null; }
+function isSelected(i) { var e = cellAt(i); return !!e && selected() === e.name; }
+function glyph(e) {
+  if (!e) return '';
+  if (e.sd) return 'SD';
+  var s = e.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase();
+  return s || '##';
 }
 
-var SVG_SD = svgBuf(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
-  '<rect x="1" y="1" width="30" height="30" rx="8" fill="#152B44" stroke="#2B4E75" stroke-width="1"/>' +
-  '<path d="M 10 8 L 19 8 L 23 12 L 23 24 L 10 24 Z" fill="none" stroke="#5B9DF7" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '<line x1="13.5" y1="11" x2="13.5" y2="14.5" stroke="#5B9DF7" stroke-width="1.6"/>' +
-  '<line x1="17" y1="11" x2="17" y2="14.5" stroke="#5B9DF7" stroke-width="1.6"/>' +
-  '</svg>'
-);
+function gotoPage(d) {
+  var n = pageCount();
+  if (n < 2) return;
+  var next = page() + d;
+  if (next < 0) next = n - 1;
+  if (next >= n) next = 0;
+  cursor.set(next * PER_PAGE);
+  pendingDelete.set('');
+  status.set('');
+}
 
-var SVG_DIR = svgBuf(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
-  '<rect x="1" y="1" width="30" height="30" rx="8" fill="#2E2616" stroke="#5F4D26" stroke-width="1"/>' +
-  '<path d="M 7 11 L 13 11 L 15.5 13.5 L 25 13.5 L 25 23 L 7 23 Z" fill="none" stroke="#FFD78E" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '</svg>'
-);
+function selectAt(i) {
+  var e = cellAt(i);
+  if (!e) return;
+  cursor.set(pageStart() + i);
+  selected.set(e.name);
+  pendingDelete.set('');
+  status.set(e.isDir ? e.name + '/' : e.name);
+}
 
-var SVG_FILE = svgBuf(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
-  '<rect x="1" y="1" width="30" height="30" rx="8" fill="#133334" stroke="#285E5C" stroke-width="1"/>' +
-  '<path d="M 10 8 L 18.5 8 L 22.5 12 L 22.5 24 L 10 24 Z" fill="none" stroke="#40D8B0" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '<line x1="13" y1="15.5" x2="19.5" y2="15.5" stroke="#40D8B0" stroke-width="1.5"/>' +
-  '<line x1="13" y1="19.5" x2="18" y2="19.5" stroke="#40D8B0" stroke-width="1.5"/>' +
-  '</svg>'
-);
+function openSelected() {
+  var e = cellAt(cursor() - pageStart());
+  if (!e) { notify('Select an item first'); return; }
+  openEntry(e);
+}
 
-var hasImageApi = !!(lume.image && typeof lume.image.sizeOf === 'function');
+function dotStart() {
+  var maxStart = Math.max(0, pageCount() - MAX_DOTS);
+  return Math.max(0, Math.min(page() - 4, maxStart));
+}
 
-/* ============ UI (480x480 Round AMOLED, [76, 404] safe area) ============ */
-/* Round dial bezel backdrop */
-__A_View({ style: {
-  position: 'absolute', x: 0, y: 0, width: '100%', height: '100%', background: '#000000', scroll: 'none'
-} }, [
-  __A_View({ style: {
-    position: 'absolute', x: 14, y: 14, width: 452, height: 452,
-    borderRadius: 226, background: '#09101A', borderWidth: 1, borderColor: '#1E2D3F',
-    scroll: 'none'
-  } })
-]);
-
-/* Safe area container [76, 404] */
-const root = __A_View({ style: {
-  position: 'absolute', x: 0, y: 0, width: '100%', height: '100%',
-  display: 'flex', flexDirection: 'column', padding: 76, gap: 0, scroll: 'none'
-} }, [
-  __A_View({ style: {
-    width: 328, height: 328,
-    background: '#09101A', padding: 0, gap: 0, scroll: 'none'
-  } }, [
-    /* Breadcrumb top bar */
-    __A_View({ style: {
-      position: 'absolute', x: 4, y: 0, width: 320, height: 48,
-      display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, scroll: 'none'
-    } }, [
-      __A_Button({
-        title: '<',
-        style: {
-          width: 48, height: 48, borderRadius: 12,
-          background: '#16202E', borderColor: '#233245', borderWidth: 1,
-          color: '#F2F7FB', fontSize: 18
-        },
-        onPress: goUp
-      }),
-      __A_View({ style: {
-        flexGrow: 1, height: 48, background: '#16202E',
-        borderColor: '#233245', borderWidth: 1, borderRadius: 12,
-        paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4,
-        display: 'flex', flexDirection: 'column', justifyContent: 'center', scroll: 'none'
-      } }, [
-        __A_Text({
-          text: function () { return (onSd() ? 'SD:' : 'Files:') + trim(cwd(), 18); },
-          style: { width: '100%', height: 20, fontSize: 14, color: '#F2F7FB', longMode: 'dots' }
-        }),
-        __A_Text({
-          text: statusLabel,
-          style: { width: '100%', height: 16, fontSize: 12, color: '#40D8B0', longMode: 'dots' }
-        })
-      ])
-    ]),
-
-    /* Virtualized file list (<= 4.2 visible rows -> <= 28 live row nodes) */
-    __A_List({
-      items: entries, itemHeight: ROW_H, overscan: 1,
-      style: { position: 'absolute', x: 4, y: 54, width: 320, height: LIST_H, background: '#09101A', scrollbar: 'off' },
-      renderItem: function (e) {
-        var rowKids = [];
-        if (hasImageApi) {
-          var ic = __A_Image({ src: e.sd ? SVG_SD : (e.isDir ? SVG_DIR : SVG_FILE),
-            style: { width: 32, height: 32, borderRadius: 8 } });
-          if (ic > 0) rowKids.push(ic);
-        }
-        rowKids.push(__A_Text({
-          text: trim(e.name, 18),
-          style: { flexGrow: 1, fontSize: 14, color: '#F2F7FB', textAlign: 'left', longMode: 'dots' }
-        }));
-        rowKids.push(__A_Button({
-          title: 'DEL',
-          style: {
-            width: 48, height: 48, borderRadius: 8,
-            background: '#2A1720', borderColor: '#692C3B', borderWidth: 1,
-            color: '#FF6B79', fontSize: 12
-          },
-          onPress: function () { askDelete(e.name); }
-        }));
-        return __A_View({
-          style: {
-            width: 300, height: ROW_H - 2,
-            background: function () { return selected() === e.name ? '#13292F' : '#16202E'; },
-            borderColor: function () { return selected() === e.name ? '#34A88B' : '#233245'; },
-            borderWidth: 1, borderRadius: 12,
-            display: 'flex', flexDirection: 'row', alignItems: 'center',
-            paddingLeft: 8, paddingRight: 4, gap: 8, scroll: 'none'
-          },
-          onPress: function () { openEntry(e); }
-        }, rowKids);
-      }
-    }),
-
-    /* Bottom action row: New Dir / View / Delete (48px tap targets, danger isolated) */
-    __A_View({ style: {
-      position: 'absolute', x: 4, y: 272, width: 320, height: 52,
-      display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, scroll: 'none'
-    } }, [
-      __A_Button({
-        title: 'NEW',
-        style: {
-          width: 88, height: 48, borderRadius: 12,
-          background: '#16202E', borderColor: '#233245', borderWidth: 1,
-          color: '#F2F7FB', fontSize: 14
-        },
-        onPress: makeDir
-      }),
-      __A_Button({
-        title: 'VIEW',
-        style: {
-          width: 88, height: 48, borderRadius: 12,
-          background: '#116354', borderColor: '#40D8B0', borderWidth: 1,
-          color: '#F2F7FB', fontSize: 14
-        },
-        onPress: previewSelected
-      }),
-      __A_Button({
-        title: 'DEL',
-        style: {
-          width: 88, height: 48, marginLeft: 16, borderRadius: 12,
-          background: '#2A1720', borderColor: '#7A3240', borderWidth: 1,
-          color: '#FF6B79', fontSize: 14
-        },
-        onPress: removeSelected
-      })
-    ])
-  ])
-]);
-
-/* Empty state inside safe area when directory has 0 entries */
-__A_Text({
-  text: function () { return entries().length ? '' : 'No files in this folder'; },
-  style: {
-    position: 'absolute', x: 80, y: 224, width: 320, height: 24,
-    fontSize: 14, color: '#5C7794', textAlign: 'center'
-  }
-});
-
-/* Text preview overlay inside round safe area */
-const previewPanel = __A_View({
-  visible: false,
-  style: {
-    position: 'absolute', x: 76, y: 76, width: 328, height: 328,
-    background: '#0D1420', borderColor: '#2B3E54', borderWidth: 1, borderRadius: 12,
-    scroll: 'none'
-  },
-  onPress: closePreview
-});
-__A_Text({
-  parent: previewPanel,
-  text: function () { const p = preview(); return p ? trim(p.name, 30) : ''; },
-  style: {
-    position: 'absolute', x: 12, y: 10, width: 304, height: 26,
-    fontSize: 18, color: '#40D8B0', textAlign: 'center', longMode: 'dots'
-  }
-});
-for (let i = 0; i < PREVIEW_ROWS; i++) {
-  __A_Text({
-    parent: previewPanel,
-    text: function () { const p = preview(); return p && p.lines[i] ? p.lines[i] : ''; },
+function makeDot(i) {
+  return View({
     style: {
-      position: 'absolute', x: 12, y: 44 + i * 34, width: 304, height: 28,
-      fontSize: 14, color: '#F2F7FB', longMode: 'dots'
+      width: 8, height: 8, borderRadius: 4, padding: 0, scroll: 'none',
+      opacity: function () { return dotStart() + i < pageCount() ? 1 : 0; },
+      background: function () { return dotStart() + i === page() ? 'accent' : 'surfaceAlt'; }
     }
   });
 }
-__A_Text({
-  parent: previewPanel,
-  text: 'Tap anywhere to close',
+
+/* ============ UI ============ */
+var cells = [];
+var root = View({
   style: {
-    position: 'absolute', x: 12, y: 296, width: 304, height: 22,
-    fontSize: 12, color: '#5C7794', textAlign: 'center'
+    width: '100%', height: '100%', background: 'bg', scroll: 'none',
+    padding: PAD, display: 'flex', flexDirection: 'column',
+    justifyContent: 'space-between', alignItems: 'center'
   }
+}, [
+  /* current-directory line + one-line card/storage status */
+  View({
+    style: {
+      width: CW, height: HEADER_H, display: 'flex', flexDirection: 'column',
+      justifyContent: 'center', alignItems: 'center', gap: 0, padding: 0, scroll: 'none'
+    }
+  }, [
+    Text({
+      text: function () { return (onSd() ? 'SD:' : '') + trim(cwd(), 18); },
+      style: { width: CW, height: 32, fontSize: 28, color: 'text', textAlign: 'center', longMode: 'dots', borderRadius: 0 }
+    }),
+    Text({
+      text: function () { return status() ? status() : statusLabel(); },
+      style: { width: CW, height: 24, fontSize: 20, color: 'accent', textAlign: 'center', longMode: 'dots', borderRadius: 0 }
+    })
+  ]),
+
+  /* graphical paging: sliding window of MAX_DOTS dots */
+  View({
+    style: {
+      width: CW, height: DOTS_H, display: 'flex', flexDirection: 'row',
+      justifyContent: 'center', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
+    }
+  }, (function () {
+    var dots = [];
+    for (var i = 0; i < MAX_DOTS; i++) dots.push(makeDot(i));
+    return dots;
+  })()),
+
+  /* 2x2 icon grid -- exactly 4 fixed cells, re-bound on page change */
+  View({
+    style: {
+      width: CW, height: GRID_H, display: 'flex', flexDirection: 'column',
+      gap: 0, padding: 0, scroll: 'none'
+    }
+  }, [
+    View({ style: {
+      width: CW, height: CELL_H, display: 'flex', flexDirection: 'row',
+      gap: 8, padding: 0, scroll: 'none'
+    } }, [makeCell(0), makeCell(1)]),
+    View({ style: {
+      width: CW, height: CELL_H, display: 'flex', flexDirection: 'row',
+      gap: 8, padding: 0, scroll: 'none'
+    } }, [makeCell(2), makeCell(3)])
+  ]),
+
+  /* thumb zone: three wide 72px actions; NEW = longpress OPEN */
+  View({
+    style: {
+      width: CW, height: 72, display: 'flex', flexDirection: 'row',
+      justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
+    }
+  }, [
+    (function () {
+      var b = Button({
+        title: 'UP',
+        onPress: goUp,
+        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 }
+      });
+      /* Tap = parent directory; hold = previous icon-grid page. */
+      lume.gesture.on(b, 'longpress', function () { gotoPage(-1); });
+      return b;
+    })(),
+    (function () {
+      var b = Button({
+        title: 'OPEN',
+        onPress: openSelected,
+        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 }
+      });
+      /* Tap = open selection; hold = NEW directory (low-frequency entry). */
+      lume.gesture.on(b, 'longpress', function () { makeDir(); });
+      return b;
+    })(),
+    (function () {
+      var b = Button({
+        title: 'DEL',
+        onPress: removeSelected,
+        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'danger', fontSize: 20 }
+      });
+      /* Tap = two-stage delete; hold = next icon-grid page. */
+      lume.gesture.on(b, 'longpress', function () { gotoPage(1); });
+      return b;
+    })()
+  ])
+]);
+
+function makeCell(i) {
+  var c = View({
+    style: {
+      width: CELL_W, height: CELL_H, borderRadius: 12, padding: 0, scroll: 'none',
+      background: function () { return isSelected(i) ? 'surfaceAlt' : 'surface'; },
+      borderColor: function () { return isSelected(i) ? 'accent' : 'surfaceAlt'; },
+      borderWidth: 1,
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      justifyContent: 'center', gap: 8
+    },
+    onPress: function () { selectAt(i); }
+  }, [
+    View({
+      style: {
+        width: 64, height: 64, borderRadius: 32, padding: 0, scroll: 'none',
+        background: function () { var e = cellAt(i); return e && e.isDir ? 'accent' : 'surfaceAlt'; },
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
+      }
+    }, [
+      Text({
+        text: function () { return glyph(cellAt(i)); },
+        style: {
+          fontSize: 44,
+          color: function () { var e = cellAt(i); return e && e.isDir ? 'bg' : 'text'; },
+          borderRadius: 0
+        }
+      })
+    ]),
+    Text({
+      text: function () {
+        var e = cellAt(i);
+        return e ? trim(e.name, 16) : (i === 0 && !entries().length ? 'No files' : '');
+      },
+      style: {
+        width: CELL_W - 16, height: 24, fontSize: 20, color: 'text',
+        textAlign: 'center', longMode: 'dots', borderRadius: 0
+      }
+    })
+  ]);
+  cells[i] = c;
+  return c;
+}
+
+/* Text preview overlay -- one 28px title + 20px lines only (no 12px stack). */
+var previewPanel = View({
+  visible: false,
+  style: {
+    width: CW, height: CW, background: 'surface', borderColor: 'surfaceAlt',
+    borderWidth: 1, borderRadius: 12, padding: 0, scroll: 'none',
+    display: 'flex', flexDirection: 'column', alignItems: 'center',
+    justifyContent: 'center', gap: 8
+  },
+  onPress: closePreview
+}, [
+  Text({
+    text: function () { var p = preview(); return p ? trim(p.name, 20) : ''; },
+    style: { width: CW - 32, height: 32, fontSize: 28, color: 'accent', textAlign: 'center', longMode: 'dots', borderRadius: 0 }
+  })
+]);
+function makePreviewLine(i) {
+  Text({
+    parent: previewPanel,
+    text: function () { var p = preview(); return p && p.lines[i] ? p.lines[i] : ''; },
+    style: { width: CW - 32, height: 24, fontSize: 20, color: 'text', longMode: 'dots', borderRadius: 0 }
+  });
+}
+for (var pi = 0; pi < PREVIEW_ROWS; pi++) makePreviewLine(pi);
+Text({
+  parent: previewPanel,
+  text: 'TAP TO CLOSE',
+  style: { width: CW - 32, height: 24, fontSize: 20, color: 'textDim', textAlign: 'center', borderRadius: 0 }
 });
 
-lume.gesture.on(0, 'swipe', function (e) {
-  if (e.dir !== 'down') return;
-  if (preview() !== null) closePreview();
-  else goUp();
+lume.gesture.on(root, 'swipe', function (e) {
+  if (preview() !== null) { closePreview(); return; }
+  if (e.dir === 1 || e.dir === 'right') gotoPage(-1);
+  else gotoPage(1);
 });
 
 lume.app.onBack(function () {
@@ -573,6 +521,21 @@ function seedTestEntries() {
   const test = [];
   for (let i = 0; i < 1000; i++) test.push({ name: 'dir-' + i, isDir: true });
   entries.set(test);
+  cursor.set(0);
 }
+
+globalThis.__r386Files = {
+  root: root, cells: cells, previewPanel: previewPanel,
+  cwd: cwd, entries: entries, selected: selected, preview: preview, onSd: onSd,
+  status: status, pendingDelete: pendingDelete, cursor: cursor,
+  page: page, pageCount: pageCount, pageStart: pageStart, dotStart: dotStart,
+  gotoPage: gotoPage, selectAt: selectAt, cellAt: cellAt, isSelected: isSelected,
+  openSelected: openSelected, askDelete: askDelete, removeSelected: removeSelected,
+  makeDir: makeDir, openEntry: openEntry, goUp: goUp, loadDir: loadDir,
+  previewSelected: previewSelected, closePreview: closePreview,
+  statusLabel: statusLabel, seedTestEntries: seedTestEntries
+};
+globalThis.__r386AskDelete = askDelete;
+globalThis.__r386Seed = seedTestEntries;
 
 loadDir('/');
