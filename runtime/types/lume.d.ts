@@ -1472,6 +1472,49 @@ declare namespace lume.ui.shell {
   }
   /** Dropdown/context menu panel (r374). Returns a View root. Pure layout, no timers, no effects, no overlay. Idempotent shell.dispose(root) cleanup. */
   function Menu(props?: MenuProps): lume.ui.Node;
+  /** Props for shell.NumberInput (r375). */
+  interface NumberInputProps {
+    /** Current numeric value (controlled). Non-finite values default to min ?? 0. */
+    value?: number;
+    /** Controlled callback invoked with the next stepped (clamped or wrapped) value. Non-function attaches zero press handlers. */
+    onChange?: (nextValue: number) => void;
+    /** Optional lower bound. Throws RangeError if min > max. Disables '-' at value <= min unless wrap is true. */
+    min?: number;
+    /** Optional upper bound. Throws RangeError if min > max. Disables '+' at value >= max unless wrap is true. */
+    max?: number;
+    /** Positive finite increment/decrement step. Default 1. Non-positive or non-finite values throw RangeError. */
+    step?: number;
+    /** When true with finite min < max, stepping past a boundary wraps to the opposite bound via modulo normalization. Default false. */
+    wrap?: boolean;
+    /** Fixed decimal digits (0..3) used by default toFixed formatting. Default 0; out-of-range values clamp to 0..3. */
+    decimals?: number;
+    /** Optional string prepended to the formatted value text. */
+    prefix?: string;
+    /** Optional string appended to the formatted value text; takes priority over unit when both are set. */
+    suffix?: string;
+    /** Optional dimmed unit text rendered to the right of valueText at Math.max(11, fontSize - 4) px when suffix is not set. */
+    unit?: string;
+    /** Optional caption rendered above valueText in textDim (labelFontSize, default 12, longMode:'dots'). */
+    label?: string;
+    /** Optional custom value formatter returning the display string for the current value. */
+    format?: (value: number) => string;
+    /** When true, disables both '-' and '+' buttons (textDim, zero press handlers). Default false. */
+    disabled?: boolean;
+    /** Square '-' and '+' button slot size in px. Default 40. */
+    buttonSize?: number;
+    /** Value text and button glyph font size in px. Default 18. */
+    fontSize?: number;
+    /** Optional label font size in px. Default 12. */
+    labelFontSize?: number;
+    /** Root width in px. Resolution order: props.width > style.width > declared[parent].width > __lumeScreen.w > 448. */
+    width?: number;
+    /** Optional root style overrides (background/backgroundColor/borderColor/borderRadius/width/height/x/y etc.). */
+    style?: lume.ui.Style;
+    /** Optional parent node id for mounting and container width resolution. */
+    parent?: lume.ui.Node;
+  }
+  /** Controlled numeric stepper/input row (r375). Returns a View root. Pure View + Text; zero Canvas, zero timers, zero effects. Idempotent shell.dispose(root) cleanup. */
+  function NumberInput(props?: NumberInputProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
