@@ -564,7 +564,6 @@ declare namespace lume.ui.shell {
     /** 整行触控目标高度 px（48..128，默认 max(48, boxSize)）。 */
     height?: number;
     x?: number; y?: number;
-    style?: lume.ui.Style;
   }
   /** 受控复选框：正方形 View + 可选 ASCII 标签，禁用 Canvas。勾选框用
    * accent / surfaceAlt 底，勾形是可打印 ASCII 'x'（未勾选时留空），文字取
