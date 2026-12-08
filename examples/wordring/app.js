@@ -1,177 +1,28 @@
-
-/* r227 adaptive: app authored on a 480 logical canvas; map to real screen.
- * At 480 this block is an exact no-op (all wrappers forward unchanged args). */
-var SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __A_ADAPT = SW !== 480 || SH !== 480;
-var __A_KX = SW / 480, __A_KY = SH / 480;
-function __A_SX(v) { return Math.round(v * __A_KX); }
-function __A_SY(v) { return Math.round(v * __A_KY); }
-var __A_XK = ',width,x,borderRadius,borderWidth,gap,margin,marginLeft,marginRight,padding,paddingLeft,paddingRight,minWidth,maxWidth,letterSpacing,translateX,';
-var __A_YK = ',height,y,borderRadius,borderWidth,gap,margin,marginTop,marginBottom,padding,paddingTop,paddingBottom,minHeight,maxHeight,lineHeight,translateY,';
-function __A_style(s) {
-  if (!__A_ADAPT || !s || typeof s !== 'object') return s;
-  var o = {}, k;
-  for (k in s) {
-    var v = s[k];
-    if (typeof v === 'number' && __A_XK.indexOf(',' + k + ',') >= 0) o[k] = __A_SX(v);
-    else if (typeof v === 'number' && __A_YK.indexOf(',' + k + ',') >= 0) o[k] = __A_SY(v);
-    else o[k] = v;
-  }
-  return o;
-}
-function __A_ctx(c) {
-  if (c.__r227Ctx) return c.__r227Ctx;
-  var w = { nodeId: c.nodeId };
-  function pt(p) { return [__A_SX(p[0]), __A_SY(p[1])]; }
-  function sg(s) { return [__A_SX(s[0]), __A_SY(s[1]), __A_SX(s[2]), __A_SY(s[3])]; }
-  w.clear = function () { return c.clear(); };
-  w.fillColor = function (x) { return c.fillColor(x); };
-  w.fillRect = function (x, y, ww, hh) { return c.fillRect(__A_SX(x), __A_SY(y), __A_SX(ww), __A_SY(hh)); };
-  w.line = function (a, b, d, e, col, wd) { return c.line(__A_SX(a), __A_SY(b), __A_SX(d), __A_SY(e), col, wd); };
-  w.polyline = function (p, col, wd) { return c.polyline(p.map(pt), col, wd); };
-  w.retainPath = function (p, col, wd) { return c.retainPath(p.map(pt), col, wd); };
-  w.retainSegments = function (p, col, wd) { return c.retainSegments(p.map(sg), col, wd); };
-  w.drawPath = function (id, dx, dy) { return c.drawPath(id, dx === undefined ? 0 : __A_SX(dx), dy === undefined ? 0 : __A_SY(dy)); };
-  w.retainImage = function (id, ww, hh, px) {
-    var rw = Math.min(SW, __A_SX(ww)), rh = Math.min(SH, __A_SY(hh));
-    if (rw === ww && rh === hh) return c.retainImage(id, ww, hh, px);
-    var out = new Uint16Array(rw * rh);
-    for (var y = 0; y < rh; y++) {
-      var sy = Math.min(hh - 1, Math.round(y * hh / rh));
-      for (var x = 0; x < rw; x++) {
-        var sx = Math.min(ww - 1, Math.round(x * ww / rw));
-        out[y * rw + x] = px[sy * ww + sx];
-      }
-    }
-    return c.retainImage(id, rw, rh, out);
-  };
-  w.drawImage = function (id, dx, dy, flip) { return c.drawImage(id, dx === undefined ? 0 : __A_SX(dx), dy === undefined ? 0 : __A_SY(dy), flip); };
-  w.circle = function (x, y, r, col) { return c.circle(__A_SX(x), __A_SY(y), __A_SX(r), col); };
-  w.fillCircle = function (x, y, r, col) { return c.fillCircle(__A_SX(x), __A_SY(y), __A_SX(r), col); };
-  w.fillEllipse = function (x, y, rx, ry, col) { return c.fillEllipse(__A_SX(x), __A_SY(y), __A_SX(rx), __A_SY(ry), col); };
-  w.ellipse = function (x, y, rx, ry, col, wd) { return c.ellipse(__A_SX(x), __A_SY(y), __A_SX(rx), __A_SY(ry), col, wd); };
-  w.arc = function (x, y, r, fr, to, wd, col) { return c.arc(__A_SX(x), __A_SY(y), __A_SX(r), fr, to, wd, col); };
-  w.text = function (x, y, str, col, sz) { return c.text(__A_SX(x), __A_SY(y), str, col, sz); };
-  c.__r227Ctx = w;
-  return w;
-}
-function __A_Canvas(p) {
-  if (!__A_ADAPT || !p) return Canvas(p);
-  var o = {}, k;
-  for (k in p) o[k] = p[k];
-  var cw = Math.min(SW, __A_SX(Number(p.width) || 0)), ch = Math.min(SH, __A_SY(Number(p.height) || 0));
-  o.width = cw; o.height = ch; o.style = __A_style(p.style);
-  var fn = p.onDraw;
-  o.onDraw = function (c) {
-    var d = fn(__A_ctx(c));
-    if (!d || typeof d !== 'object') return d;
-    function rect(r) {
-      var x = __A_SX(r.x), y = __A_SY(r.y);
-      return { x: x, y: y, w: Math.min(cw - x, __A_SX(r.w)), h: Math.min(ch - y, __A_SY(r.h)) };
-    }
-    return Array.isArray(d) ? d.map(rect) : rect(d);
-  };
-  return Canvas(o);
-}
-function __A_View(p, kids) { return View(__A_style(p), kids); }
-function __A_Text(p, kids) { return Text(__A_style(p), kids); }
-function __A_Button(p, kids) { return Button(__A_style(p), kids); }
-function __A_Image(p, kids) { return Image(__A_style(p), kids); }
-
-/* Word Ring - r118, original 5-letter word game, tap-only letter ring.
- * No keyboard / no swipe dependency: A-Z sit on a ring at the bottom; tap the
- * left arc to rotate back, the right arc to rotate on, and the ring centre to
- * place the selected letter into the current slot. DEL removes a letter, ENTER
- * submits a full 5-letter guess (a short or repeat guess is rejected). Six
- * guesses, green = right slot, yellow = in word wrong slot, grey = absent
- * (two-pass count so repeated letters are judged the usual way).
- *
- * Hard-edge fillRect on integer pixels (no AA). 26 A-Z (plus two arrows) are
- * hand-drawn 5x7 pixel glyphs precomputed into run-length spans ONCE at eval
- * and replayed every frame (the minesweeper / memory pattern); spanBuilds is a
- * stable count never touched by tick or onDraw. The answer list is embedded,
- * random pick (no RTC -> no daily puzzle), and any 5 letters may be submitted
- * (no guess dictionary - recorded simplification). KV keys are capped at 15
- * chars (lume_kv.c): 'wr.streak' / 'wr.best'. UI text is ASCII only (r64). */
-
+/* r389 - Word Ring: tap-only wrist letter ring, five letters x six tries.
+ * One selected 44px letter replaces the microscopic 26-glyph ring. Left and
+ * right 72px zones rotate A<->Z; the center 72px zone confirms. The answer
+ * list and all game rules remain unchanged. No daily clock or guess dictionary.
+ * ASCII-only UI. Font tiers [20,28,44]; round and square use __lumeScreen.
+ */
+var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
+var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
+var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (__SW === 466 && __SH === 466);
+var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
+var CW = __SW - PAD * 2;
 /* ------------------- logic (host harness splits at GAME UI marker) ----- */
-
-/* Single canvas 480x430 = 206,400 px, leaving a native-Text HUD band on top.
- * Full budget is one framebuffer 480x480 = 230,400 px. */
-var IW = 480, IH = 430;
 var WORD_LEN = 5, ROWS = 6;
-/* r210: grid + ring band + button row stacked inside the 480-round safe
- * square ([75,405]). Old layout had DEL/ENTER/NEW at y=4 (unclickable) and
- * left no gap between the 56..328 grid and the 352..428 ring band. */
-var CELL = 29, GAP = 2, GX = 163, GY = 116;
-var RING_CY = 328, RING_RX = 150, RING_RY = 18;
-/* 48px-tall tap band: the ring is interactive too (red line 3), not just the
- * button row. BAND 304..352, buttons 356..404 -> no overlap. */
-var BAND_TOP = 304, BAND_BOT = 352, ROTL_X = 150, ROTR_X = 330;
-
+var CELL = __ROUND ? 19 : 26, GAP = __ROUND ? 1 : 2;
+var IW = 5 * CELL + 4 * GAP, IH = 6 * CELL + 5 * GAP;
+var GX = 0, GY = 0;
 var ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-var KV_STREAK = 'wr.streak', KV_BEST = 'wr.best';   /* 9 / 7 chars, both < 15 */
-
+var KV_STREAK = 'wr.streak', KV_BEST = 'wr.best';
 var COL = {
-  BG:'#0C0A10', EMPTY:'#191B24', EMPTY_B:'#333A48',
-  PEND:'#2E3440', PEND_B:'#8AA0BC',
+  BG:'#0D1420', EMPTY:'#16202E', EMPTY_B:'#5C7794',
   GREEN:'#166B3E', GREEN_B:'#4FE08A',
   YELLOW:'#8A6A12', YELLOW_B:'#F2CE45',
-  GRAY:'#30343E', GRAY_B:'#6E7585',
-  INK:'#F2F4F8', RING:'#6E7A8C', SEL:'#27B3E8', SEL_INK:'#08161D'
+  GRAY:'#30343E', GRAY_B:'#6E7585', INK:'#F2F7FB'
 };
-
-/* 5x7 glyphs, '#' = ink, '.' = transparent. Original hand-drawn A-Z + arrows. */
-var GLYPHS = {
-  A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],
-  B:['####.','#...#','#...#','####.','#...#','#...#','####.'],
-  C:['.###.','#...#','#....','#....','#....','#...#','.###.'],
-  D:['####.','#...#','#...#','#...#','#...#','#...#','####.'],
-  E:['#####','#....','#....','####.','#....','#....','#####'],
-  F:['#####','#....','#....','####.','#....','#....','#....'],
-  G:['.###.','#...#','#....','#.###','#...#','#...#','.###.'],
-  H:['#...#','#...#','#...#','#####','#...#','#...#','#...#'],
-  I:['#####','..#..','..#..','..#..','..#..','..#..','#####'],
-  J:['..###','...#.','...#.','...#.','...#.','#..#.','.##..'],
-  K:['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],
-  L:['#....','#....','#....','#....','#....','#....','#####'],
-  M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],
-  N:['#...#','##..#','#.#.#','#..##','#...#','#...#','#...#'],
-  O:['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],
-  P:['####.','#...#','#...#','####.','#....','#....','#....'],
-  Q:['.###.','#...#','#...#','#...#','#.#.#','#..#.','.##.#'],
-  R:['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],
-  S:['.####','#....','#....','.###.','....#','....#','####.'],
-  T:['#####','..#..','..#..','..#..','..#..','..#..','..#..'],
-  U:['#...#','#...#','#...#','#...#','#...#','#...#','.###.'],
-  V:['#...#','#...#','#...#','#...#','#...#','.#.#.','..#..'],
-  W:['#...#','#...#','#...#','#.#.#','#.#.#','##.##','#...#'],
-  X:['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],
-  Y:['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],
-  Z:['#####','....#','...#.','..#..','.#...','#....','#####'],
-  '<':['...#.','..#..','.#...','#....','.#...','..#..','...#.'],
-  '>':['.#...','..#..','...#.','....#','...#.','..#..','.#...']
-};
-
-/* Precompute spans once at eval; spanBuilds counts glyph keys (stable). */
-var SPANS = {}, spanBuilds = 0;
-(function () {
-  for (var k in GLYPHS) {
-    spanBuilds++;
-    var rows = GLYPHS[k], out = [];
-    for (var y = 0; y < rows.length; y++) {
-      var line = rows[y], x = 0;
-      while (x < line.length) {
-        var ink = line.charAt(x), st = x;
-        while (x < line.length && line.charAt(x) === ink) x++;
-        if (ink === '#') out.push([st, y, x - st]);
-      }
-    }
-    SPANS[k] = out;
-  }
-})();
-
 /* Embedded answer list (all exactly five ASCII lowercase letters). */
 var WORDS = [
   'about','above','actor','acute','adapt','admit','adopt','after','again','agent',
@@ -349,134 +200,120 @@ function wrSubmit(s) {
 }
 
 /* ------------------------------ GAME UI ------------------------------ */
-
 var state = wrNewGame(null, null);
-var frame = signal(0), hudSig = signal(''), noteSig = signal('TAP A LETTER - OK TO PLACE');
-var root = __A_View({ style: { width: IW, height: 480, background: COL.BG, scroll: 'none' } });
+var frame = signal(0), hudSig = signal(''), noteSig = signal('');
+lume.theme.set({ colors: { bg:'#0D1420', primary:'#0D1420', surface:'#16202E',
+  surfaceAlt:'#1F2C3D', text:'#F2F7FB', textDim:'#9EB3C6', accent:'#117B69',
+  danger:'#FF6B79', success:'#40D8B0' }, radius: 12, spacing: 8 });
+var BTN_W = Math.floor((CW - 16) / 3);
+var RING_W = Math.floor((CW - 16) / 3);
 function logEvent(msg) { lume.log('WR ' + msg); }
-function box(x, y, w, h) { return { x: Math.floor(x), y: Math.floor(y), w: w, h: h }; }
-function clip(r) { var x = Math.max(0, r.x), y = Math.max(0, r.y), rx = Math.min(IW, r.x + r.w), by = Math.min(IH, r.y + r.h); return rx > x && by > y ? box(x, y, rx - x, by - y) : null; }
-function drawRect(ctx, color, r, a) { var x = Math.max(r.x, a.x), y = Math.max(r.y, a.y), x2 = Math.min(r.x + r.w, a.x + a.w), y2 = Math.min(r.y + r.h, a.y + a.h); if (x2 > x && y2 > y) { ctx.fillColor(color); ctx.fillRect(x, y, x2 - x, y2 - y); } }
-function drawGlyph(ctx, key, cx, cy, scale, color, a) {
-  var list = SPANS[key]; if (!list) return;
-  for (var i = 0; i < list.length; i++) { var sp = list[i]; drawRect(ctx, color, box(cx + sp[0] * scale, cy + sp[1] * scale, sp[2] * scale, scale), a); }
-}
-
-function paintGrid(ctx, a) {
-  var r, c, cx, cy, row, mark, bg, edge, ch;
-  for (r = 0; r < ROWS; r++) {
-    row = r < state.rows.length ? state.rows[r] : null;
-    for (c = 0; c < WORD_LEN; c++) {
-      cx = GX + c * (CELL + GAP); cy = GY + r * (CELL + GAP);
-      bg = COL.EMPTY; edge = COL.EMPTY_B; ch = '';
-      if (row) {
-        mark = row.marks[c];
-        bg = mark === 'G' ? COL.GREEN : mark === 'Y' ? COL.YELLOW : COL.GRAY;
-        edge = mark === 'G' ? COL.GREEN_B : mark === 'Y' ? COL.YELLOW_B : COL.GRAY_B;
-        ch = row.word.charAt(c);
-      } else if (r === state.attempt && state.status === 'play' && c < state.current.length) {
-        bg = COL.PEND; edge = COL.PEND_B; ch = state.current.charAt(c);
-      }
-      drawRect(ctx, bg, box(cx, cy, CELL, CELL), a);
-      drawRect(ctx, edge, box(cx, cy, CELL, 2), a);
-      drawRect(ctx, edge, box(cx, cy, 2, CELL), a);
-      drawRect(ctx, edge, box(cx, cy + CELL - 2, CELL, 2), a);
-      drawRect(ctx, edge, box(cx + CELL - 2, cy, 2, CELL), a);
-      if (ch) drawGlyph(ctx, ch.toUpperCase(), cx + 7, cy + 4, 3, COL.INK, a);
+function box(x, y, w, h) { return { x:x, y:y, w:w, h:h }; }
+function drawGrid(ctx) {
+  for (var r = 0; r < ROWS; r++) {
+    var row = r < state.rows.length ? state.rows[r] : null;
+    for (var c = 0; c < WORD_LEN; c++) {
+      var x = c * (CELL + GAP), y = r * (CELL + GAP);
+      var mark = row ? row.marks[c] : '';
+      var bg = mark === 'G' ? COL.GREEN : mark === 'Y' ? COL.YELLOW :
+        mark === 'X' ? COL.GRAY : COL.EMPTY;
+      var edge = mark === 'G' ? COL.GREEN_B : mark === 'Y' ? COL.YELLOW_B :
+        mark === 'X' ? COL.GRAY_B : COL.EMPTY_B;
+      ctx.fillColor(bg); ctx.fillRect(x, y, CELL, CELL);
+      ctx.fillColor(edge); ctx.fillRect(x, y, CELL, 1);
+      ctx.fillRect(x, y + CELL - 1, CELL, 1);
+      ctx.fillRect(x, y, 1, CELL); ctx.fillRect(x + CELL - 1, y, 1, CELL);
     }
   }
 }
-
-function ringPos(i) {
-  var ang = (i / 26) * Math.PI * 2 - Math.PI / 2;
-  return { x: 240 + RING_RX * Math.cos(ang), y: RING_CY + RING_RY * Math.sin(ang) };
+var grid = View({ style:{ width:IW, height:IH, padding:0, scroll:'none' } });
+var canvas = Canvas({ parent:grid, width:IW, height:IH, style:{ scroll:'none', borderRadius:0 },
+  onDraw:function(ctx) {
+    frame(); ctx.clear(); drawGrid(ctx); return [box(0, 0, IW, IH)];
+  } });
+/* Native 20px labels sit over the canvas verdict cells. Canvas text only
+ * supports 14px, so native Text keeps submitted letters readable. */
+for (var gr = 0; gr < ROWS; gr++) for (var gc = 0; gc < WORD_LEN; gc++) {
+  (function(r, c) {
+    Text({ parent:grid, text:function() { frame(); return r < state.rows.length ?
+      state.rows[r].word.charAt(c).toUpperCase() : ''; },
+      style:{ position:'absolute', x:c*(CELL+GAP), y:r*(CELL+GAP),
+        width:CELL, height:CELL, fontSize:20, color:'text', textAlign:'center',
+        borderRadius:0, scroll:'none' } });
+  })(gr, gc);
 }
-function paintRing(ctx, a) {
-  var i, p, gx, gy, sel;
-  for (i = 0; i < 26; i++) {
-    p = ringPos(i); gx = Math.floor(p.x) - 2; gy = Math.floor(p.y) - 3;
-    sel = i === state.sel;
-    if (sel) {
-      drawRect(ctx, COL.SEL, box(gx - 2, gy - 2, 9, 11), a);
-      drawGlyph(ctx, ALPHABET.charAt(i), gx, gy, 1, COL.SEL_INK, a);
-    } else {
-      drawGlyph(ctx, ALPHABET.charAt(i), gx, gy, 1, COL.RING, a);
-    }
-  }
-  drawGlyph(ctx, ALPHABET.charAt(state.sel), 230, RING_CY - 14, 4, COL.SEL, a);
-  /* r210: rotate hints pulled in from x=36/430 to the safe square x [75,405]. */
-  drawGlyph(ctx, '<', 78, RING_CY - 3, 2, COL.PEND_B, a);
-  drawGlyph(ctx, '>', 394, RING_CY - 3, 2, COL.PEND_B, a);
+function slots() {
+  var out = [];
+  for (var i = 0; i < WORD_LEN; i++) out.push(i < state.current.length ? state.current.charAt(i).toUpperCase() : '_');
+  return out.join(' ');
 }
-
-var painted = false;
-var canvas = __A_Canvas({ parent: root, width: IW, height: IH, style: { position: 'absolute', x: 0, y: 0 }, onDraw: function (ctx) {
+function statusText() {
   frame();
-  var a = !painted ? box(0, 0, IW, IH) : clip(box(0, GY - 4, IW, IH - (GY - 4)));
-  if (!a) return undefined;
-  ctx.fillColor(COL.BG); ctx.fillRect(a.x, a.y, a.w, a.h);
-  paintGrid(ctx, a);
-  paintRing(ctx, a);
-  painted = true;
-  return [a];
-}});
-
-/* r210: HUD moved from the full-bleed top-left corner (x=8, y=6/26/46) into
- * the safe square. It draws after the canvas and overlays the top of the
- * canvas band - the accepted r202/r209 trade-off (frogger/invaders pattern). */
-__A_Text({ parent: root, text: 'WORD RING', style: { position: 'absolute', x: 84, y: 76, width: 120, fontSize: 14, color: '#F2F4F8' } });
-__A_Text({ parent: root, text: function () { return hudSig(); }, style: { position: 'absolute', x: 210, y: 76, width: 186, fontSize: 14, color: '#F2CE45', textAlign: 'right' } });
-__A_Text({ parent: root, text: function () {
-  if (state.status === 'win') return 'WIN IN ' + state.attempt + ' TRIES - TAP NEW';
-  if (state.status === 'lose') return 'LOST - ' + state.answer.toUpperCase() + ' - TAP NEW';
-  return noteSig() || 'TAP A LETTER - OK TO PLACE';
-}, style: { position: 'absolute', x: 84, y: 94, width: 312, fontSize: 13, color: '#9FD8F0' } });
-
+  if (state.status === 'win') return 'WIN IN ' + state.attempt + ' TRIES';
+  if (state.status === 'lose') return 'LOST ' + state.answer.toUpperCase();
+  return noteSig() || slots();
+}
 function updateHud() {
   hudSig.set('TRY ' + Math.min(state.attempt + 1, ROWS) + '/' + ROWS +
     '  STREAK ' + state.streak + '  BEST ' + (state.best > 0 ? state.best : '-'));
 }
 function flush() { while (state.events.length) logEvent(state.events.shift()); updateHud(); }
-
-/* r210: button row moved from y=4 (top bezel, unclickable) to y=356..404.
- * 48px tall targets, centred within the safe square x [75,405]; DEL danger-
- * tinted versus ENTER/NEW primary, separated by a 16px gutter. */
-__A_Button({ title: 'DEL', style: { position: 'absolute', x: 104, y: 356, width: 72, height: 48, borderRadius: 6, background: '#3A2A1F', color: '#F2CE45', fontSize: 14 }, onPress: function () {
-  if (wrBackspace(state) !== 'done') { noteSig.set('TAP A LETTER - OK TO PLACE'); frame.set(frame() + 1); }
-  flush();
-}});
-__A_Button({ title: 'ENTER', style: { position: 'absolute', x: 192, y: 356, width: 96, height: 48, borderRadius: 6, background: '#28331F', color: '#E8D46A', fontSize: 14 }, onPress: function () {
-  var r = wrSubmit(state);
-  if (r === 'short') noteSig.set('NEED 5 LETTERS');
-  else if (r === 'duplicate') noteSig.set('ALREADY TRIED');
-  else if (r === 'submitted') noteSig.set('TAP A LETTER - OK TO PLACE');
-  frame.set(frame() + 1);
-  flush();
-}});
-__A_Button({ title: 'NEW', style: { position: 'absolute', x: 304, y: 356, width: 72, height: 48, borderRadius: 6, background: '#28331F', color: '#E8D46A', fontSize: 14 }, onPress: function () {
-  state = wrNewGame(null, null);
-  noteSig.set('TAP A LETTER - OK TO PLACE');
-  painted = false;
-  frame.set(frame() + 1);
-  flush();
-}});
-
-/* Pure tap: left arc rotates back, right arc rotates on, centre confirms. */
-function tap(e) {
-  if (e.y < BAND_TOP || e.y > BAND_BOT) return;
-  var r;
-  if (e.x < ROTL_X) r = wrRotate(state, -1);
-  else if (e.x > ROTR_X) r = wrRotate(state, 1);
-  else r = wrConfirm(state);
-  if (r === 'full') noteSig.set('SLOT FULL - ENTER TO SUBMIT');
+function changed(r) {
+  if (r === 'full') noteSig.set('SLOT FULL - ENTER');
+  else if (r !== 'done') noteSig.set('');
   if (r !== 'done') frame.set(frame() + 1);
   flush();
 }
-
-lume.gesture.on(root, 'tap', tap);
-lume.app.onPause(function () {});
-lume.app.onResume(function () { frame.set(frame() + 1); });
-
+function rotate(d) { changed(wrRotate(state, d)); }
+function confirm() { changed(wrConfirm(state)); }
+function backspace() { changed(wrBackspace(state)); }
+function submit() {
+  var r = wrSubmit(state);
+  if (r === 'short') noteSig.set('NEED 5 LETTERS');
+  else if (r === 'duplicate') noteSig.set('ALREADY TRIED');
+  else if (r === 'submitted') noteSig.set('');
+  frame.set(frame() + 1); flush();
+}
+function newRound() {
+  state = wrNewGame(null, null); noteSig.set('');
+  frame.set(frame() + 1); flush();
+}
+var ring = View({ style:{ width:CW, height:72, display:'flex', flexDirection:'row',
+  justifyContent:'space-between', alignItems:'center', gap:8, padding:0, scroll:'none' } }, [
+  Button({ title:'<', onPress:function(){ rotate(-1); }, style:{ width:RING_W, height:72,
+    background:'surfaceAlt', borderRadius:12, fontSize:28 } }),
+  Button({ title:function(){ frame(); return ALPHABET.charAt(state.sel); }, onPress:confirm,
+    style:{ width:RING_W, height:72, background:'accent', borderRadius:12, fontSize:44 } }),
+  Button({ title:'>', onPress:function(){ rotate(1); }, style:{ width:RING_W, height:72,
+    background:'surfaceAlt', borderRadius:12, fontSize:28 } })
+]);
+/* The ring accepts gestures directly; each third is a large tap zone. */
+lume.gesture.on(ring, 'tap', function(e) {
+  if (e.x < PAD + RING_W + 8) rotate(-1);
+  else if (e.x >= PAD + CW - RING_W - 8) rotate(1);
+  else confirm();
+});
+var root = View({ style:{ width:'100%', height:'100%', background:'bg', scroll:'none',
+  padding:PAD, display:'flex', flexDirection:'column', justifyContent:'space-between',
+  alignItems:'center' } }, [
+  Text({ text:function(){ return hudSig(); }, style:{ width:CW, height:20, fontSize:20,
+    color:'text', textAlign:'center', longMode:'dots', borderRadius:0, scroll:'none' } }),
+  grid,
+  Text({ text:statusText, style:{ width:CW, height:44, fontSize:44, color:'text',
+    textAlign:'center', longMode:'dots', borderRadius:0, scroll:'none' } }),
+  ring,
+  View({ style:{ width:CW, height:72, display:'flex', flexDirection:'row',
+    justifyContent:'space-between', alignItems:'center', gap:8, padding:0, scroll:'none' } }, [
+    Button({ title:'DEL', onPress:backspace, style:{ width:BTN_W, height:72,
+      background:'danger', borderRadius:12, fontSize:20 } }),
+    Button({ title:'ENTER', onPress:submit, style:{ width:BTN_W, height:72,
+      background:'accent', borderRadius:12, fontSize:20 } }),
+    Button({ title:'NEW', onPress:newRound, style:{ width:BTN_W, height:72,
+      background:'accent', borderRadius:12, fontSize:20 } })
+  ])
+]);
+lume.app.onPause(function(){});
+lume.app.onResume(function(){ frame.set(frame() + 1); });
 updateHud();
 logEvent('boot words=' + WORDS.length + ' keys=' + KV_STREAK + '/' + KV_BEST);
 frame.set(frame() + 1);
