@@ -1436,6 +1436,42 @@ declare namespace lume.ui.shell {
   }
   /** Horizontal path navigation breadcrumb bar (r373). Returns a View root. Pure layout; no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
   function Breadcrumb(props?: BreadcrumbProps): lume.ui.Node;
+  /** Single entry in a dropdown/context shell.Menu panel (r374). */
+  interface MenuItem {
+    /** Display label. Empty/non-string items are skipped. */
+    label: string;
+    /** Optional stable key echoed back by onSelect; defaults to the item index. */
+    key?: string;
+    /** Optional right-aligned hint / shortcut text (16 chars max, dots-truncated). */
+    hint?: string;
+    /** When true the item renders dimmed (textDim) and registers no press handler. */
+    disabled?: boolean;
+    /** Optional separators: set true to draw a 1px textDim divider ABOVE this item. */
+    dividerBefore?: boolean;
+  }
+  /** Props for shell.Menu (r374). */
+  interface MenuProps {
+    /** Menu entries, top to bottom. At least 1 valid item required; max 10 (throw RangeError beyond). */
+    items: MenuItem[];
+    /** Total menu width in px. Default: 220. Clamped to [120, parent/screen width]. */
+    width?: number;
+    /** Per-item row height in px. Default 40. Clamped to [32, 64]. */
+    rowHeight?: number;
+    /** Body font size. Default 14. */
+    fontSize?: number;
+    /** Called with (item, index) when a non-disabled, non-divider item is pressed. */
+    onSelect?: (item: MenuItem, index: number) => void;
+    /** Highlight index rendered with surfaceAlt background + accent text, no press handler. -1 or out-of-range => no highlight. Default -1. */
+    highlight?: number;
+    /** Optional title row drawn above items (small, textDim, non-interactive). */
+    title?: string;
+    /** Optional root style overrides (background/backgroundColor/borderColor/borderRadius/width/x/y etc.). */
+    style?: lume.ui.Style;
+    /** Optional parent node id for mounting and container width clamping. */
+    parent?: lume.ui.Node;
+  }
+  /** Dropdown/context menu panel (r374). Returns a View root. Pure layout, no timers, no effects, no overlay. Idempotent shell.dispose(root) cleanup. */
+  function Menu(props?: MenuProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
