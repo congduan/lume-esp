@@ -3877,3 +3877,9 @@ old LittleFS contents are not automatically migrated.
 - **比较成本与确定性前提**：每次 `stale-check` 对 124 个 manifest app 各做一次内存 esbuild（`write: false`），本地秒级。依赖 esbuild 对同一输入的确定性输出（无 sourcemap / 时间戳）；若未来 `build.mjs` 引入非确定性输出需改为规范化比较。
 - **`lume check` 未接入**：新鲜度检测不塞进 `lume check`（`check` 已自带 esbuild 有成本、产物目录对 `lume create` 新 app 不总存在、接入会扰动 121 个 CLI 单测语义），改由独立脚本 + CI step（`.github/workflows/tests.yml`）守护，`--fix` 只在本地/CI 外使用。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主验证（`stale-check` 124 ok exit 0、touch 不误报、真改报 stale exit 1、`tests/r380_playground_fresh.js` 18/18、`tests/*.js` 全量 sweep 201/201 0 FAIL、`npm test --prefix tools/lume` 121/121、`lume composition`/`contract` 0 problems、`wearable-spec-audit --check` exit 0、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim；新 CI step 的 GitHub Actions 实跑留待推送后。详见 `docs/r380-report.md`。
+
+## r381 - Docs-site freshness gate（纯工具/测试/CI 层，零固件/零 runtime 改动）
+
+- **CI 只做只读 `--check`，不自动重建**：`scripts/gen_api_docs.py --check`、`gen_examples_gallery.py --check`、`check_website.py` 三个已存在的 `--check` 门在 r381 前没有任何 CI step 跑，导致源改了忘重建站点产物时宿主回归矩阵仍全绿。r381 在 `.github/workflows/tests.yml` 的 `host` job 串行接入三道只读检查（`set -euo pipefail`，任一非零变红），产物过期时由提交者本地重生成后重提，CI 绝不「重建并提交」（与 r380 stale-check 禁 `--fix` 同源原则）。
+- **harness 在真实树做注入-还原**：`tests/r381_docs_freshness.js` 因三个脚本硬编码 `Path(__file__).parents[1]`（无法指向合成临时树），采用「注入重建区域内一行 → 断言 `--check` exit 1 → `finally` 写回原字节」策略证明门确会 fail，并断言还原后 `git status` 无残留漂移。CI 里 `tests/*.js` 串行执行，无并发风险；本地若与其他手动进程并行触碰 `api.html` 可能撞车（`git checkout -- website/api.html` 恢复即可），非 CI 路径。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`r381_docs_freshness.js` 7/7、三 `--check` 干净树 exit 0、`playground stale-check` 124 ok、`tests/*.js` 全量 202/202 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、YAML 解析通过、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 93%）；新 CI step 的 GitHub Actions 实跑留待推送后。详见 `docs/r381-report.md`。
