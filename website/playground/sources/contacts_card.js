@@ -101,7 +101,7 @@ var root = View({
     }),
     Text({
       text: function () { return lastCall() ? lastCall() : 'swipe to change'; },
-      style: { width: CW - 40, height: 22, fontSize: 14, color: 'accent', textAlign: 'center', borderRadius: 0 }
+      style: { width: CW - 40, height: 26, fontSize: 20, color: 'accent', textAlign: 'center', borderRadius: 0 }
     })
   ]),
 
@@ -115,12 +115,12 @@ var root = View({
     Button({
       title: 'CALL',
       onPress: function () { lastCall.set('calling ' + cur().phone); },
-      style: { width: (CW - 12) / 2, height: 72, borderRadius: 12, background: 'accent', fontSize: 18 }
+      style: { width: (CW - 12) / 2, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 }
     }),
     Button({
       title: 'NEXT',
       onPress: function () { goto(1); lastCall.set(''); },
-      style: { width: (CW - 12) / 2, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 18 }
+      style: { width: (CW - 12) / 2, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 }
     })
   ])
 ]);

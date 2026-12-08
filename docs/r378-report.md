@@ -263,3 +263,37 @@ PLAYGROUND_2X_CLEAN
 - **No on-device or emulator acceptance**：本轮验收全部为纯宿主（`wearable-spec-audit.js --check` + 200/200 `tests/*.js` + 121/121 CLI 单测 + `lume check --no-emu` + playground 重建幂等），未跑 `idf.py build` 与 esp32sim（磁盘 93%），未进行物理 ESP32-S3-Touch-AMOLED-2.16 真机验收。
 - **Deferred to board bring-up**：`watchface` 的 `digital` 秒数与 `modularCard` 数值由 20px 并入 14px 后在 CO5300 AMOLED 圆屏上的主次易读性、`tree_demo` 的 16px 行标题与 14px `detail` 截断观感、`toolbar_demo` 升至 14px 的说明行视觉密度、以及 `image_gallery` 2×2 缩略图卡片 `padding: 8` + `136×16` 标签的实屏紧凑度均留待接板验收。
 - 未改动 `docs/roadmap.md` 中任何 milestone checkbox，未改动 `firmware/`、`runtime/`、`runtime/types/lume.d.ts` 或 vendored 组件。
+
+---
+
+## §5 Follow-up: `contacts_card` font-size convergence (r377 reference app)
+
+r377 added `examples/contacts_card` (wrist-native one-contact-per-screen reference) at **5 font levels** (`14, 18, 20, 28, 44`), violating the WEARABLE-UI-SPEC §0 hard red line #4 (`<=3 levels`). It landed after this round's app sweep, so the audit flagged it: `font-level >3: contacts_card [square] 5 levels`.
+
+**Convergence to 3 levels** (app-layer only, `examples/contacts_card/app.js`):
+
+| Role | Before | After |
+|---|---|---|
+| Avatar initial (disc glyph, 96px) | 44 | 44 |
+| Contact name (primary) | 28 | 28 |
+| Phone number (secondary) | 20 | 20 |
+| CALL / NEXT button labels | 18 | **20** (merged into secondary) |
+| "swipe to change" hint | 14 | **20** (merged into secondary; height 22 -> 26 to fit) |
+
+Result: `fontSizes [20, 28, 44]`, `typeLevels = 3`. The avatar `44` remains the single display tier (disc glyph), `28` the primary text tier, and `20` now carries phone + button labels + hint (one shared secondary/body tier). The hint grew from 14 to 20 - consistent with wrist-native "readable at a glance" sizing rather than a dense phone layout.
+
+**Verification** (raw):
+
+```text
+$ node tests/wearable-spec-audit.js --check
+Wearable-UI-SPEC audit: 125 apps
+  font-size levels > 3 (G1):      0 apps
+  padding < 8px (G1/G2 grid):     0 apps
+PASS wearable-spec-audit: 0 violations across 125 apps
+exit=0
+
+$ node tools/lume/lume.js check examples/contacts_card --no-emu
+RESULT: PASS (7 steps, 0 failed; exit 0)
+```
+
+Playground rebuilt 2x idempotent (`tools/playground/build.mjs`), zero firmware/runtime changes. Deferred to board bring-up: 20px button labels + 20px hint on the 466-round disc for legibility. Report owner: r378 follow-up.

@@ -3891,3 +3891,7 @@ old LittleFS contents are not automatically migrated.
 - **只扫 `lume.ui.shell`**：其他命名空间（`lume.ui` 核心组件、硬件 API）由 C 侧实现，props 契约由 `tests/bridge_protocol.c` 的 `_Static_assert` 校验；把文本扫描扩过去等于对不在 JS 里的代码做猜测。
 - **本轮的实质发现只有一处**：`CheckboxProps.style?: lume.ui.Style` 声明了但 `Checkbox(p)` 从不读取，已从 `runtime/types/lume.d.ts` 删除（类型面与行为对齐）；`gen_api_docs.py --check` 仍为 `244 entries` 不变（顶层 API 目录未动），`check_website.py` missing/invented 均为 none。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`tests/r382_props_drift.js` 10/10、`lume contract` 0 problems / 51 组件 0 漂移、`gen_api_docs --check` + `check_website.py` 通过、`playground stale-check` 124 ok、`npm test` 121/121、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 93%，3.4G 余量）。详见 `docs/r382-report.md`。
+
+## r378 follow-up - `contacts_card` merged hint/button font into body tier
+
+- **次级与标签合并为一个字号**：`contacts_card`（r377 腕上参考 app）原用 5 级字号 `14/18/20/28/44`，超过 WEARABLE-UI-SPEC 的 `<=3` 级红线。r378 跟进把 CALL/NEXT 按钮（18）与 "swipe to change" 提示（14，高度 22->26）并入次级 20 号，得到 `20/28/44` 三级（44 头像字符 / 28 姓名 / 20 电话+按钮+提示）。20 号提示比原 14 号更大，符合腕上"一眼可读"取向而非手机密集排版；466 圆屏上的实际观感留待接板验收。纯 app 层改动，零固件/runtime 变更。
