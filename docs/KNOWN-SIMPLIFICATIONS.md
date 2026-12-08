@@ -3927,3 +3927,15 @@ old LittleFS contents are not automatically migrated.
 - **旁支守卫迁移**：`tests/sd_files.js` 的「single shared delete Dialog」→「single shared two-stage delete flow」；`tests/list_virtualization.js` 的 1000 项断言由 `made>0` 改为 `made>=0`（固定 4 格重建创建 0 节点，是更强保证）。两处只同步范式不变量，非放宽断言。
 - **旧截图未重拍**：`website/assets/shots/files.webp` 仍是改前「面包屑 + 虚拟列表」UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、files `typeLevels=3` `thinPads=[]`、`design_token_audit` 0 violations、`lume check --no-emu` PASS 8859 B、`files_dialog.js` 13/13、`contacts_list.js` 8/8、`tests/*.js` sweep 206/206 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%，3.2G 余量），44px 双字母字形、28px 目录行、20px 名称与 72px 按钮在 466 圆屏的可读性/拇指手感/长按发现性留待接板验收。详见 `docs/r386-report.md`。
+
+## r387 - `inbox_swipe` 腕上原生重设计（纯 app 层，零固件/零 runtime 改动）
+
+- **一屏一消息的信息量取舍**：8 条消息改为逐屏浏览（swipe 或 PREV/NEXT），一屏只显示一条消息的标题/摘要/位置与状态；原 r326 的整列表总览、逐行直选、滚动浏览不再是首屏能力。数据逐字保留，改由 `idx` 游标逐屏获得；9 点窗口隐藏绝对位置，卡内 `n / 8  ARCHIVED=k` 补足。这是从滚动列表切换到腕上单卡范式的必然取舍，不是功能回归。
+- **摘要截断为单行**：长摘要用 `longMode:'dots'` 截到单行，**不缩到 12px**（符合字号红线）；尾部文本只存在于数据层，无展开/详情交互。取舍：抬腕一眼读得到开头，但无法在表盘上读完整摘要。
+- **ARCHIVE 两段式**：复用 r206 的 `press ARCHIVE again to archive <title>` 内联状态行，首次按只布防、二次才删；归档后 `archived <title>` 结果行置顶可见，确认文案本身在窄卡上也可能被 dots 截断。`archived` 计数随会话累计（`ARCHIVED=k`），不代表持久化删除服务端数据。
+- **页点为纯图形**：不加 `onPress`，避免 design-token 守卫把 8×8 页点当作 <48px 触控目标（r386 教训）；翻页交给 swipe 与 PREV/NEXT。
+- **swipe 方向沿用三个腕上样板**：`e.dir === 1 || 'right'` -> 上一页，其余 -> 下一页；与 LVGL `LV_DIR_LEFT/RIGHT` 直觉映射可能相反。为保持一致本轮不改，真机触控验收时再定夺。
+- **主题色沿用 r326 身份色但改走 theme token**：`primary #0B0F14` / `surface #161B22` / `accent #2F81F7` 不变，`danger #B4232F` 沿用旧 SwipeRow 动作色，新增 `surfaceAlt #222B36` 给非活动点与 PREV/NEXT；`text #E6EDF3` 对 surface 高对比。卡色对比度仅经源码 token 判断，未做 CO5300 实机观感核验。
+- **旧截图未重拍**：`website/assets/shots/inbox_swipe.webp` 仍是 r326「列表 + SwipeRow」UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
+- **旁支引用迁移**：`tests/r336_listview.js` 的 boot helper 注释去掉过期 inbox_swipe 引用（纯注释）；`tests/inbox_swipe.js` 的 8 例由 SwipeRow/List/滚动仲裁语义迁移为一屏一卡语义，覆盖未减（详见 `docs/r387-report.md` §3）。`tools/lume/contract.test.js` 用合成源码测 contract auto 模式，不读取真实 app，本轮不改且单测仍 121/121。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、inbox_swipe `typeLevels=2` `thinPads=[]`、`design_token_audit` 0 violations、`lume check --no-emu` PASS 3987 B、`inbox_swipe.js` 8/8、`tests/*.js` sweep 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig* runtime/` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%，~3G 余量）。详见 `docs/r387-report.md`。

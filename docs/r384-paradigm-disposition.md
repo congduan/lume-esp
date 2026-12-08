@@ -48,7 +48,7 @@
 | frame_budget | 帧预算 HUD | DEV-KEEP | 性能 HUD 是开发者工具，归 Developer。 | P3 |
 | img_view | 图像缩放 demo | DEV-KEEP | 图像缩放/栅格化验证工具。 | P3 |
 | imu_poll | IMU 轮询控制台 | DEV-KEEP | 传感器原始值轮询工具，归 Developer。 | P3 |
-| inbox_swipe | 邮件式 swipe-to-archive | REDESIGN | 收件箱是核心任务，改为单条消息卡 + 归档/保留大按钮。 | P1 |
+| inbox_swipe | 邮件式 swipe-to-archive | REDESIGN | 收件箱是核心任务，改为单条消息卡 + 归档/保留大按钮。（r387 已完成） | P1 |
 | keyboard_demo | qwerty（QWERTY 键盘） | DEMO-KEEP | 键盘组件标本，non-wrist showcase。 | P3 |
 | list_reorder | 手机长按拖拽列表 | DEMO-KEEP | 展示 shell 长按拖拽手势的 in-context 样板，非腕上任务。 | P3 |
 | list_swipe | long_list（swipe-row 列表） | DEMO-KEEP | 展示 shell.SwipeRow 的 in-context 样板，non-wrist showcase。 | P3 |
