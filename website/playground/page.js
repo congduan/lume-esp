@@ -75,7 +75,7 @@
     ['app_manager','AM','App Manager','应用管理','Wrist-native: one big app card per screen, swipe to page','小屏原生：一屏一张大号应用卡，左右滑动切换','square'],
     ['list_reorder','LR','List Reorder','列表拖动排序','Long-press a row, drag to reorder, release to drop','长按行拖动排序，松手落位','square'],
     ['list_swipe','LS','List Swipe','列表滑动动作','Swipe a row left to reveal a DELETE action','向左滑动一行露出删除动作','square'],
-    ['inbox_swipe','IB','Inbox Swipe','收件箱滑动','Scrollable inbox with shell.SwipeRow swipe-to-archive','基于 shell.SwipeRow 的滚动收件箱左滑归档','square'],
+    ['inbox_swipe','IB','Inbox Swipe','收件箱滑动','Wrist-native inbox: one message per screen, swipe or PREV/NEXT to page, big ARCHIVE button','腕上原生收件箱：一屏一条消息，滑动或 PREV/NEXT 翻页，大按钮 ARCHIVE 归档','square'],
     ['frame_budget','FB','Frame Budget','帧预算监视器','Profile-only per-tick frame cost, jitter and heap monitor','profile-only 每拍帧耗时、抖动与堆内存监视器','square'],
     ['bezier_picker','BZ','Bezier Picker','缓动曲线','Compare four cubic-bezier easing curves side by side','同屏对比四条 cubic-bezier 自定义缓动曲线','square'],
     ['spring_tuner','SG','Spring Tuner','弹簧缓动','Tune stiffness, damping and mass for physics spring easing','调节刚度、阻尼与质量，实时预览物理弹簧缓动曲线','square'],

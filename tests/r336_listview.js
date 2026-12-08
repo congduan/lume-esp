@@ -33,7 +33,7 @@ function ok(name, fn) {
 }
 
 /* Boot shell + snippet and attach LVGL-style removal-ack + live-node tracking
- * matching tests/list_virtualization.js and tests/inbox_swipe.js. */
+ * matching tests/list_virtualization.js. */
 function boot(snippet) {
   const app = runApp(shellSrc + '\n' + snippet);
   let removeCursor = 0;
