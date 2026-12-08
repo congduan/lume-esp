@@ -1402,6 +1402,40 @@ declare namespace lume.ui.shell {
   }
   /** Hierarchical expandable tree component (r372). Returns a View root. Pure layout; only press handlers, no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
   function Tree(props?: TreeProps): lume.ui.Node;
+  /** Single segment in a horizontal shell.Breadcrumb path trail (r373). */
+  interface BreadcrumbItem {
+    /** Display label. Empty/non-string items are skipped. */
+    label: string;
+    /** Optional stable key echoed back by onSelect; defaults to the item index. */
+    key?: string;
+    /** When true the segment renders dimmed (textDim) and registers no press handler. */
+    disabled?: boolean;
+  }
+  /** Props for shell.Breadcrumb (r373). */
+  interface BreadcrumbProps {
+    /** Path segments, root-first. At least 1 valid item required; max 12 (throw RangeError beyond). */
+    items: BreadcrumbItem[];
+    /** Total content width in px. Default: style.width > declared[parent].width > __lumeScreen.w > 448. */
+    width?: number;
+    /** Separator glyph drawn between segments. Default '/'. */
+    separator?: string;
+    /** Body font size. Default 14. */
+    fontSize?: number;
+    /** When the full trail exceeds width, collapse the middle into a single '...' segment, keeping the first and last N segments. Default true. */
+    collapse?: boolean;
+    /** How many trailing segments to keep visible when collapsing. Default 1. */
+    keepTail?: number;
+    /** Called with (item, index) when a non-disabled, non-current segment is pressed. */
+    onSelect?: (item: BreadcrumbItem, index: number) => void;
+    /** Index of the current (last-by-default) segment; rendered in accent color with no press handler. */
+    current?: number;
+    /** Optional root style overrides (background/borderColor/borderRadius/width/x/y/gap etc.). */
+    style?: lume.ui.Style;
+    /** Optional parent node id for mounting and default width resolution. */
+    parent?: lume.ui.Node;
+  }
+  /** Horizontal path navigation breadcrumb bar (r373). Returns a View root. Pure layout; no timers, no effects, no Canvas. Idempotent shell.dispose(root) cleanup. */
+  function Breadcrumb(props?: BreadcrumbProps): lume.ui.Node;
   /** Semantic dot color tone supported by shell.Timeline (r362). */
   type TimelineTone = 'neutral' | 'accent' | 'danger' | 'success';
   /** Single vertical timeline event entry for shell.Timeline (r362). */
