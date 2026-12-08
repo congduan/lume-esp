@@ -8451,6 +8451,344 @@
     return finish(root);
   }
   shell.Tree = Tree;
+  /* r373: horizontal path navigation breadcrumb bar (lume.ui.shell.Breadcrumb).
+   * Pure View + Text implementation: zero Canvas, zero timers, zero effects,
+   * zero extra pause hooks, zero C or prelude changes. Renders root-first
+   * path segments as horizontal flex-row View slots (each holding a single-line
+   * Text with longMode:'dots') interleaved with textDim separator Texts (none
+   * after the final segment). When collapse !== false and the full trail
+   * exceeds root width, keeps the first segment and the trailing keepTail
+   * segments, collapsing the middle into one non-interactive '...' segment. */
+  var BC_FALLBACK = {
+    bg: '#07111D', primary: '#07111D', surface: '#132435',
+    surfaceAlt: '#1C3449', text: '#F2F7FB', textDim: '#9EB3C6',
+    accent: '#40D8B0', danger: '#FF6B79', success: '#40D8B0'
+  };
+  var BC_MAX_ITEMS = 12;
+  var BC_SEGMENT_GAP = 6;
+  var BC_MIN_TOUCH = 48;
+  function bcHex(v, fallback) {
+    return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toUpperCase() : fallback;
+  }
+  function bcThemeColors() {
+    var cols = (lume.theme.get() || {}).colors || {};
+    return {
+      bg: bcHex(cols.bg, BC_FALLBACK.bg),
+      primary: bcHex(cols.primary, BC_FALLBACK.primary),
+      surface: bcHex(cols.surface, BC_FALLBACK.surface),
+      surfaceAlt: bcHex(cols.surfaceAlt, BC_FALLBACK.surfaceAlt),
+      text: bcHex(cols.text, BC_FALLBACK.text),
+      textDim: bcHex(cols.textDim, BC_FALLBACK.textDim),
+      accent: bcHex(cols.accent, BC_FALLBACK.accent),
+      danger: bcHex(cols.danger, BC_FALLBACK.danger),
+      success: bcHex(cols.success, BC_FALLBACK.success)
+    };
+  }
+  function bcResolveStyleColor(raw, colors) {
+    if (typeof raw !== 'string') return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(colors, raw)) return colors[raw];
+    return null;
+  }
+  function bcResolveWidth(p, userStyle) {
+    if (p && typeof p.width === 'number' && isFinite(p.width) && p.width > 0) {
+      return Math.max(1, Math.floor(p.width));
+    }
+    if (userStyle && typeof userStyle.width === 'number' && isFinite(userStyle.width) && userStyle.width > 0) {
+      return Math.max(1, Math.floor(userStyle.width));
+    }
+    if (p && p.parent && declared[p.parent] &&
+        typeof declared[p.parent].width === 'number' &&
+        isFinite(declared[p.parent].width) && declared[p.parent].width > 0) {
+      return Math.max(1, Math.floor(declared[p.parent].width));
+    }
+    if (typeof __lumeScreen === 'object' && __lumeScreen &&
+        typeof __lumeScreen.w === 'number' && isFinite(__lumeScreen.w) && __lumeScreen.w > 0) {
+      return Math.max(1, Math.floor(__lumeScreen.w));
+    }
+    return 448;
+  }
+  function bcIsValidItem(it) {
+    return !!(it && typeof it === 'object' && !Array.isArray(it) &&
+      typeof it.label === 'string' && it.label.length > 0);
+  }
+  function bcEstimateSegmentWidth(label, fontSize) {
+    return Math.max(BC_MIN_TOUCH, Math.ceil(label.length * fontSize * 0.65) + 12);
+  }
+  function bcEstimateEllipsisWidth(fontSize) {
+    return Math.max(24, Math.ceil(3 * fontSize * 0.65) + 8);
+  }
+  function bcEstimateSepWidth(sep, fontSize) {
+    return Math.max(10, Math.ceil(sep.length * fontSize * 0.65) + 4);
+  }
+  function bcFitWidths(desired, budget) {
+    var count = desired.length;
+    var out = new Array(count);
+    var total = 0;
+    var i;
+    for (i = 0; i < count; i++) {
+      out[i] = desired[i];
+      total += desired[i];
+    }
+    if (total <= budget) return out;
+    if (budget <= 0) {
+      for (i = 0; i < count; i++) out[i] = 0;
+      return out;
+    }
+    var order = [];
+    for (i = 0; i < count; i++) order.push(i);
+    order.sort(function (a, b) {
+      return desired[a] !== desired[b] ? (desired[a] - desired[b]) : (a - b);
+    });
+    var remBudget = budget;
+    for (i = 0; i < count; i++) {
+      var idx = order[i];
+      var rem = count - i;
+      var share = Math.floor(remBudget / rem);
+      if (desired[idx] <= share) {
+        out[idx] = desired[idx];
+        remBudget -= desired[idx];
+      } else {
+        var extra = remBudget - share * rem;
+        for (var j = i; j < count; j++) {
+          out[order[j]] = share + (j - i < extra ? 1 : 0);
+        }
+        break;
+      }
+    }
+    return out;
+  }
+  function Breadcrumb(props) {
+    var isObj = props && typeof props === 'object' && !Array.isArray(props);
+    var p = isObj ? props : null;
+    var userStyle = (p && p.style && typeof p.style === 'object' && !Array.isArray(p.style)) ? p.style : null;
+    var parentId = p ? p.parent : undefined;
+    var disposed = false;
+    var childNodes = [];
+
+    function finish(root) {
+      cleanups[root] = function () {
+        if (disposed) return;
+        disposed = true;
+        for (var ci = 0; ci < childNodes.length; ci++) {
+          if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(childNodes[ci]);
+        }
+        if (typeof __lume_dispatchRemove === 'function') __lume_dispatchRemove(root);
+        lume.removeChild(root);
+      };
+      return root;
+    }
+
+    if (!p || !Array.isArray(p.items) || p.items.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+    if (p.items.length > BC_MAX_ITEMS) {
+      throw new RangeError('lume: Breadcrumb items accepts at most ' + BC_MAX_ITEMS + ' items');
+    }
+
+    var valid = [];
+    for (var vi = 0; vi < p.items.length; vi++) {
+      var raw = p.items[vi];
+      if (!bcIsValidItem(raw)) continue;
+      var idx = valid.length;
+      var itemKey = (typeof raw.key === 'string' && raw.key.length > 0) ? raw.key : String(idx);
+      valid.push({
+        label: raw.label,
+        key: itemKey,
+        disabled: raw.disabled === true,
+        index: idx
+      });
+    }
+    if (valid.length === 0) {
+      return finish(View({
+        parent: parentId,
+        style: { width: 0, height: 0, padding: 0, gap: 0, borderRadius: 0, scroll: 'none' }
+      }, []));
+    }
+
+    var colors = bcThemeColors();
+    var separator = (typeof p.separator === 'string' && p.separator.length > 0) ? p.separator : '/';
+    var fontSize = (typeof p.fontSize === 'number' && isFinite(p.fontSize) && p.fontSize > 0)
+      ? Math.max(1, Math.round(p.fontSize)) : 14;
+    var collapse = p.collapse !== false;
+    var keepTail = (typeof p.keepTail === 'number' && isFinite(p.keepTail) && p.keepTail >= 1)
+      ? Math.floor(p.keepTail) : 1;
+    var onSelect = typeof p.onSelect === 'function' ? p.onSelect : null;
+    var currentIdx = valid.length - 1;
+    if (typeof p.current === 'number' && isFinite(p.current)) {
+      currentIdx = Math.max(0, Math.min(valid.length - 1, Math.floor(p.current)));
+    }
+    var segmentGap = BC_SEGMENT_GAP;
+    if (userStyle && typeof userStyle.gap === 'number' && isFinite(userStyle.gap) && userStyle.gap >= 0) {
+      segmentGap = Math.floor(userStyle.gap);
+    }
+    var padBase = (userStyle && typeof userStyle.padding === 'number' && isFinite(userStyle.padding) && userStyle.padding >= 0)
+      ? Math.floor(userStyle.padding) : 0;
+    var padL = (userStyle && typeof userStyle.paddingLeft === 'number' && isFinite(userStyle.paddingLeft) && userStyle.paddingLeft >= 0)
+      ? Math.floor(userStyle.paddingLeft) : padBase;
+    var padR = (userStyle && typeof userStyle.paddingRight === 'number' && isFinite(userStyle.paddingRight) && userStyle.paddingRight >= 0)
+      ? Math.floor(userStyle.paddingRight) : padBase;
+
+    var rootWidth = bcResolveWidth(p, userStyle);
+    var hasExplicitWidth = typeof p.width === 'number' && isFinite(p.width) && p.width > 0;
+    var innerWidth = Math.max(0, rootWidth - padL - padR);
+    var barHeight = (userStyle && typeof userStyle.height === 'number' && isFinite(userStyle.height) && userStyle.height > 0)
+      ? Math.floor(userStyle.height) : Math.max(BC_MIN_TOUCH, fontSize + 16);
+    var textH = Math.min(barHeight, fontSize + 6);
+
+    var sepW = bcEstimateSepWidth(separator, fontSize);
+    var ellW = bcEstimateEllipsisWidth(fontSize);
+
+    var fullSegSum = 0;
+    for (var fi = 0; fi < valid.length; fi++) {
+      fullSegSum += bcEstimateSegmentWidth(valid[fi].label, fontSize);
+    }
+    var fullTotalW = fullSegSum +
+      (valid.length - 1) * sepW +
+      (valid.length > 1 ? (2 * valid.length - 2) * segmentGap : 0);
+
+    var slots = [];
+    if (collapse && fullTotalW > innerWidth && (1 + keepTail < valid.length)) {
+      slots.push({ kind: 'item', entry: valid[0] });
+      slots.push({ kind: 'ellipsis' });
+      for (var ti = valid.length - keepTail; ti < valid.length; ti++) {
+        slots.push({ kind: 'item', entry: valid[ti] });
+      }
+    } else {
+      for (var ai = 0; ai < valid.length; ai++) {
+        slots.push({ kind: 'item', entry: valid[ai] });
+      }
+    }
+
+    var desiredW = [];
+    for (var di = 0; di < slots.length; di++) {
+      desiredW.push(slots[di].kind === 'ellipsis'
+        ? ellW
+        : bcEstimateSegmentWidth(slots[di].entry.label, fontSize));
+    }
+    var fixedNonSeg = (slots.length - 1) * sepW +
+      (slots.length > 1 ? (2 * slots.length - 2) * segmentGap : 0);
+    var availSegW = Math.max(0, innerWidth - fixedNonSeg);
+    var segWidths = bcFitWidths(desiredW, availSegW);
+
+    var rootChildren = [];
+    for (var si = 0; si < slots.length; si++) {
+      var slot = slots[si];
+      var segW = segWidths[si];
+      var segLabel = slot.kind === 'ellipsis' ? '...' : slot.entry.label;
+      var segColor = colors.textDim;
+      var segProps = {
+        style: {
+          width: segW,
+          height: barHeight,
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          gap: 0,
+          borderRadius: 0,
+          scroll: 'none'
+        }
+      };
+
+      if (slot.kind === 'item') {
+        var entry = slot.entry;
+        var isCurrent = entry.index === currentIdx;
+        if (isCurrent) {
+          segColor = colors.accent;
+        } else if (entry.disabled) {
+          segColor = colors.textDim;
+        } else {
+          segColor = colors.text;
+          if (onSelect) {
+            segProps.onPress = (function (itemEntry) {
+              return function () {
+                if (disposed) return;
+                onSelect({
+                  label: itemEntry.label,
+                  key: itemEntry.key,
+                  disabled: itemEntry.disabled
+                }, itemEntry.index);
+              };
+            })(entry);
+          }
+        }
+      }
+
+      var segText = Text({
+        text: segLabel,
+        style: {
+          width: segW,
+          height: textH,
+          fontSize: fontSize,
+          color: segColor,
+          textAlign: 'center',
+          longMode: 'dots',
+          scroll: 'none'
+        }
+      });
+      var segView = View(segProps, [segText]);
+      childNodes.push(segText, segView);
+      rootChildren.push(segView);
+
+      if (si < slots.length - 1) {
+        var sepText = Text({
+          text: separator,
+          style: {
+            width: sepW,
+            height: textH,
+            fontSize: fontSize,
+            color: colors.textDim,
+            textAlign: 'center',
+            longMode: 'dots',
+            scroll: 'none'
+          }
+        });
+        childNodes.push(sepText);
+        rootChildren.push(sepText);
+      }
+    }
+
+    var rootStyle = {
+      width: rootWidth,
+      height: barHeight,
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      background: colors.surface,
+      padding: 0,
+      gap: segmentGap,
+      borderRadius: 0,
+      scroll: 'none'
+    };
+    if (userStyle) {
+      Object.keys(userStyle).forEach(function (key) {
+        if (key === 'width' && hasExplicitWidth) return;
+        if (key === 'flexDirection' || key === 'alignItems') return;
+        if (key === 'background' || key === 'borderColor') {
+          var resolved = bcResolveStyleColor(userStyle[key], colors);
+          if (resolved !== null) rootStyle[key] = resolved;
+          return;
+        }
+        if (key === 'backgroundColor') {
+          if (userStyle.background === undefined) {
+            var resolvedBg = bcResolveStyleColor(userStyle[key], colors);
+            if (resolvedBg !== null) rootStyle.background = resolvedBg;
+          }
+          return;
+        }
+        rootStyle[key] = userStyle[key];
+      });
+    }
+
+    var root = View({ parent: parentId, style: rootStyle }, rootChildren);
+    return finish(root);
+  }
+  shell.Breadcrumb = Breadcrumb;
   shell.Stat = Stat;
   shell.DescriptionList = DescriptionList;
   shell.Timeline = Timeline;
