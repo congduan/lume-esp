@@ -464,50 +464,22 @@ ok('10. shell.dispose(lv) removes root and is idempotent', () => {
   assert.equal(removes.length, 1, 'dispose removes root once and is idempotent');
 });
 
-/* 11. Consumer app examples/contacts_list/app.js end-to-end check. */
-ok('11. examples/contacts_list boots, scrolls, adds, filters to empty and toasts on tap', () => {
+/* 11. r385 migration guard: contacts_list was the only real consumer of
+ *     shell.ListView; its wrist-native redesign no longer uses one. Keep the
+ *     end-to-end boot check but assert the new model instead of the retired
+ *     scroll/add/filter API (cases 1-10 above still cover ListView logic). */
+ok('11. examples/contacts_list boots wrist-native without a ListView', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'examples/contacts_list/app.js'), 'utf8')
     .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
   const a = boot(appSrc);
   const api = a.ctx.contactsList;
-  assert.equal(api.visibleTotal(), 22, '22 initial contacts across 3 sections');
-  assert.equal(api.visibleSections().length, 3, '3 sections A-F / G-M / N-Z');
-
-  /* Scroll down updates scrollY readout signal. */
-  a.scroll(api.listView, 260);
-  a.tick();
-  assert.equal(api.scrollY(), 260, 'onScroll updates scrollY signal');
-
-  /* ADD appends to last section (N-Z). */
-  api.addContact();
-  a.ackRemovals();
-  assert.equal(api.addedCount(), 1);
-  assert.equal(api.visibleTotal(), 23);
-  assert.equal(api.visibleSections()[2].items.length, 8, 'appended to last section N-Z');
-
-  /* FILTER -> A-F only (shrinks list and clamps scroll if needed) -> EMPTY -> ALL. */
-  api.cycleFilter();
-  a.ackRemovals();
-  assert.equal(api.visibleSections().length, 1, 'FILTER A-F keeps 1 section');
-  assert.equal(api.visibleTotal(), 8);
-
-  api.cycleFilter();
-  a.ackRemovals();
-  assert.equal(api.visibleTotal(), 0, 'FILTER EMPTY produces 0 items');
-  assert.equal(api.scrollY(), 0, 'scroll clamped to 0 when empty');
-
-  api.cycleFilter();
-  a.ackRemovals();
-  assert.equal(api.visibleSections().length, 3, 'FILTER cycles back to ALL');
-
-  /* Press a live rendered contact row -> Toast shows CALL <name>. */
-  const innerList = a.innerListId(api.listView);
-  const liveRows = a.liveRowChildren(innerList);
-  const pressRowId = liveRows.find(id => vm.runInContext('typeof __pressHandlers[' + id + '] === "function"', a.ctx));
-  assert.ok(pressRowId, 'a live contact row registered a press handler');
-  a.press(pressRowId);
-  const toastWrite = a.messages.find(m => m[0] === 'attr' && m[2] === ATTR_TEXT && typeof m[3] === 'string' && m[3].startsWith('CALL '));
-  assert.ok(toastWrite, 'row press invokes Toast.show("CALL <name>")');
+  assert.equal(api.people.length, 22, 'original 22-contact sample retained across 3 groups');
+  assert.equal(api.idx(), 0);
+  assert.equal(api.cur().name, 'Alice Chen');
+  assert.equal(api.listView, undefined, 'no shell.ListView node in the redesign');
+  assert.ok(a.messages.some(m => m[0] === 'attr' && m[2] === ATTR_TEXT && m[3] === 'Alice Chen'),
+    'the visible card renders a name Text');
+  assert.ok(a.messages.some(m => m[0] === 'gesture'), 'a swipe gesture target is registered');
 });
 
 console.log('ALL R336_LISTVIEW CHECKS PASSED (' + passed + ')');
