@@ -1,40 +1,34 @@
-/* r149 - Wordle: 5 letters x 6 tries, on-screen QWERTY keyboard, pure app JS.
+/* r388 - Wordle: 5 letters x 6 tries, wrist-native letter wheel, pure app JS.
  *
- * Consumes the r148 shell.Keyboard plus its r153 per-key keyStates injection
- * (no firmware / prelude change). Two-pass verdict with the standard
- * repeated-letter rule (count the answer first, then hand out yellows
- * left-to-right, so no letter is over-awarded). Green = right slot, yellow =
- * present wrong slot, grey = absent. The highest verdict per letter (G > Y >
- * X) is fed straight to the keyboard's key cap backgrounds; the old self-drawn
- * 26-letter status bar is gone (tradeoff in KNOWN-SIMPLIFICATIONS).
+ * REDESIGN of the r149/r153 app: the 29-key shell QWERTY (44px keys, four
+ * tapered rows) is gone. Empirically 26 keys at >=72px cannot fit the 466
+ * round safe square (330px): floor(330/72)=4 columns -> 7 rows -> 504px.
+ * Instead one letter at a time is shown as a 44px glyph on a big card; the
+ * wheel wraps A<->Z and is driven by swipe, card taps or the PREV button,
+ * with ADD / BKSP / ENTER as 72px thumb-zone actions. No shell import.
  *
- * Dictionary: 300 embedded ASCII five-letter words, merged answer/guess list
- * (a guess must be in the list). NVS keys are <= 15 chars (lume_kv.c):
- * 'hisc.wordle' stores the longest win streak, 'wordle.cur' the current one,
- * 'wr.day' the dayIndex of the last win. All UI copy is ASCII (r64).
+ * Core game semantics are preserved verbatim from r149: the 300-word
+ * dictionary, wdDayIndex()/wdPick() daily pick, the two-pass verdict with the
+ * standard repeated-letter rule (G > Y > X), streak/NVS records
+ * (hisc.wordle / wordle.cur / wr.day) and the host handles.
  *
- * r165: the answer is now deterministic per UTC day -- wdDayIndex() divides
- * lume.system.time() (unix ms) by 86400000 and wdPick() indexes WORDS with it.
- * Same day, same word; a new day means a new word. Before SNTP on a cold boot
- * time() is a small 1970 value, so dayIndex 0 maps to WORDS[0] ('about'). That
- * is the documented "clock not set" behaviour, not a bug; after SNTP the real
- * dayIndex takes over (it may switch the word within the same session). See
- * docs/KNOWN-SIMPLIFICATIONS.md. Touch feel stays deferred to board bring-up.
- *
- * r200: round-screen safe-area layout (docs/DESIGN-TOKENS.md): HUD, NEW key
- * and 5x6 grid moved inside global [80, 400]; 400 px QWERTY shifted to y=240
- * so all four tapered rows sit well inside the 466 px visible circle.
+ * All UI copy is ASCII (r64). Font tiers [20, 28, 44]; every literal padding
+ * is 0 or on the 8px grid; __lumeScreen adapts 466 round / 480 square.
+ * Touch feel and legibility stay deferred to board bring-up.
  */
 
-import '../../runtime/shell.js';
-
+var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
+var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
+var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
+  (__SW === 466 && __SH === 466);
+var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
+var CW = __SW - PAD * 2;
 /* ------------------- logic (host harness splits at GAME UI marker) ----- */
 
-/* One canvas 392x148 = 58,016 px inside the square [44,436] margin; the native HUD
- * band and shell keyboard are separate nodes. Budget <= 480x480 = 230,400 px. */
-var IW = 392, CANVAS_H = 148, CANVAS_Y = 86;
+var CELL = __ROUND ? 16 : 26, GAP = 2;
+var IW = 5 * CELL + 4 * GAP, CANVAS_H = 6 * CELL + 5 * GAP;
+var CANVAS_Y = 0, GX = 0, GY = 0;
 var WORD_LEN = 5, ROWS = 6;
-var CELL = 22, GAP = 2, GX = 137, GY = 3;
 var ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 var KV_BEST = 'hisc.wordle', KV_CUR = 'wordle.cur', KV_DAY = 'wr.day'; /* 11 / 10 / 7 chars */
 var MS_PER_DAY = 86400000;
@@ -193,8 +187,7 @@ function wdJudge(guess, answer) {
   return res;
 }
 
-/* Keyboard onKey -> one lowercase letter, or SPACE (ignored by the game).
- * Returns 'added' | 'full' | 'space' | 'ignore' | 'done'. */
+/* One lowercase letter from the wheel; 'full' caps at five. */
 function wdKey(s, ch) {
   if (s.status !== 'play') return 'done';
   if (ch === ' ') return 'space';
@@ -242,8 +235,7 @@ function wdSubmit(s) {
   return 'submitted';
 }
 
-/* Highest feedback per letter over all submitted rows, G > Y > X. Fed to the
- * keyboard's keyStates as hit (G) / present (Y) / miss (X). */
+/* Highest feedback per letter over all submitted rows, G > Y > X. */
 function wdLetterMarks(s) {
   var m = {}, rank = { X: 1, Y: 2, G: 3 }, r, c, ch, mark;
   for (r = 0; r < s.rows.length; r++)
@@ -255,12 +247,16 @@ function wdLetterMarks(s) {
   return m;
 }
 
+/* Wheel wraps in both directions; pure so the logic harness can test it. */
+function wdWheelLetter(i) { return ALPHABET.charAt(((i % 26) + 26) % 26); }
+function wdWheelStep(i, d) { return ((i + d) % 26 + 26) % 26; }
+
 /* ------------------------------ GAME UI ------------------------------ */
 
 var state = wdNewGame();
-var frame = signal(0), hudSig = signal(''), noteSig = signal('TYPE 5 LETTERS');
-/* r153: translate the highest per-letter verdict into shell keyStates and
- * publish it as a signal; only keys whose tint changes rewrite their ATTR. */
+var frame = signal(0), hudSig = signal(''), noteSig = signal('SLOT 1/5');
+var wheel = signal(0);              /* 0..25 -> A..Z, wraps */
+/* r153 semantics reused: highest verdict per letter -> hit/present/miss. */
 var keyStatesSig = signal({});
 function refreshKeyStates() {
   var marks = wdLetterMarks(state), out = {}, ch;
@@ -272,8 +268,8 @@ lume.theme.set({ colors: { bg:'#0D1420', primary:'#0D1420', surface:'#16202E',
   surfaceAlt:'#1F2C3D', text:'#F2F7FB', textDim:'#9EB3C6', accent:'#117B69',
   danger:'#FF6B79', success:'#40D8B0' }, radius: 12, spacing: 8 });
 
-var root = View({ style: { x: 0, y: 0, width: 480, height: 480,
-  padding: 0, gap: 0, background: '#0D1420', scroll: 'none' } });
+var CARD_H = 96;
+var BTN_W = Math.floor((CW - 24) / 4);   /* four 72px thumbs, 8px gaps */
 
 function logEvent(msg) { lume.log('WD ' + msg); }
 function box(x, y, w, h) { return { x: Math.floor(x), y: Math.floor(y), w: w, h: h }; }
@@ -294,6 +290,7 @@ function drawGlyph(ctx, key, cx, cy, scale, color, a) {
     drawRect(ctx, color, box(cx + sp[0] * scale, cy + sp[1] * scale, sp[2] * scale, scale), a);
   }
 }
+var GLYPH_SCALE = __ROUND ? 2 : 3;
 
 function paintGrid(ctx, a) {
   var r, c, cx, cy, row, mark, bg, edge, ch;
@@ -315,14 +312,14 @@ function paintGrid(ctx, a) {
       drawRect(ctx, edge, box(cx, cy, 1, CELL), a);
       drawRect(ctx, edge, box(cx, cy + CELL - 1, CELL, 1), a);
       drawRect(ctx, edge, box(cx + CELL - 1, cy, 1, CELL), a);
-      if (ch) drawGlyph(ctx, ch.toUpperCase(), cx + 6, cy + 4, 2, COL.INK, a);
+      if (ch) drawGlyph(ctx, ch.toUpperCase(), cx + 3, cy + 1, GLYPH_SCALE, COL.INK, a);
     }
   }
 }
 
 var painted = false;
-var canvas = Canvas({ parent: root, width: IW, height: CANVAS_H,
-  style: { position: 'absolute', x: 44, y: CANVAS_Y, scroll: 'none' }, onDraw: function (ctx) {
+var canvas = Canvas({ width: IW, height: CANVAS_H,
+  style: { scroll: 'none', borderRadius: 0 }, onDraw: function (ctx) {
     frame();
     var a = !painted ? box(0, 0, IW, CANVAS_H) :
       clip(box(0, GY - 2, IW, CANVAS_H - (GY - 2)));
@@ -333,83 +330,169 @@ var canvas = Canvas({ parent: root, width: IW, height: CANVAS_H,
     return [a];
   } });
 
-/* HUD inside square margin (global x: 44..436, y: 32..80). */
-Text({ parent: root, text: function () { return hudSig(); },
-  style: { position: 'absolute', x: 44, y: 34, width: 312, height: 20,
-    fontSize: 14, borderRadius: 0, color: '#F2F7FB', scroll: 'none' } });
-Text({ parent: root, text: function () {
-  if (state.status === 'win') return 'WIN IN ' + state.attempt + ' - TAP NEW';
-  if (state.status === 'lose') return 'LOST - ' + state.answer.toUpperCase() + ' - NEW';
-  return noteSig();
-}, style: { position: 'absolute', x: 44, y: 56, width: 312, height: 20,
-  fontSize: 14, borderRadius: 0, color: '#9EB3C6', scroll: 'none' } });
+/* One card = one letter. Its background and verdict line track the highest
+ * verdict already seen for that letter (G > Y > X), reusing keyStates. */
+function verdict() { return keyStatesSig()[wdWheelLetter(wheel()).toLowerCase()] || ''; }
+function cardBg() {
+  var v = verdict();
+  return v === 'hit' ? COL.GREEN : v === 'present' ? COL.YELLOW :
+    v === 'miss' ? COL.GRAY : 'surfaceAlt';
+}
+function verdictText() {
+  var v = verdict();
+  return v === 'hit' ? 'HIT' : v === 'present' ? 'PRESENT' : v === 'miss' ? 'MISS' : 'NEW LETTER';
+}
+function verdictColor() {
+  var v = verdict();
+  return v === 'hit' ? COL.GREEN_B : v === 'present' ? COL.YELLOW_B :
+    v === 'miss' ? COL.GRAY_B : 'textDim';
+}
+
+/* letter wheel: one 44px glyph + position + highest-verdict line */
+var card = View({
+  style: {
+    width: CW, height: CARD_H, background: cardBg, borderRadius: 12,
+    padding: 0, scroll: 'none', display: 'flex', flexDirection: 'column',
+    alignItems: 'center', justifyContent: 'center', gap: 0
+  }
+}, [
+  Text({ text: function () { return wdWheelLetter(wheel()); },
+    style: { width: CW - 16, height: 48, fontSize: 44, color: 'text',
+      textAlign: 'center', borderRadius: 0 } }),
+  Text({ text: function () { return wdWheelLetter(wheel()) + ' / 26'; },
+    style: { width: CW - 16, height: 20, fontSize: 20, color: 'textDim',
+      textAlign: 'center', borderRadius: 0 } }),
+  Text({ text: verdictText,
+    style: { width: CW - 16, height: 20, fontSize: 28, color: verdictColor,
+      textAlign: 'center', borderRadius: 0 } })
+]);
+
+var root = View({
+  style: {
+    width: '100%', height: '100%', background: 'bg', scroll: 'none',
+    padding: PAD, display: 'flex', flexDirection: 'column',
+    justifyContent: 'space-between', alignItems: 'center'
+  }
+}, [
+  /* HUD + 20px status line */
+  View({
+    style: {
+      width: CW, height: 48, display: 'flex', flexDirection: 'column',
+      justifyContent: 'center', alignItems: 'center', gap: 0, padding: 0, scroll: 'none'
+    }
+  }, [
+    Text({ text: function () { return hudSig(); },
+      style: { width: CW, height: 24, fontSize: 20, color: 'text', textAlign: 'center',
+        longMode: 'dots', borderRadius: 0, scroll: 'none' } }),
+    Text({ text: function () { return noteSig(); },
+      style: { width: CW, height: 24, fontSize: 20, color: 'accent', textAlign: 'center',
+        longMode: 'dots', borderRadius: 0, scroll: 'none' } })
+  ]),
+
+  /* 5x6 verdict grid, drawn on one compact canvas inside the safe square */
+  canvas,
+
+  /* letter wheel card (44px glyph + position + verdict line) */
+  card,
+
+  /* thumb zone: four 72px targets; BKSP on long-press ADD mirrors the 4th */
+  View({
+    style: {
+      width: CW, height: 72, display: 'flex', flexDirection: 'row',
+      justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
+    }
+  }, [
+    Button({ title: 'PREV', onPress: function () { stepWheel(-1); },
+      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 } }),
+    (function () {
+      var b = Button({ title: 'ADD', onPress: addLetter,
+        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 } });
+      lume.gesture.on(b, 'longpress', backspace);
+      return b;
+    })(),
+    Button({ title: 'BKSP', onPress: backspace,
+      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'danger', fontSize: 20 } }),
+    (function () {
+      var b = Button({ title: 'ENTER', onPress: submit,
+        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'success', fontSize: 20 } });
+      lume.gesture.on(b, 'longpress', newRound);
+      return b;
+    })()
+  ])
+]);
+
+/* Swipe left/right flips the wheel. Tap the card's left half for PREV,
+ * right half for NEXT (absolute screen coordinates). */
+lume.gesture.on(root, 'swipe', function (e) {
+  stepWheel((e.dir === 1 || e.dir === 'right') ? -1 : 1);
+});
+lume.gesture.on(card, 'tap', function (e) {
+  stepWheel(e.x < PAD + CW / 2 ? -1 : 1);
+});
 
 function updateHud() {
   hudSig.set('DAY #' + state.day + ' ' + Math.min(state.attempt + 1, ROWS) + '/' + ROWS +
     ' S:' + state.streak + ' B:' + state.best);
 }
+function slotNote() { return 'SLOT ' + Math.min(state.current.length + 1, WORD_LEN) + '/5'; }
 function flush() { while (state.events.length) logEvent(state.events.shift()); updateHud(); }
+
+function stepWheel(d) {
+  wheel.set(wdWheelStep(wheel(), d));
+  noteSig.set(slotNote() + ' = ' + wdWheelLetter(wheel()));
+}
+function addLetter() {
+  var ch = wdWheelLetter(wheel());
+  var r = wdKey(state, ch);
+  if (r === 'full') noteSig.set('SLOT FULL - TAP ENTER');
+  else if (r === 'added') noteSig.set(slotNote() + ' = ' + ch);
+  if (r !== 'done' && r !== 'ignore') frame.set(frame() + 1);
+  flush();
+}
+function backspace() {
+  var r = wdBackspace(state);
+  if (r === 'deleted') { noteSig.set(slotNote()); frame.set(frame() + 1); }
+  else if (r === 'empty') noteSig.set('SLOT EMPTY');
+  flush();
+}
+function submit() {
+  var r = wdSubmit(state);
+  if (r === 'submitted') refreshKeyStates();
+  if (r === 'short') noteSig.set('NEED 5 LETTERS');
+  else if (r === 'invalid') noteSig.set('NOT IN WORD LIST');
+  else if (r === 'duplicate') noteSig.set('ALREADY TRIED');
+  else if (r === 'submitted') {
+    noteSig.set(state.status === 'win' ? 'SOLVED - TAP NEW' :
+      state.status === 'lose' ? 'GAME OVER - TAP NEW' : slotNote());
+    frame.set(frame() + 1);
+  }
+  flush();
+}
 function newRound() {
   state = wdNewGame();
+  wheel.set(0);
   refreshKeyStates();
-  noteSig.set('TYPE 5 LETTERS');
+  noteSig.set('SLOT 1/5');
   painted = false;
   frame.set(frame() + 1);
   flush();
 }
 
-Button({ parent: root, title: 'NEW', style: { position: 'absolute', x: 364, y: 32,
-  width: 72, height: 48, borderRadius: 8, background: '#1F2C3D',
-  borderWidth: 1, borderColor: '#FFD78E', color: '#F2F7FB', fontSize: 14, scroll: 'none' },
-  onPress: newRound });
-
-/* r148/r200/r217 shell keyboard: 448 px width centered (x=16..464, inner 440),
- * keySize 44, keyHeight 48 (r217 floor/default), gap 0, y=240, controlKeyRatio
- * 1.5 (BKSP/ENTER 66x48, SPACE 132x48). Monotonic QWERTY taper (440/396/308/264)
- * keeps all 29 keys inside R<=240 (worstR 236.3 on row 3, rows 0..2 <=226.1). */
-var keyboard = lume.ui.shell.Keyboard({
-  parent: root, width: 448, keySize: 44, gap: 0, x: 16, y: 240, controlKeyRatio: 1.5,
-  style: { background: '#0D1420', borderRadius: 12 },
-  keyStates: keyStatesSig,
-  onKey: function (ch) {
-    var r = wdKey(state, ch);
-    if (r === 'full') noteSig.set('SLOT FULL - TAP ENTER');
-    else if (r === 'space') noteSig.set('LETTERS ONLY');
-    else if (r === 'added') noteSig.set('TYPE 5 LETTERS');
-    if (r !== 'done' && r !== 'ignore') frame.set(frame() + 1);
-    flush();
-  },
-  onBackspace: function () {
-    if (wdBackspace(state) === 'deleted') {
-      noteSig.set('TYPE 5 LETTERS');
-      frame.set(frame() + 1);
-    }
-    flush();
-  },
-  onSubmit: function () {
-    var r = wdSubmit(state);
-    if (r === 'submitted') refreshKeyStates();
-    if (r === 'short') noteSig.set('NEED 5 LETTERS');
-    else if (r === 'invalid') noteSig.set('NOT IN WORD LIST');
-    else if (r === 'duplicate') noteSig.set('ALREADY TRIED');
-    else if (r === 'submitted') {
-      noteSig.set(state.status === 'win' ? 'SOLVED - TAP NEW' :
-        state.status === 'lose' ? 'GAME OVER - TAP NEW' : 'TYPE 5 LETTERS');
-      frame.set(frame() + 1);
-    }
-    flush();
-  }
-});
-
 lume.app.onPause(function () {});
 lume.app.onResume(function () { frame.set(frame() + 1); });
+lume.app.onBack(function () { return true; });
 
 /* Handles for the host harness / dev console; no device-side effect. */
 globalThis.wdGetGame = function () { return state; };
-globalThis.wdKb = keyboard;
 globalThis.wdNewRound = newRound;
 globalThis.wdCanvas = canvas;
 globalThis.wdKeyStates = keyStatesSig;
+globalThis.wordleWheel = {
+  root: root, canvas: canvas, card: card, wheel: wheel, hudSig: hudSig, noteSig: noteSig,
+  stepWheel: stepWheel, addLetter: addLetter, backspace: backspace, submit: submit,
+  newRound: newRound, verdict: verdict, cardBg: cardBg,
+  wheelLetter: function () { return wdWheelLetter(wheel()); }
+};
 
 updateHud();
 logEvent('boot words=' + WORDS.length + ' keys=' + KV_BEST + '/' + KV_CUR + '/' + KV_DAY);

@@ -62,7 +62,7 @@
     ['settings','ST','Settings','系统设置','WiFi, BLE, volume and power settings','WiFi、蓝牙、音量与电源设置','round'],
     ['hr_monitor','HR','HR Monitor','心率广播','BLE peripheral streams simulated heart rate','BLE 外设广播模拟心率','round'],
     ['keyboard_demo','KB','Keyboard Demo','键盘演示','QWERTY soft keyboard input demo','QWERTY 软键盘输入演示','square'],
-    ['wordle','WD','Wordle','猜词游戏','Five letters, six tries, on-screen keyboard','5 字母 6 次机会的屏幕键盘猜词','square'],
+    ['wordle','WD','Wordle','猜词游戏','Five letters, six tries, wrist letter wheel','5 字母 6 次机会的腕上字母轮猜词','square'],
     ['controls_demo','UI','Controls Demo','控件演示','Switch, Slider and Progress shell controls','开关、滑块与进度条控件','round'],
     ['timer_kit','TM','Timer Kit','计时工具','Countdown and stopwatch via shell controls','基于 shell 控件的倒计时与秒表','round'],
     ['control_center','CC','Control Center','控制中心','Quick settings cards in a safe area','安全区内的快捷设置卡片','round'],

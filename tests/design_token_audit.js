@@ -114,12 +114,12 @@ const ACCEPTED = [
   // Empirical geometry (runtime/shell.js Keyboard):
   //   keyboard_demo: width=466, keySize=44, gap=2, pad=4 ->
   //                  10*44 + 9*2 + 2*4 = 466, x=7..473 (7px side margins).
-  //   wordle:        width=448, keySize=44, gap=0, pad=4 ->
-  //                  10*44 + 0 + 2*4 = 448, x=16..464.
   //   A 48px key would need 10*48=480 before any gap/padding/margin, i.e. the
   //   entire 480px screen edge-to-edge; row height is already locked at 48px.
   //   Thus the horizontal touch-target rule cannot be met without breaking the
   //   layout; width is exempt while height remains >=48px.
+  // r388: wordle retired its 29-key QWERTY for a letter wheel + 72px actions,
+  // so the two wordle-specific QWERTY exemptions below were removed.
   {
     app: 'keyboard_demo', rule: 'letter-icon', scope: 'square',
     match: f => /^[A-Z]$/.test(f.text),
@@ -127,16 +127,6 @@ const ACCEPTED = [
   },
   {
     app: 'keyboard_demo', rule: 'touch-target', scope: 'square',
-    match: f => f.h >= 48 && f.w === 44 && /^[A-Z]$/.test(f.text),
-    reason: '10x48=480 leaves no gap/padding/margin on 480px screen; keyHeight=48, keySize=44 (geometry exemption)',
-  },
-  {
-    app: 'wordle', rule: 'letter-icon', scope: 'square',
-    match: f => /^[A-Z]$/.test(f.text),
-    reason: 'shell.Keyboard QWERTY letter input key (A-Z), not an icon placeholder (r234 settings precedent)',
-  },
-  {
-    app: 'wordle', rule: 'touch-target', scope: 'square',
     match: f => f.h >= 48 && f.w === 44 && /^[A-Z]$/.test(f.text),
     reason: '10x48=480 leaves no gap/padding/margin on 480px screen; keyHeight=48, keySize=44 (geometry exemption)',
   },
