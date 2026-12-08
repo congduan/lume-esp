@@ -3485,13 +3485,23 @@
             longMode: 'dots', scroll: 'none' } }));
       }
     }
+    /* r376: clamp the FIRST/LAST x label inside the plot. Centering every
+     * label on its slot puts the last one's right half past the right edge
+     * (slotW = plotW/(slotCount-1) => xc of last == plotLeft+plotW), so T6
+     * was clipped in line_chart_demo. Edge labels align inward instead. */
     for (i = 0; i < geo.xLabels.length && i < geo.slotCount; i++) {
       var xw = Math.max(12, Math.round(geo.slotW));
       var xc = geo.plotLeft + Math.round(i * geo.slotW);
+      var lx = Math.max(0, Math.round(xc - xw / 2));
+      var align = 'center';
+      if (i === 0) { lx = geo.plotLeft; align = 'left'; }
+      else if (i === geo.slotCount - 1 || xc + xw / 2 > geo.width) {
+        lx = Math.max(0, geo.width - xw); align = 'right';
+      }
       nodes.push(Text({ parent: root, text: typeof geo.xLabels[i] === 'string' ? geo.xLabels[i] : '',
-        style: { position: 'absolute', x: Math.max(0, Math.round(xc - xw / 2)),
+        style: { position: 'absolute', x: lx,
           y: geo.plotH + 1, width: xw, height: 12, fontSize: 11, color: labelInk,
-          textAlign: 'center', longMode: 'dots', scroll: 'none' } }));
+          textAlign: align, longMode: 'dots', scroll: 'none' } }));
     }
     for (i = 0; i < geo.legendRows.length; i++) {
       var step = Math.max(16, Math.floor(geo.plotW / geo.legendRows.length));

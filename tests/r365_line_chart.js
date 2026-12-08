@@ -235,8 +235,8 @@ check('5 ySteps 0..6 controls gridlines; yLabels controls gutter and Text nodes'
   assert.equal(geo(`{width:100,axis:{yLabels:false},series:[{values:[1]}]}`).plotLeft, 0);
 });
 
-// 6. X labels are centred Text nodes in their own band.
-check('6 xLabels render centred 11px Text nodes and reserve a label band', () => {
+// 6. X labels clamp edge labels inward so the last label never clips past width.
+check('6 xLabels render 11px Text nodes with inward-clamped edge alignment and reserve a label band', () => {
   const s = boot(`globalThis._t = lume.ui.shell.LineChart({
     width:150,height:60,axis:{ySteps:0,xLabels:['A','B','C']},series:[{values:[1,2,3]}]});`);
   const t = buildTree(s.messages);
@@ -244,10 +244,10 @@ check('6 xLabels render centred 11px Text nodes and reserve a label band', () =>
   assert.equal(root.attrs[ATTR_HEIGHT], 74, 'plot 60 + x label band 14');
   const texts = textsOf(t, root.id);
   assert.deepEqual(texts.map(n => n.attrs[ATTR_TEXT]), ['A', 'B', 'C']);
-  assert.deepEqual(texts.map(n => n.attrs[ATTR_X]), [0, 38, 113]);
+  assert.deepEqual(texts.map(n => n.attrs[ATTR_X]), [0, 38, 75]);
   assert.deepEqual(texts.map(n => n.attrs[ATTR_Y]), [61, 61, 61]);
   assert.deepEqual(texts.map(n => n.attrs[ATTR_TEXT_FONT]), [11, 11, 11]);
-  assert.deepEqual(texts.map(n => n.attrs[ATTR_TEXT_ALIGN]), [1, 1, 1], 'centred');
+  assert.deepEqual(texts.map(n => n.attrs[ATTR_TEXT_ALIGN]), [0, 1, 2], 'left / center / right');
 });
 
 // 7. Legend: default on with labels, off via legend:false or unlabelled series.
