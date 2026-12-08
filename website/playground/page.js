@@ -115,6 +115,7 @@
     ['breadcrumb_demo','BR','Breadcrumb','面包屑导航','Horizontal path navigation bar via shell.Breadcrumb with 5-level trail, disabled segment, 448/360 collapse preview and segment selection echo','基于 shell.Breadcrumb 的水平路径面包屑条：5 级路径、禁用段、448/360 宽度折叠预览与段落点击回显','square'],
     ['menu_demo','MN','Menu','下拉菜单','Dropdown and context menu panels via shell.Menu with titled FILE shortcuts, untitled CONTEXT disabled item, dividerBefore and highlight tracking','基于 shell.Menu 的下拉与上下文菜单面板：带标题 FILE 快捷键、无标题 CONTEXT 禁用项、分隔线与高亮跟随','square'],
     ['number_input_demo','NI','NumberInput','数值输入','Controlled numeric input and stepper row via shell.NumberInput with QTY/PRICE/TEMP scenarios, prefix/unit/format, boundary disable and 52/40 button size toggle','基于 shell.NumberInput 的受控数值输入与步进行：QTY/PRICE/TEMP 三场景、前缀/单位/格式化、边界禁用与 52/40 按钮尺寸切换','square'],
+    ['chip_group_demo','CH','ChipGroup','标签芯片','Filter and tag chip collection via shell.Chip and shell.ChipGroup with flow wrapping, single/multiple mode toggle, disabled chip and selection readout','基于 shell.Chip 与 shell.ChipGroup 的标签过滤芯片组：流式换行、单选/多选模式切换、禁用芯片与选中项回显','square'],
     ['imu_poll','IM','IMU Poll','惯性采样','Poll raw X/Y/Z axes at 1 Hz; browser stub reports unavailable','1 Hz 轮询 X/Y/Z 原始轴；浏览器桩显示不可用','square'],
     ['fitness','◎','Fitness','运动环','Triple activity rings with IMU step estimation and simulated HR','三环运动仪表：IMU 计步近似与模拟心率','round'],
     ['simon','SM','Simon','西蒙','Four-pad colour sequence memory; best round saved to KV','四色序列记忆；最佳轮数存入 KV','round'],
