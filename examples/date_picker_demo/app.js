@@ -101,8 +101,8 @@ function __A_List(p) {
  *  modes. The selection lives in app signals; OK writes the signal back and
  *  posts a Toast receipt. All visible copy is ASCII (r64). */
 
-var SAFE = 36;
-var CONTENT_W = 328;
+var SAFE = 0;
+var CONTENT_W = 392;
 
 var mode = signal(0);              /* 0 date, 1 time */
 var dateValue = signal('2026-12-06');
@@ -112,7 +112,7 @@ var picker = null;
 var frame = __A_View({
   style: { width: '100%', height: '100%',
     background: 'bg', display: 'flex', flexDirection: 'column',
-    padding: 40, gap: 0, scroll: 'none' }
+    padding: 44, gap: 0, scroll: 'none' }
 });
 
 var root = __A_View({
@@ -124,19 +124,29 @@ var root = __A_View({
 __A_Text({
   parent: root,
   text: 'DATE PICKER DEMO',
-  style: { x: SAFE, y: 8, width: CONTENT_W, height: 32,
-    fontSize: 24, color: 'accent', scroll: 'none' }
+  style: { x: SAFE, y: 0, width: CONTENT_W, height: 32,
+    fontSize: 24, color: 'accent', textAlign: 'center', scroll: 'none' }
 });
 
 function currentText() {
   return mode() ? 'TIME ' + timeValue() : 'DATE ' + dateValue();
 }
-__A_Text({
+__A_View({
   parent: root,
-  text: currentText,
-  style: { x: SAFE, y: 64, width: CONTENT_W, height: 36,
-    fontSize: 20, color: 'text', scroll: 'none' }
-});
+  style: { x: SAFE, y: 48, width: CONTENT_W, height: 112,
+    background: 'surface', borderRadius: 12, padding: 16,
+    display: 'flex', flexDirection: 'column',
+    justifyContent: 'center', alignItems: 'center', gap: 8, scroll: 'none' }
+}, [
+  __A_Text({
+    text: function () { return mode() ? 'SELECTED TIME' : 'SELECTED DATE'; },
+    style: { fontSize: 14, color: 'textDim', textAlign: 'center', scroll: 'none' }
+  }),
+  __A_Text({
+    text: currentText,
+    style: { fontSize: 28, color: 'text', textAlign: 'center', scroll: 'none' }
+  })
+]);
 
 lume.ui.shell.SegmentedControl({
   parent: root, options: ['DATE', 'TIME'],
@@ -146,23 +156,23 @@ lume.ui.shell.SegmentedControl({
     mode.set(index);
     rebuildPicker();
   },
-  x: SAFE, y: 120, width: CONTENT_W, height: 48,
+  x: SAFE, y: 184, width: CONTENT_W, height: 56,
   style: { position: 'absolute' }
 });
 
 __A_Button({
   parent: root,
   title: 'OPEN',
-  style: __A_style({ x: SAFE, y: 196, width: 200, height: 56,
-    borderRadius: 10, background: 'accent', fontSize: 20, scroll: 'none' }),
+  style: { x: SAFE, y: 264, width: CONTENT_W, height: 72,
+    borderRadius: 12, background: 'accent', fontSize: 24, scroll: 'none' },
   onPress: function () { if (picker) picker.open(); }
 });
 
 __A_Text({
   parent: root,
   text: 'TAP OK TO SET - CANCEL TO CLOSE',
-  style: { x: SAFE, y: 278, width: CONTENT_W, height: 28,
-    fontSize: 14, color: 'textDim', scroll: 'none' }
+  style: { x: SAFE, y: 360, width: CONTENT_W, height: 24,
+    fontSize: 14, color: 'textDim', textAlign: 'center', scroll: 'none' }
 });
 
 function rebuildPicker() {
