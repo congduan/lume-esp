@@ -17,6 +17,12 @@ on:
       - 'tools/simulator/**'
       - 'tools/playground/**'
       - 'website/playground/**'
+      # r381: docs-site freshness gate reads runtime/types (api.html),
+      # examples + tools/playground (examples.html), and website/*.html links
+      # via scripts/gen_*.py + check_website.py. Without these paths a change
+      # to a generator or a tracked website page would not re-run the gate.
+      - 'scripts/**'
+      - 'website/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
       - 'firmware/components/lume-hotreload/**'
@@ -42,6 +48,12 @@ on:
       - 'tools/simulator/**'
       - 'tools/playground/**'
       - 'website/playground/**'
+      # r381: docs-site freshness gate reads runtime/types (api.html),
+      # examples + tools/playground (examples.html), and website/*.html links
+      # via scripts/gen_*.py + check_website.py. Without these paths a change
+      # to a generator or a tracked website page would not re-run the gate.
+      - 'scripts/**'
+      - 'website/**'
       - 'examples/**'
       - 'firmware/components/lume-engine/**'
       - 'firmware/components/lume-hotreload/**'
@@ -146,6 +158,27 @@ jobs:
         run: |
           set -euo pipefail
           node tools/playground/stale-check.mjs 2>&1 | tee artifacts/ci/playground-freshness.log
+
+      # r381: docs-site freshness gate. Three generated website artifacts are
+      # byte-compared against a deterministic rebuild of their sources:
+      #   website/api.html       <- runtime/types/lume.d.ts   (gen_api_docs.py --check)
+      #   website/examples.html  <- examples/*/app.js + page.js (gen_examples_gallery.py --check)
+      #   website/*.html links   <- cross-page/API consistency   (check_website.py)
+      # All three already support --check and exit non-zero when stale, but no
+      # other CI gate ran them, so an edited source with a forgotten rebuild
+      # would ship a stale public page while every other gate stayed green.
+      # Read-only: --check never rewrites; CI must never regenerate-and-commit.
+      - name: Docs-site freshness (api.html / examples.html / website links)
+        run: |
+          set -euo pipefail
+          {
+            echo '===== gen_api_docs.py --check ====='
+            python3 scripts/gen_api_docs.py --check
+            echo '===== gen_examples_gallery.py --check ====='
+            python3 scripts/gen_examples_gallery.py --check
+            echo '===== check_website.py ====='
+            python3 scripts/check_website.py
+          } 2>&1 | tee artifacts/ci/docs-freshness.log
 
       # 25 C host assertion harnesses (8 original + ota_fw.c added in r309 +
       # 16 added in r191). Compile
