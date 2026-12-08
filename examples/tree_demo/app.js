@@ -225,7 +225,7 @@ if (!hasTree) {
     text: function () { return metaText(); },
     style: {
       x: SAFE, y: 26, width: CONTENT_W, height: 20,
-      fontSize: 13, color: 'textDim', longMode: 'dots', scroll: 'none'
+      fontSize: 14, color: 'textDim', longMode: 'dots', scroll: 'none'
     }
   });
 
@@ -262,7 +262,7 @@ if (!hasTree) {
       width: w,
       indent: 18,
       rowHeight: 48,
-      fontSize: 15,
+      fontSize: 16,
       maxRows: 5,
       style: { x: offsetX, y: 0, background: 'surfaceAlt', borderRadius: 8 }
     });
