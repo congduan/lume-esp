@@ -73,7 +73,7 @@
 | tree_demo | toolbar / 树形文件浏览 | DEMO-KEEP | 树组件标本，non-wrist showcase。 | P3 |
 | web_config | Web 配置表单 | DEV-KEEP | 设备配网/token 配置工具，归 Developer。 | P3 |
 | wordle | qwerty（5x6 QWERTY） | REDESIGN | 猜词是真实游戏任务，480 上 QWERTY 必小键，需换大键/滚轮输入。（r388 已完成：字母轮 + 72px 动作按钮） | P1 |
-| wordring | qwerty（环形键盘） | REDESIGN | 同上，环排 QWERTY 仍是手机输入法移植，需腕上重做。 | P1 |
+| wordring | qwerty（环形键盘） | REDESIGN | 同上，环排 QWERTY 仍是手机输入法移植，需腕上重做。（r389 已完成：大字母环 + 72px 点按区） | P1 |
 | ws_echo | WebSocket echo 控制台 | DEV-KEEP | 网络回环调试控制台，归 Developer。 | P3 |
 
 ## 分类统计
@@ -97,3 +97,5 @@
 
 On-device 真机验收仍 deferred：以上均为源码范式 + 模拟器视觉判断，
 不代表硬件交互已验证。
+
+REDESIGN/P1 六项已全部完成（r384-r389）；分类列保留原始处置。
