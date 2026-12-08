@@ -3904,3 +3904,14 @@ old LittleFS contents are not automatically migrated.
 - **旧截图未重拍**：`website/assets/shots/app_manager.webp` 仍是 r384 前的列表 UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
 - **宿主 harness 随范式更新**：`tests/app_manager.js` 从「两行各一个 UNINSTALL」改为「一屏一个大按钮 + swipe 用例」，仅同步交互模型；不是放宽断言，卸载失败/二次确认/HOME/BACK 覆盖均保留。
 - **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations exit 0、`lume check app_manager --no-emu` PASS、`tests/*.js` sweep 204/204、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 94%，3.3G 余量）。详见 `docs/r384-report.md`。
+
+## r385 - `contacts_list` 腕上原生重设计（纯 app 层，零固件/零 runtime 改动）
+
+- **一屏一卡的信息量取舍**：22 个联系人改为逐屏浏览（swipe 或 PREV/NEXT），一屏只显示一个联系人的姓名/电话/group/页码/状态；原 ADD、FILTER（ALL/A-F/EMPTY）、空态、分组总览、逐行直选与滚动条都不再是首屏能力。这是从长列表范式切换到腕上单卡范式的必然取舍，不是功能回归。22 人数据原样保留，group 标签承载原段名。
+- **页点用 9 点滑动窗口**：22 人全量页点会超过 466 圆屏内容宽度，因此只渲染 9 点并随 `idx()` 滑动、尾页钳位；绝对位置由卡内 `n/22` 文本补足。`dotStart()` 是可读的纯函数，harness 断言尾页钳位值 13。
+- **swipe 方向沿用 contacts_card / app_manager**：`e.dir === 1 || 'right'` -> 上一页，其余 -> 下一页；与 LVGL `LV_DIR_LEFT/RIGHT` 直觉映射可能相反。为保持三个腕上参考 app 的视觉/交互语言一致本轮不改，真机触控验收时再定夺。
+- **Toast 改为卡内状态行**：去掉 `import runtime/shell.js` 后 bundle 从 ~208KB 降到 4275 B，呼叫反馈由卡内 `calling <phone>` 文本承担；`lume.ui.shell.Toast` 不再使用。
+- **旧截图未重拍**：`website/assets/shots/contacts_list.webp` 仍是 r385 前的分组列表 UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
+- **`tests/r336_listview.js` case 11 迁移**：`contacts_list` 曾是 `shell.ListView` 的唯一真实消费者，改后该用例断言的 `visibleTotal`/`addContact`/`cycleFilter`/`listView` 已不存在；仅把 case 11 替换为「腕上首屏可启动、无 ListView」的守卫，其余 10 个 ListView 逻辑用例不变，不属放宽断言。
+- **工作树协同**：本轮进行中另一进程把未提交的 app/harness 卷入了它的 `docs(r380)` 提交；已 `git reset --soft` 非破坏性拆回，并以原提交信息恢复该进程 2 个文件（新哈希 `23c97bc2`，内容一致），未强推、未改 git 身份/配置。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations / 125 apps exit 0、`contacts_list` `typeLevels=3` `thinPads=[]`、`lume check --no-emu` PASS、`contacts_list.js` 8/8、`tests/*.js` sweep 206/206 0 FAIL、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、docs-site `--check` 全绿、playground 两轮幂等、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 ~94%），CO5300 上 88px 头像盘/44 号首字母、20px 次级行与 72px 按钮的观感/手感留待接板验收。详见 `docs/r385-report.md`。
