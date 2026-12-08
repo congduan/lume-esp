@@ -3895,3 +3895,12 @@ old LittleFS contents are not automatically migrated.
 ## r378 follow-up - `contacts_card` merged hint/button font into body tier
 
 - **次级与标签合并为一个字号**：`contacts_card`（r377 腕上参考 app）原用 5 级字号 `14/18/20/28/44`，超过 WEARABLE-UI-SPEC 的 `<=3` 级红线。r378 跟进把 CALL/NEXT 按钮（18）与 "swipe to change" 提示（14，高度 22->26）并入次级 20 号，得到 `20/28/44` 三级（44 头像字符 / 28 姓名 / 20 电话+按钮+提示）。20 号提示比原 14 号更大，符合腕上"一眼可读"取向而非手机密集排版；466 圆屏上的实际观感留待接板验收。纯 app 层改动，零固件/runtime 变更。
+
+## r384 - `app_manager` wrist-native redesign（纯 app 层，零固件/零 runtime 改动）
+
+- **功能取舍：列表语义改为逐屏卡片语义**。改前「一屏看全部已装 app + 每个小 UNINSTALL」；改后「一屏一个 app + HOME/UNINSTALL/NEXT 三个 72px 按钮 + swipe 翻页」。两条核心语义保留（二次确认卸载、HOME 返回），但**整列表总览、逐行直选、滚动浏览**不再是首屏能力，改由 swipe/NEXT 逐屏获得；这是腕上范式切换的必然取舍，不是缺陷。
+- **页点数量在启动时快照**。页点 View 按 `rebuild()` 时的 `rows().length` 建节点，之后只通过 `opacity` 跟随 `rows().length` 熄灭多余点；本 app 没有「安装新 app」入口，已装列表只减不增，因此够用。若未来允许在 app 内安装，需要重建页点容器。
+- **swipe 方向沿用 contacts_card 的写法**：`e.dir === 1 || 'right'` -> 上一页，其余 -> 下一页；与 LVGL `LV_DIR_LEFT/RIGHT` 的直觉映射可能相反。为保持两个腕上参考 app 视觉/交互语言一致本轮不改，真机触控验收时再定夺。
+- **旧截图未重拍**：`website/assets/shots/app_manager.webp` 仍是 r384 前的列表 UI（gallery 按文件存在自动挂图）；本轮无模拟器/真机渲染条件，新描述配旧图是已知展示层不一致，待接板重拍。
+- **宿主 harness 随范式更新**：`tests/app_manager.js` 从「两行各一个 UNINSTALL」改为「一屏一个大按钮 + swipe 用例」，仅同步交互模型；不是放宽断言，卸载失败/二次确认/HOME/BACK 覆盖均保留。
+- **验证口径**：No on-device or emulator acceptance — 纯宿主（`wearable-spec-audit --check` 0 violations exit 0、`lume check app_manager --no-emu` PASS、`tests/*.js` sweep 204/204、`npm test` 121/121、`lume contract` 0 problems、stale-check 125 ok、`git diff --stat -- firmware/ sdkconfig*` 为空）；未跑 `idf.py build` 与 esp32sim（磁盘 94%，3.3G 余量）。详见 `docs/r384-report.md`。
