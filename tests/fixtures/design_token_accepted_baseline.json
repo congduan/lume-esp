@@ -4,484 +4,484 @@
   "rules": {
     "round:settings:letter-icon": {
       "count": 26,
-      "fingerprint": "dc54acd0e652ebae",
+      "fingerprint": "581c22d03f3c8a37",
       "findings": [
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#10",
+          "node": "View#125/View#124/View#42/View#12/Button#10",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "\"o\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#11",
+          "node": "View#125/View#124/View#42/View#12/Button#11",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "\"p\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#2",
+          "node": "View#125/View#124/View#42/View#12/Button#2",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"q\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#3",
+          "node": "View#125/View#124/View#42/View#12/Button#3",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"w\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#4",
+          "node": "View#125/View#124/View#42/View#12/Button#4",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"e\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#5",
+          "node": "View#125/View#124/View#42/View#12/Button#5",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"r\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#6",
+          "node": "View#125/View#124/View#42/View#12/Button#6",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"t\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#7",
+          "node": "View#125/View#124/View#42/View#12/Button#7",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "\"y\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#8",
+          "node": "View#125/View#124/View#42/View#12/Button#8",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "\"u\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#12/Button#9",
+          "node": "View#125/View#124/View#42/View#12/Button#9",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "\"i\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#13",
+          "node": "View#125/View#124/View#42/View#23/Button#13",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"a\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#14",
+          "node": "View#125/View#124/View#42/View#23/Button#14",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"s\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#15",
+          "node": "View#125/View#124/View#42/View#23/Button#15",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"d\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#16",
+          "node": "View#125/View#124/View#42/View#23/Button#16",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"f\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#17",
+          "node": "View#125/View#124/View#42/View#23/Button#17",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"g\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#18",
+          "node": "View#125/View#124/View#42/View#23/Button#18",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "\"h\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#19",
+          "node": "View#125/View#124/View#42/View#23/Button#19",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "\"j\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#20",
+          "node": "View#125/View#124/View#42/View#23/Button#20",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "\"k\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#23/Button#21",
+          "node": "View#125/View#124/View#42/View#23/Button#21",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "\"l\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#25",
+          "node": "View#125/View#124/View#42/View#33/Button#25",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "\"z\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#26",
+          "node": "View#125/View#124/View#42/View#33/Button#26",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "\"x\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#27",
+          "node": "View#125/View#124/View#42/View#33/Button#27",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "\"c\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#28",
+          "node": "View#125/View#124/View#42/View#33/Button#28",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "\"v\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#29",
+          "node": "View#125/View#124/View#42/View#33/Button#29",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "\"b\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#30",
+          "node": "View#125/View#124/View#42/View#33/Button#30",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "\"n\""
         },
         {
           "app": "settings",
           "rule": "letter-icon",
-          "node": "View#119/View#118/View#42/View#33/Button#31",
+          "node": "View#125/View#124/View#42/View#33/Button#31",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "\"m\""
         }
       ]
     },
     "round:settings:touch-target": {
       "count": 33,
-      "fingerprint": "605333daf9a599a0",
+      "fingerprint": "921a942696f768f2",
       "findings": [
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#10",
+          "node": "View#125/View#124/View#42/View#12/Button#10",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#11",
+          "node": "View#125/View#124/View#42/View#12/Button#11",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#2",
+          "node": "View#125/View#124/View#42/View#12/Button#2",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#3",
+          "node": "View#125/View#124/View#42/View#12/Button#3",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#4",
+          "node": "View#125/View#124/View#42/View#12/Button#4",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#5",
+          "node": "View#125/View#124/View#42/View#12/Button#5",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#6",
+          "node": "View#125/View#124/View#42/View#12/Button#6",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#7",
+          "node": "View#125/View#124/View#42/View#12/Button#7",
           "file": "examples/settings/app.js",
-          "line": 422,
+          "line": 268,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#8",
+          "node": "View#125/View#124/View#42/View#12/Button#8",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#12/Button#9",
+          "node": "View#125/View#124/View#42/View#12/Button#9",
           "file": "examples/settings/app.js",
-          "line": 423,
+          "line": 269,
           "current": "26x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#13",
+          "node": "View#125/View#124/View#42/View#23/Button#13",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#14",
+          "node": "View#125/View#124/View#42/View#23/Button#14",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#15",
+          "node": "View#125/View#124/View#42/View#23/Button#15",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#16",
+          "node": "View#125/View#124/View#42/View#23/Button#16",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#17",
+          "node": "View#125/View#124/View#42/View#23/Button#17",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#18",
+          "node": "View#125/View#124/View#42/View#23/Button#18",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#19",
+          "node": "View#125/View#124/View#42/View#23/Button#19",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#20",
+          "node": "View#125/View#124/View#42/View#23/Button#20",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#23/Button#21",
+          "node": "View#125/View#124/View#42/View#23/Button#21",
           "file": "examples/settings/app.js",
-          "line": 425,
+          "line": 271,
           "current": "24x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#25",
+          "node": "View#125/View#124/View#42/View#33/Button#25",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#26",
+          "node": "View#125/View#124/View#42/View#33/Button#26",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#27",
+          "node": "View#125/View#124/View#42/View#33/Button#27",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#28",
+          "node": "View#125/View#124/View#42/View#33/Button#28",
           "file": "examples/settings/app.js",
-          "line": 426,
+          "line": 272,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#29",
+          "node": "View#125/View#124/View#42/View#33/Button#29",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#30",
+          "node": "View#125/View#124/View#42/View#33/Button#30",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#31",
+          "node": "View#125/View#124/View#42/View#33/Button#31",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#33/Button#32",
+          "node": "View#125/View#124/View#42/View#33/Button#32",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "27x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#34",
+          "node": "View#125/View#124/View#42/View#41/Button#34",
           "file": "examples/settings/app.js",
-          "line": 1327,
+          "line": 943,
           "current": "29x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#35",
+          "node": "View#125/View#124/View#42/View#41/Button#35",
           "file": "examples/settings/app.js",
-          "line": 428,
+          "line": 274,
           "current": "29x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#36",
+          "node": "View#125/View#124/View#42/View#41/Button#36",
           "file": "examples/settings/app.js",
-          "line": 424,
+          "line": 270,
           "current": "29x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#37",
+          "node": "View#125/View#124/View#42/View#41/Button#37",
           "file": "examples/settings/app.js",
-          "line": 427,
+          "line": 273,
           "current": "29x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#39",
+          "node": "View#125/View#124/View#42/View#41/Button#39",
           "file": "examples/settings/app.js",
-          "line": 429,
+          "line": 275,
           "current": "43x48"
         },
         {
           "app": "settings",
           "rule": "touch-target",
-          "node": "View#119/View#118/View#42/View#41/Button#40",
+          "node": "View#125/View#124/View#42/View#41/Button#40",
           "file": "examples/settings/app.js",
-          "line": 429,
+          "line": 275,
           "current": "43x48"
         }
       ]
