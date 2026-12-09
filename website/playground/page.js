@@ -372,6 +372,30 @@
     list.querySelectorAll('button').forEach(button => button.setAttribute('aria-current', String(button.dataset.app === name)));
     startScript(LUME_APPS[name]);
   }
+  /* r396: apps may import the optional runtime modules (`runtime/wrist.js`,
+   * `runtime/shell.js`). They are side-effect IIFEs attached to `lume.ui.*`,
+   * and the editor builds from esbuild `stdin`, which has no resolve directory
+   * to read them from. Serve them from `window.LUME_MODULES`, emitted by
+   * tools/playground/build.mjs; unknown modules keep failing loudly instead of
+   * being silently ignored. */
+  function runtimeModulePlugin() {
+    return {
+      name: 'lume-runtime-modules',
+      setup(pluginBuild) {
+        pluginBuild.onResolve({ filter: /(?:^|\/)runtime\/(?:wrist|shell)\.js$/ }, args => {
+          const match = /(?:^|\/)(runtime\/(?:wrist|shell)\.js)$/.exec(args.path);
+          return { path: match[1], namespace: 'lume-module' };
+        });
+        pluginBuild.onLoad({ filter: /.*/, namespace: 'lume-module' }, args => {
+          const moduleSource = window.LUME_MODULES && window.LUME_MODULES[args.path];
+          if (typeof moduleSource !== 'string') {
+            return { errors: [{ text: `runtime module unavailable in the editor: ${args.path}` }] };
+          }
+          return { contents: moduleSource, loader: 'js' };
+        });
+      },
+    };
+  }
   async function runEditor() {
     setMode('editor');
     const source = sourceCode.value;
@@ -379,7 +403,7 @@
       await updateHash(source);
       if (!esbuildReady) esbuildReady = fetch('vendor/esbuild.wasm').then(r => { if (!r.ok) throw Error(`Wasm HTTP ${r.status}`); return r.arrayBuffer(); }).then(bytes => WebAssembly.compile(bytes)).then(wasmModule => esbuild.initialize({ wasmModule, worker: true }));
       await esbuildReady;
-      const result = await esbuild.build({ stdin: { contents: source, sourcefile: 'app.js', loader: 'js' }, bundle: true, write: false, format: 'iife', platform: 'neutral', target: 'es2020', logLevel: 'silent' });
+      const result = await esbuild.build({ stdin: { contents: source, sourcefile: 'app.js', loader: 'js' }, bundle: true, write: false, format: 'iife', platform: 'neutral', target: 'es2020', logLevel: 'silent', plugins: [runtimeModulePlugin()] });
       startScript(result.outputFiles[0].text);
     } catch (error) { showError(error); }
   }

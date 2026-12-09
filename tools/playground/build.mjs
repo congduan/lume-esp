@@ -54,6 +54,17 @@ for (const name of apps) {
   console.log(`PASS bundle ${name} ${Buffer.byteLength(code)} bytes`);
 }
 await writeFile(join(out, 'sources.js'), `window.LUME_SOURCES = ${JSON.stringify(sources)};\n`);
+// r396: the in-browser editor bundles from esbuild `stdin`, which has no
+// resolve directory, so relative imports of the optional runtime modules
+// (side-effect IIFEs that attach to lume.ui.*) cannot be read from disk.
+// Ship each module's source next to the app sources; playground/page.js
+// resolves those specifiers through an esbuild plugin backed by this map.
+const runtimeModules = {};
+for (const moduleName of ['wrist', 'shell']) {
+  runtimeModules[`runtime/${moduleName}.js`] = await readFile(join(root, 'runtime', `${moduleName}.js`), 'utf8');
+}
+await writeFile(join(out, 'modules.js'), `window.LUME_MODULES = ${JSON.stringify(runtimeModules)};\n`);
+console.log(`PASS runtime modules ${Object.keys(runtimeModules).join(', ')}`);
 console.log(`PASS esbuild-wasm assets and ${apps.length} editable sources`);
 console.log(`PASS prelude ${Buffer.byteLength(prelude)} bytes; ${apps.length} apps`);
 
