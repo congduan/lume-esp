@@ -407,7 +407,7 @@ function createMinimalLumeStub() {
   };
 }
 
-export function extractJsMembers({ preludeSrc = null, shellSrc = null, dtsNamespaces = new Set() } = {}) {
+export function extractJsMembers({ preludeSrc = null, shellSrc = null, wristSrc = null, dtsNamespaces = new Set() } = {}) {
   const lume = createMinimalLumeStub();
   const noop = () => {};
   const ctx = vm.createContext({
@@ -431,6 +431,11 @@ export function extractJsMembers({ preludeSrc = null, shellSrc = null, dtsNamesp
     }
     if (typeof shellSrc === 'string' && shellSrc.length > 0) {
       vm.runInContext(shellSrc, ctx, { filename: 'shell.js' });
+    }
+    /* r392: the optional wrist library is another IIFE module in the same
+     * loading model as shell.js; contract-check its lume.ui.wrist members. */
+    if (typeof wristSrc === 'string' && wristSrc.length > 0) {
+      vm.runInContext(wristSrc, ctx, { filename: 'wrist.js' });
     }
   } catch (err) {
     return {
@@ -577,6 +582,7 @@ export function checkContract(input = ROOT) {
   const dtsPath = join(root, 'runtime/types/lume.d.ts');
   const preludePath = join(root, 'firmware/components/lume-engine/prelude/prelude.js');
   const shellPath = join(root, 'runtime/shell.js');
+  const wristPath = join(root, 'runtime/wrist.js');
 
   let dtsText = opts.dtsText;
   if (dtsText === undefined) {
@@ -618,10 +624,16 @@ export function checkContract(input = ROOT) {
     shellSrc = readFileSync(shellPath, 'utf8');
   }
 
+  let wristSrc = opts.wristSrc;
+  if (wristSrc === undefined && existsSync(wristPath)) {
+    wristSrc = readFileSync(wristPath, 'utf8');
+  }
+
   const dts = parseDts(dtsText);
   const js = extractJsMembers({
     preludeSrc: preludeSrc ?? null,
     shellSrc: shellSrc ?? null,
+    wristSrc: wristSrc ?? null,
     dtsNamespaces: dts.namespaces,
   });
 

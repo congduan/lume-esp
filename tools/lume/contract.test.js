@@ -74,6 +74,8 @@ function makeFixture(overrides = {}) {
     dtsText: overrides.dtsText ?? CLEAN_DTS,
     preludeSrc: overrides.preludeSrc ?? '',
     shellSrc: overrides.shellSrc ?? CLEAN_SHELL,
+    /* r392: synthetic fixtures must not pick up the real optional module. */
+    wristSrc: overrides.wristSrc ?? '',
     cBackedNamespaces: overrides.cBackedNamespaces ?? ['lume.gpio'],
     dtsOnlyMembers: overrides.dtsOnlyMembers ?? [],
   };
@@ -140,7 +142,7 @@ declare namespace lume {
   };
 })();
 `;
-  const clean = checkContract({ dtsText: dts, preludeSrc: '', shellSrc: shell, cBackedNamespaces: [], dtsOnlyMembers: [] });
+  const clean = checkContract({ dtsText: dts, preludeSrc: '', shellSrc: shell, wristSrc: '', cBackedNamespaces: [], dtsOnlyMembers: [] });
   assert.equal(clean.ok, true);
   assert.deepEqual(clean.problems, []);
   assert.deepEqual(clean.warnings, []);
@@ -150,6 +152,7 @@ declare namespace lume {
     dtsText: dts,
     preludeSrc: '',
     shellSrc: 'lume.ui = { shell: { Box: function () {}, Toast: { show: function () {} } } };',
+    wristSrc: '',
     cBackedNamespaces: [],
     dtsOnlyMembers: [],
   });
@@ -213,6 +216,7 @@ declare namespace lume.unlisted {
     dtsText: dts,
     preludeSrc: '',
     shellSrc: '',
+    wristSrc: '',
     cBackedNamespaces: ['lume.gpio'],
     dtsOnlyMembers: [],
   });
