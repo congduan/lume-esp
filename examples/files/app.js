@@ -13,14 +13,21 @@
  *  presentation and interaction paradigm changed. No shell import: inline
  *  status line replaces Toast/Dialog, like the other three wrist references.
  *  Font tiers [20,28,44]; literal padding all 0; ASCII-only; adapts to
- *  466 round / 480 square via __lumeScreen.
+ *  466 round / 480 square via lume.ui.wrist.geometry().
+ *
+ *  r394: geometry, page dots and swipe paging use the optional lume.ui.wrist
+ *  components. The 72px thumb row stays inline: each of its three buttons
+ *  owns a longpress (UP/DEL page, OPEN mkdir) and thumbBar exposes only its
+ *  row View, not the Buttons a gesture could bind to.
  */
-var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
-  (__SW === 466 && __SH === 466);
-var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
-var CW = __SW - PAD * 2;
+import '../../runtime/wrist.js';
+
+var G = lume.ui.wrist.geometry();
+var __SW = G.w;
+var __SH = G.h;
+var __ROUND = G.round;
+var PAD = G.pad;
+var CW = G.contentW;
 var PER_PAGE = 4;                 /* one 2x2 grid per screen */
 var MAX_DOTS = 9;                 /* sliding dot window like contacts_list */
 var CELL_W = Math.floor((CW - 8) / 2);
@@ -28,7 +35,6 @@ var CELL_H = 96;                  /* >= 96px touch target */
 var GRID_H = CELL_H * 2;
 var BTN_W = Math.floor((CW - 16) / 3);
 var PREVIEW_ROWS = 5;
-var DOTS_H = 8;                   /* 8px dots; keeps 466-round content <= 330 */
 var HEADER_H = 56;
 
 lume.theme.set({
@@ -324,17 +330,16 @@ function dotStart() {
   return Math.max(0, Math.min(page() - 4, maxStart));
 }
 
-function makeDot(i) {
-  return View({
-    style: {
-      width: 8, height: 8, borderRadius: 4, padding: 0, scroll: 'none',
-      opacity: function () { return dotStart() + i < pageCount() ? 1 : 0; },
-      background: function () { return dotStart() + i === page() ? 'accent' : 'surfaceAlt'; }
-    }
-  });
-}
-
 /* ============ UI ============ */
+/* The directory can grow after boot (loadDir / onResume / the host seed), so
+ * the always-nine dot row is fixed and the app feeds wrist.dots() the cursor
+ * already offset by its own window start. dotStart() stays the exported
+ * window math; wrist.dots() only renders one active 8px indicator. */
+var dotsRow = lume.ui.wrist.dots({
+  count: MAX_DOTS, index: function () { return page() - dotStart(); },
+  maxDots: MAX_DOTS, activeColor: 'accent', idleColor: 'surfaceAlt'
+});
+
 var cells = [];
 var root = View({
   style: {
@@ -360,17 +365,8 @@ var root = View({
     })
   ]),
 
-  /* graphical paging: sliding window of MAX_DOTS dots */
-  View({
-    style: {
-      width: CW, height: DOTS_H, display: 'flex', flexDirection: 'row',
-      justifyContent: 'center', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
-    }
-  }, (function () {
-    var dots = [];
-    for (var i = 0; i < MAX_DOTS; i++) dots.push(makeDot(i));
-    return dots;
-  })()),
+  /* graphical paging: sliding window of MAX_DOTS dots (wrist.dots) */
+  dotsRow,
 
   /* 2x2 icon grid -- exactly 4 fixed cells, re-bound on page change */
   View({
@@ -502,11 +498,18 @@ Text({
   style: { width: CW - 32, height: 24, fontSize: 20, color: 'textDim', textAlign: 'center', borderRadius: 0 }
 });
 
-lume.gesture.on(root, 'swipe', function (e) {
-  if (preview() !== null) { closePreview(); return; }
-  if (e.dir === 1 || e.dir === 'right') gotoPage(-1);
-  else gotoPage(1);
-});
+/* wrist.pager maps right -> onPrev, everything else -> onNext. The old
+ * "any swipe closes a preview first" guard stays inside both callbacks. */
+lume.ui.wrist.pager({
+  onPrev: function () {
+    if (preview() !== null) { closePreview(); return; }
+    gotoPage(-1);
+  },
+  onNext: function () {
+    if (preview() !== null) { closePreview(); return; }
+    gotoPage(1);
+  }
+}).attach(root);
 
 lume.app.onBack(function () {
   if (preview() !== null) { closePreview(); return true; }
