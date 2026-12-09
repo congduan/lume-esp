@@ -331,6 +331,8 @@ Still carrying inline wrist scaffolding (migration debt for r394; do **not** for
 - `examples/wordring` - 72px ring tap zones, short/duplicate/success verdicts, KV streak/best.
 Every one must keep hold actions, wheels, tap rings and other domain logic in the app while replacing only geometry/dots/thumbBar/swipe with `lume.ui.wrist.*`.
 
+r394 note (added later; the historical r393 conclusion above is unchanged): r394 migrated geometry in all three apps, plus `files`' dots and swipe pager. The `files` thumb row, `wordle`'s four buttons and `wordring`'s tap ring stayed inline with written reasons (longpress passthrough gap, 3-button cap, and a non-Button center tap zone). See `docs/r394-report.md` and `docs/KNOWN-SIMPLIFICATIONS.md`.
+
 Playground editor limitation (carried from r392): editor mode builds from esbuild stdin and cannot resolve relative imports, so wrist-importing apps inherit the existing `shell.js` editor restriction. CLI create/dev/deploy, `lume check` and prebuilt playground artifacts bundle the module correctly.
 
 Milestone checkboxes in `docs/roadmap.md` were not changed; M5 component-library work is still unverified on hardware.
