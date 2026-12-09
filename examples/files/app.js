@@ -33,7 +33,6 @@ var MAX_DOTS = 9;                 /* sliding dot window like contacts_list */
 var CELL_W = Math.floor((CW - 8) / 2);
 var CELL_H = 96;                  /* >= 96px touch target */
 var GRID_H = CELL_H * 2;
-var BTN_W = Math.floor((CW - 16) / 3);
 var PREVIEW_ROWS = 5;
 var HEADER_H = 56;
 
@@ -386,43 +385,17 @@ var root = View({
   ]),
 
   /* thumb zone: three wide 72px actions; NEW = longpress OPEN */
-  View({
-    style: {
-      width: CW, height: 72, display: 'flex', flexDirection: 'row',
-      justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
-    }
-  }, [
-    (function () {
-      var b = Button({
-        title: 'UP',
-        onPress: goUp,
-        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 }
-      });
-      /* Tap = parent directory; hold = previous icon-grid page. */
-      lume.gesture.on(b, 'longpress', function () { gotoPage(-1); });
-      return b;
-    })(),
-    (function () {
-      var b = Button({
-        title: 'OPEN',
-        onPress: openSelected,
-        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 }
-      });
-      /* Tap = open selection; hold = NEW directory (low-frequency entry). */
-      lume.gesture.on(b, 'longpress', function () { makeDir(); });
-      return b;
-    })(),
-    (function () {
-      var b = Button({
-        title: 'DEL',
-        onPress: removeSelected,
-        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'danger', fontSize: 20 }
-      });
-      /* Tap = two-stage delete; hold = next icon-grid page. */
-      lume.gesture.on(b, 'longpress', function () { gotoPage(1); });
-      return b;
-    })()
-  ])
+  lume.ui.wrist.buttonRow({
+    contentW: CW, gap: 8,
+    buttons: [
+      { title: 'UP', bg: 'surfaceAlt', onPress: goUp,
+        onLongPress: function () { gotoPage(-1); } },   /* hold = previous grid page */
+      { title: 'OPEN', bg: 'accent', onPress: openSelected,
+        onLongPress: function () { makeDir(); } },      /* hold = NEW directory */
+      { title: 'DEL', bg: 'danger', onPress: removeSelected,
+        onLongPress: function () { gotoPage(1); } }     /* hold = next grid page */
+    ]
+  }).row
 ]);
 
 function makeCell(i) {

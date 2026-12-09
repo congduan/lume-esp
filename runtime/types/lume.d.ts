@@ -2063,9 +2063,33 @@ declare namespace lume.ui.wrist {
   function dots(props: { parent?: lume.ui.Node; count: number; index: number | (() => number); maxDots?: number; size?: number; gap?: number; activeColor?: string; idleColor?: string }): lume.ui.Node;
   /** Swipe direction mapping only: dir 1/'right' -> onPrev, else -> onNext. Wrap stays in app code. */
   function pager(props: { onPrev?: () => void; onNext?: () => void }): { attach(root: lume.ui.Node): (() => void) | null };
+  /** Bottom action row: 1..cap 72px buttons, width = floor((contentW - gap*(n-1))/n)
+   *  unless a per-button numeric width is given; the tail past `cap` is dropped.
+   *  A per-button onLongPress (getter-free function) is registered only when
+   *  supplied, so a plain row adds no gesture listeners. Returns the row node
+   *  plus the Button handles (r395: files / wordle / wordring use this). */
+  function buttonRow(props: {
+    parent?: lume.ui.Node;
+    contentW?: number;
+    gap?: number;
+    height?: number;
+    radius?: number;
+    fontSize?: number;
+    cap?: number;
+    buttons?: {
+      title?: string | (() => string);
+      bg?: string | (() => string);
+      color?: string | (() => string);
+      width?: number;
+      onPress?: () => void;
+      onLongPress?: () => void;
+    }[];
+  }): { row: lume.ui.Node; buttons: lume.ui.Node[] };
   /** At most three 72px thumb buttons; width = floor((contentW - gap*(n-1))/n).
-   *  title and bg accept a literal or a getter function (e.g. reactive danger styling). */
-  function thumbBar(props: { parent?: lume.ui.Node; contentW?: number; gap?: number; buttons?: { title?: string | (() => string); bg?: string | (() => string); onPress?: () => void }[] }): lume.ui.Node;
+   *  Thin wrapper over buttonRow (cap 3, default gap 12) so per-button
+   *  longpress callbacks pass through; title and bg accept a literal or a
+   *  getter function (e.g. reactive danger styling). */
+  function thumbBar(props: { parent?: lume.ui.Node; contentW?: number; gap?: number; buttons?: { title?: string | (() => string); bg?: string | (() => string); onPress?: () => void; onLongPress?: () => void }[] }): lume.ui.Node;
   /** '3 / 6' counter utility; out-of-range indices clamp, count<=0 degrades to '0 / 0'. */
   function counter(index: number | (() => number), count: number): string;
 }

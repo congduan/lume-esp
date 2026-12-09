@@ -274,7 +274,7 @@ lume.theme.set({ colors: { bg:'#0D1420', primary:'#0D1420', surface:'#16202E',
   danger:'#FF6B79', success:'#40D8B0' }, radius: 12, spacing: 8 });
 
 var CARD_H = 96;
-var BTN_W = Math.floor((CW - 24) / 4);   /* four 72px thumbs, 8px gaps */
+
 
 function logEvent(msg) { lume.log('WD ' + msg); }
 function box(x, y, w, h) { return { x: Math.floor(x), y: Math.floor(y), w: w, h: h }; }
@@ -401,29 +401,15 @@ var root = View({
   card,
 
   /* thumb zone: four 72px targets; BKSP on long-press ADD mirrors the 4th */
-  View({
-    style: {
-      width: CW, height: 72, display: 'flex', flexDirection: 'row',
-      justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 0, scroll: 'none'
-    }
-  }, [
-    Button({ title: 'PREV', onPress: function () { stepWheel(-1); },
-      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 } }),
-    (function () {
-      var b = Button({ title: 'ADD', onPress: addLetter,
-        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 } });
-      lume.gesture.on(b, 'longpress', backspace);
-      return b;
-    })(),
-    Button({ title: 'BKSP', onPress: backspace,
-      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'danger', fontSize: 20 } }),
-    (function () {
-      var b = Button({ title: 'ENTER', onPress: submit,
-        style: { width: BTN_W, height: 72, borderRadius: 12, background: 'success', fontSize: 20 } });
-      lume.gesture.on(b, 'longpress', newRound);
-      return b;
-    })()
-  ])
+  lume.ui.wrist.buttonRow({
+    contentW: CW, gap: 8, cap: 4,
+    buttons: [
+      { title: 'PREV', bg: 'surfaceAlt', onPress: function () { stepWheel(-1); } },
+      { title: 'ADD', bg: 'accent', onPress: addLetter, onLongPress: backspace },
+      { title: 'BKSP', bg: 'danger', onPress: backspace },
+      { title: 'ENTER', bg: 'success', onPress: submit, onLongPress: newRound }
+    ]
+  }).row
 ]);
 
 /* Swipe left/right flips the wheel. Tap the card's left half for PREV,

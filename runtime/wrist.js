@@ -98,39 +98,68 @@
     };
   };
 
-  /* Bottom thumb zone: at most three 72px buttons on the 8px grid. Theme
-   * names such as 'accent' / 'surfaceAlt' / 'danger' pass straight through
-   * to the Button style; an empty list yields an empty 72px row. */
-  wrist.thumbBar = function (props) {
+  /* Bottom action row: 1..cap 72px buttons on the 8px grid. Entries may be
+   * plain ({ title, onPress }) or carry a per-button longpress; holds are
+   * registered only when supplied, so a plain row adds no gesture listeners.
+   * Returns the row node plus the Button handles, letting apps and harnesses
+   * reach the children (r395: files / wordle / wordring migrated onto this). */
+  wrist.buttonRow = function (props) {
     var p = props || {};
     var g = wrist.geometry();
     var contentW = p.contentW === undefined ? g.contentW : Number(p.contentW);
     if (!isFinite(contentW)) contentW = g.contentW;
-    var gap = p.gap === undefined ? 12 : Number(p.gap);
-    if (!isFinite(gap) || gap < 0) gap = 12;
-    var list = Array.isArray(p.buttons) ? p.buttons.slice(0, 3) : [];
+    var gap = p.gap === undefined ? 8 : Number(p.gap);
+    if (!isFinite(gap) || gap < 0) gap = 8;
+    var height = intOrDefault(p.height, 72);
+    var radius = p.radius === undefined ? 12 : Number(p.radius);
+    if (!isFinite(radius) || radius < 0) radius = 12;
+    var fontSize = intOrDefault(p.fontSize, 20);
+    var cap = intOrDefault(p.cap, 4);
+    var list = Array.isArray(p.buttons) ? p.buttons.slice(0, cap) : [];
     var n = list.length;
     var w = n > 0 ? Math.max(1, Math.floor((contentW - gap * (n - 1)) / n)) : 0;
-    var items = [];
+    var buttons = [];
     for (var i = 0; i < n; i++) {
       var b = list[i] || {};
-      items.push(Button({
+      var own = Number(b.width);
+      var bw = isFinite(own) && own > 0 ? Math.floor(own) : w;
+      var node = Button({
+        /* Titles may be a string or a reactive getter (r393 contract). */
         title: b.title === undefined ? '' : b.title,
         onPress: typeof b.onPress === 'function' ? b.onPress : function () {},
         style: {
-          width: w, height: 72, borderRadius: 12,
-          background: b.bg || '#1C3449', fontSize: 20
+          width: bw, height: height, borderRadius: radius,
+          background: b.bg || '#1C3449', fontSize: fontSize
         }
-      }));
+      });
+      if (typeof b.onLongPress === 'function') {
+        lume.gesture.on(node, 'longpress', b.onLongPress);
+      }
+      buttons.push(node);
     }
-    return View({
+    var row = View({
       parent: p.parent,
       style: {
-        width: contentW, height: 72, display: 'flex', flexDirection: 'row',
+        width: contentW, height: height, display: 'flex', flexDirection: 'row',
         justifyContent: 'space-between', alignItems: 'center',
         gap: gap, padding: 0
       }
-    }, items);
+    }, buttons);
+    return { row: row, buttons: buttons };
+  };
+
+  /* Bottom thumb zone: at most three 72px buttons on the 8px grid. Theme
+   * names such as 'accent' / 'surfaceAlt' / 'danger' pass straight through
+   * to the Button style; an empty list yields an empty 72px row. Thin
+   * wrapper over buttonRow (r395) so longpress callbacks work here too. */
+  wrist.thumbBar = function (props) {
+    var p = props || {};
+    var gap = p.gap === undefined ? 12 : Number(p.gap);
+    if (!isFinite(gap) || gap < 0) gap = 12;
+    var list = Array.isArray(p.buttons) ? p.buttons.slice(0, 3) : [];
+    return wrist.buttonRow({
+      parent: p.parent, contentW: p.contentW, gap: gap, cap: 3, buttons: list
+    }).row;
   };
 
   /* '3 / 6' counter utility. Out-of-range indices clamp to the last page;
