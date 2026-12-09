@@ -59,7 +59,7 @@
     ['archive_view','AR','Archive Viewer','压缩包查看','DEFLATE inflate of embedded payloads','内置 DEFLATE 数据解压展示','round'],
     ['img_view','SC','Image Scaler','图像缩放','RGB565 nearest / bilinear zoom demo','RGB565 最近邻与双线性缩放','round'],
     ['vec_demo','V2','Vector Physics','向量物理','lume.math integrate and dot particles','lume.math 积分与点积粒子','round'],
-    ['settings','ST','Settings','系统设置','WiFi, BLE, volume and power settings','WiFi、蓝牙、音量与电源设置','round'],
+    ['settings','ST','Settings','系统设置','Grouped cards for WiFi, BLE and device settings','WiFi、蓝牙与设备设置的分组卡片','round'],
     ['hr_monitor','HR','HR Monitor','心率广播','BLE peripheral streams simulated heart rate','BLE 外设广播模拟心率','round'],
     ['keyboard_demo','KB','Keyboard Demo','键盘演示','QWERTY soft keyboard input demo','QWERTY 软键盘输入演示','square'],
     ['wordle','WD','Wordle','猜词游戏','Five letters, six tries, wrist letter wheel','5 字母 6 次机会的腕上字母轮猜词','square'],
