@@ -1,4 +1,14 @@
+const profile = window.__LUME_DEVICE || { w: 480, h: 480, shape: 'square' };
 const device = document.getElementById('device');
+// Size the preview before the renderer measures anything. index.html keeps the
+// 480px square defaults for the no-JS case; these inline styles override them.
+device.style.width = profile.w + 'px';
+device.style.height = profile.h + 'px';
+device.style.borderRadius = profile.shape === 'round' ? '50%' : '24px';
+device.dataset.shape = profile.shape;
+if (profile.id) device.dataset.device = profile.id;
+const caption = document.querySelector('header span');
+if (caption) caption.textContent = `${profile.w} \u00d7 ${profile.h} ${profile.shape === 'round' ? 'round' : 'square'}`;
 const renderer = new LumeRenderer(device, input => fetch('/input', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
 }).catch(e => { document.getElementById('error').textContent = String(e); }));

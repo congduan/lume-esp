@@ -13,6 +13,10 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright-core node scripts/capture_shots.js wordle     # subset
  *   node scripts/capture_shots.js --check                                               # no browser
  *
+ * --device=<id> selects the host simulator profile for the capture run
+ * (square480 default, see tools/simulator/devices.js) and is recorded in each
+ * new manifest entry as `device`; older entries without the field stay valid.
+ *
  * --check recomputes the recorded source hashes and exits 1 when an app (or the
  * runtime module it imports) changed after the shot was taken.
  */
@@ -22,6 +26,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
+const { deviceIds, resolveDevice, DEFAULT_DEVICE } = require('../tools/simulator/devices');
 const SHOTS = path.join(ROOT, 'website', 'assets', 'shots');
 const MANIFEST = path.join(SHOTS, 'manifest.json');
 const TMP = '/tmp/lume-shots';
@@ -85,10 +90,11 @@ function check() {
   return stale ? 1 : 0;
 }
 
-async function startServer(id, port, seed) {
+async function startServer(id, port, seed, deviceId) {
   const child = spawn(process.execPath, ['tools/simulator/sim.js', `examples/${id}/app.js`],
     { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, LUME_SIM_PORT: String(port), ...(seed ? { LUME_SIM_APPS: JSON.stringify(seed) } : {}) } });
+      env: { ...process.env, LUME_SIM_PORT: String(port), LUME_SIM_DEVICE: deviceId,
+        ...(seed ? { LUME_SIM_APPS: JSON.stringify(seed) } : {}) } });
   let out = '';
   child.stdout.on('data', b => out += b);
   child.stderr.on('data', b => out += b);
@@ -106,7 +112,7 @@ function pngInfo(file) {
   return { w: Number(w), h: Number(h), colors: Number(colors) };
 }
 
-async function capture(entries, chromium) {
+async function capture(entries, chromium, deviceId) {
   fs.mkdirSync(TMP, { recursive: true });
   fs.mkdirSync(SHOTS, { recursive: true });
   const manifest = readManifest();
@@ -115,7 +121,7 @@ async function capture(entries, chromium) {
   try {
     for (const entry of entries) {
       port++;
-      const child = await startServer(entry.id, port, entry.seed);
+      const child = await startServer(entry.id, port, entry.seed, deviceId);
       const page = await browser.newPage({ viewport: { width: 700, height: 760 }, deviceScaleFactor: 2 });
       try {
         await page.goto(`http://localhost:${port}/`);
@@ -130,7 +136,7 @@ async function capture(entries, chromium) {
         execFileSync('convert', [png, '-resize', `${SIZE}x${SIZE}!`, '-quality', String(QUALITY), webp]);
         const shot = { w: SIZE, h: SIZE, colors: Number(execFileSync('identify', ['-format', '%k', webp], { encoding: 'utf8' }).trim()),
                        bytes: fs.statSync(webp).size, webp_sha256: sha256(webp), ...sourceHashes(entry),
-                       captured_with: 'tools/simulator', captured_size: `${raw.w}x${raw.h}` };
+                       captured_with: 'tools/simulator', captured_size: `${raw.w}x${raw.h}`, device: deviceId };
         if (shot.bytes > MAX_BYTES) throw new Error(`${entry.id}: ${shot.bytes} B over budget`);
         manifest[entry.id] = shot;
         console.log(`captured ${entry.id}: ${shot.captured_size} -> ${SIZE}x${SIZE}, ${shot.bytes} B, colors=${shot.colors}`);
@@ -155,6 +161,12 @@ async function capture(entries, chromium) {
   const entries = want.length ? CAPTURE.filter(e => want.includes(e.id)) : CAPTURE;
   const unknown = want.filter(id => !CAPTURE.some(e => e.id === id));
   if (unknown.length) { console.error(`unknown app(s): ${unknown.join(', ')}`); process.exit(2); }
+  const deviceFlag = process.argv.slice(2).find(a => a.startsWith('--device='));
+  const deviceId = deviceFlag ? deviceFlag.slice('--device='.length) : DEFAULT_DEVICE;
+  if (!resolveDevice(deviceId)) {
+    console.error(`unknown device '${deviceId}'; valid: ${deviceIds().join(', ')}`);
+    process.exit(2);
+  }
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-  await capture(entries, chromium);
+  await capture(entries, chromium, deviceId);
 })().catch(e => { console.error(e.stack || String(e)); process.exit(1); });
