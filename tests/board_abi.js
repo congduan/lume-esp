@@ -145,6 +145,12 @@ const guardOut = execFileSync('git', [
   // scripts/gen_examples_gallery.py and gated by a --check hook in
   // scripts/check_website.py (same generated-surface class as website/).
   ':!scripts/gen_examples_gallery.py', ':!scripts/check_website.py',
+  // r398 follow-up: r397 added the host-render thumbnail pipeline
+  // (scripts/capture_shots.js, tools/simulator only). Host tooling, no
+  // firmware/ABI surface -- same class as the generated-gallery scripts and
+  // the r290/r304 sweep scripts above. The guard was red at r397 HEAD until
+  // this allowance (the r397 sweep ran before its own commit).
+  ':!scripts/capture_shots.js',
   ':!scripts/r274_lvgl_audit.py',
   // r186: extracted prelude JS sources feed the build-time generator.
   ':!firmware/components/lume-engine/prelude/',
