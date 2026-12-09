@@ -9,11 +9,14 @@ Three catalogs are read-only inputs and must describe the same app set:
 
 Drift between any two is a hard error, so the gallery cannot silently show a
 different set than the playground picker. Card copy comes only from the
-page.js metadata: titles, bilingual descriptions and source links. Real
-firmware thumbnails are attached only when website/assets/shots/<id>.webp
-exists (rendered by esp32sim). No feature claim is invented. The rendered
-region is plain static HTML, so the page keeps working without JavaScript and
-keeps the site's data-en/data-zh mechanism.
+page.js metadata: titles, bilingual descriptions and source links. A thumbnail
+is attached only when website/assets/shots/<id>.webp exists. The wrist-app
+shots are host renders (`scripts/capture_shots.js`, tools/simulator + the
+shared prelude, DOM/CSS renderer) recorded with their source hashes in
+website/assets/shots/manifest.json; older shots came from esp32sim firmware
+frames and are left as-is. No feature claim is invented. The rendered region is
+plain static HTML, so the page keeps working without JavaScript and keeps the
+site's data-en/data-zh mechanism.
 
 Usage:
   python3 scripts/gen_examples_gallery.py           # rewrite the marked region
@@ -94,6 +97,19 @@ def needs_hardware(entry):
     return bool(HW_TERMS.search(desc_en) or HW_TERMS.search(desc_zh))
 
 
+def load_shot_manifest():
+    """Provenance of host-rendered thumbnails (scripts/capture_shots.js)."""
+    path = SHOTS / 'manifest.json'
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+SHOT_MANIFEST = load_shot_manifest()
+
+
 def card(index, app_id, entry):
     _, icon, en, cn, desc_en, desc_zh, _ = entry
     title = f'{en} / {cn}' if cn and cn != en else en
@@ -113,11 +129,16 @@ def card(index, app_id, entry):
         f'data-search="{esc(search_blob, quote=True)}">',
     ]
     if has_shot:
+        host_render = app_id in SHOT_MANIFEST
+        if host_render:
+            alt_note, tag = 'rendered in the host simulator', 'host sim'
+        else:
+            alt_note, tag = 'real firmware rendered by esp32sim', 'esp32sim'
         parts.append(
             f'<div class="example-thumb">'
             f'<img src="assets/shots/{esc(app_id)}.webp" width="280" height="280" '
-            f'loading="lazy" alt="{esc(en, quote=True)} - real firmware rendered by esp32sim">'
-            f'<span class="shot-tag">esp32sim</span>'
+            f'loading="lazy" alt="{esc(en, quote=True)} - {alt_note}">'
+            f'<span class="shot-tag">{tag}</span>'
             f'</div>'
         )
     else:
@@ -179,7 +200,7 @@ def main():
     badged = [name for name in apps if needs_hardware(meta[name])]
     with_shots = [name for name in apps if (SHOTS / f'{name}.webp').exists()]
     print(f'wrote {PAGE.relative_to(ROOT)}: {len(apps)} cards from build.mjs + page.js')
-    print(f'esp32sim thumbnails ({len(with_shots)}): ' + ', '.join(with_shots[:10]) + (' ...' if len(with_shots) > 10 else ''))
+    print(f'thumbnails ({len(with_shots)}): ' + ', '.join(with_shots[:10]) + (' ...' if len(with_shots) > 10 else ''))
     print(f'hardware-annotated cards ({len(badged)}): ' + ', '.join(badged))
 
 
