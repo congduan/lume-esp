@@ -310,11 +310,11 @@ bbb1f2d6 feat(r393): migrate app_manager to runtime/wrist.js components
 800e1a1d feat(r393): migrate contacts_card to runtime/wrist.js components
 ```
 
-The full `tests/*.js` sweep was run on a clean committed snapshot (after the harness/artifacts commit), because `r381_docs_freshness` / `r383_design_guard` deliberately fail on a dirty tracked tree. All harnesses passed with no `FAIL` lines.
+The full `tests/*.js` sweep was run on a clean committed snapshot (after the harness/artifacts commit), because `r381_docs_freshness` / `r383_design_guard` deliberately fail on a dirty tracked tree. All harnesses passed with no `FAIL` lines. A later bonus re-run after the docs commit printed one transient `FAIL tests/music_player.js`; that harness passes standalone (14/14 PASS lines, exit 0), passes 20/20 consecutive standalone reruns, and the immediately following full sweep printed `SWEEP_DONE` with no failures. `tests/music_player.js` and its dependencies are untouched by r393, so this is recorded as a host flake rather than a regression.
 
 ## 5. Commit split
 
-The brief suggested four commits; the actual split is five because the report itself must contain the post-commit sweep and `git log` output: A `800e1a1d` contacts_card, B `bbb1f2d6` app_manager, C `467177d7` inbox_swipe, D `8bf89609` harness/type/artifact adaptations, E `docs(r393)` report + roadmap + known-simplifications. All commits are local; **nothing was pushed**. No firmware, vendored source, or `runtime/shell.js` was touched.
+The brief suggested four commits; the actual split is five (plus one small docs addendum recorded after the `git log` snapshot above) because the report itself must contain the post-commit sweep and `git log` output: A `800e1a1d` contacts_card, B `bbb1f2d6` app_manager, C `467177d7` inbox_swipe, D `8bf89609` harness/type/artifact adaptations, E `docs(r393)` report + roadmap + known-simplifications. All commits are local; **nothing was pushed**. No firmware, vendored source, or `runtime/shell.js` was touched.
 
 ## 6. Unverified items and deferred migration list
 
