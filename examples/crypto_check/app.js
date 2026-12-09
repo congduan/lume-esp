@@ -304,8 +304,8 @@ function diagCard(y, h, label, sig, colFn) {
     paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6,
     display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, scroll: 'none'
   } }, [
-    __A_Text({ text: label, style: { fontSize: 12, color: '#5C7794' } }),
-    __A_Text({ text: sig, style: { fontSize: 13, color: colFn, longMode: 'dots' } })
+    __A_Text({ text: label, style: { fontSize: 20, color: '#5C7794' } }),
+    __A_Text({ text: sig, style: { fontSize: 20, color: colFn, longMode: 'dots' } })
   ]);
 }
 
@@ -329,29 +329,29 @@ __A_View({ style: { width: '100%', height: '100%', background: '#000000', scroll
     background: '#09101A', scroll: 'vertical', scrollbar: 'auto'
   } }, [
     __A_Text({ text: 'Crypto Check', style: {
-      position: 'absolute', x: 4, y: 10, width: 204, height: 28,
+      position: 'absolute', x: 4, y: 16, width: 200, height: 40,
       fontSize: 20, color: '#F2F7FB'
     } }),
     __A_Button({ title: 'NEXT', onPress: cyclePayload, style: {
-      position: 'absolute', x: 224, y: 0, width: 100, height: 48,
+      position: 'absolute', x: 210, y: 0, width: 114, height: 72,
       borderRadius: 12, background: '#116354', borderColor: '#40D8B0', borderWidth: 1,
-      color: '#F2F7FB', fontSize: 13
+      color: '#F2F7FB', fontSize: 20
     } }),
     __A_View({ style: {
-      position: 'absolute', x: 4, y: 54, width: 320, height: 30,
+      position: 'absolute', x: 4, y: 78, width: 320, height: 48,
       background: '#12262B', borderColor: '#2E7D6B', borderWidth: 1, borderRadius: 10,
       paddingLeft: 12, paddingRight: 12, display: 'flex', alignItems: 'center', scroll: 'none'
     } }, [
-      __A_Text({ text: payloadDisplay, style: { fontSize: 13, color: '#40D8B0' } })
+      __A_Text({ text: payloadDisplay, style: { fontSize: 20, color: '#40D8B0' } })
     ]),
-    diagCard(90, 54, 'SHA-256 DIGEST', shaDisplay, valColor(shaDisplay, '#F2F7FB')),
-    diagCard(150, 54, 'HMAC-SHA256 TOKEN', tokenDisplay, valColor(tokenDisplay, '#F2F7FB')),
-    diagCard(210, 54, 'CRC-32 (U32)', crcDisplay, valColor(crcDisplay, '#40D8B0')),
-    diagCard(270, 54, 'AES-128-CTR LOOPBACK', aesDisplay, valColor(aesDisplay, '#40D8B0')),
-    diagCard(330, 54, 'MD5 DIGEST', md5Display, valColor(md5Display, '#F2F7FB')),
-    diagCard(390, 54, 'SHA-1 DIGEST', sha1Display, valColor(sha1Display, '#F2F7FB')),
-    diagCard(450, 54, 'STREAM 64K SHA-256', streamShaDisplay, valColor(streamShaDisplay, '#40D8B0')),
-    diagCard(510, 54, 'STREAM 64K MD5 / SHA-1', streamAuxDisplay, valColor(streamAuxDisplay, '#F2F7FB'))
+    diagCard(132, 72, 'SHA-256 DIGEST', shaDisplay, valColor(shaDisplay, '#F2F7FB')),
+    diagCard(210, 72, 'HMAC-SHA256 TOKEN', tokenDisplay, valColor(tokenDisplay, '#F2F7FB')),
+    diagCard(288, 72, 'CRC-32 (U32)', crcDisplay, valColor(crcDisplay, '#40D8B0')),
+    diagCard(366, 72, 'AES-128-CTR LOOPBACK', aesDisplay, valColor(aesDisplay, '#40D8B0')),
+    diagCard(444, 72, 'MD5 DIGEST', md5Display, valColor(md5Display, '#F2F7FB')),
+    diagCard(522, 72, 'SHA-1 DIGEST', sha1Display, valColor(sha1Display, '#F2F7FB')),
+    diagCard(600, 72, 'STREAM 64K SHA-256', streamShaDisplay, valColor(streamShaDisplay, '#40D8B0')),
+    diagCard(678, 72, 'STREAM 64K MD5 / SHA-1', streamAuxDisplay, valColor(streamAuxDisplay, '#F2F7FB'))
   ])
 ]);
 
