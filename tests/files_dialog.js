@@ -24,6 +24,10 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const source = fs.readFileSync('examples/files/app.js', 'utf8');
+/* r394: the app imports runtime/wrist.js; the vm harness prepends the module
+ * itself (no module resolution in runInContext), so strip the import line. */
+const wrist = fs.readFileSync('runtime/wrist.js', 'utf8');
+const runnable = wrist + '\n' + source.replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 const ATTR_TEXT = 0, ATTR_BG = 1, ATTR_W = 2, ATTR_H = 3, ATTR_VISIBLE = 5, ATTR_RADIUS = 12, ATTR_BORDER_COLOR = 14;
 const ACCENT = 0x40D8B0, SURFACE_ALT = 0x1C3449;
 let cases = 0;
@@ -31,7 +35,7 @@ function check(name, fn) { fn(); cases++; console.log('PASS files ' + name); }
 
 function app(options) {
   const store = (options && options.files) || { '/': ['demo.txt', 'photos'], '/photos': ['image.raw'], '/photos/': ['image.raw'] };
-  const s = runApp(source, Object.assign({ files: store }, options || {}));
+  const s = runApp(runnable, Object.assign({ files: store }, options || {}));
   /* Host Fs.mkdir/read stubs are no-ops; make them stateful for the semantic
    * cases so mkdir-after and preview-after assertions are meaningful. */
   s.ctx.Fs.mkdir = function (p) {
@@ -84,12 +88,25 @@ function swipe(s, from, to) {
 
 check('source is ASCII-only, shell-free, 3 font tiers and 8px padding grid', () => {
   assert.ok(/^[\x00-\x7F]*$/.test(source), 'no Unicode glyphs in firmware fonts');
-  assert.ok(!/^\s*import\b/m.test(source), 'no module import');
+  const imports = [...source.matchAll(/^\s*import\s+([^;]+);\s*$/gm)].map(m => m[1].trim());
+  assert.deepEqual(imports, ["'../../runtime/wrist.js'"], 'wrist is the only module import');
   assert.ok(!/lume\.ui\.shell\./.test(source), 'no shell component dependency');
   const fonts = [...new Set([...source.matchAll(/fontSize\s*:\s*(\d+)/g)].map(m => Number(m[1])))].sort((a, b) => a - b);
   assert.deepEqual(fonts, [20, 28, 44], 'three tiers, min >= 12');
   const pads = [...source.matchAll(/padding\s*:\s*(\d+)/g)].map(m => Number(m[1]));
   assert.ok(pads.every(p => p === 0 || p >= 8), 'thin pads: ' + pads.filter(p => p > 0 && p < 8));
+});
+
+check('r394 wrist helpers are wired, thumb row keeps its longpress affordances', () => {
+  assert.ok(source.includes("import '../../runtime/wrist.js';"), 'wrist module imported');
+  assert.ok(source.includes('var G = lume.ui.wrist.geometry();'), 'geometry from wrist');
+  assert.ok(source.includes('lume.ui.wrist.dots({'), 'dots from wrist');
+  assert.ok(source.includes('lume.ui.wrist.pager({'), 'pager from wrist');
+  assert.ok(source.includes('var BTN_W = Math.floor((CW - 16) / 3);'), 'button width formula kept');
+  /* thumbBar exposes only a row View, so all three 72px buttons stay inline
+   * with their longpress gestures (UP/DEL paging, OPEN mkdir). */
+  assert.equal((source.match(/lume\.gesture\.on\(b, 'longpress'/g) || []).length, 3,
+    'three inline longpress buttons retained');
 });
 
 check('first screen shows current directory, one-line status and four >=96px cells', () => {

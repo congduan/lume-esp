@@ -26,6 +26,10 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const BASE = '3514c76'; // r177: re-pinned to the board-id feat commit (firmware only)
 const source = read('examples/wordle/app.js');
+/* r394: the app imports runtime/wrist.js; both vm halves prepend the module
+ * (no module resolution in vm). The logic half needs it too: geometry is
+ * evaluated before the GAME UI marker where that half is split. */
+const wrist = read('runtime/wrist.js');
 const manifest = read('tools/playground/build.mjs');
 const playgroundSrc = read('website/playground/sources/wordle.js');
 const marker = '/* ------------------------------ GAME UI';
@@ -56,7 +60,7 @@ const mockLume = {
   log: () => {},
 };
 function logic() {
-  const src = stripImport(source.split(marker)[0]);
+  const src = wrist + '\n' + stripImport(source.split(marker)[0]);
   const ctx = vm.createContext({
     lume: mockLume, Math, JSON, console,
     parseInt, parseFloat, isNaN, isFinite,
@@ -351,7 +355,7 @@ let ui = null;
 const uiKv = {};
 const logs = [];
 function stripImport(x) {
-  return x.replace(/^\s*import\s+[^;]*runtime\/shell\.js[^;]*;\s*$/m, '');
+  return x.replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 }
 function lastAttr(st, id, attr) {
   const hits = st.messages.filter(m => m[0] === 'attr' && m[1] === id && m[2] === attr);
@@ -365,7 +369,7 @@ function probe(clockMs, appSrc, opts) {
    * change: tests/sntp.js locks the literal Date.now() stub. */
   const clock = clockMs === undefined ? FIXED_DAY_MS : clockMs;
   const clockInit = 'lume._systemTime = function () { return ' + clock + '; };\n';
-  const st = runApp(clockInit + stripImport(appSrc === undefined ? source : appSrc), {
+  const st = runApp(wrist + '\n' + clockInit + stripImport(appSrc === undefined ? source : appSrc), {
     filename: 'examples/wordle/app.js',
     screen: (opts && opts.screen) || { w: 480, h: 480 },
     kv: {
@@ -450,7 +454,8 @@ check('prelude boot: grid + letter card + 4x72px buttons (no shell)', () => {
   vm.runInContext('__lume_tick()', ui.ctx);
   assert.equal(ui.messages.slice(before).filter(m => m[0] === 'invalidate').length,
     0, 'idle tick skips paint');
-  assert.equal(vm.runInContext('typeof lume.ui', ui.ctx), 'undefined', 'zero shell import');
+  assert.equal(vm.runInContext('typeof lume.ui.shell', ui.ctx), 'undefined', 'zero shell import');
+  assert.equal(vm.runInContext('typeof lume.ui.wrist', ui.ctx), 'object', 'wrist module present');
 });
 
 // 18. ADD fills one slot per press; fifth fill caps with SLOT FULL

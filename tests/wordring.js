@@ -16,6 +16,11 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const source = fs.readFileSync('examples/wordring/app.js', 'utf8');
+/* r394: the app imports runtime/wrist.js; both vm halves prepend the module
+ * (no module resolution in vm). The logic half needs it too: geometry is
+ * evaluated before the GAME UI marker where that half is split. */
+const wrist = fs.readFileSync('runtime/wrist.js', 'utf8');
+const runnable = wrist + '\n' + source.replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 const marker = '/* ------------------------------ GAME UI';
 let kvStore = {};
 const mockLume = {
@@ -28,7 +33,7 @@ const mockLume = {
 };
 
 function logic() {
-  const src = source.split(marker)[0];
+  const src = wrist + '\n' + source.split(marker)[0].replace(/^\s*import\s+[^;]+;\s*$/gm, '');
   const ctx = vm.createContext({
     lume: mockLume, Math, JSON, console,
     parseInt, parseFloat, isNaN, isFinite,
@@ -253,7 +258,7 @@ function setWord(st, word) {
 /* ---- real prelude: tap ring, press actions, render and KV ---------- */
 const uiKv = {};
 const logs = [];
-let ui = runApp(source, {
+let ui = runApp(runnable, {
   filename: 'examples/wordring/app.js', screen: { w: 466, h: 466 },
   kv: { get: k => (k in uiKv ? uiKv[k] : null),
     set: (k, v) => { uiKv[k] = v; return 0; },
@@ -297,7 +302,8 @@ function reset(answer) {
   assert.equal(ui.messages.find(m => m[0] === 'invalidate' && m[1] === ui.ctx.canvas).slice(2).join(','), '0,0,99,119');
   assert.ok(ui.messages.filter(m => m[0] === 'draw').length > 30, '30 empty verdict cells painted');
   assert.ok(logs.some(m => m.startsWith('WR boot words=')));
-  assert.equal(vm.runInContext('typeof lume.ui', ui.ctx), 'undefined');
+  assert.equal(vm.runInContext('typeof lume.ui.shell', ui.ctx), 'undefined');
+  assert.equal(vm.runInContext('typeof lume.ui.wrist', ui.ctx), 'object');
   console.log('PASS wordring round boot: HUD, empty 5x6 grid, 44px input and 6x72px tap targets');
 }
 

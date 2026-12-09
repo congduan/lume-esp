@@ -108,8 +108,12 @@ ok('bridge throttle and overflow policy are present', () => {
 ok('files example seeds 1000 entries without creating 1000 rows', () => {
   ctx.Fs = {list: () => [], exists: () => false, remove: () => 0, mounted: () => true};
   const shell = fs.readFileSync('runtime/shell.js', 'utf8');
-  const app = fs.readFileSync('examples/files/app.js', 'utf8').replace(/^import '..\/..\/runtime\/shell.js';\n/m, '');
-  vm.runInContext(shell + '\n' + app, ctx);
+  /* r394: strip the app's wrist import and prepend the module itself (the vm
+   * context has no module resolution), same pattern as tests/inbox_swipe.js. */
+  const wrist = fs.readFileSync('runtime/wrist.js', 'utf8');
+  const app = fs.readFileSync('examples/files/app.js', 'utf8')
+    .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
+  vm.runInContext(shell + '\n' + wrist + '\n' + app, ctx);
   const before = creates.length;
   run('seedTestEntries(); __lume_tick()');
   const made = creates.length - before;
