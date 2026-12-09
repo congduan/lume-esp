@@ -2052,6 +2052,23 @@ declare namespace lume.ui.shell {
   function dispose(node: lume.ui.Node): void;
 }
 
+/** Optional JS bundle module: import runtime/wrist.js before using these components.
+ *  Pure IIFE mounted on lume.ui.wrist, same loading model as lume.ui.shell. */
+declare namespace lume.ui.wrist {
+  /** Reads __lumeScreen (480x480 fallback); round uses the inscribed safe square. */
+  function geometry(): { w: number; h: number; round: boolean; pad: number; contentW: number };
+  /** Clamped start of the sliding dot window; index can be a number or a signal reader. */
+  function dotStart(index: number | (() => number), count: number, maxDots?: number): number;
+  /** Graphical, non-clickable dot row (one active); returns the row node. */
+  function dots(props: { parent?: lume.ui.Node; count: number; index: number | (() => number); maxDots?: number; size?: number; gap?: number; activeColor?: string; idleColor?: string }): lume.ui.Node;
+  /** Swipe direction mapping only: dir 1/'right' -> onPrev, else -> onNext. Wrap stays in app code. */
+  function pager(props: { onPrev?: () => void; onNext?: () => void }): { attach(root: lume.ui.Node): (() => void) | null };
+  /** At most three 72px thumb buttons; width = floor((contentW - gap*(n-1))/n). */
+  function thumbBar(props: { parent?: lume.ui.Node; contentW?: number; gap?: number; buttons?: { title?: string; bg?: string; onPress?: () => void }[] }): lume.ui.Node;
+  /** '3 / 6' counter utility; out-of-range indices clamp, count<=0 degrades to '0 / 0'. */
+  function counter(index: number | (() => number), count: number): string;
+}
+
 /** Embedded prelude globals used by the firmware fallback bundle. */
 declare function View(props: lume.ui.ViewProps, children?: lume.ui.Node[]): lume.ui.Node;
 /** View with `display:'flex'` and `flexDirection:'row'` preset (the axis is forced). */

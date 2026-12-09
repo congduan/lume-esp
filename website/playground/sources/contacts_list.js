@@ -1,11 +1,12 @@
-/** Contacts List (r385 wrist-native redesign): one contact per screen.
+/** Contacts List (r385 wrist-native redesign, r392 component-library pilot): one contact per screen.
  *
  *  Replaces the grouped/sticky-header long list with the same wrist pattern as
  *  app_manager and contacts_card: one big card, graphical page dots, swipe
  *  paging, and three 72px buttons in the thumb zone. The original 22-contact
  *  sample is kept verbatim (name + phone) with its section attached as a group
- *  tag, so no information is invented and nothing external is loaded. Only the
- *  embedded prelude API is used (no shell import), like both reference apps.
+ *  tag, so no information is invented and nothing external is loaded. The
+ *  optional wrist component library supplies geometry, dots, swipe mapping and
+ *  the thumb bar; theme and app state stay local, as before.
  *
  *  Layout (WEARABLE-UI-SPEC aligned):
  *   - Sliding window of <=9 page dots (one active) at the top.
@@ -15,16 +16,13 @@
  *  Font tiers [20, 28, 44]; every literal padding is 0 or on the 8px grid;
  *  ASCII-only copy; adapts to 466 round / 480 square via __lumeScreen.
  */
-var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
-  (__SW === 466 && __SH === 466);
-// Content square: round uses inscribed safe box, square uses ~44px margin.
-var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
-var CW = __SW - PAD * 2;
-var AV = __ROUND ? 64 : 88;
-var CARD_H = __ROUND ? 208 : 264;
-var BTN_W = Math.floor((CW - 16) / 3);
+import '../../runtime/wrist.js';
+
+var GEO = lume.ui.wrist.geometry();
+var PAD = GEO.pad;
+var CW = GEO.contentW;
+var AV = GEO.round ? 64 : 88;
+var CARD_H = GEO.round ? 208 : 264;
 var MAX_DOTS = 9;
 
 lume.theme.set({
@@ -76,24 +74,26 @@ function goto(d) {
 
 /* The dot window follows the cursor; off-window dots fade out. */
 function dotStart() {
-  var maxStart = Math.max(0, PEOPLE.length - MAX_DOTS);
-  return Math.max(0, Math.min(idx() - 4, maxStart));
+  return lume.ui.wrist.dotStart(idx(), PEOPLE.length, MAX_DOTS);
 }
 
 function call() {
   lastCall.set('calling ' + cur().phone);
 }
 
-/* One factory per dot so each closure keeps its own index. */
-function makeDot(i) {
-  return View({
-    style: {
-      width: 8, height: 8, borderRadius: 4, padding: 0, scroll: 'none',
-      opacity: function () { return dotStart() + i < PEOPLE.length ? 1 : 0; },
-      background: function () { return dotStart() + i === idx() ? 'accent' : 'surfaceAlt'; }
-    }
-  });
-}
+var dots = lume.ui.wrist.dots({
+  count: PEOPLE.length, index: idx, maxDots: MAX_DOTS,
+  activeColor: 'accent', idleColor: 'surfaceAlt'
+});
+
+var bar = lume.ui.wrist.thumbBar({
+  contentW: CW, gap: 8,
+  buttons: [
+    { title: 'PREV', bg: 'surfaceAlt', onPress: function () { goto(-1); } },
+    { title: 'CALL', bg: 'accent', onPress: call },
+    { title: 'NEXT', bg: 'surfaceAlt', onPress: function () { goto(1); } }
+  ]
+});
 
 var root = View({
   style: {
@@ -103,16 +103,7 @@ var root = View({
   }
 }, [
   /* graphical page status: sliding window, one active dot */
-  View({
-    style: {
-      width: CW, height: 24, display: 'flex', flexDirection: 'row',
-      justifyContent: 'center', alignItems: 'center', gap: 8, padding: 0
-    }
-  }, (function () {
-    var dots = [];
-    for (var i = 0; i < MAX_DOTS; i++) dots.push(makeDot(i));
-    return dots;
-  })()),
+  dots,
 
   /* hero card: one contact */
   View({
@@ -165,34 +156,13 @@ var root = View({
   ]),
 
   /* thumb zone: three big actions */
-  View({
-    style: {
-      width: CW, height: 72, display: 'flex', flexDirection: 'row',
-      justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 0
-    }
-  }, [
-    Button({
-      title: 'PREV',
-      onPress: function () { goto(-1); },
-      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 }
-    }),
-    Button({
-      title: 'CALL',
-      onPress: call,
-      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'accent', fontSize: 20 }
-    }),
-    Button({
-      title: 'NEXT',
-      onPress: function () { goto(1); },
-      style: { width: BTN_W, height: 72, borderRadius: 12, background: 'surfaceAlt', fontSize: 20 }
-    })
-  ])
+  bar
 ]);
 
-lume.gesture.on(root, 'swipe', function (e) {
-  if (e.dir === 1 || e.dir === 'right') goto(-1);
-  else goto(1);
-});
+lume.ui.wrist.pager({
+  onPrev: function () { goto(-1); },
+  onNext: function () { goto(1); }
+}).attach(root);
 
 globalThis.contactsList = {
   people: PEOPLE, root: root, idx: idx, lastCall: lastCall,
