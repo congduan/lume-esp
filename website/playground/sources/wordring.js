@@ -213,7 +213,6 @@ var frame = signal(0), hudSig = signal(''), noteSig = signal('');
 lume.theme.set({ colors: { bg:'#0D1420', primary:'#0D1420', surface:'#16202E',
   surfaceAlt:'#1F2C3D', text:'#F2F7FB', textDim:'#9EB3C6', accent:'#117B69',
   danger:'#FF6B79', success:'#40D8B0' }, radius: 12, spacing: 8 });
-var BTN_W = Math.floor((CW - 16) / 3);
 var RING_W = Math.floor((CW - 16) / 3);
 function logEvent(msg) { lume.log('WR ' + msg); }
 function box(x, y, w, h) { return { x:x, y:y, w:w, h:h }; }
@@ -315,15 +314,11 @@ var root = View({ style:{ width:'100%', height:'100%', background:'bg', scroll:'
   Text({ text:statusText, style:{ width:CW, height:44, fontSize:statusSize, color:'text',
     textAlign:'center', longMode:'dots', borderRadius:0, scroll:'none' } }),
   ring,
-  View({ style:{ width:CW, height:72, display:'flex', flexDirection:'row',
-    justifyContent:'space-between', alignItems:'center', gap:8, padding:0, scroll:'none' } }, [
-    Button({ title:'DEL', onPress:backspace, style:{ width:BTN_W, height:72,
-      background:'danger', borderRadius:12, fontSize:20 } }),
-    Button({ title:'ENTER', onPress:submit, style:{ width:BTN_W, height:72,
-      background:'accent', borderRadius:12, fontSize:20 } }),
-    Button({ title:'NEW', onPress:newRound, style:{ width:BTN_W, height:72,
-      background:'accent', borderRadius:12, fontSize:20 } })
-  ])
+  lume.ui.wrist.buttonRow({ contentW:CW, gap:8, buttons:[
+    { title:'DEL', bg:'danger', onPress:backspace },
+    { title:'ENTER', bg:'accent', onPress:submit },
+    { title:'NEW', bg:'accent', onPress:newRound }
+  ] }).row
 ]);
 lume.app.onPause(function(){});
 lume.app.onResume(function(){ frame.set(frame() + 1); });
