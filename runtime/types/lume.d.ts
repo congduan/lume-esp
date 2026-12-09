@@ -2063,8 +2063,9 @@ declare namespace lume.ui.wrist {
   function dots(props: { parent?: lume.ui.Node; count: number; index: number | (() => number); maxDots?: number; size?: number; gap?: number; activeColor?: string; idleColor?: string }): lume.ui.Node;
   /** Swipe direction mapping only: dir 1/'right' -> onPrev, else -> onNext. Wrap stays in app code. */
   function pager(props: { onPrev?: () => void; onNext?: () => void }): { attach(root: lume.ui.Node): (() => void) | null };
-  /** At most three 72px thumb buttons; width = floor((contentW - gap*(n-1))/n). */
-  function thumbBar(props: { parent?: lume.ui.Node; contentW?: number; gap?: number; buttons?: { title?: string; bg?: string; onPress?: () => void }[] }): lume.ui.Node;
+  /** At most three 72px thumb buttons; width = floor((contentW - gap*(n-1))/n).
+   *  title and bg accept a literal or a getter function (e.g. reactive danger styling). */
+  function thumbBar(props: { parent?: lume.ui.Node; contentW?: number; gap?: number; buttons?: { title?: string | (() => string); bg?: string | (() => string); onPress?: () => void }[] }): lume.ui.Node;
   /** '3 / 6' counter utility; out-of-range indices clamp, count<=0 degrades to '0 / 0'. */
   function counter(index: number | (() => number), count: number): string;
 }

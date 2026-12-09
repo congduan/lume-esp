@@ -14,16 +14,24 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const shell = fs.readFileSync('runtime/shell.js', 'utf8');
+const wrist = fs.readFileSync('runtime/wrist.js', 'utf8');
+/* r393: the app imports runtime/wrist.js; the vm harness prepends the module
+ * itself, so drop the static import line (same shape as tests/contacts_list.js). */
 const source = fs.readFileSync('examples/app_manager/app.js', 'utf8')
   .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 const STORE = { clock: { label: 'Clock', icon: 'C' }, calc: {} };
+const ATTR_BG = 1, ACCENT = 0x40D8B0, DANGER = 0xFF6B79;
 let cases = 0;
 function check(name, fn) { fn(); cases++; console.log('PASS app_manager ' + name); }
-function app(options) { return runApp(shell + '\n' + source, { apps: STORE, ...options }); }
+function app(options) { return runApp(wrist + '\n' + shell + '\n' + source, { apps: STORE, ...options }); }
 function textIds(s, text) {
   return s.messages.filter(m => m[0] === 'attr' && m[3] === text).map(m => m[1]);
 }
 function uninstall(s) { return textIds(s, 'UNINSTALL'); }
+function lastBg(s, id) {
+  const ms = s.messages.filter(m => m[0] === 'attr' && m[1] === id && m[2] === ATTR_BG);
+  return ms.length ? ms[ms.length - 1][3] : undefined;
+}
 function rows(s) { return JSON.parse(JSON.stringify(s.ctx.rows())); }
 function swipe(s, from, to) {
   const id = s.ctx.appManager.root;
@@ -61,13 +69,16 @@ check('NEXT button pages without a swipe', () => {
 
 check('first tap only arms the confirmation, nothing is removed', () => {
   const s = app();
+  const [btn] = uninstall(s);
+  assert.equal(lastBg(s, btn), ACCENT, 'UNINSTALL starts with the accent colour');
   const before = s.messages.length;
-  s.press(uninstall(s)[0]);
+  s.press(btn);
   assert.equal(s.ctx.pendingRemove(), 'clock');
   assert.equal(s.ctx.status(), 'tap UNINSTALL again to remove clock');
   assert.deepEqual(s.lume.apps.list(), ['clock', 'calc'], 'store untouched');
   assert.ok(s.messages.slice(before).some(m => m[0] === 'attr' && m[3] === 'SURE'),
     'the armed button relabels to SURE');
+  assert.equal(lastBg(s, btn), DANGER, 'the armed button turns danger via thumbBar bg getter');
 });
 
 check('second tap removes, clears the arm and rebuilds the list', () => {

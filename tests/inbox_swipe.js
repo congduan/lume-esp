@@ -17,7 +17,11 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const ROOT = path.resolve(__dirname, '..');
-const appSrc = fs.readFileSync(path.join(ROOT, 'examples/inbox_swipe/app.js'), 'utf8');
+const wrist = fs.readFileSync(path.join(ROOT, 'runtime/wrist.js'), 'utf8');
+/* r393: the app imports runtime/wrist.js; the vm harness prepends the module
+ * itself, so drop the static import line (same shape as tests/contacts_list.js). */
+const appSrc = fs.readFileSync(path.join(ROOT, 'examples/inbox_swipe/app.js'), 'utf8')
+  .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 
 const ATTR_TEXT = 0;
 const ATTR_BG = 1;
@@ -37,7 +41,7 @@ function boot(seedMessages, options) {
   const seed = seedMessages !== undefined
     ? 'globalThis.__INBOX_INITIAL = ' + JSON.stringify(seedMessages) + ';\n'
     : '';
-  const app = runApp(seed + appSrc, options || {});
+  const app = runApp(wrist + '\n' + seed + appSrc, options || {});
   let now = 0;
   const pending = new Map();
   vm.runInContext('var __now=0; lume._nowMs=function(){return __now;};', app.ctx);

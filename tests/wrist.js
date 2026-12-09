@@ -205,6 +205,23 @@ check('thumbBar caps at three buttons and each onPress fires', () => {
   assert.deepEqual([...s.ctx.hits], [1, 2, 3]);
 });
 
+check('thumbBar binds function title/bg getters for reactive danger styling', () => {
+  const s = app(`lume.theme.set({ colors: { accent: '#40D8B0', danger: '#FF6B79' } });
+    globalThis.armed = signal(false);
+    globalThis.bar = lume.ui.wrist.thumbBar({ contentW: 392, buttons: [
+      { title: function () { return armed() ? 'SURE' : 'UNINSTALL'; },
+        bg: function () { return armed() ? 'danger' : 'accent'; } }
+    ] });`);
+  const bs = buttons(s);
+  assert.equal(bs.length, 1);
+  assert.equal(bs[0].attrs[ATTR_TEXT], 'UNINSTALL');
+  assert.equal(bs[0].attrs[ATTR_BG], 0x40D8B0, 'accent before arming');
+  s.ctx.armed.set(true);
+  const after = buttons(s);
+  assert.equal(after[0].attrs[ATTR_TEXT], 'SURE', 'title getter is bound');
+  assert.equal(after[0].attrs[ATTR_BG], 0xFF6B79, 'bg getter is bound to danger');
+});
+
 check('counter formats a number or signal reader and degrades safely', () => {
   const s = app(`globalThis.i = signal(2);
     globalThis.a = lume.ui.wrist.counter(2, 5);
