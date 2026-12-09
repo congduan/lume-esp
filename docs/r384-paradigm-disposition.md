@@ -39,7 +39,7 @@
 | compress_roundtrip | DEFLATE 回环自检 | DEV-KEEP | 压缩往返校验是工程自检工具。 | P3 |
 | contacts_list | long_list（分组 + 吸顶头） | REDESIGN | 通讯录是核心任务，应改成一屏数张大行卡、上滑翻页。 | P1 |
 | controls_demo | dense_form（开关/滑块/进度） | DEMO-KEEP | 表单控件标本，non-wrist showcase。 | P3 |
-| crypto_check | 工程状态面板（多行小字） | NATIVE-FIX | 自检任务原生，只需把多行小字压成分区大数值卡。 | P2 |
+| crypto_check | 工程状态面板（多行小字） | NATIVE-FIX | 自检任务原生，只需把多行小字压成分区大数值卡。（r390 已完成：全卡 20px 大字，54->72px 卡高） | P2 |
 | description_list_demo | long_list（键值描述列表） | DEMO-KEEP | 描述列表组件标本，non-wrist showcase。 | P3 |
 | device_monitor | 工程遥测面板 | DEV-KEEP | PMIC/IMU/无线电遥测是开发者面板，保留归 Developer。 | P3 |
 | divider_demo | 排版标本 | DEMO-KEEP | 分隔线标本，non-wrist showcase。 | P3 |
