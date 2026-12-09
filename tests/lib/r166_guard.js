@@ -165,6 +165,8 @@ const ALLOWED = [
   // r347: JS <-> .d.ts bidirectional contract drift gate (pure tools/lume CLI).
   'tools/lume/contract.js',
   'tools/lume/contract.test.js',
+  // r392: optional wrist component library (pure JS runtime module, no firmware).
+  'runtime/wrist.js',
 ];
 
 function gitChanged(base, paths) {

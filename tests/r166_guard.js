@@ -29,7 +29,8 @@ check('r166_guard: union has 112 entries and no duplicates', () => {
   // r344 adds tools/lume/check.test.js (alloc-gate CLI unit tests, 591d8b6c).
   // r346 adds tools/lume/composition.js and tools/lume/composition.test.js.
   // r347 adds tools/lume/contract.js and tools/lume/contract.test.js.
-  assert.equal(ALLOWED.length, 125);
+  // r392 adds runtime/wrist.js (pure JS optional component module).
+  assert.equal(ALLOWED.length, 126);
   assert.equal(new Set(ALLOWED).size, ALLOWED.length);
 });
 

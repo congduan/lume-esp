@@ -15,6 +15,9 @@ const { runApp } = require('./lib/prelude_runner');
 
 const ROOT = path.resolve(__dirname, '..');
 const shellSrc = fs.readFileSync(path.join(ROOT, 'runtime/shell.js'), 'utf8');
+/* r392: contacts_list now imports the optional wrist module. The vm harness
+ * prepends it (same mechanical adaptation as tests/contacts_list.js). */
+const wristSrc = fs.readFileSync(path.join(ROOT, 'runtime/wrist.js'), 'utf8');
 
 const ATTR_TEXT = 0;
 const ATTR_HEIGHT = 3;
@@ -471,7 +474,7 @@ ok('10. shell.dispose(lv) removes root and is idempotent', () => {
 ok('11. examples/contacts_list boots wrist-native without a ListView', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'examples/contacts_list/app.js'), 'utf8')
     .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
-  const a = boot(appSrc);
+  const a = boot(wristSrc + '\n' + appSrc);
   const api = a.ctx.contactsList;
   assert.equal(api.people.length, 22, 'original 22-contact sample retained across 3 groups');
   assert.equal(api.idx(), 0);

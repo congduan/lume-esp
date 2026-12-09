@@ -146,6 +146,7 @@ const R128_FIRMWARE_FILES = [
   'firmware/sdkconfig.defaults',
   'runtime/types/lume.d.ts',
   'runtime/shell.js', // r166 ColorPicker
+  'runtime/wrist.js', // r392 optional wrist component module (pure JS)
   // r173 companion P1: LUMC file commands FPUT/FLS/FGET/FDEL.
   'firmware/components/lume-hotreload/CMakeLists.txt',
   'firmware/components/lume-hotreload/include/lume_cmd.h',
