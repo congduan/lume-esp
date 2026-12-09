@@ -222,6 +222,67 @@ check('thumbBar binds function title/bg getters for reactive danger styling', ()
   assert.equal(after[0].attrs[ATTR_BG], 0xFF6B79, 'bg getter is bound to danger');
 });
 
+check('buttonRow sizes 1..4 buttons with the default 8px-gap formula', () => {
+  const s = app(`globalThis.rows = {};
+    [1, 2, 3, 4].forEach(function (n) {
+      var bb = [];
+      for (var i = 0; i < n; i++) bb.push({ title: 'B' + i });
+      var r = lume.ui.wrist.buttonRow({ contentW: 330, buttons: bb });
+      rows['n' + n] = { row: r.row, ids: r.buttons };
+    });`);
+  const n = nodes(s);
+  for (const count of [1, 2, 3, 4]) {
+    const slot = s.ctx.rows['n' + count];
+    const expected = Math.floor((330 - 8 * (count - 1)) / count);
+    assert.equal(slot.ids.length, count, 'one handle per rendered button');
+    assert.ok(slot.ids.every(id => n[id].attrs[ATTR_W] === expected),
+      'width floor((contentW - 8*(n-1))/n) = ' + expected + ' for n=' + count);
+    assert.ok(slot.ids.every(id => n[id].attrs[ATTR_H] === 72), '72px target');
+    assert.equal(n[slot.row].attrs[ATTR_W], 330, 'row fills the content width');
+    assert.equal(n[slot.row].attrs[ATTR_GAP], 8, 'default 8px gap');
+  }
+});
+
+check('buttonRow honours a per-button width and caps at four by default', () => {
+  const s = app(`globalThis.r = lume.ui.wrist.buttonRow({ contentW: 330, buttons: [
+      { title: 'WIDE', width: 200 }, { title: 'B' }, { title: 'C' }, { title: 'D' }, { title: 'DROPPED' }
+    ] });`);
+  const bs = buttons(s);
+  assert.equal(bs.length, 4, 'default cap is four buttons');
+  assert.equal(bs[0].attrs[ATTR_W], 200, 'explicit width wins over the formula');
+  const rest = Math.floor((330 - 8 * 3) / 4);
+  assert.ok(bs.slice(1).every(n => n.attrs[ATTR_W] === rest), 'the rest share the four-column width');
+  assert.deepEqual(bs.map(n => n.attrs[ATTR_TEXT]), ['WIDE', 'B', 'C', 'D']);
+});
+
+check('buttonRow registers a longpress only when one is supplied', () => {
+  const s = app(`globalThis.regs = [];
+    globalThis.hits = [];
+    var orig = lume.gesture.on;
+    lume.gesture.on = function (target, type, cb) { regs.push(type); return orig(target, type, cb); };
+    globalThis.plain = lume.ui.wrist.buttonRow({ contentW: 330, buttons: [{ title: 'P' }] });
+    globalThis.held = lume.ui.wrist.buttonRow({ contentW: 330, buttons: [
+      { title: 'H', onLongPress: function () { hits.push('hold'); } },
+      { title: 'Q' }
+    ] });`);
+  assert.deepEqual([...s.ctx.regs], ['longpress'], 'exactly one longpress registration');
+  const id = s.ctx.held.buttons[0];
+  s.gesture(id, 0, 10, 10, 0);
+  s.gesture(id, 1, 10, 10, 500);
+  assert.deepEqual([...s.ctx.hits], ['hold'], 'the hold reaches its callback');
+});
+
+check('buttonRow degrades on empty input and non-function handlers', () => {
+  const s = app(`globalThis.empty = lume.ui.wrist.buttonRow({ contentW: 330, buttons: [] });
+    globalThis.odd = lume.ui.wrist.buttonRow({ contentW: 330, buttons: [{ onPress: 'nope' }] });`);
+  const n = nodes(s);
+  assert.equal(n[s.ctx.empty.row].attrs[ATTR_W], 330, 'empty row keeps the width');
+  assert.equal(s.ctx.empty.buttons.length, 0, 'no handles when empty');
+  assert.equal(s.ctx.odd.buttons.length, 1);
+  assert.equal(n[s.ctx.odd.buttons[0]].attrs[ATTR_TEXT], '', 'missing title degrades to empty');
+  s.press(s.ctx.odd.buttons[0]);
+});
+
 check('counter formats a number or signal reader and degrades safely', () => {
   const s = app(`globalThis.i = signal(2);
     globalThis.a = lume.ui.wrist.counter(2, 5);

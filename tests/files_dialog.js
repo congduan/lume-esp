@@ -97,16 +97,25 @@ check('source is ASCII-only, shell-free, 3 font tiers and 8px padding grid', () 
   assert.ok(pads.every(p => p === 0 || p >= 8), 'thin pads: ' + pads.filter(p => p > 0 && p < 8));
 });
 
-check('r394 wrist helpers are wired, thumb row keeps its longpress affordances', () => {
+check('r394/r395 wrist helpers are wired, thumb row keeps its longpress affordances', () => {
   assert.ok(source.includes("import '../../runtime/wrist.js';"), 'wrist module imported');
   assert.ok(source.includes('var G = lume.ui.wrist.geometry();'), 'geometry from wrist');
   assert.ok(source.includes('lume.ui.wrist.dots({'), 'dots from wrist');
   assert.ok(source.includes('lume.ui.wrist.pager({'), 'pager from wrist');
-  assert.ok(source.includes('var BTN_W = Math.floor((CW - 16) / 3);'), 'button width formula kept');
-  /* thumbBar exposes only a row View, so all three 72px buttons stay inline
-   * with their longpress gestures (UP/DEL paging, OPEN mkdir). */
-  assert.equal((source.match(/lume\.gesture\.on\(b, 'longpress'/g) || []).length, 3,
-    'three inline longpress buttons retained');
+  /* r395: the three-button row now comes from wrist.buttonRow, which carries
+   * per-button hold callbacks instead of three inline gesture bindings. */
+  assert.ok(source.includes('lume.ui.wrist.buttonRow({'), 'button row from wrist');
+  assert.equal((source.match(/onLongPress:/g) || []).length, 3,
+    'three hold affordances retained');
+  const s = app();
+  const thumbs = buttons(s);
+  assert.equal(thumbs.length, 3, 'three 72px thumb buttons');
+  const CW = s.ctx.CW;
+  const expected = Math.floor((CW - 8 * 2) / 3);
+  for (const n of thumbs) {
+    assert.equal(n.attrs[ATTR_W], expected, 'thumb width floor((CW-16)/3) = ' + expected);
+    assert.equal(n.attrs[ATTR_H], 72, '72px thumb height');
+  }
 });
 
 check('first screen shows current directory, one-line status and four >=96px cells', () => {

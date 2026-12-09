@@ -294,7 +294,19 @@ function reset(answer) {
   assert.equal(ui.ctx.CW, 330);
   assert.equal(ui.ctx.IW, 99);
   assert.equal(ui.ctx.IH, 119);
-  assert.equal(ui.ctx.BTN_W, 104);
+  /* r395: the DEL/ENTER/NEW row is wrist.buttonRow; the removed module
+   * constant BTN_W is replaced by the same arithmetic read back from the
+   * rendered nodes (ids 40/41/42). */
+  assert.ok(source.includes('lume.ui.wrist.buttonRow({'), 'button row from wrist.buttonRow');
+  for (const id of [40, 41, 42]) {
+    let w, h;
+    for (const m of ui.messages) {
+      if (m[0] === 'attr' && m[1] === id && m[2] === 2) w = m[3];
+      if (m[0] === 'attr' && m[1] === id && m[2] === 3) h = m[3];
+    }
+    assert.equal(w, 104, 'three 72px thumbs fit 330px content: ' + id);
+    assert.equal(h, 72, '72px thumb height: ' + id);
+  }
   assert.ok(20 + 119 + 44 + 72 + 72 <= 330);
   assert.equal(lastText(38), 'TRY 1/6  STREAK 0  BEST -');
   assert.equal(lastText(39), '_ _ _ _ _');

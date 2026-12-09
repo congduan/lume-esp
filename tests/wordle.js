@@ -406,6 +406,20 @@ function buttons(p) {
   }
   return out;
 }
+function widthOf(p, id) {
+  let w;
+  for (const m of p.messages) {
+    if (m[0] === 'attr' && m[1] === id && m[2] === 2) w = m[3];
+  }
+  return w;
+}
+function heightOf(p, id) {
+  let h;
+  for (const m of p.messages) {
+    if (m[0] === 'attr' && m[1] === id && m[2] === 3) h = m[3];
+  }
+  return h;
+}
 function press(p, title) {
   const b = buttons(p);
   assert.ok(typeof b[title] === 'number', 'missing button: ' + title);
@@ -440,10 +454,15 @@ check('prelude boot: grid + letter card + 4x72px buttons (no shell)', () => {
   assert.equal(ui.ctx.IW, 88, 'round grid width');
   assert.equal(ui.ctx.CANVAS_H, 106, 'round grid height');
   assert.ok(68 + 48 + 106 + 96 + 72 <= 398, 'wheel layout inside round safe square');
-  assert.equal(ui.ctx.BTN_W, 76, 'four 72px thumbs fit 330px content');
   const bs = buttons(ui);
   assert.deepEqual(Object.keys(bs), BTN_TITLES);
   assert.equal(Object.keys(bs).length, 4);
+  /* r395: the row is wrist.buttonRow; the removed module constant is replaced
+   * by the same arithmetic read back from the rendered nodes. */
+  for (const t of BTN_TITLES) {
+    assert.equal(widthOf(ui, bs[t]), 76, 'four 72px thumbs fit 330px content: ' + t);
+    assert.equal(heightOf(ui, bs[t]), 72, '72px thumb height: ' + t);
+  }
   assert.ok(logs.some(m => m.indexOf('WD boot words=300') === 0), 'boot log: ' + logs[0]);
   const invs = ui.messages.filter(m => m[0] === 'invalidate');
   assert.ok(invs.length >= 1, 'first paint');
@@ -680,8 +699,9 @@ const checks = [
     x.includes('function wdWheelStep(i, d) { return ((i + d) % 26 + 26) % 26; }')]],
 
   ['four 72px thumb buttons, width floor((CW-24)/4)', [source, x =>
-    x.includes('var BTN_W = Math.floor((CW - 24) / 4);') &&
-    (x.match(/height: 72/g) || []).length >= 4]],
+    x.includes('lume.ui.wrist.buttonRow({') &&
+    x.includes('cap: 4') &&
+    ['PREV', 'ADD', 'BKSP', 'ENTER'].every(t => x.includes("title: '" + t + "'"))]],
 
   ['keyStates consume wdLetterMarks (G > Y > X via hit/present/miss)', [source, x =>
     x.includes('var marks = wdLetterMarks(state)') &&
@@ -767,7 +787,7 @@ must('wheel ADD stops forwarding to game logic',
 must('wheel no longer wraps',
   x => x.replace('((i + d) % 26 + 26) % 26', 'i + d'), WRAP, source);
 must('crowd the thumb zone with 3 buttons',
-  x => x.replace('Math.floor((CW - 24) / 4)', 'Math.floor((CW - 16) / 3)'), GEOM, source);
+  x => x.replace('cap: 4', 'cap: 3'), GEOM, source);
 must('keyStates drop feedback marks',
   x => x.replace('var marks = wdLetterMarks(state)', 'var marks = {}'), TINT, source);
 must('card loses its verdict tint',
