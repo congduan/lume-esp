@@ -59,7 +59,7 @@
 | power_demo | 睡眠状态调试演示 | DEMO-KEEP | 电源状态行为演示标本，non-wrist showcase。 | P3 |
 | range_slider_demo | 双臂区间滑块（筛选 UI） | DEMO-KEEP | RangeSlider 组件标本，non-wrist showcase。 | P3 |
 | rating_demo | 星级评分控件 | DEMO-KEEP | 评分组件标本，non-wrist showcase。 | P3 |
-| settings | 多分区长设置列表 | NATIVE-FIX | 设置任务原生，改为 2-3 张分组卡、每卡 2-3 项逐屏即可。 | P2 |
+| settings | 多分区长设置列表 | NATIVE-FIX | 设置任务原生，改为 2-3 张分组卡、每卡 2-3 项逐屏即可。（r391 已完成：分组卡片降密） | P2 |
 | shell_demo | dense_form（外壳组件演示） | DEMO-KEEP | StatusBar/EdgeNavigation 组件标本，non-wrist showcase。 | P3 |
 | skeleton_demo | 骨架屏标本 | DEMO-KEEP | 骨架屏组件标本，non-wrist showcase。 | P3 |
 | spring_tuner | 物理弹簧调参 | DEV-KEEP | 缓动参数调参工具，归 Developer。 | P3 |
