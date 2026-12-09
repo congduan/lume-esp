@@ -13,16 +13,21 @@
  * (hisc.wordle / wordle.cur / wr.day) and the host handles.
  *
  * All UI copy is ASCII (r64). Font tiers [20, 28, 44]; every literal padding
- * is 0 or on the 8px grid; __lumeScreen adapts 466 round / 480 square.
+ * is 0 or on the 8px grid; lume.ui.wrist.geometry() adapts 466 round / 480 square.
  * Touch feel and legibility stay deferred to board bring-up.
+ *
+ * r394: only geometry comes from the optional wrist module. The 4-button thumb
+ * row exceeds thumbBar's 3-button cap, the wheel is not a pager, and there is
+ * no dot row; all three stay inline with their game semantics.
  */
+import '../../runtime/wrist.js';
 
-var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
-  (__SW === 466 && __SH === 466);
-var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
-var CW = __SW - PAD * 2;
+var G = lume.ui.wrist.geometry();
+var __SW = G.w;
+var __SH = G.h;
+var __ROUND = G.round;
+var PAD = G.pad;
+var CW = G.contentW;
 /* ------------------- logic (host harness splits at GAME UI marker) ----- */
 
 var CELL = __ROUND ? 16 : 26, GAP = 2;
