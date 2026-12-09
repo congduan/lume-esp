@@ -22,6 +22,15 @@ function syntheticPcm(samples) {
   }
   return pcm;
 }
+// Opt-in host app store seed: LUME_SIM_APPS='{"counter":{"label":"Counter"}}'.
+// Used by scripts/capture_shots.js so apps that read lume.apps.entries() (e.g.
+// app_manager) render real rows instead of the empty store. Unset in normal
+// use, so every existing harness keeps the empty store.
+let seedApps;
+if (process.env.LUME_SIM_APPS) {
+  try { seedApps = JSON.parse(process.env.LUME_SIM_APPS); }
+  catch { console.error('LUME_SIM_APPS is not valid JSON; ignoring'); }
+}
 function reload() {
   generation++;
   micActive = false; micDropped = 0;
@@ -31,6 +40,7 @@ function reload() {
       platform: 'neutral', target: 'es2020', write: false, charset: 'utf8' }).outputFiles[0].text;
     session = runApp(bundled, {
       filename: appPath,
+      apps: seedApps,
       audio: {
         _recordStream: n => { micSamples = n; micActive = true; return 0; },
         _stopStream: () => { micActive = false; return 0; },
