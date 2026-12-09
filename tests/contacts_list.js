@@ -15,12 +15,16 @@ const vm = require('node:vm');
 const { runApp } = require('./lib/prelude_runner');
 
 const shell = fs.readFileSync('runtime/shell.js', 'utf8');
-const source = fs.readFileSync('examples/contacts_list/app.js', 'utf8');
+const wrist = fs.readFileSync('runtime/wrist.js', 'utf8');
+/* r392: the app imports runtime/wrist.js; the vm harness prepends the module
+ * itself, so drop the static import line (same shape as tests/apps.js). */
+const source = fs.readFileSync('examples/contacts_list/app.js', 'utf8')
+  .replace(/^\s*import\s+[^;]+;\s*$/gm, '');
 const ATTR_TEXT = 0, ATTR_BG = 1, ATTR_W = 2, ATTR_H = 3, ATTR_RADIUS = 12;
 const ACCENT = 0x40D8B0, SURFACE_ALT = 0x1C3449;
 let cases = 0;
 function check(name, fn) { fn(); cases++; console.log('PASS contacts_list ' + name); }
-function app(options) { return runApp(shell + '\n' + source, options || {}); }
+function app(options) { return runApp(wrist + '\n' + shell + '\n' + source, options || {}); }
 function textIds(s, text) {
   return s.messages.filter(m => m[0] === 'attr' && m[3] === text).map(m => m[1]);
 }
