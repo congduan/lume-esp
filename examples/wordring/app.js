@@ -2,14 +2,22 @@
  * One selected 44px letter replaces the microscopic 26-glyph ring. Left and
  * right 72px zones rotate A<->Z; the center 72px zone confirms. The answer
  * list and all game rules remain unchanged. No daily clock or guess dictionary.
- * ASCII-only UI. Font tiers [20,28,44]; round and square use __lumeScreen.
+ * ASCII-only UI. Font tiers [20,28,44]; round and square use
+ * lume.ui.wrist.geometry().
+ *
+ * r394: only geometry comes from the optional wrist module. The ring's middle
+ * third is a 44px letter Text in a 72px tap zone (not a Button) driven by
+ * lume.gesture.on(ring,'tap'), and there are no dots or pages; the ring and
+ * the DEL/ENTER/NEW row stay inline.
  */
-var __SW = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.w > 0) ? __lumeScreen.w : 480;
-var __SH = (typeof __lumeScreen !== 'undefined' && __lumeScreen && __lumeScreen.h > 0) ? __lumeScreen.h : 480;
-var __ROUND = (typeof __lumeScreen === 'object' && __lumeScreen && __lumeScreen.shape === 'round') ||
-  (__SW === 466 && __SH === 466);
-var PAD = __ROUND ? Math.round((__SW - __SW / Math.SQRT2) / 2) : 44;
-var CW = __SW - PAD * 2;
+import '../../runtime/wrist.js';
+
+var G = lume.ui.wrist.geometry();
+var __SW = G.w;
+var __SH = G.h;
+var __ROUND = G.round;
+var PAD = G.pad;
+var CW = G.contentW;
 /* ------------------- logic (host harness splits at GAME UI marker) ----- */
 var WORD_LEN = 5, ROWS = 6;
 var CELL = __ROUND ? 19 : 26, GAP = __ROUND ? 1 : 2;
