@@ -4022,3 +4022,11 @@ old LittleFS contents are not automatically migrated.
 - **Capture host needs ImageMagick**: `convert` and `identify` are used for the webp encode and colour count; missing binaries fail the capture instead of silently degrading. Playwright is taken from `PLAYWRIGHT_MODULE` (not a repo dependency).
 - **Coverage**: 46 of 125 cards have a thumbnail. Adding an app means adding a `CAPTURE` row with a literal that must be visible on screen, so 83 apps are still placeholder cards.
 - **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~90%, 4.9 G free). Report: `docs/r397-report.md`.
+
+## r398 - Host simulator device profiles
+
+- **Two profiles, not three**: `LUME_SIM_DEVICE` accepts `square480` (default, 2.16" board) and `round466` (1.75c round board). The 368x368 1.8" profile in `firmware/boards/` is not mirrored on the host because no example targets it; an unknown id exits 2 rather than silently previewing 480 square.
+- **Round is a CSS clip**: `round466` sets `border-radius: 50%` on the device frame. There is no panel bezel, FPC region, corner masking or touch model, so content that would sit outside the visible circle on real glass is only clipped by CSS, not judged by LVGL's actual draw area.
+- **`__lumeScreen` provenance differs**: on the host the geometry comes from `tests/lib/prelude_runner.js` `options.screen` (now supplied by `sim.js`); on device it comes from the board profile header through the native bridge. The firmware path was not exercised this round.
+- **Screenshots still 480 square**: gallery thumbnails remain the r397 host captures. `scripts/capture_shots.js --device=<id>` records `device` in new manifest entries, but nothing was re-captured; `--check` ignores the field on old entries by design.
+- **Host-only evidence**: no `idf.py build`, esp32sim, Playwright or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r398-report.md`.
