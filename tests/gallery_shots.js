@@ -61,7 +61,11 @@ function webpSize(buf) {
 // 1. Manifest shape and provenance.
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 const ids = Object.keys(manifest).sort();
-assert.deepEqual(ids, [...REFERENCE].sort(), `manifest ids ${ids.join(',')} != reference set`);
+// r401 widened the manifest beyond the nine wrist reference apps: the
+// reference set must still be present and every extra entry must be a valid
+// host capture of its own app.
+for (const id of REFERENCE) assert.ok(ids.includes(id), `reference shot ${id} missing from manifest`);
+assert.ok(ids.length >= REFERENCE.length, `manifest shrank: ${ids.length} < ${REFERENCE.length}`);
 for (const id of ids) {
   const rec = manifest[id];
   assert.equal(rec.captured_with, 'tools/simulator', `${id}: wrong provenance ${rec.captured_with}`);
@@ -116,19 +120,29 @@ for (const id of LEGACY) {
 }
 console.log(`PASS ${LEGACY.length} legacy esp32sim shots preserved`);
 
-// 6. Device profile provenance: r399 moved the wrist set to the round panel.
+// 6. Device profile provenance: r399 moved the wrist set to the round panel;
+//    r401 added the square coverage wave on the default profile.
 const { deviceIds } = require('../tools/simulator/devices');
 const validDevices = deviceIds();
 for (const id of ids) {
   const device = manifest[id].device;
   assert.ok(validDevices.includes(device), `${id}: unknown device '${device}' (valid: ${validDevices.join(', ')})`);
-  assert.equal(device, 'round466', `${id}: reference shot must be recaptured on the round panel, got '${device}'`);
+  const expected = REFERENCE.includes(id) ? 'round466' : 'square480';
+  assert.equal(device, expected, `${id}: expected device '${expected}', got '${device}'`);
 }
-const cardStart = region.indexOf(`src="assets/shots/${ids[0]}.webp"`);
-assert.ok(cardStart > 0, 'first reference card not found');
-const card = region.slice(region.lastIndexOf('<article', cardStart), region.indexOf('</article>', cardStart));
-assert.match(card, /data-shot-device="round466"/, 'gallery card does not declare the round device profile');
-assert.match(card, /host sim 466 round/, 'gallery tag does not name the round device profile');
-console.log(`PASS ${ids.length} reference shots record device=round466 and the gallery card declares it`);
+const cardFor = appId => {
+  const at = region.indexOf(`src="assets/shots/${appId}.webp"`);
+  assert.ok(at > 0, `gallery card for ${appId} not found`);
+  return region.slice(region.lastIndexOf('<article', at), region.indexOf('</article>', at));
+};
+const roundCard = cardFor('wordle');
+assert.match(roundCard, /data-shot-device="round466"/, 'round card does not declare the round device profile');
+assert.match(roundCard, /host sim 466 round/, 'round tag does not name the round device profile');
+const squareIds = ids.filter(id => !REFERENCE.includes(id));
+assert.ok(squareIds.length > 0, 'r401 square coverage wave is empty');
+const squareCard = cardFor(squareIds[0]);
+assert.match(squareCard, /data-shot-device="square480"/, 'square card does not declare the square device profile');
+assert.match(squareCard, /host sim 480 square/, 'square tag does not name the square device profile');
+console.log(`PASS ${REFERENCE.length} round + ${squareIds.length} square shots record their device and the gallery card declares it`);
 
 console.log('ALL GALLERY_SHOTS TESTS PASSED');

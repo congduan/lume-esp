@@ -116,21 +116,32 @@ case_('markers match capture_shots', () => {
 case_('gallery HTML contract', () => {
   const html = fs.readFileSync(path.join(ROOT, 'website/examples.html'), 'utf8');
   const cards = [...html.matchAll(/<div class="example-thumb" data-shot-device="([^"]+)">([\s\S]*?)<\/div>/g)];
-  assert.equal(cards.length, REFERENCE.length, 'round cards in examples.html');
+  assert.ok(cards.length >= REFERENCE.length, 'device cards in examples.html');
   const seen = new Set();
+  let squareCards = 0;
   for (const [, device, body] of cards) {
-    assert.equal(device, 'round466', 'unexpected device on a round card');
+    assert.ok(deviceIds().includes(device), 'unknown data-shot-device ' + device);
     const alt = body.match(/alt="([^"]*)"/);
-    assert.ok(alt && alt[1].includes('466x466 round panel'), 'alt fragment missing: ' + (alt && alt[1]));
     const pill = body.match(/<span class="shot-tag">([^<]*)<\/span>/);
-    assert.ok(pill && pill[1].trim() === 'host sim 466 round', 'pill: ' + (pill && pill[1]));
     const src = body.match(/src="assets\/shots\/([^"]+)\.webp"/);
+    assert.ok(alt, 'alt missing on a ' + device + ' card');
     assert.ok(src, 'shot src missing');
-    seen.add(src[1]);
+    if (device === 'round466') {
+      assert.ok(alt[1].includes('466x466 round panel'), 'alt fragment missing: ' + alt[1]);
+      assert.ok(pill && pill[1].trim() === 'host sim 466 round', 'pill: ' + (pill && pill[1]));
+      seen.add(src[1]);
+    } else {
+      assert.ok(alt[1].includes('480x480 square panel'), 'alt fragment missing: ' + alt[1]);
+      assert.ok(pill && pill[1].trim() === 'host sim 480 square', 'pill: ' + (pill && pill[1]));
+      squareCards++;
+    }
   }
   assert.deepEqual([...seen].sort(), [...REFERENCE].sort(), 'round cards must be the reference set');
-  const otherDevices = [...html.matchAll(/data-shot-device="([^"]+)"/g)].map(m => m[1]).filter(id => id !== 'round466');
-  assert.deepEqual(otherDevices, [], 'unexpected data-shot-device values: ' + otherDevices.join(', '));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'website/assets/shots/manifest.json'), 'utf8'));
+  const squareManifest = Object.keys(manifest).filter(id => manifest[id].device === 'square480').length;
+  assert.equal(squareCards, squareManifest, 'square cards must match the square manifest entries');
+  const otherDevices = [...html.matchAll(/data-shot-device="([^"]+)"/g)].map(m => m[1]).filter(id => !deviceIds().includes(id));
+  assert.deepEqual(otherDevices, [], 'unknown data-shot-device values: ' + otherDevices.join(', '));
 });
 
 // 7. the gallery gate degrades to SKIP without Playwright
