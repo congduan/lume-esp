@@ -1,0 +1,10 @@
+app_manager    device=round466 bytes=6220 colors=5955 captured=932x932->460x460 runtime=runtime/wrist.js
+contacts_card  device=round466 bytes=5478 colors=5914 captured=932x932->460x460 runtime=runtime/wrist.js
+contacts_list  device=round466 bytes=6572 colors=5780 captured=932x932->460x460 runtime=runtime/wrist.js
+crypto_check   device=round466 bytes=10424 colors=7661 captured=932x932->460x460 runtime=-
+files          device=round466 bytes=5992 colors=5762 captured=932x932->460x460 runtime=runtime/wrist.js
+inbox_swipe    device=round466 bytes=6708 colors=5404 captured=932x932->460x460 runtime=runtime/wrist.js
+settings       device=round466 bytes=7646 colors=5473 captured=932x932->460x460 runtime=runtime/shell.js
+wordle         device=round466 bytes=7166 colors=6751 captured=932x932->460x460 runtime=runtime/wrist.js
+wordring       device=round466 bytes=5960 colors=4838 captured=932x932->460x460 runtime=runtime/wrist.js
+total bytes 62166

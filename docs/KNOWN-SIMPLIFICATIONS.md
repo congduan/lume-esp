@@ -4028,5 +4028,13 @@ old LittleFS contents are not automatically migrated.
 - **Two profiles, not three**: `LUME_SIM_DEVICE` accepts `square480` (default, 2.16" board) and `round466` (1.75c round board). The 368x368 1.8" profile in `firmware/boards/` is not mirrored on the host because no example targets it; an unknown id exits 2 rather than silently previewing 480 square.
 - **Round is a CSS clip**: `round466` sets `border-radius: 50%` on the device frame. There is no panel bezel, FPC region, corner masking or touch model, so content that would sit outside the visible circle on real glass is only clipped by CSS, not judged by LVGL's actual draw area.
 - **`__lumeScreen` provenance differs**: on the host the geometry comes from `tests/lib/prelude_runner.js` `options.screen` (now supplied by `sim.js`); on device it comes from the board profile header through the native bridge. The firmware path was not exercised this round.
-- **Screenshots still 480 square**: gallery thumbnails remain the r397 host captures. `scripts/capture_shots.js --device=<id>` records `device` in new manifest entries, but nothing was re-captured; `--check` ignores the field on old entries by design.
+- **Screenshots still 480 square** (superseded by r399): gallery thumbnails remained the r397 host captures at r398. `scripts/capture_shots.js --device=<id>` records `device` in new manifest entries; r399 re-captured the nine wrist shots on `round466`.
 - **Host-only evidence**: no `idf.py build`, esp32sim, Playwright or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r398-report.md`.
+
+## r399 - Round-panel gallery thumbnails
+
+- **Round capture is still a CSS circle**: the nine wrist shots are host renders under `round466`, which clips with `border-radius: 50%`. There is no bezel, FPC or touch model, and DOM/CSS metrics differ from LVGL, so round-panel legibility, colour and edge clipping remain unverified on glass.
+- **Only the nine reference apps re-captured**: the manifest (and the new device pill) covers just `app_manager`, `contacts_card`, `contacts_list`, `crypto_check`, `files`, `inbox_swipe`, `settings`, `wordle`, `wordring`. The other 83 gallery cards keep whatever shot they had (square 480 host renders or legacy esp32sim frames) and show no device pill.
+- **`--check` still ignores the device profile**: `scripts/capture_shots.js --check` compares app/runtime source hashes only. A change to `tools/simulator/devices.js` or the renderer does not mark shots stale; `tests/gallery_shots.js` locks the recorded `device` value instead.
+- **No real-browser simulator round**: `tools/simulator/verify.js` was not run; the gallery change is covered by a served-HTML Playwright probe and a screenshot (`artifacts/r399/gallery-round-card.png`).
+- **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r399-report.md`.
