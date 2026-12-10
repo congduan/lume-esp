@@ -77,6 +77,31 @@ const CAPTURE = [
   { id: 'fluid_sph', marker: 'SPH FLUID' },
   { id: 'sparkline_demo', marker: 'SPARKLINE DEMO' },
   { id: 'storybook', marker: 'STORYBOOK' },
+  // r402 coverage wave 2 - square480 default profile.
+  { id: 'clock_round', marker: '12' },
+  { id: 'dashboard_round', canvas: true },
+  { id: 'memory', marker: 'MEMORY' },
+  { id: 'golf', marker: 'GOLF' },
+  { id: 'voice_assistant', marker: 'LUME VOICE' },
+  { id: 'spectrum_music', marker: 'GAIN' },
+  { id: 'skycombat', canvas: true },
+  { id: 'flapdot', marker: 'FLAPDOT' },
+  { id: 'archive_view', marker: 'Archive Viewer' },
+  { id: 'vec_demo', marker: 'Vector Physics' },
+  { id: 'controls_demo', marker: 'CONTROLS DEMO' },
+  { id: 'device_monitor', marker: 'Device' },
+  { id: 'web_config', marker: 'Card settings' },
+  { id: 'ws_echo', marker: 'WebSocket echo' },
+  { id: 'list_reorder', marker: 'Grocery list' },
+  { id: 'list_swipe', marker: 'Grocery list' },
+  { id: 'frame_budget', marker: 'FRAME BUDGET' },
+  { id: 'bezier_picker', marker: 'CUBIC-BEZIER' },
+  { id: 'spring_tuner', marker: 'SPRING' },
+  { id: 'compress_roundtrip', marker: 'DEFLATE ROUNDTRIP' },
+  { id: 'actionsheet_demo', marker: 'ACTIONSHEET' },
+  { id: 'text_field_demo', marker: 'TEXT FIELD DEMO' },
+  { id: 'date_picker_demo', marker: 'DATE PICKER DEMO' },
+  { id: 'tabs_demo', marker: 'TABS DEMO' },
 ];
 
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -170,7 +195,8 @@ async function capture(entries, chromium, deviceId) {
         execFileSync('convert', [png, '-resize', `${SIZE}x${SIZE}!`, '-quality', String(QUALITY), webp]);
         const shot = { w: SIZE, h: SIZE, colors: Number(execFileSync('identify', ['-format', '%k', webp], { encoding: 'utf8' }).trim()),
                        bytes: fs.statSync(webp).size, webp_sha256: sha256(webp), ...sourceHashes(entry),
-                       captured_with: 'tools/simulator', captured_size: `${raw.w}x${raw.h}`, device: deviceId };
+                       captured_with: 'tools/simulator', captured_size: `${raw.w}x${raw.h}`, device: deviceId,
+                       captured_at: new Date().toISOString() };
         if (shot.bytes > MAX_BYTES) throw new Error(`${entry.id}: ${shot.bytes} B over budget`);
         manifest[entry.id] = shot;
         console.log(`captured ${entry.id}: ${shot.captured_size} -> ${SIZE}x${SIZE}, ${shot.bytes} B, colors=${shot.colors}`);

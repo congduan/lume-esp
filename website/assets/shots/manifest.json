@@ -1,4 +1,18 @@
 {
+  "actionsheet_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 8425,
+    "bytes": 10080,
+    "webp_sha256": "92e4c47c048f2aaeda2c1c64003e53349f61881798161d5012cc4eaadefcece5",
+    "source_sha256": "a968afc1becf2a9787713eed41f2d6f4d40c80490e828f50ed9b68e40d2730cc",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:40.608Z"
+  },
   "adc_meter": {
     "w": 460,
     "h": 460,
@@ -34,6 +48,18 @@
     "captured_size": "932x932",
     "device": "round466"
   },
+  "archive_view": {
+    "w": 460,
+    "h": 460,
+    "colors": 5542,
+    "bytes": 6170,
+    "webp_sha256": "61e69c3e4317fce48f2cfe7d4a1b199c32245c925679011e5d2fbef4844ca7af",
+    "source_sha256": "fba8b0929972defcf6bc977d14afb3b74787437ffb3458a5eb082eff430b3df2",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:16.403Z"
+  },
   "aurora_clock": {
     "w": 460,
     "h": 460,
@@ -44,6 +70,30 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "bezier_picker": {
+    "w": 460,
+    "h": 460,
+    "colors": 9274,
+    "bytes": 8462,
+    "webp_sha256": "e72d9a5ec8d1ec8c5e910ab962b498c14df84f6a1c252e680d195a619607a22f",
+    "source_sha256": "f1b0009fd0dc27ba9043c42d411aee2d1bd84c069a92b82a2dacad2902bff40f",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:33.240Z"
+  },
+  "clock_round": {
+    "w": 460,
+    "h": 460,
+    "colors": 9224,
+    "bytes": 8588,
+    "webp_sha256": "749fb402ccd173a286e1c5c67e0bdc5dfadc2c63e420889e88807a584774c258",
+    "source_sha256": "ac081ed8b56beb615028c4d5a76706d84e5f3d49ac4b64b99854ad4a7585db3f",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:00.484Z"
   },
   "color_demo": {
     "w": 460,
@@ -57,6 +107,18 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "compress_roundtrip": {
+    "w": 460,
+    "h": 460,
+    "colors": 6301,
+    "bytes": 7154,
+    "webp_sha256": "d170200a236e7a9449f167753a735ec071743d3d0ab068468344cfa877f0bcee",
+    "source_sha256": "c2ff0fcd3897f0841b259d2797a5517406c474809c0e0d4d3a4c715a44f2a19e",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:39.118Z"
   },
   "contacts_card": {
     "w": 460,
@@ -97,6 +159,20 @@
     "captured_size": "960x960",
     "device": "square480"
   },
+  "controls_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 6447,
+    "bytes": 6686,
+    "webp_sha256": "a3969e27ba28773f45d652042811594b5bcd6e1d6851b56f58ec6af7df236a56",
+    "source_sha256": "71680d414bdcd0848d710f650ecbe7943a95aba83abeb929b77052ffafbe5171",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:19.488Z"
+  },
   "crypto_check": {
     "w": 460,
     "h": 460,
@@ -107,6 +183,44 @@
     "captured_with": "tools/simulator",
     "captured_size": "932x932",
     "device": "round466"
+  },
+  "dashboard_round": {
+    "w": 460,
+    "h": 460,
+    "colors": 6013,
+    "bytes": 6624,
+    "webp_sha256": "f9048ec8182ec7f8b7bd503627bc8d4f23afe32eb1c75b328a77c8c5aa302ae2",
+    "source_sha256": "484be2ec09188a37ad0bddc5f3fba1d81653137f8509c8d46e42a6c416df15fa",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:02.125Z"
+  },
+  "date_picker_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 6506,
+    "bytes": 5942,
+    "webp_sha256": "8607197a5cb02bc3b9ab1807ed05b57a33cf326fba01cae33d4da3b9b5c6abbb",
+    "source_sha256": "643253148a02b02b580ec787f264d74b035abe5a0385c2a7b3109db68c25eb37",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:43.803Z"
+  },
+  "device_monitor": {
+    "w": 460,
+    "h": 460,
+    "colors": 8385,
+    "bytes": 9606,
+    "webp_sha256": "a796dbaacffa1073aef1d01c6b6f5f8a0d636e48c5f8603c02715850faec85ba",
+    "source_sha256": "9fc4154683fb77551f3fc760955b885ed74de1a580cd5b9d724611129b3ec49c",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:20.993Z"
   },
   "files": {
     "w": 460,
@@ -145,6 +259,18 @@
     "captured_size": "960x960",
     "device": "square480"
   },
+  "flapdot": {
+    "w": 460,
+    "h": 460,
+    "colors": 3110,
+    "bytes": 3072,
+    "webp_sha256": "64cdf67d648f248796ff59c64ffbb2e4746e8ad088330cf5668e6a5d24239911",
+    "source_sha256": "67fd76d65c3fe413541490ed43713d611e2681038f4c0d55b14a5acd3cac78e8",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:14.903Z"
+  },
   "fluid_sph": {
     "w": 460,
     "h": 460,
@@ -155,6 +281,30 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "frame_budget": {
+    "w": 460,
+    "h": 460,
+    "colors": 8067,
+    "bytes": 7946,
+    "webp_sha256": "0fe9aaef56ade71035c340100c042df5ebac18d8735e9dbbe2b440081a4aac85",
+    "source_sha256": "81f8eecfeb82ba0f498dcba4c5671acf9de702737cf3d6f69f6e1bbbae082096",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:31.738Z"
+  },
+  "golf": {
+    "w": 460,
+    "h": 460,
+    "colors": 4095,
+    "bytes": 3588,
+    "webp_sha256": "f4e490b43a1c9934f1081478aaceca41eb077b77ae34e7724b92a82bb5225692",
+    "source_sha256": "88f38d81519e6c592b5a24b25d0737c1ca03730b3474f97b1960515267b47c1c",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:05.137Z"
   },
   "hr_monitor": {
     "w": 460,
@@ -232,6 +382,30 @@
     "captured_size": "960x960",
     "device": "square480"
   },
+  "list_reorder": {
+    "w": 460,
+    "h": 460,
+    "colors": 5961,
+    "bytes": 5968,
+    "webp_sha256": "b73773f489b0f020141da920ebecca7782f6c9345aec0897036349328b20eb6a",
+    "source_sha256": "7b2d8d8cfb080cc5e1f3cd6d88980a20ee3e0869ba41ddec58b85b68c38865af",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:28.697Z"
+  },
+  "list_swipe": {
+    "w": 460,
+    "h": 460,
+    "colors": 3879,
+    "bytes": 3282,
+    "webp_sha256": "a3b8b0fabf169340abaf32ed2af9f8858be59953dd4e88cfb38fb5af7dc8ae7a",
+    "source_sha256": "55211621dfcebc93d220b64472ddf297f8cbe982ff972a178f37bb58e07e8050",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:30.232Z"
+  },
   "luna": {
     "w": 460,
     "h": 460,
@@ -242,6 +416,18 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "memory": {
+    "w": 460,
+    "h": 460,
+    "colors": 8819,
+    "bytes": 10082,
+    "webp_sha256": "d1eac6ed7c4fd91cb9b6dfa3503a4ce879252ffed4e478daff73fc17cf5333b1",
+    "source_sha256": "db2c88894d8627e0b2f938331a27f508f90045bd1d6dfec561360da0033b2100",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:03.640Z"
   },
   "minesweeper": {
     "w": 460,
@@ -311,6 +497,18 @@
     "captured_size": "960x960",
     "device": "square480"
   },
+  "skycombat": {
+    "w": 460,
+    "h": 460,
+    "colors": 9836,
+    "bytes": 12064,
+    "webp_sha256": "2a6159457d276bf048fdaa2f29b8e20e7cfd155667c25002d849245cec921144",
+    "source_sha256": "90c06c60f7444e802276658e06ff8e331575dd8fae4b1fff9a0f70654e6ebb5c",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:13.381Z"
+  },
   "skyfire": {
     "w": 460,
     "h": 460,
@@ -346,6 +544,32 @@
     "captured_size": "960x960",
     "device": "square480"
   },
+  "spectrum_music": {
+    "w": 460,
+    "h": 460,
+    "colors": 5764,
+    "bytes": 5010,
+    "webp_sha256": "113c01a16358b2b2a0971652d0df927f5c6f269aea396577e809bac34ed55bf6",
+    "source_sha256": "d42390a88fb30933908919dfa3354031c907743c72bc83d160ed1e9f7bf7695f",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:08.168Z"
+  },
+  "spring_tuner": {
+    "w": 460,
+    "h": 460,
+    "colors": 8157,
+    "bytes": 6952,
+    "webp_sha256": "3ea34539e485e0326076e2a08ff3b89adb4f98a776bf357f73c3d29ce4abd107",
+    "source_sha256": "c0b82684ba206bb35316b732353b60dd26651fe98f0449fa35beb195980ca163",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:37.625Z"
+  },
   "storybook": {
     "w": 460,
     "h": 460,
@@ -356,6 +580,34 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "tabs_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 4609,
+    "bytes": 4248,
+    "webp_sha256": "2d14a964f3d2145a729774434e866e0f22e9d8b359c3a3c3aaa2062eef2a91f2",
+    "source_sha256": "ae5b78281711bfb53690c1c7ee9f83e4cfa0b6fbf4f069719a588a26d6bfbb6b",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:45.383Z"
+  },
+  "text_field_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 4425,
+    "bytes": 4636,
+    "webp_sha256": "028647eebb3ed78e982f7b211a667bf44d5f200a6593f590497636cad5af32ed",
+    "source_sha256": "4fb276c5f56a12556f9267ba3986aab7dc3631e2a280113d5fda07854be24d39",
+    "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
+    "runtime_module": "runtime/shell.js",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:42.216Z"
   },
   "timer_kit": {
     "w": 460,
@@ -369,6 +621,42 @@
     "captured_with": "tools/simulator",
     "captured_size": "960x960",
     "device": "square480"
+  },
+  "vec_demo": {
+    "w": 460,
+    "h": 460,
+    "colors": 3796,
+    "bytes": 3800,
+    "webp_sha256": "03472063be47b8720b815a2733b72df7d3982da9c13dda0b2a34a728f48eeb51",
+    "source_sha256": "6164c4cb1098f634dda2a4d7ea140fbf13c027b3bb51e9436b49292faed096b2",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:17.900Z"
+  },
+  "voice_assistant": {
+    "w": 460,
+    "h": 460,
+    "colors": 5606,
+    "bytes": 4780,
+    "webp_sha256": "2856e89c6dfe5fa916456c6f73531951747ea708d25834df786cf7669bbca701",
+    "source_sha256": "ad4bd4125fe0b6ebd9ef18722a8401f27d13c744607a03aebc35417880f6f122",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:06.661Z"
+  },
+  "web_config": {
+    "w": 460,
+    "h": 460,
+    "colors": 2255,
+    "bytes": 2454,
+    "webp_sha256": "46771c8593ed8ae2ea6440b3c32fbc734af3e292170f5b813dc79cd149bc19c1",
+    "source_sha256": "e69d7df1cd687c50d347f1a58d6b3e6d7238c756542c249859c94d9c287007d0",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:25.626Z"
   },
   "wordle": {
     "w": 460,
@@ -395,5 +683,17 @@
     "captured_with": "tools/simulator",
     "captured_size": "932x932",
     "device": "round466"
+  },
+  "ws_echo": {
+    "w": 460,
+    "h": 460,
+    "colors": 3500,
+    "bytes": 3408,
+    "webp_sha256": "6eb14afc3593925d8a62dacb1fea91251fce6b952c507faab9e7b144d5f97d12",
+    "source_sha256": "ef918b238351fe20bfa509d8f2d71681b0047005db3a41ba0fd4dd2119d05560",
+    "captured_with": "tools/simulator",
+    "captured_size": "960x960",
+    "device": "square480",
+    "captured_at": "2026-12-10T14:11:27.173Z"
   }
 }
