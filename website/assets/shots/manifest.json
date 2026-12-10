@@ -2,107 +2,116 @@
   "app_manager": {
     "w": 460,
     "h": 460,
-    "colors": 5213,
-    "bytes": 4426,
-    "webp_sha256": "bd8d5249500f2c4e28b2ee3682ea27b5c4e065c7d42dd52bf78568c2a91bbb48",
+    "colors": 5955,
+    "bytes": 6220,
+    "webp_sha256": "bc7b2dcd3f86b38c4950ee9251af791940a031cd69db6c04bf9d0ad10e74526c",
     "source_sha256": "db78ea1431098c90616d74ea743f3771baee04790cec855745f7a8c99d5fe491",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "contacts_card": {
     "w": 460,
     "h": 460,
-    "colors": 4642,
-    "bytes": 3872,
-    "webp_sha256": "d9f7a610b56149df1cd988713cb3393d9f9cb7ca61d61fe0d7206e2674aaa0d1",
+    "colors": 5914,
+    "bytes": 5478,
+    "webp_sha256": "76481f825e29c1506a653dfb2c07609a871faac191c4e346f77cd66f42a96e1a",
     "source_sha256": "1d72c8eccb7836817e5c104b5dde625b6093c87f5bb45f604207fcdc063cb40e",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "contacts_list": {
     "w": 460,
     "h": 460,
-    "colors": 5492,
-    "bytes": 4978,
-    "webp_sha256": "dcbe5394abd442e13cc780fa3f35e17fdbb64183d65da8bc29f48b13d1d3b6e4",
+    "colors": 5780,
+    "bytes": 6572,
+    "webp_sha256": "73068b5f3f317c0a1ad586b9cbab1b287b897d09f441ea4da67d19c593e26cd9",
     "source_sha256": "e814d66a43339968c1e7baca5d1d17ee2e15d993bb73c3bb0ab5cd8f0d0bf110",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "crypto_check": {
     "w": 460,
     "h": 460,
-    "colors": 7018,
-    "bytes": 8322,
-    "webp_sha256": "b365138e0fb9ea23946f682a24e8d4a4e125a6b041496b412f2a684df7d1106f",
+    "colors": 7661,
+    "bytes": 10424,
+    "webp_sha256": "b9f3e16e13116e8d67d596ebfb6d42a00c1fb92ca222423ef1412d66a9f5b190",
     "source_sha256": "7dd79a62a8b36d582721de23ea94573f55def2d3151ad2f0c7f57632da576bff",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "files": {
     "w": 460,
     "h": 460,
-    "colors": 5165,
-    "bytes": 4308,
-    "webp_sha256": "c29d7c123f4d51d8e756f8ea3001d59a344ab2860f45c7ab5927c006e708916d",
+    "colors": 5762,
+    "bytes": 5992,
+    "webp_sha256": "0fabdc7684bc0c0db3750c117fc609396de3c0e403265248fd42ee8858572fcc",
     "source_sha256": "bce4c1684548de7a00db083a5e802cf8ddac6cc998986fd4b07524ca5946b874",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "inbox_swipe": {
     "w": 460,
     "h": 460,
-    "colors": 4873,
-    "bytes": 4626,
-    "webp_sha256": "c7113e769f99fa5bf619da1824db6c1a66509ab18a95efc522b40e751e747c87",
+    "colors": 5404,
+    "bytes": 6708,
+    "webp_sha256": "2c66444bf7f6164aff0bd383d57762402f6ece2fdaa2db610475d131227c1a58",
     "source_sha256": "55a732b84334ee5f26fe800834989218e164fd323d1365e180f9d5170f707609",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "settings": {
     "w": 460,
     "h": 460,
-    "colors": 4852,
-    "bytes": 5506,
-    "webp_sha256": "ca6a0f6faab96282c554f730868963fc30990fc3a6ab42a530db3b78cf2fd192",
+    "colors": 5473,
+    "bytes": 7646,
+    "webp_sha256": "4d50d01c8e1096db060a5c0e5a8e8a0d8560e1c44019f84f560fd34fffb632ae",
     "source_sha256": "b81b1d4473e4aa1eddc041c07655160a547a8a2166e99d8ac90028e33475a39e",
     "runtime_sha256": "75c8040874b53938447046330b1b36c20764c54db79b537f1f4b2f62c2a23d07",
     "runtime_module": "runtime/shell.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "wordle": {
     "w": 460,
     "h": 460,
-    "colors": 6237,
-    "bytes": 6158,
-    "webp_sha256": "f54c976704b810fe2bfdcce34afc11342aea2ba9db31b02dccb31cbfcddc8e2a",
+    "colors": 6751,
+    "bytes": 7166,
+    "webp_sha256": "df194f5969f022ccd1cb2b560116f99ce2fb6b6d22cce988df8c565e8928e6de",
     "source_sha256": "48ebd6d2b88dc8f1f609256584dbbcf45a188a4c21f6ad054f45013c6c16ac99",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   },
   "wordring": {
     "w": 460,
     "h": 460,
-    "colors": 5261,
-    "bytes": 4720,
-    "webp_sha256": "6a8159c023c6cfed250412c9f4558bc9189f8ad51fd52e7f95c75443073fd997",
+    "colors": 4838,
+    "bytes": 5960,
+    "webp_sha256": "bcc6b2fad18180fc6436d51914ef3b234771900cfd43b8c7b0c7cbfd604406a0",
     "source_sha256": "6433e5b4aa25c211839799fdc7ea8288219b2330e07ac2b22eb6797832a9c312",
     "runtime_sha256": "1d94af303a535487a418b382234b2832fffeaa77c51ef5e2b09f279926f5af59",
     "runtime_module": "runtime/wrist.js",
     "captured_with": "tools/simulator",
-    "captured_size": "960x960"
+    "captured_size": "932x932",
+    "device": "round466"
   }
 }
