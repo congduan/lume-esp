@@ -4038,3 +4038,12 @@ old LittleFS contents are not automatically migrated.
 - **`--check` still ignores the device profile**: `scripts/capture_shots.js --check` compares app/runtime source hashes only. A change to `tools/simulator/devices.js` or the renderer does not mark shots stale; `tests/gallery_shots.js` locks the recorded `device` value instead.
 - **No real-browser simulator round**: `tools/simulator/verify.js` was not run; the gallery change is covered by a served-HTML Playwright probe and a screenshot (`artifacts/r399/gallery-round-card.png`).
 - **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r399-report.md`.
+
+## r400 - Browser verification of the round profile and gallery cards
+
+- **DOM/CSS, not LVGL**: the round group and the gallery gate run in headless Chromium against the host renderer. They prove layout boxes, computed `border-radius`, loaded 460x460 images and card props — not panel pixels, glyph metrics, colour or touch feel on the AMOLED board.
+- **`border-radius: 50%` is a preview clip**: `round466` still has no bezel, FPC region, corner masking or touch model, and the gallery circle clip is CSS on top of a square 460x460 capture. Content outside the real visible circle is not judged.
+- **Nine apps only**: the round plan is `app_manager`, `contacts_card`, `contacts_list`, `crypto_check`, `files`, `inbox_swipe`, `settings`, `wordle`, `wordring`. The other 116 apps have no round-plan entry and are untested under `round466`.
+- **Playwright is not a repo dependency**: the browser halves take `PLAYWRIGHT_MODULE` (`/tmp/pw/node_modules/playwright-core` on this host) and the gallery gate prints `SKIP`/exit 0 without it. CI therefore gates only `tests/simulator_round_verify.js`; a broken browser assertion can only be caught locally.
+- **Screenshots are ignored under `artifacts/simulator/round/`**: `.gitignore` covers `/artifacts/simulator/`, so only the curated copies in `artifacts/r400/` are in version control.
+- **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r400-report.md`.
