@@ -4047,3 +4047,13 @@ old LittleFS contents are not automatically migrated.
 - **Playwright is not a repo dependency**: the browser halves take `PLAYWRIGHT_MODULE` (`/tmp/pw/node_modules/playwright-core` on this host) and the gallery gate prints `SKIP`/exit 0 without it. CI therefore gates only `tests/simulator_round_verify.js`; a broken browser assertion can only be caught locally.
 - **Screenshots are ignored under `artifacts/simulator/round/`**: `.gitignore` covers `/artifacts/simulator/`, so only the curated copies in `artifacts/r400/` are in version control.
 - **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r400-report.md`.
+
+## r401 - Gallery coverage wave 1 (square480)
+
+- **DOM/CSS, not LVGL**: the 24 new thumbnails are host simulator renders, not esp32sim firmware frames and not board captures. They prove the apps mount and paint in the host renderer; they do not prove panel metrics, colour or touch feel.
+- **Six apps use a canvas marker**: luna, fishtank, plasma, timer_kit, fitness and aurora_clock render only into Canvas and expose no DOM text, so `capture_shots.js` accepts a `canvas: true` row that waits for a canvas node. The >= 16 colour floor and 64 KiB budget still apply, but this marker is weaker than a text marker: it proves "some canvas painted", not "this specific label is on screen".
+- **`aurora_clock` has no stable text marker**: `AURORA` only renders when the wall clock is valid (the host shows `acSyncStatus()`), and the date/time strings change every minute, so the app sits on the canvas path.
+- **Mid-batch aborts drop manifest rows**: `capture()` writes `manifest.json` once at the end of a run, so if one app's marker times out the already-captured entries of that run are not recorded (their `.webp` files stay; `--check` then reports the entry as missing). Re-run the single app; this hit `skyfire` once this round.
+- **Coverage is 70 of 125 cards**: 55 apps still show the placeholder card (was 79). Waves 2+ need their own marker review.
+- **`--check` still ignores the device profile and the prelude**: it hashes `examples/<id>/app.js` plus the imported `runtime/wrist.js`/`runtime/shell.js` only, so renderer or prelude changes do not invalidate shots.
+- **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r401-report.md`.
