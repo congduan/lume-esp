@@ -180,7 +180,7 @@ $ git log --oneline 44125905..HEAD
 47224016 chore(r399): recapture wrist gallery thumbnails on the round 466 profile
 d8ea9f64 feat(r399): gallery declares the captured device profile
 aa098602 test(r399): lock the round-device provenance of the reference shots
-<docs commit below>
+b00dba90 docs(r399): report, roadmap result and known simplifications
 
 $ git status --short --untracked-files=no
 (empty)
