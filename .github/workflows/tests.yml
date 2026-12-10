@@ -201,6 +201,15 @@ jobs:
             node tests/round_corner_audit.js --check
           } 2>&1 | tee artifacts/ci/design-audits.log
 
+      # r400: the device-matrix browser gates need Playwright, which this
+      # workflow does not install, so they are not steps here. Their host-safe
+      # contract (device table, --device rejection, plan contents, gallery HTML
+      # markers) is gated by tests/simulator_round_verify.js in the tests/*.js
+      # sweep, while the browser halves run locally with PLAYWRIGHT_MODULE set:
+      #   node tools/simulator/verify.js [--device=round466]
+      #   node tools/gallery/verify.js          (SKIP + exit 0 without Playwright)
+      # Do not add a Playwright dependency to this workflow without a cache plan.
+
       # 25 C host assertion harnesses (8 original + ota_fw.c added in r309 +
       # 16 added in r191). Compile
       # commands are copied from docs/build.md "Debug screenshot" + the .c
