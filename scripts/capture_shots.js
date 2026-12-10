@@ -37,6 +37,9 @@ const MIN_COLORS = 16;
 
 // marker = text that must be on screen before the shot, so a blank or
 // wrong-app frame can never be committed.
+// canvas = marker replacement for pure-canvas apps that render no DOM text:
+//          the frame must contain a canvas node inside #device, and the usual
+//          colour-count floor still rejects a blank frame.
 // seed   = host stand-in for lume.apps.entries() (app_manager reads installed apps).
 const CAPTURE = [
   { id: 'app_manager', marker: 'apps installed',
@@ -49,6 +52,31 @@ const CAPTURE = [
   { id: 'wordring', marker: 'STREAK' },
   { id: 'crypto_check', marker: 'Crypto Check' },
   { id: 'settings', marker: 'Settings' },
+  // r401 coverage wave 1 - square480 default profile.
+  { id: 'luna', canvas: true },
+  { id: 'minesweeper', marker: 'MINESWEEPER' },
+  { id: 'fishtank', canvas: true },
+  { id: 'particles', marker: 'FLUID PARTICLES' },
+  { id: 'spectrum', marker: 'LIVE SPECTRUM' },
+  { id: 'plasma', canvas: true },
+  { id: 'skyfire', marker: 'SKYFIRE' },
+  { id: 'aurora_clock', canvas: true },
+  { id: 'adc_meter', marker: 'ADC Voltmeter' },
+  { id: 'img_view', marker: 'Image Scale' },
+  { id: 'hr_monitor', marker: 'HR MONITOR' },
+  { id: 'keyboard_demo', marker: 'ASCII QWERTY' },
+  { id: 'timer_kit', canvas: true },
+  { id: 'control_center', marker: 'Control Center' },
+  { id: 'launcher_grid', marker: 'Clock' },
+  { id: 'minigolf', marker: 'MINI GOLF' },
+  { id: 'ipod_music', marker: 'LUME MUSIC' },
+  { id: 'color_demo', marker: 'COLOR STUDIO' },
+  { id: 'fitness', canvas: true },
+  { id: 'simon', marker: 'SIMON' },
+  { id: 'ai_chat', marker: 'Lume AI' },
+  { id: 'fluid_sph', marker: 'SPH FLUID' },
+  { id: 'sparkline_demo', marker: 'SPARKLINE DEMO' },
+  { id: 'storybook', marker: 'STORYBOOK' },
 ];
 
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -126,7 +154,13 @@ async function capture(entries, chromium, deviceId) {
       try {
         await page.goto(`http://localhost:${port}/`);
         await page.locator('#device [data-node-id]').first().waitFor({ state: 'attached', timeout: 10000 });
-        await page.getByText(entry.marker, { exact: false }).first().waitFor({ timeout: 8000 });
+        if (entry.canvas) {
+          // Pure-canvas apps expose no DOM text; require a real canvas node and
+          // rely on the colour-count floor below to reject a blank frame.
+          await page.locator('#device canvas').first().waitFor({ state: 'attached', timeout: 8000 });
+        } else {
+          await page.getByText(entry.marker, { exact: false }).first().waitFor({ timeout: 8000 });
+        }
         await sleep(700); // let entry animation / first measurement settle
         const png = path.join(TMP, `${entry.id}.png`);
         await page.locator('#device').screenshot({ path: png });
