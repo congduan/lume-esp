@@ -4057,3 +4057,14 @@ old LittleFS contents are not automatically migrated.
 - **Coverage is 70 of 125 cards**: 55 apps still show the placeholder card (was 79). Waves 2+ need their own marker review.
 - **`--check` still ignores the device profile and the prelude**: it hashes `examples/<id>/app.js` plus the imported `runtime/wrist.js`/`runtime/shell.js` only, so renderer or prelude changes do not invalidate shots.
 - **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~91%, 4.7 G free). Report: `docs/r401-report.md`.
+
+## r402 - Gallery coverage wave 2 (square480)
+
+- **Host rendering, not device rendering**: the 24 new thumbnails are host simulator DOM/CSS renders in headless Chromium, not esp32sim firmware frames and not board captures. They prove the apps mount and paint in the host renderer; they do not prove panel metrics, colour or touch feel.
+- **Canvas marker weakness**: `dashboard_round` and `skycombat` expose no DOM text, so `capture_shots.js` uses the r401 `canvas: true` path (wait for a `#device canvas`). The `>= 16` colour floor and 64 KiB budget still reject a blank frame, but the marker proves "a canvas painted", not "this specific label is on screen". `clock_round` uses the static `12` numeral rather than its changing time or conditional WiFi status.
+- **Mid-batch aborts drop manifest rows**: `capture()` writes `manifest.json` once per run. If a marker times out, the already-captured entries of that run are not recorded (the webp files stay and `--check` reports them as missing). Re-run the single app; four batches of six were used here and no marker timed out.
+- **`captured_at` was missing from the script**: r401's shot record had no timestamp although the field is part of the provenance contract. r402 adds `captured_at: new Date().toISOString()` to the emitted record and re-captured the 24 new entries so the field is script-generated, not hand-patched. Older entries keep their r397-r401 field set.
+- **Coverage is 94 of 125 cards**: 31 apps still show the placeholder card (was 55). The backup pool (`range_slider_demo`, `spinner_demo`, `prefs_demo`, `accordion_demo`, `perf_jsstats`, `badge_pill_demo`, `tooltip_demo`, `skeleton_demo`) was not needed because no app in this wave had to be skipped.
+- **`--check` scope is unchanged**: it hashes `examples/<id>/app.js` plus the imported `runtime/wrist.js` / `runtime/shell.js`, not the prelude, renderer, device profile or `captured_at`.
+- **Local browser setup**: `/tmp/pw` was cleared, so the fallback `playwright-core` 1.61.1 was used from the global npm tree; its expected Chromium revision 1228 was symlinked to the cached 1255 build. On a fresh host the browser revision must match the installed module or the browser gates cannot run.
+- **Host-only evidence**: no `idf.py build`, esp32sim or board acceptance ran (disk ~94%, 3.1 G free). Report: `docs/r402-report.md`.
