@@ -811,6 +811,11 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 }
 .shot-card:hover .shot-frame img, .example-card:hover .example-thumb img { transform: scale(1.03); }
 
+/* Round-panel captures (tools/simulator --device=round466) keep their bezel but
+   drop the square black corners so the gallery card matches the device shape. */
+.example-thumb[data-shot-device="round466"] img,
+.example-thumb[data-shot-device="round466"]::after { border-radius: 50%; }
+
 /* De-emphasized honest esp32sim watermark (never removed, lower resting weight) */
 
 .shot-tag {

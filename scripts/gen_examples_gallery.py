@@ -109,6 +109,13 @@ def load_shot_manifest():
 
 SHOT_MANIFEST = load_shot_manifest()
 
+# Host simulator profile recorded by scripts/capture_shots.js --device=...
+# Short label goes in the thumbnail pill, the long one in the alt text.
+SHOT_DEVICE_LABEL = {
+    'round466': ('466 round', '466x466 round panel'),
+    'square480': ('480 square', '480x480 square panel'),
+}
+
 
 def card(index, app_id, entry):
     _, icon, en, cn, desc_en, desc_zh, _ = entry
@@ -130,12 +137,18 @@ def card(index, app_id, entry):
     ]
     if has_shot:
         host_render = app_id in SHOT_MANIFEST
+        device = SHOT_MANIFEST.get(app_id, {}).get('device') if host_render else None
         if host_render:
-            alt_note, tag = 'rendered in the host simulator', 'host sim'
+            short, long = SHOT_DEVICE_LABEL.get(device, (device, device)) if device else (None, None)
+            if short:
+                alt_note, tag = f'rendered in the host simulator ({long})', f'host sim {short}'
+            else:
+                alt_note, tag = 'rendered in the host simulator', 'host sim'
         else:
             alt_note, tag = 'real firmware rendered by esp32sim', 'esp32sim'
+        dev_attr = f' data-shot-device="{esc(device, quote=True)}"' if device else ''
         parts.append(
-            f'<div class="example-thumb">'
+            f'<div class="example-thumb"{dev_attr}>'
             f'<img src="assets/shots/{esc(app_id)}.webp" width="280" height="280" '
             f'loading="lazy" alt="{esc(en, quote=True)} - {alt_note}">'
             f'<span class="shot-tag">{tag}</span>'
