@@ -11,7 +11,9 @@
  *   3. the recorded digest equals the file on disk (no silent replacement);
  *   4. the gallery HTML embeds the shot for every reference app;
  *   5. the older esp32sim shots are still there (this round must not delete
- *      evidence it does not own).
+ *      evidence it does not own);
+ *   6. every reference shot records a valid host device profile (r399 recaptured
+ *      the wrist set on `round466`) and the gallery card declares it.
  *
  * Standalone CommonJS: node tests/gallery_shots.js
  */
@@ -113,5 +115,20 @@ for (const id of LEGACY) {
   assert.ok(size.w >= 280, `${id}: legacy shot shrank below 280px`);
 }
 console.log(`PASS ${LEGACY.length} legacy esp32sim shots preserved`);
+
+// 6. Device profile provenance: r399 moved the wrist set to the round panel.
+const { deviceIds } = require('../tools/simulator/devices');
+const validDevices = deviceIds();
+for (const id of ids) {
+  const device = manifest[id].device;
+  assert.ok(validDevices.includes(device), `${id}: unknown device '${device}' (valid: ${validDevices.join(', ')})`);
+  assert.equal(device, 'round466', `${id}: reference shot must be recaptured on the round panel, got '${device}'`);
+}
+const cardStart = region.indexOf(`src="assets/shots/${ids[0]}.webp"`);
+assert.ok(cardStart > 0, 'first reference card not found');
+const card = region.slice(region.lastIndexOf('<article', cardStart), region.indexOf('</article>', cardStart));
+assert.match(card, /data-shot-device="round466"/, 'gallery card does not declare the round device profile');
+assert.match(card, /host sim 466 round/, 'gallery tag does not name the round device profile');
+console.log(`PASS ${ids.length} reference shots record device=round466 and the gallery card declares it`);
 
 console.log('ALL GALLERY_SHOTS TESTS PASSED');
